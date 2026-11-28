@@ -535,7 +535,7 @@
 
       available_pairs <- Filter(Negate(is.null), pair_rows)
       pairs <- if (length(available_pairs) > 0L) {
-        do.call(rbind, available_pairs)
+        vctrs::vec_rbind(!!!available_pairs)
       } else {
         NULL
       }

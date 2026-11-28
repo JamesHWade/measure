@@ -664,7 +664,7 @@ measure_quantify_batch <- function(
   base_results$calibration <- calibration
   base_results$verification <- verification
   base_results$method <- method_info
-  base_results$peaks <- do.call(rbind, all_peaks_list)
+  base_results$peaks <- purrr::list_rbind(all_peaks_list)
   class(base_results) <- c("measure_batch_results", class(base_results))
   base_results
 }
@@ -835,7 +835,7 @@ autoplot.measure_batch_results <- function(
       value = sig$value
     )
   })
-  traces <- do.call(rbind, trace_list)
+  traces <- purrr::list_rbind(trace_list)
 
   x_label <- if (length(m$axis_unit) == 1L) {
     paste0("Retention time (", m$axis_unit, ")")

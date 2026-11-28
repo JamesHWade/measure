@@ -58,9 +58,11 @@ new_measure_tbl <- function(location = double(), value = double()) {
     )
   }
 
-  x <- tibble::tibble(location = location, value = value)
-  class(x) <- c("measure_tbl", class(x))
-  x
+  tibble::new_tibble(
+    list(location = location, value = value),
+    nrow = length(location),
+    class = "measure_tbl"
+  )
 }
 
 #' Coerce to measure tibble
@@ -92,11 +94,12 @@ as_measure_tbl <- function(x) {
     )
   }
 
-  # Ensure it's a tibble with canonical column order (location, value)
-  x <- tibble::as_tibble(x)
-  x <- x[, c("location", "value")]
-  class(x) <- c("measure_tbl", class(x))
-  x
+  # Ensure canonical column order (location, value)
+  tibble::new_tibble(
+    list(location = x$location, value = x$value),
+    nrow = nrow(x),
+    class = "measure_tbl"
+  )
 }
 
 #' Test if object is a measure tibble
@@ -121,15 +124,120 @@ is_measure_tbl <- function(x) {
 #' @rdname vctrs-methods
 #' @export
 print.measure_tbl <- function(x, ..., n = NULL, width = NULL) {
-  cat("<measure_tbl [", nrow(x), " x ", ncol(x), "]>\n", sep = "")
-  # Use tibble's print for the content
   NextMethod()
+}
+
+#' @exportS3Method pillar::tbl_sum
+tbl_sum.measure_tbl <- function(x, ...) {
+  c("A measure_tbl" = paste0(nrow(x), " x ", ncol(x)))
 }
 
 #' @rdname vctrs-methods
 #' @exportS3Method vctrs::vec_ptype_abbr
 vec_ptype_abbr.measure_tbl <- function(x, ...) {
   "msr_tbl"
+}
+
+.is_valid_measure_tbl_df <- function(x) {
+  is.data.frame(x) &&
+    all(c("location", "value") %in% names(x)) &&
+    is.numeric(x$location) &&
+    is.numeric(x$value)
+}
+
+#' @exportS3Method vctrs::vec_restore
+vec_restore.measure_tbl <- function(x, to, ...) {
+  if (.is_valid_measure_tbl_df(x)) {
+    tibble::new_tibble(x, nrow = nrow(x), class = "measure_tbl")
+  } else {
+    tibble::new_tibble(x, nrow = nrow(x))
+  }
+}
+
+#' @exportS3Method dplyr::dplyr_reconstruct
+dplyr_reconstruct.measure_tbl <- function(data, template) {
+  vec_restore.measure_tbl(data, template)
+}
+
+#' @export
+`[.measure_tbl` <- function(x, i, j, drop = FALSE) {
+  out <- NextMethod()
+  if (is.data.frame(out)) {
+    vec_restore.measure_tbl(out, x)
+  } else {
+    out
+  }
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.measure_tbl.measure_tbl <- function(x, y, ...) {
+  vctrs::vec_restore(vctrs::df_ptype2(x, y, ...), x)
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.measure_tbl.tbl_df <- function(x, y, ...) {
+  vctrs::tib_ptype2(x, y, ...)
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.tbl_df.measure_tbl <- function(x, y, ...) {
+  vctrs::tib_ptype2(x, y, ...)
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.measure_tbl.data.frame <- function(x, y, ...) {
+  vctrs::tib_ptype2(x, y, ...)
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.data.frame.measure_tbl <- function(x, y, ...) {
+  vctrs::tib_ptype2(x, y, ...)
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.measure_tbl.measure_tbl <- function(x, to, ...) {
+  vctrs::vec_restore(vctrs::df_cast(x, to, ...), to)
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.measure_tbl.tbl_df <- function(
+  x,
+  to,
+  ...,
+  x_arg = "",
+  to_arg = ""
+) {
+  if (!.is_valid_measure_tbl_df(x)) {
+    vctrs::stop_incompatible_cast(
+      x,
+      to,
+      x_arg = x_arg,
+      to_arg = to_arg,
+      details = "Input must have numeric `location` and `value` columns."
+    )
+  }
+  vctrs::vec_restore(vctrs::df_cast(x, to, ...), to)
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.measure_tbl.data.frame <- function(
+  x,
+  to,
+  ...,
+  x_arg = "",
+  to_arg = ""
+) {
+  vec_cast.measure_tbl.tbl_df(x, to, ..., x_arg = x_arg, to_arg = to_arg)
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.tbl_df.measure_tbl <- function(x, to, ...) {
+  vctrs::tib_cast(x, to, ...)
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.data.frame.measure_tbl <- function(x, to, ...) {
+  vctrs::df_cast(x, to, ...)
 }
 
 # ------------------------------------------------------------------------------
@@ -298,6 +406,94 @@ obj_print_data.measure_list <- function(x, ...) {
   }
   cat(format(x), sep = "\n")
   invisible(x)
+}
+
+#' @exportS3Method vctrs::vec_restore
+vec_restore.measure_list <- function(x, to, ...) {
+  out <- vctrs::new_list_of(
+    unclass(x),
+    ptype = new_measure_tbl(),
+    class = "measure_list"
+  )
+  .measure_attach_value_metadata(out, to)
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.measure_list.measure_list <- function(
+  x,
+  y,
+  ...,
+  x_arg = "",
+  y_arg = ""
+) {
+  meta_x <- measure_value_metadata(x)
+  meta_y <- measure_value_metadata(y)
+  if (!identical(meta_x, meta_y)) {
+    vctrs::stop_incompatible_type(
+      x,
+      y,
+      x_arg = x_arg,
+      y_arg = y_arg,
+      details = "Measure columns have incompatible value metadata."
+    )
+  }
+  out <- new_measure_list()
+  if (!is.null(meta_x)) {
+    attr(out, .measure_value_metadata_attr) <- meta_x
+  }
+  out
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.measure_list.measure_list <- function(
+  x,
+  to,
+  ...,
+  x_arg = "",
+  to_arg = ""
+) {
+  meta_x <- measure_value_metadata(x)
+  meta_to <- measure_value_metadata(to)
+  if (!identical(meta_x, meta_to)) {
+    vctrs::stop_incompatible_cast(
+      x,
+      to,
+      x_arg = x_arg,
+      to_arg = to_arg,
+      details = "Measure columns have incompatible value metadata."
+    )
+  }
+  x
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.measure_list.list <- function(
+  x,
+  to,
+  ...,
+  x_arg = "",
+  to_arg = ""
+) {
+  meta_to <- measure_value_metadata(to)
+  if (!is.null(meta_to) && length(x) > 0L) {
+    vctrs::stop_incompatible_cast(
+      x,
+      to,
+      x_arg = x_arg,
+      to_arg = to_arg,
+      details = "Cannot cast an untagged list to a tagged `measure_list`."
+    )
+  }
+  out <- new_measure_list(x)
+  if (!is.null(meta_to)) {
+    attr(out, .measure_value_metadata_attr) <- meta_to
+  }
+  out
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.list.measure_list <- function(x, to, ...) {
+  vctrs::vec_data(x)
 }
 
 # Subsetting should preserve class

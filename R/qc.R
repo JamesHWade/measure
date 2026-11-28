@@ -354,7 +354,7 @@ prep.step_measure_qc_saturated <- function(x, training, info = NULL, ...) {
   lower_limit <- x$lower_limit
 
   if (is.null(upper_limit) || is.null(lower_limit)) {
-    all_values <- unlist(purrr::map(training[[measure_cols[1]]], ~ .x$value))
+    all_values <- unlist(purrr::map(training[[measure_cols[1]]], "value"))
     all_values <- all_values[!is.na(all_values)]
 
     if (is.null(upper_limit)) {

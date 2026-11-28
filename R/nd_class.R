@@ -142,14 +142,15 @@ new_measure_nd_tbl <- function(
 
   # Build the tibble
   data <- c(dots, list(value = value))
-  x <- tibble::as_tibble(data)
-
-  # Add class and attributes
-  class(x) <- c("measure_nd_tbl", "measure_tbl", class(x))
-  attr(x, "ndim") <- ndim
-  attr(x, "dim_names") <- dim_names
-  attr(x, "dim_units") <- dim_units
-  attr(x, "dim_order") <- seq_len(ndim)
+  x <- tibble::new_tibble(
+    data,
+    nrow = length(value),
+    class = c("measure_nd_tbl", "measure_tbl"),
+    ndim = ndim,
+    dim_names = dim_names,
+    dim_units = dim_units,
+    dim_order = seq_len(ndim)
+  )
 
   .nd_validate_tbl(x)
   x
@@ -233,27 +234,23 @@ is_measure_nd_tbl <- function(x) {
 #' @rdname vctrs-methods
 #' @export
 print.measure_nd_tbl <- function(x, ..., n = NULL, width = NULL) {
+  NextMethod()
+}
+
+
+#' @exportS3Method pillar::tbl_sum
+tbl_sum.measure_nd_tbl <- function(x, ...) {
   ndim <- attr(x, "ndim", exact = TRUE) %||% 2L
   dim_names <- attr(x, "dim_names", exact = TRUE)
-
-  if (!is.null(dim_names)) {
-    dim_str <- paste(dim_names, collapse = " x ")
+  dim_str <- if (!is.null(dim_names)) {
+    paste(dim_names, collapse = " x ")
   } else {
-    dim_str <- paste0(ndim, "D")
+    paste0(ndim, "D")
   }
-
-  cat(
-    "<measure_nd_tbl [",
-    nrow(x),
-    " x ",
-    ncol(x),
-    "] ",
-    dim_str,
-    ">\n",
-    sep = ""
+  c(
+    "A measure_nd_tbl" = paste0(nrow(x), " x ", ncol(x)),
+    "Dimensions" = dim_str
   )
-  # Use tibble's print for the content
-  NextMethod()
 }
 
 
@@ -262,6 +259,163 @@ print.measure_nd_tbl <- function(x, ..., n = NULL, width = NULL) {
 vec_ptype_abbr.measure_nd_tbl <- function(x, ...) {
   ndim <- attr(x, "ndim", exact = TRUE) %||% 2L
   paste0("msr", ndim, "d")
+}
+
+
+.is_valid_measure_nd_tbl_df <- function(x, ndim) {
+  if (
+    !is.data.frame(x) ||
+      !is.numeric(ndim) ||
+      length(ndim) != 1L ||
+      !is.finite(ndim) ||
+      ndim < 2L ||
+      ndim != trunc(ndim) ||
+      ndim >= ncol(x)
+  ) {
+    return(FALSE)
+  }
+  expected_cols <- c(paste0("location_", seq_len(as.integer(ndim))), "value")
+  if (!all(expected_cols %in% names(x))) {
+    return(FALSE)
+  }
+  all(vapply(expected_cols, function(col) is.numeric(x[[col]]), logical(1)))
+}
+
+.same_nd_tbl_attrs <- function(x, y) {
+  identical(attr(x, "ndim", exact = TRUE), attr(y, "ndim", exact = TRUE)) &&
+    identical(
+      attr(x, "dim_names", exact = TRUE),
+      attr(y, "dim_names", exact = TRUE)
+    ) &&
+    identical(
+      attr(x, "dim_units", exact = TRUE),
+      attr(y, "dim_units", exact = TRUE)
+    ) &&
+    identical(
+      attr(x, "dim_order", exact = TRUE),
+      attr(y, "dim_order", exact = TRUE)
+    )
+}
+
+#' @exportS3Method vctrs::vec_restore
+vec_restore.measure_nd_tbl <- function(x, to, ...) {
+  ndim <- attr(to, "ndim", exact = TRUE)
+  same_schema <- identical(names(x), names(to)) &&
+    identical(
+      vapply(x, typeof, character(1)),
+      vapply(to, typeof, character(1))
+    )
+  if (same_schema || .is_valid_measure_nd_tbl_df(x, ndim)) {
+    tibble::new_tibble(
+      x,
+      nrow = nrow(x),
+      class = c("measure_nd_tbl", "measure_tbl"),
+      ndim = ndim,
+      dim_names = attr(to, "dim_names", exact = TRUE),
+      dim_units = attr(to, "dim_units", exact = TRUE),
+      dim_order = attr(to, "dim_order", exact = TRUE)
+    )
+  } else {
+    tibble::new_tibble(x, nrow = nrow(x))
+  }
+}
+
+#' @exportS3Method dplyr::dplyr_reconstruct
+dplyr_reconstruct.measure_nd_tbl <- function(data, template) {
+  ndim <- attr(template, "ndim", exact = TRUE)
+  if (.is_valid_measure_nd_tbl_df(data, ndim)) {
+    tibble::new_tibble(
+      data,
+      nrow = nrow(data),
+      class = c("measure_nd_tbl", "measure_tbl"),
+      ndim = ndim,
+      dim_names = attr(template, "dim_names", exact = TRUE),
+      dim_units = attr(template, "dim_units", exact = TRUE),
+      dim_order = attr(template, "dim_order", exact = TRUE)
+    )
+  } else {
+    tibble::new_tibble(data, nrow = nrow(data))
+  }
+}
+
+#' @export
+`[.measure_nd_tbl` <- function(x, i, j, drop = FALSE) {
+  out <- NextMethod()
+  if (is.data.frame(out)) {
+    dplyr_reconstruct.measure_nd_tbl(out, x)
+  } else {
+    out
+  }
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.measure_nd_tbl.measure_nd_tbl <- function(
+  x,
+  y,
+  ...,
+  x_arg = "",
+  y_arg = ""
+) {
+  if (!.same_nd_tbl_attrs(x, y)) {
+    vctrs::stop_incompatible_type(
+      x,
+      y,
+      x_arg = x_arg,
+      y_arg = y_arg,
+      details = "n-dimensional measurements have incompatible dimension metadata."
+    )
+  }
+  vctrs::vec_restore(vctrs::df_ptype2(x, y, ...), x)
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.measure_nd_tbl.tbl_df <- function(x, y, ...) {
+  vctrs::tib_ptype2(x, y, ...)
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.tbl_df.measure_nd_tbl <- function(x, y, ...) {
+  vctrs::tib_ptype2(x, y, ...)
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.measure_nd_tbl.data.frame <- function(x, y, ...) {
+  vctrs::tib_ptype2(x, y, ...)
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.data.frame.measure_nd_tbl <- function(x, y, ...) {
+  vctrs::tib_ptype2(x, y, ...)
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.measure_nd_tbl.measure_nd_tbl <- function(
+  x,
+  to,
+  ...,
+  x_arg = "",
+  to_arg = ""
+) {
+  if (!.same_nd_tbl_attrs(x, to)) {
+    vctrs::stop_incompatible_cast(
+      x,
+      to,
+      x_arg = x_arg,
+      to_arg = to_arg,
+      details = "n-dimensional measurements have incompatible dimension metadata."
+    )
+  }
+  vctrs::vec_restore(vctrs::df_cast(x, to, ...), to)
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.tbl_df.measure_nd_tbl <- function(x, to, ...) {
+  vctrs::tib_cast(x, to, ...)
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.data.frame.measure_nd_tbl <- function(x, to, ...) {
+  vctrs::df_cast(x, to, ...)
 }
 
 
@@ -476,6 +630,69 @@ obj_print_data.measure_nd_list <- function(x, ...) {
   }
   cat(format(x), sep = "\n")
   invisible(x)
+}
+
+
+#' @exportS3Method vctrs::vec_restore
+vec_restore.measure_nd_list <- function(x, to, ...) {
+  vctrs::new_list_of(
+    unclass(x),
+    ptype = .measure_nd_list_ptype(to),
+    class = c("measure_nd_list", "measure_list")
+  )
+}
+
+#' @exportS3Method vctrs::vec_ptype2
+vec_ptype2.measure_nd_list.measure_nd_list <- function(
+  x,
+  y,
+  ...,
+  x_arg = "",
+  y_arg = ""
+) {
+  px <- .measure_nd_list_ptype(x)
+  py <- .measure_nd_list_ptype(y)
+  if (!.same_nd_tbl_attrs(px, py)) {
+    vctrs::stop_incompatible_type(
+      x,
+      y,
+      x_arg = x_arg,
+      y_arg = y_arg,
+      details = "n-dimensional measure columns have incompatible dimension metadata."
+    )
+  }
+  vctrs::new_list_of(
+    list(),
+    ptype = px,
+    class = c("measure_nd_list", "measure_list")
+  )
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.measure_nd_list.measure_nd_list <- function(
+  x,
+  to,
+  ...,
+  x_arg = "",
+  to_arg = ""
+) {
+  px <- .measure_nd_list_ptype(x)
+  pt <- .measure_nd_list_ptype(to)
+  if (!.same_nd_tbl_attrs(px, pt)) {
+    vctrs::stop_incompatible_cast(
+      x,
+      to,
+      x_arg = x_arg,
+      to_arg = to_arg,
+      details = "n-dimensional measure columns have incompatible dimension metadata."
+    )
+  }
+  x
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.list.measure_nd_list <- function(x, to, ...) {
+  vctrs::vec_data(x)
 }
 
 

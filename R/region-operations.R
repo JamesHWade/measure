@@ -393,9 +393,9 @@ tidy.step_measure_exclude <- function(x, ...) {
   }
 
   # Create a row for each exclusion range
-  ranges_df <- purrr::map_dfr(x$ranges, function(r) {
+  ranges_df <- purrr::list_rbind(purrr::map(x$ranges, function(r) {
     tibble::tibble(range_min = r[1], range_max = r[2])
-  })
+  }))
 
   tibble::tibble(
     terms = rep(terms, nrow(ranges_df)),
@@ -586,7 +586,7 @@ prep.step_measure_resample <- function(x, training, info = NULL, ...) {
   # Determine the grid range from training data
   if (is.null(x$range)) {
     # Get all locations from training data
-    all_locs <- unlist(purrr::map(training[[measure_cols[1]]], ~ .x$location))
+    all_locs <- unlist(purrr::map(training[[measure_cols[1]]], "location"))
     grid_min <- min(all_locs, na.rm = TRUE)
     grid_max <- max(all_locs, na.rm = TRUE)
   } else {

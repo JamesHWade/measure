@@ -453,9 +453,10 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       check.names = FALSE
     )
   })
-  members <- do.call(rbind, members)
-  rownames(members) <- NULL
-  members <- tibble::as_tibble(members, .name_repair = "minimal")
+  members <- tibble::as_tibble(
+    vctrs::vec_rbind(!!!members),
+    .name_repair = "minimal"
+  )
 
   axes <- lapply(descriptors, function(descriptor) {
     measurement <- descriptor$object
@@ -483,9 +484,10 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       check.names = FALSE
     )
   })
-  axes <- do.call(rbind, axes)
-  rownames(axes) <- NULL
-  axes <- tibble::as_tibble(axes, .name_repair = "minimal")
+  axes <- tibble::as_tibble(
+    vctrs::vec_rbind(!!!axes),
+    .name_repair = "minimal"
+  )
 
   real_descriptors <- if (object_type == "tbl") {
     descriptors
