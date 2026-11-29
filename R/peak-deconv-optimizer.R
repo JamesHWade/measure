@@ -322,13 +322,15 @@ optimize_deconvolution <- function(
         constrain_positions,
         fit_context = fit_context
       ),
-      error = function(e) {
-        last_error <<- e
-        NULL
-      }
+      error = identity
     )
 
-    if (!is.null(result) && result$final_value < best_value) {
+    if (inherits(result, "error")) {
+      last_error <- result
+      next
+    }
+
+    if (result$final_value < best_value) {
       best_value <- result$final_value
       best_result <- result
     }
