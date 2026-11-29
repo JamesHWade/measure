@@ -64,19 +64,17 @@ measure_record_from_long <- function(
   mapped <- .record_import_validate_columns(data, columns, allow_extra_columns)
 
   required_ids <- c("sample_id", "injection_id", "channel_id", "curve_id")
+  call <- rlang::current_env()
   id_values <- lapply(required_ids, function(field) {
-    .record_import_character_field(data, mapped[[field]], field)
+    .record_import_character_field(data, mapped[[field]], field, call = call)
   })
   names(id_values) <- required_ids
 
   for (field in required_ids) {
     value <- id_values[[field]]
     if (anyNA(value) || !all(nzchar(trimws(value)))) {
-      stop(
-        "`",
-        field,
-        "` values must be non-missing and nonblank.",
-        call. = FALSE
+      cli::cli_abort(
+        "{.code {field}} values must be non-missing and nonblank."
       )
     }
   }
@@ -93,7 +91,12 @@ measure_record_from_long <- function(
       if (is.na(mapped[[field]])) {
         rep(NA_character_, nrow(data))
       } else {
-        .record_import_character_field(data, mapped[[field]], field)
+        .record_import_character_field(
+          data,
+          mapped[[field]],
+          field,
+          call = call
+        )
       }
     }),
     optional
@@ -106,16 +109,13 @@ measure_record_from_long <- function(
   value <- .record_import_numeric_field(data[[mapped[["value"]]]], "value")
   if (anyNA(location)) {
     row <- which(is.na(location))[1L]
-    stop(
-      "`location` must be finite and non-missing at row ",
-      row,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "{.code location} must be finite and non-missing at row {row}."
     )
   }
   if (any(is.nan(value) | is.infinite(value))) {
     row <- which(is.nan(value) | is.infinite(value))[1L]
-    stop("`value` must be finite or missing at row ", row, ".", call. = FALSE)
+    cli::cli_abort("{.code value} must be finite or missing at row {row}.")
   }
 
   sample_id <- id_values$sample_id
@@ -131,7 +131,14 @@ measure_record_from_long <- function(
     injection_ids,
     function(id) {
       rows <- which(injection_id == id)
-      .record_import_constant(sample_id, rows, "sample_id", "injection", id)
+      .record_import_constant(
+        sample_id,
+        rows,
+        "sample_id",
+        "injection",
+        id,
+        call = call
+      )
     },
     character(1)
   )
@@ -144,7 +151,8 @@ measure_record_from_long <- function(
         rows,
         "channel_name",
         "channel",
-        id
+        id,
+        call = call
       )
     },
     character(1)
@@ -159,7 +167,8 @@ measure_record_from_long <- function(
         curve_rows[[i]],
         "injection_id",
         "curve",
-        curve_ids[[i]]
+        curve_ids[[i]],
+        call = call
       )
     },
     character(1)
@@ -172,7 +181,8 @@ measure_record_from_long <- function(
         curve_rows[[i]],
         "channel_id",
         "curve",
-        curve_ids[[i]]
+        curve_ids[[i]],
+        call = call
       )
     },
     character(1)
@@ -188,7 +198,8 @@ measure_record_from_long <- function(
             curve_rows[[i]],
             field,
             "curve",
-            curve_ids[[i]]
+            curve_ids[[i]],
+            call = call
           )
         },
         character(1)
@@ -359,18 +370,22 @@ read_measure_record_delim <- function(
 .record_import_validate_columns <- function(
   data,
   columns,
-  allow_extra_columns
+  allow_extra_columns,
+  call = rlang::caller_env()
 ) {
-  .record_import_validate_allow_extra(allow_extra_columns)
+  .record_import_validate_allow_extra(allow_extra_columns, call = call)
   if (!is.data.frame(data)) {
-    stop("`data` must be a data frame.", call. = FALSE)
+    cli::cli_abort("{.arg data} must be a data frame.", call = call)
   }
   input_names <- names(data)
   if (is.null(input_names) || anyNA(input_names) || !all(nzchar(input_names))) {
-    stop("Input columns must have non-empty, non-missing names.", call. = FALSE)
+    cli::cli_abort(
+      "Input columns must have non-empty, non-missing names.",
+      call = call
+    )
   }
   if (anyDuplicated(input_names)) {
-    stop("Input column names must be unique.", call. = FALSE)
+    cli::cli_abort("Input column names must be unique.", call = call)
   }
   if (
     !is.character(columns) ||
@@ -378,13 +393,16 @@ read_measure_record_delim <- function(
       is.object(columns) ||
       is.null(names(columns))
   ) {
-    stop("`columns` must be a named character vector.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg columns} must be a named character vector.",
+      call = call
+    )
   }
   canonical <- names(columns)
   if (anyNA(canonical) || !all(nzchar(canonical)) || anyDuplicated(canonical)) {
-    stop(
-      "`columns` must have unique, non-empty canonical names.",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg columns} must have unique, non-empty canonical names.",
+      call = call
     )
   }
 
@@ -405,42 +423,43 @@ read_measure_record_delim <- function(
   )
   unknown <- setdiff(canonical, c(required, optional))
   if (length(unknown) > 0L) {
-    stop(
-      "Unknown canonical mapping name: `",
-      unknown[[1L]],
-      "`.",
-      call. = FALSE
+    cli::cli_abort(
+      "Unknown canonical mapping name: {.code {unknown[[1L]]}}.",
+      call = call
     )
   }
   missing <- setdiff(required, canonical)
   if (length(missing) > 0L) {
-    stop("Missing required mapping: `", missing[[1L]], "`.", call. = FALSE)
+    cli::cli_abort(
+      "Missing required mapping: {.code {missing[[1L]]}}.",
+      call = call
+    )
   }
   if (anyNA(columns) || !all(nzchar(columns))) {
-    stop("Mapped input column names must be non-empty strings.", call. = FALSE)
+    cli::cli_abort(
+      "Mapped input column names must be non-empty strings.",
+      call = call
+    )
   }
   if (anyDuplicated(unname(columns))) {
-    stop(
+    cli::cli_abort(
       "An input column cannot be mapped to more than one canonical field.",
-      call. = FALSE
+      call = call
     )
   }
   absent <- setdiff(unname(columns), input_names)
   if (length(absent) > 0L) {
-    stop(
-      "Mapped input column does not exist: `",
-      absent[[1L]],
-      "`.",
-      call. = FALSE
+    cli::cli_abort(
+      "Mapped input column does not exist: {.code {absent[[1L]]}}.",
+      call = call
     )
   }
   unmapped <- setdiff(input_names, unname(columns))
   if (length(unmapped) > 0L && !allow_extra_columns) {
-    stop(
-      "Unmapped input columns require `allow_extra_columns = TRUE`: ",
-      paste0("`", unmapped, "`", collapse = ", "),
-      ".",
-      call. = FALSE
+    unmapped_cols <- paste0("`", unmapped, "`", collapse = ", ")
+    cli::cli_abort(
+      "Unmapped input columns require {.code allow_extra_columns = TRUE}: {unmapped_cols}.",
+      call = call
     )
   }
 
@@ -452,50 +471,75 @@ read_measure_record_delim <- function(
   out
 }
 
-.record_import_validate_source_id <- function(source_id) {
+.record_import_validate_source_id <- function(
+  source_id,
+  call = rlang::caller_env()
+) {
   if (
     !is.character(source_id) ||
       length(source_id) != 1L ||
       is.na(source_id) ||
       !nzchar(trimws(source_id))
   ) {
-    stop("`source_id` must be one nonblank character string.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg source_id} must be one nonblank character string.",
+      call = call
+    )
   }
   invisible(source_id)
 }
 
-.record_import_validate_allow_extra <- function(allow_extra_columns) {
+.record_import_validate_allow_extra <- function(
+  allow_extra_columns,
+  call = rlang::caller_env()
+) {
   if (
     !is.logical(allow_extra_columns) ||
       length(allow_extra_columns) != 1L ||
       is.na(allow_extra_columns)
   ) {
-    stop("`allow_extra_columns` must be TRUE or FALSE.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg allow_extra_columns} must be TRUE or FALSE.",
+      call = call
+    )
   }
   invisible(allow_extra_columns)
 }
 
-.record_import_character_field <- function(data, input_name, field) {
+.record_import_character_field <- function(
+  data,
+  input_name,
+  field,
+  call = rlang::caller_env()
+) {
   value <- data[[input_name]]
   if (!is.character(value) || !is.null(dim(value))) {
-    stop(
-      "Mapped field `",
-      field,
-      "` must be a character vector; factors and inferred labels are not supported.",
-      call. = FALSE
+    cli::cli_abort(
+      "Mapped field {.code {field}} must be a character vector; factors and inferred labels are not supported.",
+      call = call
     )
   }
   unname(value)
 }
 
-.record_import_numeric_field <- function(x, field) {
+.record_import_numeric_field <- function(x, field, call = rlang::caller_env()) {
   if (is.object(x) || (!is.integer(x) && !is.double(x)) || !is.null(dim(x))) {
-    stop("Mapped field `", field, "` must already be numeric.", call. = FALSE)
+    cli::cli_abort(
+      "Mapped field {.code {field}} must already be numeric.",
+      call = call
+    )
   }
   unname(as.double(x))
 }
 
-.record_import_constant <- function(x, rows, field, entity, id) {
+.record_import_constant <- function(
+  x,
+  rows,
+  field,
+  entity,
+  id,
+  call = rlang::caller_env()
+) {
   values <- x[rows]
   first <- values[[1L]]
   agrees <- if (is.na(first)) {
@@ -504,15 +548,9 @@ read_measure_record_delim <- function(
     all(!is.na(values) & values == first)
   }
   if (!agrees) {
-    stop(
-      "Conflicting `",
-      field,
-      "` declarations for ",
-      entity,
-      " `",
-      id,
-      "`, including missing-versus-known mixtures.",
-      call. = FALSE
+    cli::cli_abort(
+      "Conflicting {.code {field}} declarations for {entity} {.code {id}}, including missing-versus-known mixtures.",
+      call = call
     )
   }
   first

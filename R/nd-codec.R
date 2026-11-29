@@ -1,13 +1,13 @@
 # Typed numeric tokens for native nD interchange.
 
-.nd_io_format_numeric <- function(x) {
+.nd_io_format_numeric <- function(x, call = rlang::caller_env()) {
   if (
     !typeof(x) %in% c("integer", "double") ||
       !is.null(attributes(x))
   ) {
-    stop(
-      "`x` must be an attribute-free integer or double vector.",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg x} must be an attribute-free integer or double vector.",
+      call = call
     )
   }
 
@@ -28,7 +28,7 @@
   finite <- is.finite(x)
 
   if (any(finite)) {
-    out[finite] <- .record_format_double(x[finite])
+    out[finite] <- .record_format_double(x[finite], call = call)
   }
   out[.nd_io_is_negative_zero(x)] <- "-0"
   out[missing] <- "NA"
@@ -38,29 +38,29 @@
   out
 }
 
-.nd_io_parse_numeric <- function(x, type, field) {
-  .nd_io_validate_codec_vector(x)
-  .nd_io_validate_codec_type(type)
-  .nd_io_validate_codec_field(field)
+.nd_io_parse_numeric <- function(x, type, field, call = rlang::caller_env()) {
+  .nd_io_validate_codec_vector(x, call = call)
+  .nd_io_validate_codec_type(type, call = call)
+  .nd_io_validate_codec_field(field, call = call)
 
   if (identical(type, "integer")) {
-    return(.nd_io_parse_integer(x, field))
+    return(.nd_io_parse_integer(x, field, call = call))
   }
 
-  .nd_io_parse_double(x, field)
+  .nd_io_parse_double(x, field, call = call)
 }
 
-.nd_io_validate_codec_vector <- function(x) {
+.nd_io_validate_codec_vector <- function(x, call = rlang::caller_env()) {
   if (typeof(x) != "character" || !is.null(attributes(x))) {
-    stop(
-      "`x` must be an attribute-free character vector.",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg x} must be an attribute-free character vector.",
+      call = call
     )
   }
   invisible(x)
 }
 
-.nd_io_validate_codec_type <- function(type) {
+.nd_io_validate_codec_type <- function(type, call = rlang::caller_env()) {
   if (
     typeof(type) != "character" ||
       length(type) != 1L ||
@@ -68,15 +68,15 @@
       is.na(type) ||
       !(type %in% c("integer", "double"))
   ) {
-    stop(
-      "`type` must be the plain scalar `integer` or `double`.",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg type} must be the plain scalar {.code integer} or {.code double}.",
+      call = call
     )
   }
   invisible(type)
 }
 
-.nd_io_validate_codec_field <- function(field) {
+.nd_io_validate_codec_field <- function(field, call = rlang::caller_env()) {
   if (
     typeof(field) != "character" ||
       length(field) != 1L ||
@@ -84,12 +84,15 @@
       is.na(field) ||
       !nzchar(field)
   ) {
-    stop("`field` must be one non-empty plain character scalar.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg field} must be one non-empty plain character scalar.",
+      call = call
+    )
   }
   invisible(field)
 }
 
-.nd_io_parse_integer <- function(x, field) {
+.nd_io_parse_integer <- function(x, field, call = rlang::caller_env()) {
   missing <- !is.na(x) & x == "NA"
   present <- which(!missing)
   tokens <- x[present]
@@ -98,13 +101,9 @@
 
   if (!all(valid)) {
     row <- present[which(!valid)[1L]]
-    stop(
-      "Invalid integer token in field `",
-      field,
-      "` at row ",
-      row,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Invalid integer token in field {.code {field}} at row {row}.",
+      call = call
     )
   }
 
@@ -114,13 +113,9 @@
     values <= .Machine$integer.max
   if (!all(in_range)) {
     row <- present[which(!in_range)[1L]]
-    stop(
-      "Integer in field `",
-      field,
-      "` is outside the supported range at row ",
-      row,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Integer in field {.code {field}} is outside the supported range at row {row}.",
+      call = call
     )
   }
 
@@ -129,7 +124,7 @@
   out
 }
 
-.nd_io_parse_double <- function(x, field) {
+.nd_io_parse_double <- function(x, field, call = rlang::caller_env()) {
   out <- rep(NA_real_, length(x))
   missing <- which(!is.na(x) & x == "NA")
   nan <- which(!is.na(x) & x == "NaN")
@@ -150,7 +145,7 @@
   ordinary <- which(!special)
   finite_tokens <- x
   finite_tokens[special] <- "0"
-  values <- .record_parse_double(finite_tokens, field)
+  values <- .record_parse_double(finite_tokens, field, call = call)
 
   if (length(ordinary) > 0L) {
     ordinary_values <- values[ordinary]

@@ -75,7 +75,7 @@ write_measure_nd <- function(x, path, delim = c(",", "\t")) {
   prepared <- .nd_io_prepare(x)
   destination <- .record_io_destination(path)
   if (.record_io_path_exists(destination)) {
-    stop("path already exists.", call. = FALSE)
+    cli::cli_abort("path already exists.")
   }
 
   stage <- .record_io_make_stage(dirname(destination), basename(destination))
@@ -110,20 +110,16 @@ write_measure_nd <- function(x, path, delim = c(",", "\t")) {
     ))$size
   )
   if (!is.finite(staged_bytes) || staged_bytes > .Machine$integer.max - 1) {
-    stop("Staged nD bundle is too large to verify safely.", call. = FALSE)
+    cli::cli_abort("Staged nD bundle is too large to verify safely.")
   }
   staged <- read_measure_nd(stage, max_bytes = max(1, staged_bytes))
   if (!.nd_io_fidelity_equal(staged, x)) {
-    stop(
-      "Staged nD bundle did not preserve the supplied object.",
-      call. = FALSE
-    )
+    cli::cli_abort("Staged nD bundle did not preserve the supplied object.")
   }
 
   if (!.record_io_reserve_destination(destination)) {
-    stop(
-      "Could not reserve the destination directory; it may have appeared during writing.",
-      call. = FALSE
+    cli::cli_abort(
+      "Could not reserve the destination directory; it may have appeared during writing."
     )
   }
   for (table in names(prepared$tables)) {
@@ -139,6 +135,7 @@ write_measure_nd <- function(x, path, delim = c(",", "\t")) {
 #' @rdname measure-nd-bundle
 #' @export
 read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
+  call <- rlang::current_env()
   max_bytes <- .record_io_max_bytes(max_bytes)
   directory <- .record_io_read_directory(path)
   manifest_path <- file.path(directory, "manifest.dcf")
@@ -158,18 +155,21 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
     remaining <- remaining - length(bytes)
     actual_hash <- digest::digest(bytes, algo = "sha256", serialize = FALSE)
     if (!identical(actual_hash, manifest[[paste0(table, "-SHA256")]])) {
-      stop(
-        "Bundle payload hash does not match the manifest for ",
-        filename,
-        ".",
-        call. = FALSE
+      cli::cli_abort(
+        "Bundle payload hash does not match the manifest for {filename}."
       )
     }
     raw_tables[[table]] <- bytes
   }
 
   tables <- lapply(names(raw_tables), function(table) {
-    .nd_io_parse_payload(raw_tables[[table]], table, delim, manifest)
+    .nd_io_parse_payload(
+      raw_tables[[table]],
+      table,
+      delim,
+      manifest,
+      call = call
+    )
   })
   names(tables) <- names(raw_tables)
   .nd_io_build_object(tables, manifest)
@@ -245,7 +245,12 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
   .nd_io_table_specs[[table]]
 }
 
-.nd_io_check_attributes <- function(x, allowed, arg) {
+.nd_io_check_attributes <- function(
+  x,
+  allowed,
+  arg,
+  call = rlang::caller_env()
+) {
   object_attributes <- attributes(x)
   if (is.null(object_attributes)) {
     return(invisible(NULL))
@@ -258,39 +263,39 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       anyDuplicated(attribute_names) ||
       !all(attribute_names %in% allowed)
   ) {
-    stop(
-      arg,
-      " has unsupported attributes for native nD interchange.",
-      call. = FALSE
+    cli::cli_abort(
+      "{arg} has unsupported attributes for native nD interchange.",
+      call = call
     )
   }
   invisible(NULL)
 }
 
-.nd_io_check_plain_vector <- function(x, type, arg) {
+.nd_io_check_plain_vector <- function(
+  x,
+  type,
+  arg,
+  call = rlang::caller_env()
+) {
   if (
     typeof(x) != type ||
       !is.null(dim(x)) ||
       !is.null(attributes(x)) ||
       is.object(x)
   ) {
-    stop(
-      arg,
-      " must be an attribute-free plain ",
-      type,
-      " vector.",
-      call. = FALSE
+    cli::cli_abort(
+      "{arg} must be an attribute-free plain {type} vector.",
+      call = call
     )
   }
   invisible(x)
 }
 
-.nd_io_validate_tbl <- function(x, arg = "x") {
+.nd_io_validate_tbl <- function(x, arg = "x", call = rlang::caller_env()) {
   if (!identical(class(x), .nd_io_tbl_class)) {
-    stop(
-      arg,
-      " must use the standard measure_nd_tbl class vector.",
-      call. = FALSE
+    cli::cli_abort(
+      "{arg} must use the standard measure_nd_tbl class vector.",
+      call = call
     )
   }
   .nd_io_check_attributes(
@@ -304,26 +309,28 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       "dim_names",
       "dim_units"
     ),
-    arg
+    arg,
+    call = call
   )
   .nd_validate_tbl(x, arg = arg)
 
   ndim <- attr(x, "ndim", exact = TRUE)
   if (ndim > 1024L) {
-    stop(
+    cli::cli_abort(
       "Dimensions must not exceed 1024 for native nD interchange.",
-      call. = FALSE
+      call = call
     )
   }
   if (!identical(row.names(x), as.character(seq_len(nrow(x))))) {
-    stop(arg, " must have ordinary automatic row names.", call. = FALSE)
+    cli::cli_abort("{arg} must have ordinary automatic row names.", call = call)
   }
 
   for (column in names(x)) {
     .nd_io_check_plain_vector(
       x[[column]],
       typeof(x[[column]]),
-      paste0(arg, "$", column)
+      paste0(arg, "$", column),
+      call = call
     )
   }
   for (attribute in c("dim_names", "dim_units")) {
@@ -332,45 +339,59 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       .nd_io_check_plain_vector(
         metadata,
         "character",
-        paste0(arg, " attribute ", attribute)
+        paste0(arg, " attribute ", attribute),
+        call = call
       )
     }
   }
   invisible(x)
 }
 
-.nd_io_validate_list <- function(x, arg = "x") {
+.nd_io_validate_list <- function(x, arg = "x", call = rlang::caller_env()) {
   if (!identical(class(x), .nd_io_list_class)) {
-    stop(
-      arg,
-      " must use the standard measure_nd_list class vector.",
-      call. = FALSE
+    cli::cli_abort(
+      "{arg} must use the standard measure_nd_list class vector.",
+      call = call
     )
   }
-  .nd_io_check_attributes(x, c("class", "names", "ptype"), arg)
+  .nd_io_check_attributes(x, c("class", "names", "ptype"), arg, call = call)
   if (!is.list(x) || is.data.frame(x) || !is.null(dim(x))) {
-    stop(arg, " must be a one-dimensional measure_nd_list.", call. = FALSE)
+    cli::cli_abort(
+      "{arg} must be a one-dimensional measure_nd_list.",
+      call = call
+    )
   }
 
   member_names <- attr(x, "names", exact = TRUE)
   if (!is.null(member_names)) {
-    .nd_io_check_plain_vector(member_names, "character", paste0(arg, " names"))
+    .nd_io_check_plain_vector(
+      member_names,
+      "character",
+      paste0(arg, " names"),
+      call = call
+    )
     if (length(member_names) != length(x)) {
-      stop(arg, " names must have one entry per member.", call. = FALSE)
+      cli::cli_abort(
+        "{arg} names must have one entry per member.",
+        call = call
+      )
     }
   }
 
   ptype <- attr(x, "ptype", exact = TRUE)
   if (is.null(ptype)) {
-    stop(arg, " must have a validated zero-row nD ptype.", call. = FALSE)
+    cli::cli_abort(
+      "{arg} must have a validated zero-row nD ptype.",
+      call = call
+    )
   }
-  .nd_io_validate_tbl(ptype, paste0(arg, " ptype"))
+  .nd_io_validate_tbl(ptype, paste0(arg, " ptype"), call = call)
   if (nrow(ptype) != 0L) {
-    stop(arg, " ptype must have zero rows.", call. = FALSE)
+    cli::cli_abort("{arg} ptype must have zero rows.", call = call)
   }
 
   for (i in seq_len(length(x))) {
-    .nd_io_validate_tbl(x[[i]], paste0(arg, " member ", i))
+    .nd_io_validate_tbl(x[[i]], paste0(arg, " member ", i), call = call)
   }
   .nd_validate_list(x)
   ptype_ndim <- attr(ptype, "ndim", exact = TRUE)
@@ -381,22 +402,25 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       integer(1)
     )
     if (any(member_ndims != ptype_ndim)) {
-      stop(arg, " members must match the ptype dimensionality.", call. = FALSE)
+      cli::cli_abort(
+        "{arg} members must match the ptype dimensionality.",
+        call = call
+      )
     }
   }
   invisible(x)
 }
 
-.nd_io_prepare <- function(x) {
+.nd_io_prepare <- function(x, call = rlang::caller_env()) {
   if (identical(class(x), .nd_io_tbl_class)) {
-    .nd_io_validate_tbl(x)
+    .nd_io_validate_tbl(x, call = call)
     descriptors <- list(list(index = 1L, object = x))
     object_type <- "tbl"
     list_names <- "absent"
     member_names <- NULL
     ndim <- attr(x, "ndim", exact = TRUE)
   } else if (identical(class(x), .nd_io_list_class)) {
-    .nd_io_validate_list(x)
+    .nd_io_validate_list(x, call = call)
     ptype <- attr(x, "ptype", exact = TRUE)
     ndim <- attr(ptype, "ndim", exact = TRUE)
     member_names <- attr(x, "names", exact = TRUE)
@@ -409,9 +433,9 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       })
     )
   } else {
-    stop(
+    cli::cli_abort(
       "x must be a standard measure_nd_tbl or measure_nd_list.",
-      call. = FALSE
+      call = call
     )
   }
 
@@ -542,7 +566,13 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
   out
 }
 
-.nd_io_make_manifest <- function(tables, hashes, delim, prepared) {
+.nd_io_make_manifest <- function(
+  tables,
+  hashes,
+  delim,
+  prepared,
+  call = rlang::caller_env()
+) {
   fields <- c(
     Format = "measure-nd",
     Version = "1",
@@ -557,14 +587,20 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
     fields[paste0(table, "-SHA256")] <- hashes[[table]]
   }
   if (!identical(names(fields), .nd_io_manifest_fields)) {
-    stop("Internal nD bundle manifest schema is inconsistent.", call. = FALSE)
+    cli::cli_abort(
+      "Internal nD bundle manifest schema is inconsistent.",
+      call = call
+    )
   }
   fields
 }
 
-.nd_io_write_manifest <- function(fields, path) {
+.nd_io_write_manifest <- function(fields, path, call = rlang::caller_env()) {
   if (!identical(names(fields), .nd_io_manifest_fields)) {
-    stop("Internal nD bundle manifest schema is inconsistent.", call. = FALSE)
+    cli::cli_abort(
+      "Internal nD bundle manifest schema is inconsistent.",
+      call = call
+    )
   }
   lines <- paste0(names(fields), ": ", unname(fields))
   con <- file(path, open = "wb")
@@ -573,33 +609,42 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
   invisible(path)
 }
 
-.nd_io_parse_manifest <- function(raw) {
+.nd_io_parse_manifest <- function(raw, call = rlang::caller_env()) {
   if (!is.raw(raw) || length(raw) == 0L || any(raw == as.raw(0))) {
-    stop("Bundle manifest is empty or malformed.", call. = FALSE)
+    cli::cli_abort("Bundle manifest is empty or malformed.", call = call)
   }
   if (any(as.integer(raw) > 127L)) {
-    stop("Bundle manifest must contain only ASCII fields.", call. = FALSE)
+    cli::cli_abort(
+      "Bundle manifest must contain only ASCII fields.",
+      call = call
+    )
   }
   text <- sub("\n$", "", rawToChar(raw))
   if (!nzchar(text)) {
-    stop("Bundle manifest is empty or malformed.", call. = FALSE)
+    cli::cli_abort("Bundle manifest is empty or malformed.", call = call)
   }
   lines <- sub("\r$", "", strsplit(text, "\n", fixed = TRUE)[[1L]])
   field_lines <- lines[nzchar(lines) & !grepl("^[[:space:]]", lines)]
   field_keys <- sub(":.*$", "", field_lines)
   if (anyDuplicated(field_keys)) {
-    stop("Bundle manifest has duplicate fields.", call. = FALSE)
+    cli::cli_abort("Bundle manifest has duplicate fields.", call = call)
   }
   connection <- textConnection(text, open = "r")
   on.exit(close(connection), add = TRUE)
   dcf <- tryCatch(
     read.dcf(connection, all = TRUE),
     error = function(error) {
-      stop("Bundle manifest is not a single fixed DCF record.", call. = FALSE)
+      cli::cli_abort(
+        "Bundle manifest is not a single fixed DCF record.",
+        call = call
+      )
     }
   )
   if (!is.data.frame(dcf) || nrow(dcf) != 1L) {
-    stop("Bundle manifest is not a single fixed DCF record.", call. = FALSE)
+    cli::cli_abort(
+      "Bundle manifest is not a single fixed DCF record.",
+      call = call
+    )
   }
   keys <- names(dcf)
   if (
@@ -607,42 +652,46 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       length(keys) != length(.nd_io_manifest_fields) ||
       !setequal(keys, .nd_io_manifest_fields)
   ) {
-    stop(
+    cli::cli_abort(
       "Bundle manifest has missing, duplicate, or unknown fields.",
-      call. = FALSE
+      call = call
     )
   }
   fields <- unlist(dcf[1L, , drop = FALSE], use.names = TRUE)
   fields <- as.list(fields[.nd_io_manifest_fields])
   if (!identical(fields[["Format"]], "measure-nd")) {
-    stop("Unsupported bundle format.", call. = FALSE)
+    cli::cli_abort("Unsupported bundle format.", call = call)
   }
   if (!identical(fields[["Version"]], "1")) {
-    stop("Unsupported measure-nd bundle version.", call. = FALSE)
+    cli::cli_abort("Unsupported measure-nd bundle version.", call = call)
   }
   if (!(fields[["Delimiter"]] %in% c("csv", "tsv"))) {
-    stop("Unsupported bundle delimiter.", call. = FALSE)
+    cli::cli_abort("Unsupported bundle delimiter.", call = call)
   }
   if (!(fields[["Object-Type"]] %in% c("tbl", "list"))) {
-    stop("Unsupported nD object type.", call. = FALSE)
+    cli::cli_abort("Unsupported nD object type.", call = call)
   }
   if (!(fields[["List-Names"]] %in% c("absent", "present"))) {
-    stop("Invalid List-Names manifest value.", call. = FALSE)
+    cli::cli_abort("Invalid List-Names manifest value.", call = call)
   }
   fields[["Dimensions"]] <- .record_io_parse_integer(
     fields[["Dimensions"]],
     "Dimensions",
     allow_missing = FALSE,
-    allow_zero = FALSE
+    allow_zero = FALSE,
+    call = call
   )
   if (fields[["Dimensions"]] < 2L || fields[["Dimensions"]] > 1024L) {
-    stop("Dimensions must be between 2 and 1024.", call. = FALSE)
+    cli::cli_abort("Dimensions must be between 2 and 1024.", call = call)
   }
   if (
     identical(fields[["Object-Type"]], "tbl") &&
       !identical(fields[["List-Names"]], "absent")
   ) {
-    stop("A tbl bundle must declare List-Names: absent.", call. = FALSE)
+    cli::cli_abort(
+      "A tbl bundle must declare List-Names: absent.",
+      call = call
+    )
   }
   for (table in c("Members", "Axes", "Points")) {
     rows_key <- paste0(table, "-Rows")
@@ -651,29 +700,32 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       fields[[rows_key]],
       paste0(table, " rows"),
       allow_missing = FALSE,
-      allow_zero = TRUE
+      allow_zero = TRUE,
+      call = call
     )
     fields[[columns_key]] <- .record_io_parse_integer(
       fields[[columns_key]],
       paste0(table, " columns"),
       allow_missing = FALSE,
-      allow_zero = FALSE
+      allow_zero = FALSE,
+      call = call
     )
     expected_columns <- length(.nd_io_table_columns(
       table,
       fields[["Dimensions"]]
     ))
     if (fields[[columns_key]] != expected_columns) {
-      stop(
-        "Bundle manifest has an invalid field count for ",
-        table,
-        ".",
-        call. = FALSE
+      cli::cli_abort(
+        "Bundle manifest has an invalid field count for {table}.",
+        call = call
       )
     }
     hash_key <- paste0(table, "-SHA256")
     if (!grepl("\\A[0-9a-f]{64}\\z", fields[[hash_key]], perl = TRUE)) {
-      stop("Bundle manifest has an invalid SHA256 field.", call. = FALSE)
+      cli::cli_abort(
+        "Bundle manifest has an invalid SHA256 field.",
+        call = call
+      )
     }
   }
   if (
@@ -682,78 +734,88 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       (identical(fields[["Object-Type"]], "list") &&
         fields[["Members-Rows"]] < 1L)
   ) {
-    stop(
+    cli::cli_abort(
       "Bundle manifest has an invalid member descriptor count.",
-      call. = FALSE
+      call = call
     )
   }
   fields
 }
 
-.nd_io_read_cumulative_member <- function(path, remaining) {
+.nd_io_read_cumulative_member <- function(
+  path,
+  remaining,
+  call = rlang::caller_env()
+) {
   if (remaining > 0L) {
-    return(.record_read_raw(path, remaining))
+    return(.record_read_raw(path, remaining, call = call))
   }
   con <- file(path, open = "rb")
   on.exit(close(con), add = TRUE)
   probe <- readBin(con, what = "raw", n = 1L)
   if (length(probe) > 0L) {
-    stop("Bundle exceeds max_bytes while reading.", call. = FALSE)
+    cli::cli_abort("Bundle exceeds max_bytes while reading.", call = call)
   }
   raw()
 }
 
-.nd_io_parse_payload <- function(raw, table, delim, manifest) {
-  parsed <- .record_parse_delim(raw, delim)
+.nd_io_parse_payload <- function(
+  raw,
+  table,
+  delim,
+  manifest,
+  call = rlang::caller_env()
+) {
+  parsed <- .record_parse_delim(raw, delim, call = call)
   expected_columns <- .nd_io_table_columns(table, manifest[["Dimensions"]])
   if (!identical(names(parsed), expected_columns)) {
-    stop(
-      "Bundle payload has unexpected columns for ",
-      table,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Bundle payload has unexpected columns for {table}.",
+      call = call
     )
   }
   if (nrow(parsed) != manifest[[paste0(table, "-Rows")]]) {
-    stop(
-      "Bundle payload row count does not match the manifest for ",
-      table,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Bundle payload row count does not match the manifest for {table}.",
+      call = call
     )
   }
   if (ncol(parsed) != manifest[[paste0(table, "-Columns")]]) {
-    stop(
-      "Bundle payload column count does not match the manifest for ",
-      table,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Bundle payload column count does not match the manifest for {table}.",
+      call = call
     )
   }
   parsed
 }
 
-.nd_io_parse_flag <- function(x, field) {
+.nd_io_parse_flag <- function(x, field, call = rlang::caller_env()) {
   if (!is.character(x) || anyNA(x) || !all(x %in% c("0", "1"))) {
-    stop("Invalid flag in ", field, ".", call. = FALSE)
+    cli::cli_abort("Invalid flag in {field}.", call = call)
   }
   x == "1"
 }
 
-.nd_io_parse_key <- function(x, field, allow_zero = FALSE) {
+.nd_io_parse_key <- function(
+  x,
+  field,
+  allow_zero = FALSE,
+  call = rlang::caller_env()
+) {
   parsed <- .record_io_parse_integer(
     x,
     field,
     allow_missing = FALSE,
-    allow_zero = allow_zero
+    allow_zero = allow_zero,
+    call = call
   )
   if (anyNA(parsed)) {
-    stop("Invalid key in ", field, ".", call. = FALSE)
+    cli::cli_abort("Invalid key in {field}.", call = call)
   }
   parsed
 }
 
-.nd_io_build_object <- function(tables, manifest) {
+.nd_io_build_object <- function(tables, manifest, call = rlang::caller_env()) {
   ndim <- manifest[["Dimensions"]]
   members <- tables$Members
   axes <- tables$Axes
@@ -764,35 +826,40 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
   member_index <- .nd_io_parse_key(
     members$member_index,
     "members.member_index",
-    allow_zero = TRUE
+    allow_zero = TRUE,
+    call = call
   )
   member_name_missing <- .nd_io_parse_flag(
     members$member_name_missing,
-    "members.member_name_missing"
+    "members.member_name_missing",
+    call = call
   )
   dim_names_present <- .nd_io_parse_flag(
     members$dim_names_present,
-    "members.dim_names_present"
+    "members.dim_names_present",
+    call = call
   )
   dim_units_present <- .nd_io_parse_flag(
     members$dim_units_present,
-    "members.dim_units_present"
+    "members.dim_units_present",
+    call = call
   )
   point_count <- .nd_io_parse_key(
     members$point_count,
     "members.point_count",
-    allow_zero = TRUE
+    allow_zero = TRUE,
+    call = call
   )
   if (
     !all(members$value_type %in% c("integer", "double")) ||
       anyNA(members$value_type)
   ) {
-    stop("members.value_type must be integer or double.", call. = FALSE)
+    cli::cli_abort("members.value_type must be integer or double.", call = call)
   }
   if (any(member_name_missing & members$member_name != "")) {
-    stop(
+    cli::cli_abort(
       "Missing member names must have blank member_name cells.",
-      call. = FALSE
+      call = call
     )
   }
   prototype_row <- if (is_list) which(member_index == 0L) else integer()
@@ -806,11 +873,17 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
         point_count[[prototype_row]] != 0L ||
         n_real != nrow(members) - 1L
     ) {
-      stop("Invalid list prototype descriptor in members table.", call. = FALSE)
+      cli::cli_abort(
+        "Invalid list prototype descriptor in members table.",
+        call = call
+      )
     }
     expected_member_index <- seq_len(n_real)
     if (!identical(sort(member_index[real_rows]), expected_member_index)) {
-      stop("List member indices must be contiguous from 1.", call. = FALSE)
+      cli::cli_abort(
+        "List member indices must be contiguous from 1.",
+        call = call
+      )
     }
     descriptor_order <- c(
       prototype_row,
@@ -823,9 +896,9 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
         !member_name_missing[[1L]] ||
         members$member_name[[1L]] != ""
     ) {
-      stop(
+      cli::cli_abort(
         "A tbl bundle must have one unnamed member descriptor at index 1.",
-        call. = FALSE
+        call = call
       )
     }
     descriptor_order <- 1L
@@ -838,16 +911,16 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
   point_count <- point_count[descriptor_order]
 
   if (!is_list && manifest[["List-Names"]] != "absent") {
-    stop("A tbl bundle must not declare list names.", call. = FALSE)
+    cli::cli_abort("A tbl bundle must not declare list names.", call = call)
   }
   if (is_list && identical(manifest[["List-Names"]], "absent")) {
     if (
       !all(member_name_missing[-1L]) ||
         !all(members$member_name[-1L] == "")
     ) {
-      stop(
+      cli::cli_abort(
         "An unnamed list must have missing blank member names.",
-        call. = FALSE
+        call = call
       )
     }
   }
@@ -855,24 +928,32 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
   axis_member_index <- .nd_io_parse_key(
     axes$member_index,
     "axes.member_index",
-    allow_zero = TRUE
+    allow_zero = TRUE,
+    call = call
   )
-  axis_index <- .nd_io_parse_key(axes$axis_index, "axes.axis_index")
+  axis_index <- .nd_io_parse_key(
+    axes$axis_index,
+    "axes.axis_index",
+    call = call
+  )
   if (
     !all(axes$storage_type %in% c("integer", "double")) ||
       anyNA(axes$storage_type)
   ) {
-    stop("axes.storage_type must be integer or double.", call. = FALSE)
+    cli::cli_abort("axes.storage_type must be integer or double.", call = call)
   }
   n_descriptors <- nrow(members)
   expected_axes_rows <- as.double(n_descriptors) * as.double(ndim)
   if (expected_axes_rows > .Machine$integer.max) {
-    stop("Axis reference count exceeds the supported range.", call. = FALSE)
+    cli::cli_abort(
+      "Axis reference count exceeds the supported range.",
+      call = call
+    )
   }
   if (nrow(axes) != expected_axes_rows) {
-    stop(
+    cli::cli_abort(
       "Axes table does not contain one row per descriptor and dimension.",
-      call. = FALSE
+      call = call
     )
   }
   axis_keys <- paste(axis_member_index, axis_index, sep = ":")
@@ -887,9 +968,9 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       length(axis_keys) != length(expected_axis_keys) ||
       !setequal(axis_keys, expected_axis_keys)
   ) {
-    stop(
+    cli::cli_abort(
       "Axes table has missing, duplicate, or orphan axis references.",
-      call. = FALSE
+      call = call
     )
   }
   axes$member_index <- axis_member_index
@@ -903,15 +984,15 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
     axis_names <- axes$axis_name[selected]
     axis_units <- axes$axis_unit[selected]
     if (!dim_names_present[[i]] && any(axis_names != "")) {
-      stop(
+      cli::cli_abort(
         "Absent dim_names metadata must have blank axes.axis_name cells.",
-        call. = FALSE
+        call = call
       )
     }
     if (!dim_units_present[[i]] && any(axis_units != "")) {
-      stop(
+      cli::cli_abort(
         "Absent dim_units metadata must have blank axes.axis_unit cells.",
-        call. = FALSE
+        call = call
       )
     }
     dim_names <- if (dim_names_present[[i]]) {
@@ -935,25 +1016,30 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
 
   point_member_index <- .nd_io_parse_key(
     points$member_index,
-    "points.member_index"
+    "points.member_index",
+    call = call
   )
-  point_index <- .nd_io_parse_key(points$point_index, "points.point_index")
+  point_index <- .nd_io_parse_key(
+    points$point_index,
+    "points.point_index",
+    call = call
+  )
   real_member_indices <- member_index[
     if (is_list) -1L else seq_along(member_index)
   ]
   if (!all(point_member_index %in% real_member_indices)) {
-    stop(
+    cli::cli_abort(
       "Points table contains orphan or prototype point references.",
-      call. = FALSE
+      call = call
     )
   }
   if (
     sum(as.double(point_count[if (is_list) -1L else seq_along(point_count)])) !=
       nrow(points)
   ) {
-    stop(
+    cli::cli_abort(
       "Member point_count values do not sum to the points row count.",
-      call. = FALSE
+      call = call
     )
   }
 
@@ -969,17 +1055,17 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
     expected_index <- member_index[[i]]
     selected <- which(point_member_index == expected_index)
     if (length(selected) != point_count[[i]]) {
-      stop(
+      cli::cli_abort(
         "members.point_count does not match point references.",
-        call. = FALSE
+        call = call
       )
     }
     ordered <- selected[order(point_index[selected])]
     actual_indices <- point_index[ordered]
     if (!identical(actual_indices, seq_len(length(selected)))) {
-      stop(
+      cli::cli_abort(
         "Point indices must be unique and contiguous within each member.",
-        call. = FALSE
+        call = call
       )
     }
     point_groups[[position]] <- ordered
@@ -1014,13 +1100,15 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       numeric_columns[[axis]] <- .nd_io_parse_numeric(
         points[[column]][ordered],
         type,
-        paste0("points.", column, " for member ", expected_index)
+        paste0("points.", column, " for member ", expected_index),
+        call = call
       )
     }
     numeric_columns[[ndim + 1L]] <- .nd_io_parse_numeric(
       points$value[ordered],
       members$value_type[[i]],
-      paste0("points.value for member ", expected_index)
+      paste0("points.value for member ", expected_index),
+      call = call
     )
     measurement <- .nd_io_new_tbl(
       numeric_columns[seq_len(ndim)],

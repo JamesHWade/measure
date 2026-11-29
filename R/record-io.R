@@ -69,7 +69,7 @@ write_measure_record <- function(x, path, delim = c(",", "\t")) {
   x <- validate_measure_record(x)
   destination <- .record_io_destination(path)
   if (.record_io_path_exists(destination)) {
-    stop("path already exists.", call. = FALSE)
+    cli::cli_abort("path already exists.")
   }
 
   stage <- .record_io_make_stage(dirname(destination), basename(destination))
@@ -99,9 +99,8 @@ write_measure_record <- function(x, path, delim = c(",", "\t")) {
   .record_io_write_manifest(manifest, manifest_stage)
 
   if (!.record_io_reserve_destination(destination)) {
-    stop(
-      "Could not reserve the destination directory; it may have appeared during writing.",
-      call. = FALSE
+    cli::cli_abort(
+      "Could not reserve the destination directory; it may have appeared during writing."
     )
   }
   for (table in names(.record_io_table_specs)) {
@@ -130,7 +129,7 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   names(payloads) <- names(.record_io_table_specs)
   for (table in names(.record_io_table_specs)) {
     if (remaining <= 0L) {
-      stop("Bundle exceeds max_bytes while reading.", call. = FALSE)
+      cli::cli_abort("Bundle exceeds max_bytes while reading.")
     }
     filename <- .record_io_filename(table, delim)
     member <- file.path(directory, filename)
@@ -139,11 +138,8 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
     remaining <- remaining - length(bytes)
     actual_hash <- digest::digest(bytes, algo = "sha256", serialize = FALSE)
     if (!identical(actual_hash, manifest[[paste0(table, "-SHA256")]])) {
-      stop(
-        "Bundle payload hash does not match the manifest for ",
-        filename,
-        ".",
-        call. = FALSE
+      cli::cli_abort(
+        "Bundle payload hash does not match the manifest for {filename}."
       )
     }
     payloads[[table]] <- .record_io_parse_payload(bytes, table, delim, manifest)
@@ -186,7 +182,7 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   paste0(tolower(table), ".", extension)
 }
 
-.record_io_prepare_tables <- function(x) {
+.record_io_prepare_tables <- function(x, call = rlang::caller_env()) {
   curves <- x$curves
   measures <- curves$.measures
   measure_lengths <- vapply(measures, nrow, integer(1))
@@ -229,24 +225,28 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
     source_row = point_data$source_row
   )
   for (table in names(tables)) {
-    tables[[table]] <- .record_io_text_table(tables[[table]], table)
+    tables[[table]] <- .record_io_text_table(
+      tables[[table]],
+      table,
+      call = call
+    )
   }
   list(tables = tables, numeric = numeric)
 }
 
-.record_io_text_table <- function(x, table) {
+.record_io_text_table <- function(x, table, call = rlang::caller_env()) {
   out <- lapply(names(x), function(column) {
     values <- x[[column]]
     if (table == "Points" && column %in% c("location", "value")) {
-      return(.record_format_double(as.double(values)))
+      return(.record_format_double(as.double(values), call = call))
     }
     if (table == "Points" && column %in% c("source_row", "point_index")) {
-      return(.record_io_format_integer(values, column))
+      return(.record_io_format_integer(values, column, call = call))
     }
     if (!is.character(values)) {
-      stop(
+      cli::cli_abort(
         "Internal bundle table contains an unexpected column type.",
-        call. = FALSE
+        call = call
       )
     }
     values <- enc2utf8(values)
@@ -257,17 +257,15 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   tibble::as_tibble(out, .name_repair = "minimal")
 }
 
-.record_io_format_integer <- function(x, field) {
+.record_io_format_integer <- function(x, field, call = rlang::caller_env()) {
   if (
     !(typeof(x) %in% c("integer", "double")) ||
       !is.null(dim(x)) ||
       any(!is.na(x) & (!is.finite(x) | x != trunc(x)))
   ) {
-    stop(
-      "Internal bundle field ",
-      field,
-      " is not integer-valued.",
-      call. = FALSE
+    cli::cli_abort(
+      "Internal bundle field {field} is not integer-valued.",
+      call = call
     )
   }
   out <- rep("", length(x))
@@ -308,7 +306,7 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   paste0("\"", escaped, "\"")
 }
 
-.record_io_staged_bytes <- function(path) {
+.record_io_staged_bytes <- function(path, call = rlang::caller_env()) {
   size <- file.info(path)$size
   if (
     length(size) != 1L ||
@@ -316,9 +314,9 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
       size <= 0 ||
       size > .Machine$integer.max - 1
   ) {
-    stop("Could not read back staged bundle payload.", call. = FALSE)
+    cli::cli_abort("Could not read back staged bundle payload.", call = call)
   }
-  .record_read_raw(path, as.integer(size))
+  .record_read_raw(path, as.integer(size), call = call)
 }
 
 .record_io_verify_written_table <- function(
@@ -326,24 +324,23 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   expected,
   table,
   delim,
-  numeric
+  numeric,
+  call = rlang::caller_env()
 ) {
-  parsed <- .record_parse_delim(bytes, delim)
+  parsed <- .record_parse_delim(bytes, delim, call = call)
   if (
     !identical(names(parsed), names(expected)) || nrow(parsed) != nrow(expected)
   ) {
-    stop(
+    cli::cli_abort(
       "Staged bundle payload did not preserve its table shape.",
-      call. = FALSE
+      call = call
     )
   }
   for (column in names(expected)) {
     if (!identical(parsed[[column]], expected[[column]])) {
-      stop(
-        "Staged bundle payload did not preserve field ",
-        column,
-        ".",
-        call. = FALSE
+      cli::cli_abort(
+        "Staged bundle payload did not preserve field {column}.",
+        call = call
       )
     }
   }
@@ -352,16 +349,15 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
       parsed_numeric <- .record_parse_double(
         parsed[[column]],
         paste0("points.", column),
-        allow_missing = identical(column, "value")
+        allow_missing = identical(column, "value"),
+        call = call
       )
       expected_numeric <- numeric[[column]]
       expected_numeric[expected_numeric == 0] <- 0
       if (!identical(parsed_numeric, expected_numeric)) {
-        stop(
-          "Staged bundle payload changed numeric field ",
-          column,
-          ".",
-          call. = FALSE
+        cli::cli_abort(
+          "Staged bundle payload changed numeric field {column}.",
+          call = call
         )
       }
     }
@@ -369,16 +365,25 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
       parsed$source_row,
       "points.source_row",
       allow_missing = TRUE,
-      allow_zero = FALSE
+      allow_zero = FALSE,
+      call = call
     )
     if (!identical(parsed_rows, numeric$source_row)) {
-      stop("Staged bundle payload changed point source rows.", call. = FALSE)
+      cli::cli_abort(
+        "Staged bundle payload changed point source rows.",
+        call = call
+      )
     }
   }
   invisible(parsed)
 }
 
-.record_io_make_manifest <- function(tables, hashes, delim) {
+.record_io_make_manifest <- function(
+  tables,
+  hashes,
+  delim,
+  call = rlang::caller_env()
+) {
   fields <- c(
     Format = "measure-record",
     Version = "1",
@@ -390,14 +395,24 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
     fields[paste0(table, "-SHA256")] <- hashes[[table]]
   }
   if (!identical(names(fields), .record_io_manifest_fields)) {
-    stop("Internal bundle manifest schema is inconsistent.", call. = FALSE)
+    cli::cli_abort(
+      "Internal bundle manifest schema is inconsistent.",
+      call = call
+    )
   }
   fields
 }
 
-.record_io_write_manifest <- function(fields, path) {
+.record_io_write_manifest <- function(
+  fields,
+  path,
+  call = rlang::caller_env()
+) {
   if (!identical(names(fields), .record_io_manifest_fields)) {
-    stop("Internal bundle manifest schema is inconsistent.", call. = FALSE)
+    cli::cli_abort(
+      "Internal bundle manifest schema is inconsistent.",
+      call = call
+    )
   }
   lines <- paste0(names(fields), ": ", unname(fields))
   con <- file(path, open = "wb")
@@ -406,33 +421,42 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   invisible(path)
 }
 
-.record_io_parse_manifest <- function(raw) {
+.record_io_parse_manifest <- function(raw, call = rlang::caller_env()) {
   if (!is.raw(raw) || length(raw) == 0L || any(raw == as.raw(0))) {
-    stop("Bundle manifest is empty or malformed.", call. = FALSE)
+    cli::cli_abort("Bundle manifest is empty or malformed.", call = call)
   }
   if (any(as.integer(raw) > 127L)) {
-    stop("Bundle manifest must contain only ASCII fields.", call. = FALSE)
+    cli::cli_abort(
+      "Bundle manifest must contain only ASCII fields.",
+      call = call
+    )
   }
   text <- sub("\n$", "", rawToChar(raw))
   if (!nzchar(text)) {
-    stop("Bundle manifest is empty or malformed.", call. = FALSE)
+    cli::cli_abort("Bundle manifest is empty or malformed.", call = call)
   }
   lines <- sub("\r$", "", strsplit(text, "\n", fixed = TRUE)[[1L]])
   field_lines <- lines[nzchar(lines) & !grepl("^[[:space:]]", lines)]
   field_keys <- sub(":.*$", "", field_lines)
   if (anyDuplicated(field_keys)) {
-    stop("Bundle manifest has duplicate fields.", call. = FALSE)
+    cli::cli_abort("Bundle manifest has duplicate fields.", call = call)
   }
   connection <- textConnection(text, open = "r")
   on.exit(close(connection), add = TRUE)
   dcf <- tryCatch(
     read.dcf(connection, all = TRUE),
     error = function(error) {
-      stop("Bundle manifest is not a single fixed DCF record.", call. = FALSE)
+      cli::cli_abort(
+        "Bundle manifest is not a single fixed DCF record.",
+        call = call
+      )
     }
   )
   if (!is.data.frame(dcf) || nrow(dcf) != 1L) {
-    stop("Bundle manifest is not a single fixed DCF record.", call. = FALSE)
+    cli::cli_abort(
+      "Bundle manifest is not a single fixed DCF record.",
+      call = call
+    )
   }
   keys <- names(dcf)
   if (
@@ -440,21 +464,21 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
       length(keys) != length(.record_io_manifest_fields) ||
       !setequal(keys, .record_io_manifest_fields)
   ) {
-    stop(
+    cli::cli_abort(
       "Bundle manifest has missing, duplicate, or unknown fields.",
-      call. = FALSE
+      call = call
     )
   }
   fields <- unlist(dcf[1L, , drop = FALSE], use.names = TRUE)
   fields <- fields[.record_io_manifest_fields]
   if (!identical(fields[["Format"]], "measure-record")) {
-    stop("Unsupported bundle format.", call. = FALSE)
+    cli::cli_abort("Unsupported bundle format.", call = call)
   }
   if (!identical(fields[["Version"]], "1")) {
-    stop("Unsupported measure-record bundle version.", call. = FALSE)
+    cli::cli_abort("Unsupported measure-record bundle version.", call = call)
   }
   if (!(fields[["Delimiter"]] %in% c("csv", "tsv"))) {
-    stop("Unsupported bundle delimiter.", call. = FALSE)
+    cli::cli_abort("Unsupported bundle delimiter.", call = call)
   }
   for (table in names(.record_io_table_specs)) {
     rows_key <- paste0(table, "-Rows")
@@ -463,13 +487,15 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
       fields[[rows_key]],
       paste0(table, " rows"),
       FALSE,
-      TRUE
+      TRUE,
+      call = call
     )
     fields[[columns_key]] <- .record_io_parse_integer(
       fields[[columns_key]],
       paste0(table, " columns"),
       FALSE,
-      FALSE
+      FALSE,
+      call = call
     )
     if (
       !grepl(
@@ -478,23 +504,30 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
         perl = TRUE
       )
     ) {
-      stop("Bundle manifest has an invalid SHA256 field.", call. = FALSE)
+      cli::cli_abort(
+        "Bundle manifest has an invalid SHA256 field.",
+        call = call
+      )
     }
     if (fields[[columns_key]] != length(.record_io_table_specs[[table]])) {
-      stop(
-        "Bundle manifest has an invalid field count for ",
-        table,
-        ".",
-        call. = FALSE
+      cli::cli_abort(
+        "Bundle manifest has an invalid field count for {table}.",
+        call = call
       )
     }
   }
   fields
 }
 
-.record_io_parse_integer <- function(x, field, allow_missing, allow_zero) {
+.record_io_parse_integer <- function(
+  x,
+  field,
+  allow_missing,
+  allow_zero,
+  call = rlang::caller_env()
+) {
   if (!is.character(x) || !is.null(dim(x))) {
-    stop(field, " must be represented as text.", call. = FALSE)
+    cli::cli_abort("{field} must be represented as text.", call = call)
   }
   missing <- if (allow_missing) x == "" | x == "NA" else rep(FALSE, length(x))
   missing[is.na(missing)] <- FALSE
@@ -506,15 +539,13 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   }
   valid <- !is.na(tokens) & grepl(grammar, tokens, perl = TRUE, useBytes = TRUE)
   if (!all(valid)) {
-    stop("Invalid integer in ", field, ".", call. = FALSE)
+    cli::cli_abort("Invalid integer in {field}.", call = call)
   }
   values <- suppressWarnings(as.double(tokens))
   if (!all(is.finite(values)) || any(values > .Machine$integer.max)) {
-    stop(
-      "Integer in ",
-      field,
-      " is outside the supported range.",
-      call. = FALSE
+    cli::cli_abort(
+      "Integer in {field} is outside the supported range.",
+      call = call
     )
   }
   out <- rep(NA_integer_, length(x))
@@ -522,30 +553,30 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   out
 }
 
-.record_io_parse_payload <- function(raw, table, delim, manifest) {
-  parsed <- .record_parse_delim(raw, delim)
+.record_io_parse_payload <- function(
+  raw,
+  table,
+  delim,
+  manifest,
+  call = rlang::caller_env()
+) {
+  parsed <- .record_parse_delim(raw, delim, call = call)
   if (!identical(names(parsed), .record_io_table_specs[[table]])) {
-    stop(
-      "Bundle payload has unexpected columns for ",
-      table,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Bundle payload has unexpected columns for {table}.",
+      call = call
     )
   }
   if (nrow(parsed) != manifest[[paste0(table, "-Rows")]]) {
-    stop(
-      "Bundle payload row count does not match the manifest for ",
-      table,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Bundle payload row count does not match the manifest for {table}.",
+      call = call
     )
   }
   if (ncol(parsed) != manifest[[paste0(table, "-Columns")]]) {
-    stop(
-      "Bundle payload column count does not match the manifest for ",
-      table,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Bundle payload column count does not match the manifest for {table}.",
+      call = call
     )
   }
   parsed
@@ -556,7 +587,7 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   x
 }
 
-.record_io_build_record <- function(payloads) {
+.record_io_build_record <- function(payloads, call = rlang::caller_env()) {
   sources <- payloads$Sources
   sources$source_name <- .record_io_nullable_text(sources$source_name)
   sources$source_sha256 <- .record_io_nullable_text(sources$source_sha256)
@@ -578,25 +609,32 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
     points$point_index,
     "points.point_index",
     FALSE,
-    FALSE
+    FALSE,
+    call = call
   )
-  location <- .record_parse_double(points$location, "points.location")
+  location <- .record_parse_double(
+    points$location,
+    "points.location",
+    call = call
+  )
   value <- .record_parse_double(
     points$value,
     "points.value",
-    allow_missing = TRUE
+    allow_missing = TRUE,
+    call = call
   )
   source_row <- .record_io_parse_integer(
     points$source_row,
     "points.source_row",
     TRUE,
-    FALSE
+    FALSE,
+    call = call
   )
   if (anyDuplicated(curves$curve_id)) {
-    stop("Bundle curves contain duplicate curve IDs.", call. = FALSE)
+    cli::cli_abort("Bundle curves contain duplicate curve IDs.", call = call)
   }
   if (!all(points$curve_id %in% curves$curve_id)) {
-    stop("Bundle points contain an orphan curve ID.", call. = FALSE)
+    cli::cli_abort("Bundle points contain an orphan curve ID.", call = call)
   }
 
   measures <- vector("list", nrow(curves))
@@ -604,13 +642,13 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   for (i in seq_len(nrow(curves))) {
     selected <- which(points$curve_id == curves$curve_id[[i]])
     if (length(selected) == 0L) {
-      stop("Bundle curve has no points.", call. = FALSE)
+      cli::cli_abort("Bundle curve has no points.", call = call)
     }
     ordered <- selected[order(point_index[selected])]
     if (!identical(point_index[ordered], seq_len(length(selected)))) {
-      stop(
+      cli::cli_abort(
         "Bundle point indices must be unique and contiguous within each curve.",
-        call. = FALSE
+        call = call
       )
     }
     measures[[i]] <- new_measure_tbl(
@@ -632,7 +670,7 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   record
 }
 
-.record_io_max_bytes <- function(x) {
+.record_io_max_bytes <- function(x, call = rlang::caller_env()) {
   if (
     !is.numeric(x) ||
       is.complex(x) ||
@@ -644,41 +682,56 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
       x != floor(x) ||
       x > .Machine$integer.max - 1
   ) {
-    stop(
+    cli::cli_abort(
       "max_bytes must be a positive whole number safely representable for bounded reads.",
-      call. = FALSE
+      call = call
     )
   }
   as.integer(x)
 }
 
-.record_io_destination <- function(path) {
+.record_io_destination <- function(path, call = rlang::caller_env()) {
   if (
     !is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)
   ) {
-    stop("path must be one non-empty local directory path.", call. = FALSE)
+    cli::cli_abort(
+      "path must be one non-empty local directory path.",
+      call = call
+    )
   }
   path <- path.expand(path)
   leaf <- basename(path)
   if (leaf %in% c("", ".", "..")) {
-    stop("path must name a new directory, not its parent.", call. = FALSE)
+    cli::cli_abort(
+      "path must name a new directory, not its parent.",
+      call = call
+    )
   }
   parent <- dirname(path)
   if (!dir.exists(parent)) {
-    stop("The parent directory of path must already exist.", call. = FALSE)
+    cli::cli_abort(
+      "The parent directory of path must already exist.",
+      call = call
+    )
   }
   file.path(normalizePath(parent, mustWork = TRUE), leaf)
 }
 
-.record_io_read_directory <- function(path) {
+.record_io_read_directory <- function(path, call = rlang::caller_env()) {
   if (
     !is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)
   ) {
-    stop("path must be one non-empty bundle directory path.", call. = FALSE)
+    cli::cli_abort(
+      "path must be one non-empty bundle directory path.",
+      call = call
+    )
   }
   path <- path.expand(path)
   if (!dir.exists(path)) {
-    stop("path must name an existing bundle directory.", call. = FALSE)
+    cli::cli_abort(
+      "path must name an existing bundle directory.",
+      call = call
+    )
   }
   normalizePath(path, mustWork = TRUE)
 }
@@ -691,19 +744,22 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
   file.exists(path) || .record_io_is_symlink(path)
 }
 
-.record_io_check_member <- function(path) {
+.record_io_check_member <- function(path, call = rlang::caller_env()) {
   if (.record_io_is_symlink(path)) {
-    stop("Bundle members must not be symbolic links.", call. = FALSE)
+    cli::cli_abort("Bundle members must not be symbolic links.", call = call)
   }
   if (
     !isTRUE(fs::file_info(path, follow = FALSE, fail = FALSE)$type == "file")
   ) {
-    stop("Bundle member must be an existing regular file.", call. = FALSE)
+    cli::cli_abort(
+      "Bundle member must be an existing regular file.",
+      call = call
+    )
   }
   invisible(path)
 }
 
-.record_io_make_stage <- function(parent, leaf) {
+.record_io_make_stage <- function(parent, leaf, call = rlang::caller_env()) {
   for (attempt in seq_len(100L)) {
     candidate <- tempfile(
       pattern = paste0(".", leaf, "-stage-"),
@@ -713,31 +769,37 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
       return(candidate)
     }
   }
-  stop("Could not create a staging directory beside path.", call. = FALSE)
+  cli::cli_abort(
+    "Could not create a staging directory beside path.",
+    call = call
+  )
 }
 
 .record_io_reserve_destination <- function(path) {
   dir.create(path, showWarnings = FALSE, recursive = FALSE)
 }
 
-.record_io_copy_file <- function(from, to) {
+.record_io_copy_file <- function(from, to, call = rlang::caller_env()) {
   if (.record_io_path_exists(to)) {
-    stop("A destination bundle member appeared during writing.", call. = FALSE)
+    cli::cli_abort(
+      "A destination bundle member appeared during writing.",
+      call = call
+    )
   }
   copied <- file.copy(from, to, overwrite = FALSE, copy.mode = FALSE)
   if (!isTRUE(copied)) {
-    stop(
+    cli::cli_abort(
       "Could not copy a staged bundle member to the destination.",
-      call. = FALSE
+      call = call
     )
   }
   if (
     .record_io_is_symlink(to) ||
       !isTRUE(fs::file_info(to, follow = FALSE, fail = FALSE)$type == "file")
   ) {
-    stop(
+    cli::cli_abort(
       "Copied bundle member is not a regular file at its fixed path.",
-      call. = FALSE
+      call = call
     )
   }
   invisible(to)
