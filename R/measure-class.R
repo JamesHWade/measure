@@ -372,6 +372,10 @@ print.measure_list <- function(x, ...) {
 #' @param x A measure_list or measure_tbl object.
 #' @param ... Additional arguments (unused).
 #'
+#' @return A formatted character vector, abbreviated/full type label, subsetted
+#'   or combined `measure_list` / `measure_nd_list`, or `x` invisibly for print
+#'   methods.
+#'
 #' @name vctrs-methods
 #' @keywords internal
 NULL

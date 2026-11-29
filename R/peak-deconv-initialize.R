@@ -138,6 +138,8 @@ add_param_jitter <- function(
 #'
 #' @noRd
 .smooth_for_init <- function(x, y, span = 0.05) {
+  # LOESS can fail on very short, sparse, or locally singular grids; fall back
+  # to the unsmoothed signal since this curve is only used for initial peak guesses.
   loess_fit <- tryCatch(
     suppressWarnings(stats::loess(y ~ x, span = span, degree = 2)),
     error = function(e) NULL

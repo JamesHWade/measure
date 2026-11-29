@@ -74,6 +74,11 @@ semantics.}
 
 \item{drop}{Ignored because \code{measure_nd_list} is always one-dimensional.}
 }
+\value{
+A formatted character vector, abbreviated/full type label, subsetted
+or combined \code{measure_list} / \code{measure_nd_list}, or \code{x} invisibly for print
+methods.
+}
 \description{
 These methods enable nice printing of measure objects in tibbles.
 }

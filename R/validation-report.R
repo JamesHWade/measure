@@ -1040,6 +1040,8 @@ tidy.measure_validation_report <- function(x, ...) {
       )
     )
   ) {
+    # Best-effort summary table extraction: fall through to $statistics below
+    # if a partial or custom validation object does not support tidy().
     tryCatch(
       {
         tidy_result <- generics::tidy(data)
