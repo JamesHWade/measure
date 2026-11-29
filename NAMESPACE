@@ -301,6 +301,7 @@ S3method(print,deconv_quality)
 S3method(print,measure_accuracy)
 S3method(print,measure_acquisition)
 S3method(print,measure_assessment)
+S3method(print,measure_batch_lineage)
 S3method(print,measure_batch_results)
 S3method(print,measure_bland_altman)
 S3method(print,measure_calibration)
@@ -484,6 +485,7 @@ S3method(summary,measure_batch_results)
 S3method(summary,measure_results)
 S3method(summary,measure_validation_report)
 S3method(tidy,measure_accuracy)
+S3method(tidy,measure_batch_lineage)
 S3method(tidy,measure_batch_results)
 S3method(tidy,measure_bland_altman)
 S3method(tidy,measure_calibration)
@@ -732,6 +734,7 @@ export(has_validation_section)
 export(infer_axis_type)
 export(initialize_peak_params)
 export(is_measure_acquisition)
+export(is_measure_batch_lineage)
 export(is_measure_batch_results)
 export(is_measure_calibration)
 export(is_measure_list)
@@ -747,6 +750,7 @@ export(measure_acquisition)
 export(measure_apply)
 export(measure_assess)
 export(measure_axis_info)
+export(measure_batch_lineage)
 export(measure_bland_altman)
 export(measure_calibration_fit)
 export(measure_calibration_predict)
@@ -986,10 +990,12 @@ importFrom(ggplot2,
   fortify
 )
 importFrom(lifecycle,badge)
-importFrom(rlang,"%||%")
-importFrom(rlang,":=")
-importFrom(rlang,.data)
-importFrom(rlang,.env)
+importFrom(rlang,
+  "%||%",
+  ":=",
+  .data,
+  .env
+)
 importFrom(stats,
   complete.cases,
   sd
