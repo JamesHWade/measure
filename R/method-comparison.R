@@ -436,9 +436,7 @@ measure_deming_regression <- function(
 #'
 #' @export
 #'
-#' @examples
-#' \dontrun{
-#' # Requires mcr package
+#' @examplesIf rlang::is_installed("mcr")
 #' data <- data.frame(
 #'   reference = c(5.2, 10.5, 15.8, 25.3, 50.1, 75.4, 100.2),
 #'   new_method = c(5.1, 10.8, 16.2, 25.9, 49.8, 76.1, 101.3)
@@ -451,7 +449,6 @@ measure_deming_regression <- function(
 #' )
 #'
 #' print(result)
-#' }
 measure_passing_bablok <- function(
   data,
   method1_col,

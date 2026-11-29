@@ -135,9 +135,11 @@
 #'
 #' @return Invisible `TRUE`.
 #'
-#' @examples
-#' \dontrun{
-#' # In a technique pack's R/zzz.R file:
+#' @details
+#' Call `register_peak_algorithm()` from your technique pack's `.onLoad()` hook
+#' (typically in `R/zzz.R`):
+#'
+#' ```r
 #' .onLoad <- function(libname, pkgname) {
 #'   if (requireNamespace("measure", quietly = TRUE)) {
 #'     measure::register_peak_algorithm(
@@ -150,7 +152,7 @@
 #'     )
 #'   }
 #' }
-#' }
+#' ```
 #'
 #' @seealso [peak_algorithms()], [get_peak_algorithm()]
 #' @export

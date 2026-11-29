@@ -82,26 +82,32 @@ This step requires the \code{multiway} package. Install with:
 \code{install.packages("multiway")}
 }
 \examples{
-\dontrun{
+\dontshow{if (rlang::is_installed("multiway")) withAutoprint(\{ # examplesIf}
 library(recipes)
 
-# After ingesting 2D data as nD measurements
-rec <- recipe(concentration ~ ., data = lc_dad_data) |>
+grid <- expand.grid(sample = 1:4, time = 1:4, wavelength = 1:3)
+grid$concentration <- grid$sample * 10
+grid$absorbance <- abs(
+  grid$sample * exp(-0.3 * (grid$time - 2)^2) * (1 + 0.2 * grid$wavelength)
+)
+
+rec <- recipe(concentration ~ ., data = grid) |>
+  update_role(sample, new_role = "id") |>
   step_measure_input_long(
     absorbance,
     location = vars(time, wavelength)
   ) |>
-  step_measure_tucker(ranks = c(5, 3)) |>
+  step_measure_tucker(ranks = c(2, 2)) |>
   prep()
 
 bake(rec, new_data = NULL)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=step_measure_parafac]{step_measure_parafac()}} for PARAFAC decomposition
 
-Other measure-multiway: 
-\code{\link{step_measure_mcr_als}()},
-\code{\link{step_measure_parafac}()}
+Other measure-multiway:
+\code{\link[=step_measure_mcr_als]{step_measure_mcr_als()}},
+\code{\link[=step_measure_parafac]{step_measure_parafac()}}
 }
 \concept{measure-multiway}

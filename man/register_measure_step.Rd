@@ -34,18 +34,17 @@ registering the pack with \code{\link[=register_measure_pack]{register_measure_p
 \details{
 Registration is idempotent: calling this function multiple times with the
 same \code{pack_name} and \code{step_name} will update rather than duplicate the entry.
-}
-\examples{
-\dontrun{
-# In a technique pack's R/zzz.R file:
-measure::register_measure_step(
+
+Call \code{register_measure_step()} from your technique pack's \code{.onLoad()} hook
+(typically in \code{R/zzz.R}):
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{measure::register_measure_step(
   step_name = "step_sec_mw_averages",
   pack_name = pkgname,
   category = "calculation",
   description = "Calculate Mn, Mw, Mz, dispersity"
 )
-}
-
+}\if{html}{\out{</div>}}
 }
 \seealso{
 \code{\link[=register_measure_pack]{register_measure_pack()}}, \code{\link[=measure_steps]{measure_steps()}}

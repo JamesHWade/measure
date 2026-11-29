@@ -83,28 +83,22 @@ Install TinyTeX with \code{quarto::quarto_install_tinytex()}.
 }
 }
 \examples{
-\dontrun{
-# Create a validation report (see measure_validation_report examples)
+\dontshow{if (rlang::is_installed("quarto") && !is.null(quarto::quarto_path())) withAutoprint(\{ # examplesIf}
+\donttest{
 report <- measure_validation_report(
   title = "Method Validation Report",
   method_name = "HPLC Assay",
   analyst = "J. Smith"
 )
 
-# Render to HTML with ICH Q2 template
-render_validation_report(report, output_format = "html")
-
-# Render to PDF with USP template
 render_validation_report(
   report,
-  output_format = "pdf",
-  template = "usp_1225",
-  output_file = "validation_report.pdf"
+  output_format = "html",
+  output_dir = tempdir(),
+  open = FALSE
 )
-
-# Render to Word for editing
-render_validation_report(report, output_format = "docx")
 }
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=measure_validation_report]{measure_validation_report()}} to create the report object.

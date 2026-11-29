@@ -60,27 +60,28 @@ For \code{recipe}:
 }
 }
 \examples{
-\dontrun{
 library(ggplot2)
+library(recipes)
 
 # Single spectrum
-spec <- new_measure_tbl(location = 1:100, value = sin(1:100 / 10) + rnorm(100, sd = 0.1))
+spec <- new_measure_tbl(location = 1:50, value = sin(1:50 / 8))
 autoplot(spec)
 
 # Multiple spectra with summary
-rec <- recipe(water ~ ., data = meats_long) |>
+sub_meats <- meats_long[meats_long$id <= 5, ]
+rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
+  update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   prep()
 baked <- bake(rec, new_data = NULL)
 autoplot(baked$.measures, summary = TRUE)
 
 # Recipe before/after comparison
-rec <- recipe(water ~ ., data = meats_long) |>
+rec_snv <- recipe(water + fat + protein ~ ., data = sub_meats) |>
   update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   step_measure_snv() |>
   prep()
-autoplot(rec, n_samples = 10)
-}
+autoplot(rec_snv, n_samples = 5)
 
 }

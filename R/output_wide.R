@@ -10,12 +10,14 @@
 #'   `measures` is `NULL`, an error will be thrown prompting you to specify
 #'   which column to output.
 #' @param prefix A character string used to name the new columns.
+#' @return An updated version of `recipe` with the new step added to the
+#'   sequence of any existing operations.
 #' @details
-#' This step is designed convert analytical measurements from their internal
+#' This step is designed to convert analytical measurements from their internal
 #' data structure to separate columns.
 #'
 #' Wide outputs can be helpful when you want to use standard recipes steps with
-#' the measuresments, such as [recipes::step_pca()], [recipes::step_pls()], and
+#' the measurements, such as [recipes::step_pca()], [recipes::step_pls()], and
 #' so on.
 #' @examples
 #' library(dplyr)

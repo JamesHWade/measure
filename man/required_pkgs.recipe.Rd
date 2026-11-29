@@ -62,6 +62,9 @@
 
 \item{...}{Not used.}
 }
+\value{
+A character vector of package names required by the step.
+}
 \description{
 Set package dependencies
 }

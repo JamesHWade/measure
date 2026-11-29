@@ -24,20 +24,20 @@ Invisible \code{TRUE}.
 Registers an external technique pack with the measure package. This function
 should be called from the \code{.onLoad()} function of technique pack packages.
 }
-\examples{
-\dontrun{
-# In a technique pack's R/zzz.R file:
-.onLoad <- function(libname, pkgname) {
-  if (requireNamespace("measure", quietly = TRUE)) {
+\details{
+Call \code{register_measure_pack()} from your technique pack's \code{.onLoad()} hook
+(typically in \code{R/zzz.R}):
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{.onLoad <- function(libname, pkgname) \{
+  if (requireNamespace("measure", quietly = TRUE)) \{
     measure::register_measure_pack(
       pack_name = pkgname,
       technique = "SEC/GPC",
       description = "Size Exclusion Chromatography"
     )
-  }
-}
-}
-
+  \}
+\}
+}\if{html}{\out{</div>}}
 }
 \seealso{
 \code{\link[=register_measure_step]{register_measure_step()}}, \code{\link[=measure_packs]{measure_packs()}}

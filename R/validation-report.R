@@ -360,28 +360,20 @@ measure_validation_report <- function(
 #' @seealso [measure_validation_report()] to create the report object.
 #'
 #' @export
-#' @examples
-#' \dontrun{
-#' # Create a validation report (see measure_validation_report examples)
+#' @examplesIf rlang::is_installed("quarto") && !is.null(quarto::quarto_path())
+#' \donttest{
 #' report <- measure_validation_report(
 #'   title = "Method Validation Report",
 #'   method_name = "HPLC Assay",
 #'   analyst = "J. Smith"
 #' )
 #'
-#' # Render to HTML with ICH Q2 template
-#' render_validation_report(report, output_format = "html")
-#'
-#' # Render to PDF with USP template
 #' render_validation_report(
 #'   report,
-#'   output_format = "pdf",
-#'   template = "usp_1225",
-#'   output_file = "validation_report.pdf"
+#'   output_format = "html",
+#'   output_dir = tempdir(),
+#'   open = FALSE
 #' )
-#'
-#' # Render to Word for editing
-#' render_validation_report(report, output_format = "docx")
 #' }
 render_validation_report <- function(
   report,

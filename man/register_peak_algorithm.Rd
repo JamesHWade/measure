@@ -38,11 +38,12 @@ Invisible \code{TRUE}.
 Registers a peak detection algorithm with the measure package. This function
 can be called from technique pack packages to add specialized algorithms.
 }
-\examples{
-\dontrun{
-# In a technique pack's R/zzz.R file:
-.onLoad <- function(libname, pkgname) {
-  if (requireNamespace("measure", quietly = TRUE)) {
+\details{
+Call \code{register_peak_algorithm()} from your technique pack's \code{.onLoad()} hook
+(typically in \code{R/zzz.R}):
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{.onLoad <- function(libname, pkgname) \{
+  if (requireNamespace("measure", quietly = TRUE)) \{
     measure::register_peak_algorithm(
       name = "sec_loess_ist",
       algorithm_fn = .detect_peaks_sec_loess_ist,
@@ -51,10 +52,9 @@ can be called from technique pack packages to add specialized algorithms.
       default_params = list(loess_span = 0.01, ist_points = 50),
       technique = "SEC/GPC"
     )
-  }
-}
-}
-
+  \}
+\}
+}\if{html}{\out{</div>}}
 }
 \seealso{
 \code{\link[=peak_algorithms]{peak_algorithms()}}, \code{\link[=get_peak_algorithm]{get_peak_algorithm()}}

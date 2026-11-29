@@ -246,24 +246,22 @@ measure_identify_columns <- function(data, patterns = measure_column_patterns) {
 #' | outcome | Target variable(s) for modeling |
 #'
 #' @examples
-#' \dontrun{
 #' library(recipes)
 #'
-#' # Basic role assignment
-#' rec <- recipe(outcome ~ ., data = my_data) |>
-#'   set_measure_roles(
-#'     id_cols = sample_id,
-#'     metadata_cols = c(batch, operator)
-#'   )
+#' demo_data <- tibble::tibble(
+#'   sample_id = c("S1", "S2", "S3"),
+#'   batch = c("B1", "B1", "B2"),
+#'   outcome = c(1.2, 2.4, 3.1),
+#'   x1 = c(0.1, 0.2, 0.3),
+#'   x2 = c(0.4, 0.5, 0.6)
+#' )
 #'
-#' # With QC and blank identification by column name patterns
-#' rec <- recipe(outcome ~ ., data = my_data) |>
+#' rec <- recipe(outcome ~ ., data = demo_data) |>
 #'   set_measure_roles(
 #'     id_cols = sample_id,
-#'     blank_cols = starts_with("blank_"),
-#'     qc_cols = starts_with("qc_")
+#'     metadata_cols = batch
 #'   )
-#' }
+#' summary(rec)
 #'
 #' @export
 set_measure_roles <- function(
@@ -336,11 +334,10 @@ set_measure_roles <- function(
 #' - No ID column identified
 #'
 #' @examples
-#' \dontrun{
 #' library(recipes)
 #'
 #' # Check a properly structured recipe
-#' rec <- recipe(outcome ~ ., data = meats_long) |>
+#' rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 #'   update_role(id, new_role = "id") |>
 #'   step_measure_input_long(transmittance, location = vars(channel)) |>
 #'   step_measure_snv() |>
@@ -348,12 +345,11 @@ set_measure_roles <- function(
 #'
 #' check_measure_recipe(rec)
 #'
-#' # Check a recipe with issues
-#' bad_rec <- recipe(outcome ~ ., data = my_data) |>
-#'   step_measure_snv()  # Missing input step!
+#' # Check a recipe missing an input step
+#' bad_rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
+#'   step_measure_snv()
 #'
 #' check_measure_recipe(bad_rec)
-#' }
 #'
 #' @export
 check_measure_recipe <- function(recipe, strict = TRUE) {

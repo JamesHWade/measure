@@ -447,9 +447,11 @@ validate_peak_model_params <- function(model, params) {
 #'
 #' @return Invisible `TRUE`.
 #'
-#' @examples
-#' \dontrun{
-#' # In a technique pack's R/zzz.R:
+#' @details
+#' Call `register_peak_model()` from your technique pack's `.onLoad()` hook
+#' (typically in `R/zzz.R`):
+#'
+#' ```r
 #' register_peak_model(
 #'   name = "fraser_suzuki",
 #'   constructor = fraser_suzuki_model,
@@ -457,7 +459,7 @@ validate_peak_model_params <- function(model, params) {
 #'   description = "Fraser-Suzuki asymmetric peak",
 #'   technique = "SEC/GPC"
 #' )
-#' }
+#' ```
 #'
 #' @seealso [peak_models()], [create_peak_model()]
 #' @export

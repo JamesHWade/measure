@@ -26,12 +26,12 @@ Useful for comparing different parameter settings or preprocessing
 strategies.
 }
 \examples{
-\dontrun{
 library(recipes)
 library(ggplot2)
 
 # Compare SNV vs MSC preprocessing
-base_rec <- recipe(water ~ ., data = meats_long) |>
+sub_meats <- meats_long[meats_long$id <= 5, ]
+base_rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
   update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel))
 
@@ -46,8 +46,7 @@ msc_rec <- base_rec |>
 plot_measure_comparison(
   "SNV" = snv_rec,
   "MSC" = msc_rec,
-  n_samples = 10
+  n_samples = 5
 )
-}
 
 }

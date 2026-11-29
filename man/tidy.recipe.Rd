@@ -9,8 +9,8 @@
 %   R/method-comparison.R, R/msc.R, R/mw-calculations.R, R/normalize-sample.R,
 %   R/output_long.R, R/output_wide.R, R/peak-operations.R, R/precision.R,
 %   R/qc.R, R/reference-subtract.R, R/region-operations.R, R/savitzky_golay.R,
-%   R/scale-variable.R, R/scatter-extended.R, R/smooth-wavelet.R,
-%   R/smooth.R, R/snv.R, R/spectral-math.R, R/step_channel_align.R,
+%   R/scale-variable.R, R/scatter-extended.R, R/smooth-wavelet.R, R/smooth.R,
+%   R/snv.R, R/spectral-math.R, R/step_channel_align.R,
 %   R/step_channel_combine.R, R/step_channel_ratio.R, R/step_mcr_als.R,
 %   R/step_parafac.R, R/step_tucker.R, R/surrogate-recovery.R
 \name{tidy.measure_accuracy}
@@ -376,6 +376,10 @@
 \item{...}{Not used.}
 
 \item{type}{For PARAFAC steps, either \code{"loadings"} or \code{"parameters"}.}
+}
+\value{
+A \code{\link[tibble:tibble]{tibble::tibble()}} describing the step's parameters or learned
+quantities.
 }
 \description{
 Tidiers for measure steps

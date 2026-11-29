@@ -39,16 +39,20 @@ may affect the computations for subsequent operations.}
 
 \item{id}{A character string that is unique to this step to identify it.}
 }
+\value{
+An updated version of \code{recipe} with the new step added to the
+sequence of any existing operations.
+}
 \description{
 \code{step_measure_output_wide} creates a \emph{specification} of a recipe
 step that converts measures to multiple columns (i.e., "wide" format).
 }
 \details{
-This step is designed convert analytical measurements from their internal
+This step is designed to convert analytical measurements from their internal
 data structure to separate columns.
 
 Wide outputs can be helpful when you want to use standard recipes steps with
-the measuresments, such as \code{\link[recipes:step_pca]{recipes::step_pca()}}, \code{\link[recipes:step_pls]{recipes::step_pls()}}, and
+the measurements, such as \code{\link[recipes:step_pca]{recipes::step_pca()}}, \code{\link[recipes:step_pls]{recipes::step_pls()}}, and
 so on.
 }
 \examples{
@@ -81,9 +85,9 @@ output_rec |> bake(new_data = small_te)
 
 }
 \seealso{
-Other input/output steps: 
-\code{\link{step_measure_input_long}()},
-\code{\link{step_measure_input_wide}()},
-\code{\link{step_measure_output_long}()}
+Other input/output steps:
+\code{\link[=step_measure_input_long]{step_measure_input_long()}},
+\code{\link[=step_measure_input_wide]{step_measure_input_wide()}},
+\code{\link[=step_measure_output_long]{step_measure_output_long()}}
 }
 \concept{input/output steps}

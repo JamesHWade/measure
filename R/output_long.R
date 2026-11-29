@@ -1,9 +1,8 @@
 #' Reorganize Measurements to Long Format
 #'
 #' `step_measure_output_long` creates a *specification* of a recipe
-#'
-#'  step that converts measures to a format with columns for the measurement and
-#'  the corresponding location (i.e., "long" format).
+#' step that converts measures to a format with columns for the measurement and
+#' the corresponding location (i.e., "long" format).
 #'
 #' @family input/output steps
 #' @inheritParams recipes::step_center
@@ -18,8 +17,10 @@
 #'   location columns. For 1D data, this becomes the column name (default:
 #'   `.location`). For nD data, this becomes a prefix with dimension suffixes
 #'   (e.g., `.location_1`, `.location_2`).
+#' @return An updated version of `recipe` with the new step added to the
+#'   sequence of any existing operations.
 #' @details
-#' This step is designed convert analytical measurements from their internal
+#' This step is designed to convert analytical measurements from their internal
 #' data structure to a long format with explicit location columns.
 #'
 #' For 1D data, the output has two columns: the measurement value and a single

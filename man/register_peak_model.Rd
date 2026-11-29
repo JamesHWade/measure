@@ -30,18 +30,18 @@ Invisible \code{TRUE}.
 Registers a peak model constructor with the measure package. Technique packs
 can use this to add custom peak shapes.
 }
-\examples{
-\dontrun{
-# In a technique pack's R/zzz.R:
-register_peak_model(
+\details{
+Call \code{register_peak_model()} from your technique pack's \code{.onLoad()} hook
+(typically in \code{R/zzz.R}):
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{register_peak_model(
   name = "fraser_suzuki",
   constructor = fraser_suzuki_model,
   pack_name = pkgname,
   description = "Fraser-Suzuki asymmetric peak",
   technique = "SEC/GPC"
 )
-}
-
+}\if{html}{\out{</div>}}
 }
 \seealso{
 \code{\link[=peak_models]{peak_models()}}, \code{\link[=create_peak_model]{create_peak_model()}}
