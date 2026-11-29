@@ -832,8 +832,7 @@ profile samples as though they were discrete centroid peaks.
 profile_row <- match("scan-profile", raw_acquisition$scans$scan_id)
 profile_spectrum <- raw_acquisition$scans$.measures[[profile_row]]
 profile_spectrum
-#> <measure_tbl [1 x 2]>
-#> # A tibble: 1 × 2
+#> # A measure_tbl: 1 x 2
 #>   location value
 #>      <dbl> <dbl>
 #> 1     99.7   3.1

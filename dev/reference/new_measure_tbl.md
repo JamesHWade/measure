@@ -42,8 +42,7 @@ spec <- new_measure_tbl(
   value = sin(seq(1000, 1100, by = 10) / 50)
 )
 spec
-#> <measure_tbl [11 x 2]>
-#> # A tibble: 11 × 2
+#> # A measure_tbl: 11 x 2
 #>    location    value
 #>       <dbl>    <dbl>
 #>  1     1000  0.913  

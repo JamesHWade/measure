@@ -73,8 +73,7 @@ result <- bake(rec, new_data = NULL)
 # Extract one measurement
 one_measurement <- result$.measures[[1]]
 one_measurement
-#> <measure_tbl [100 x 2]>
-#> # A tibble: 100 × 2
+#> # A measure_tbl: 100 x 2
 #>    location value
 #>       <int> <dbl>
 #>  1        1  2.62
@@ -198,8 +197,7 @@ inspect_measure_data <- function(data) {
 
 inspect_measure_data(result)
 #> $.measures
-#> <measure_tbl [100 x 2]>
-#> # A tibble: 100 × 2
+#> # A measure_tbl: 100 x 2
 #>    location value
 #>       <int> <dbl>
 #>  1        1  2.62
@@ -300,8 +298,7 @@ safe_result$errors
 #>   <chr>      <int> <chr>               
 #> 1 .measures      1 Non-positive values!
 head(safe_result$result$.measures[[1]])
-#> <measure_tbl [6 x 2]>
-#> # A tibble: 6 × 2
+#> # A measure_tbl: 6 x 2
 #>   location value
 #>      <dbl> <dbl>
 #> 1        1  0   

@@ -71,8 +71,7 @@ m2d <- new_measure_nd_tbl(
 # Unfold to 1D
 m1d <- measure_unfold(m2d)
 m1d
-#> <measure_tbl [12 x 2]>
-#> # A tibble: 12 × 2
+#> # A measure_tbl: 12 x 2
 #>    location value
 #>       <int> <int>
 #>  1        1     1

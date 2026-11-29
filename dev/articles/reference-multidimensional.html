@@ -270,9 +270,8 @@ sample:</p>
 <span><span class="co">#&gt; [1] "measure_nd_tbl" "measure_tbl"    "tbl_df"         "tbl"           </span></span>
 <span><span class="co">#&gt; [5] "data.frame"</span></span>
 <span><span class="va">m1</span></span>
-<span><span class="co">#&gt; &lt;measure_nd_tbl [40 x 3] time x wavelength&gt;</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [40 x 3]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 40 × 3</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_nd_tbl: 40 x 3</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># Dimensions:       time x wavelength</span></span></span>
 <span><span class="co">#&gt;    location_1 location_2 value</span></span>
 <span><span class="co">#&gt;         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span>          0        254 114. </span></span>
@@ -467,8 +466,7 @@ modeling techniques that expect vectors:</p>
 <code class="sourceCode R"><span><span class="co"># Unfold 2D to 1D</span></span>
 <span><span class="va">m1d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_unfold.html">measure_unfold</a></span><span class="op">(</span><span class="va">m1</span><span class="op">)</span></span>
 <span><span class="va">m1d</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [40 x 2]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 40 × 2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_tbl: 40 x 2</span></span></span>
 <span><span class="co">#&gt;    location value</span></span>
 <span><span class="co">#&gt;       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span>        1 114. </span></span>
@@ -503,8 +501,7 @@ coordinates:</p>
 <code class="sourceCode R"><span><span class="co"># Extract data at wavelength = 254</span></span>
 <span><span class="va">slice_254</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_slice.html">measure_slice</a></span><span class="op">(</span><span class="va">m1</span>, wavelength <span class="op">=</span> <span class="fl">254</span><span class="op">)</span></span>
 <span><span class="va">slice_254</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [10 x 2]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 10 × 2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_tbl: 10 x 2</span></span></span>
 <span><span class="co">#&gt;    location value</span></span>
 <span><span class="co">#&gt;       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span>        0 114. </span></span>
@@ -531,8 +528,7 @@ coordinates:</p>
 <code class="sourceCode R"><span><span class="co"># Average across wavelengths to get time trace</span></span>
 <span><span class="va">time_trace</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_project.html">measure_project</a></span><span class="op">(</span><span class="va">m1</span>, along <span class="op">=</span> <span class="st">"wavelength"</span><span class="op">)</span></span>
 <span><span class="va">time_trace</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [10 x 2]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 10 × 2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_tbl: 10 x 2</span></span></span>
 <span><span class="co">#&gt;    location value</span></span>
 <span><span class="co">#&gt;       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span>        0 105. </span></span>
@@ -549,8 +545,7 @@ coordinates:</p>
 <span><span class="co"># Sum across time to get total absorbance per wavelength</span></span>
 <span><span class="va">wl_total</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_project.html">measure_project</a></span><span class="op">(</span><span class="va">m1</span>, along <span class="op">=</span> <span class="st">"time"</span>, fn <span class="op">=</span> <span class="va">sum</span><span class="op">)</span></span>
 <span><span class="va">wl_total</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [4 x 2]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 4 × 2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_tbl: 4 x 2</span></span></span>
 <span><span class="co">#&gt;   location value</span></span>
 <span><span class="co">#&gt;      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>      254 <span style="text-decoration: underline;">1</span>044.</span></span>

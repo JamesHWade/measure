@@ -77,9 +77,8 @@ meas_2d <- new_measure_nd_tbl(
   dim_units = c("min", "nm")
 )
 meas_2d
-#> <measure_nd_tbl [15 x 3] retention_time x wavelength>
-#> <measure_tbl [15 x 3]>
-#> # A tibble: 15 × 3
+#> # A measure_nd_tbl: 15 x 3
+#> # Dimensions:       retention_time x wavelength
 #>    location_1 location_2   value
 #>         <dbl>      <dbl>   <dbl>
 #>  1        0          254  2.19  

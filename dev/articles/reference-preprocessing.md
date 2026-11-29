@@ -1548,8 +1548,7 @@ result <- measure_map(baked_data, ~ {
 
 # Check results
 result$.measures[[1]]
-#> <measure_tbl [100 x 2]>
-#> # A tibble: 100 × 2
+#> # A measure_tbl: 100 x 2
 #>    location  value
 #>       <dbl>  <dbl>
 #>  1     850  -0.317
@@ -1602,8 +1601,7 @@ safe_result$errors
 
 # The other samples are transformed; the failed sample keeps its original values.
 head(safe_result$result$.measures[[1]])
-#> <measure_tbl [6 x 2]>
-#> # A tibble: 6 × 2
+#> # A measure_tbl: 6 x 2
 #>   location value
 #>      <dbl> <dbl>
 #> 1     850   0   

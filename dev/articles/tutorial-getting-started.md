@@ -169,8 +169,7 @@ internal_format
 
 # Each element contains location and value
 internal_format$.measures[[1]]
-#> <measure_tbl [100 x 2]>
-#> # A tibble: 100 × 2
+#> # A measure_tbl: 100 x 2
 #>    location value
 #>       <int> <dbl>
 #>  1        1  2.62

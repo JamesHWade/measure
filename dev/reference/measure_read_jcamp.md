@@ -87,8 +87,7 @@ headers[headers$label %in% c("TITLE", "ORIGIN", "OWNER"), ]
 record <- measure_read_jcamp(path, "film", "scan-01", "ir", "film-ir", "file-01")
 spectrum <- record$curves$.measures[[1]]
 spectrum[which.max(spectrum$value), ]
-#> <measure_tbl [1 x 2]>
-#> # A tibble: 1 × 2
+#> # A measure_tbl: 1 x 2
 #>   location value
 #>      <dbl> <dbl>
 #> 1     1736 0.455

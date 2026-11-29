@@ -562,16 +562,14 @@ records, not physical text lines.</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>            1           5                     5</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>            1           9                     9</span></span>
 <span><span class="va">raw_trace_254</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [3 x 2]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_tbl: 3 x 2</span></span></span>
 <span><span class="co">#&gt;   location value</span></span>
 <span><span class="co">#&gt;      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>      3    0.42</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>      1.5  0.58</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>      0    0.83</span></span>
 <span><span class="va">record_trace</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [3 x 2]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_tbl: 3 x 2</span></span></span>
 <span><span class="co">#&gt;   location value</span></span>
 <span><span class="co">#&gt;      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>      0    0.83</span></span>
@@ -648,8 +646,7 @@ point.</p>
 <span>  drop <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">trace_254</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [4 x 2]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 4 × 2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_tbl: 4 x 2</span></span></span>
 <span><span class="co">#&gt;   location value</span></span>
 <span><span class="co">#&gt;      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     1.75 1.25 </span></span>
@@ -663,9 +660,8 @@ point.</p>
 <span>  drop <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">time_window</span></span>
-<span><span class="co">#&gt; &lt;measure_nd_tbl [4 x 3] retention_time x wavelength&gt;</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [4 x 3]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 4 × 3</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_nd_tbl: 4 x 3</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># Dimensions:       retention_time x wavelength</span></span></span>
 <span><span class="co">#&gt;   location_1 location_2  value</span></span>
 <span><span class="co">#&gt;        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>       1.75        254  1.25 </span></span>
@@ -757,8 +753,7 @@ scalar response unit (<code>AU</code>) are also declared.</p>
 <span></span>
 <span><span class="fu"><a href="../reference/validate_measure_record.html">validate_measure_record</a></span><span class="op">(</span><span class="va">record</span><span class="op">)</span></span>
 <span><span class="va">record</span><span class="op">$</span><span class="va">curves</span><span class="op">$</span><span class="va">.measures</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [3 x 2]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_tbl: 3 x 2</span></span></span>
 <span><span class="co">#&gt;   location value</span></span>
 <span><span class="co">#&gt;      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>      0    0.83</span></span>

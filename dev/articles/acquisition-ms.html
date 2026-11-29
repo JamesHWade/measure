@@ -1087,8 +1087,7 @@ profile samples as though they were discrete centroid peaks.</p>
 <code class="sourceCode R"><span><span class="va">profile_row</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="st">"scan-profile"</span>, <span class="va">raw_acquisition</span><span class="op">$</span><span class="va">scans</span><span class="op">$</span><span class="va">scan_id</span><span class="op">)</span></span>
 <span><span class="va">profile_spectrum</span> <span class="op">&lt;-</span> <span class="va">raw_acquisition</span><span class="op">$</span><span class="va">scans</span><span class="op">$</span><span class="va">.measures</span><span class="op">[[</span><span class="va">profile_row</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="va">profile_spectrum</span></span>
-<span><span class="co">#&gt; &lt;measure_tbl [1 x 2]&gt;</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A measure_tbl: 1 x 2</span></span></span>
 <span><span class="co">#&gt;   location value</span></span>
 <span><span class="co">#&gt;      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     99.7   3.1</span></span>

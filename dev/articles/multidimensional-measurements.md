@@ -491,16 +491,14 @@ point_mapping
 #> 2            1           5                     5
 #> 3            1           9                     9
 raw_trace_254
-#> <measure_tbl [3 x 2]>
-#> # A tibble: 3 × 2
+#> # A measure_tbl: 3 x 2
 #>   location value
 #>      <dbl> <dbl>
 #> 1      3    0.42
 #> 2      1.5  0.58
 #> 3      0    0.83
 record_trace
-#> <measure_tbl [3 x 2]>
-#> # A tibble: 3 × 2
+#> # A measure_tbl: 3 x 2
 #>   location value
 #>      <dbl> <dbl>
 #> 1      0    0.83
@@ -585,8 +583,7 @@ trace_254 <- measure_slice(
   drop = TRUE
 )
 trace_254
-#> <measure_tbl [4 x 2]>
-#> # A tibble: 4 × 2
+#> # A measure_tbl: 4 x 2
 #>   location value
 #>      <dbl> <dbl>
 #> 1     1.75 1.25 
@@ -600,9 +597,8 @@ time_window <- measure_slice(
   drop = FALSE
 )
 time_window
-#> <measure_nd_tbl [4 x 3] retention_time x wavelength>
-#> <measure_tbl [4 x 3]>
-#> # A tibble: 4 × 3
+#> # A measure_nd_tbl: 4 x 3
+#> # Dimensions:       retention_time x wavelength
 #>   location_1 location_2  value
 #>        <dbl>      <dbl>  <dbl>
 #> 1       1.75        254  1.25 
@@ -700,8 +696,7 @@ record <- measure_record(
 
 validate_measure_record(record)
 record$curves$.measures[[1]]
-#> <measure_tbl [3 x 2]>
-#> # A tibble: 3 × 2
+#> # A measure_tbl: 3 x 2
 #>   location value
 #>      <dbl> <dbl>
 #> 1      0    0.83

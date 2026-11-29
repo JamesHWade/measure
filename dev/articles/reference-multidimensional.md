@@ -179,9 +179,8 @@ class(m1)
 #> [1] "measure_nd_tbl" "measure_tbl"    "tbl_df"         "tbl"           
 #> [5] "data.frame"
 m1
-#> <measure_nd_tbl [40 x 3] time x wavelength>
-#> <measure_tbl [40 x 3]>
-#> # A tibble: 40 × 3
+#> # A measure_nd_tbl: 40 x 3
+#> # Dimensions:       time x wavelength
 #>    location_1 location_2 value
 #>         <dbl>      <dbl> <dbl>
 #>  1          0        254 114. 
@@ -415,8 +414,7 @@ vectors:
 # Unfold 2D to 1D
 m1d <- measure_unfold(m1)
 m1d
-#> <measure_tbl [40 x 2]>
-#> # A tibble: 40 × 2
+#> # A measure_tbl: 40 x 2
 #>    location value
 #>       <int> <dbl>
 #>  1        1 114. 
@@ -457,8 +455,7 @@ extracts subsets at specific coordinates:
 # Extract data at wavelength = 254
 slice_254 <- measure_slice(m1, wavelength = 254)
 slice_254
-#> <measure_tbl [10 x 2]>
-#> # A tibble: 10 × 2
+#> # A measure_tbl: 10 x 2
 #>    location value
 #>       <dbl> <dbl>
 #>  1        0 114. 
@@ -488,8 +485,7 @@ aggregates across dimensions:
 # Average across wavelengths to get time trace
 time_trace <- measure_project(m1, along = "wavelength")
 time_trace
-#> <measure_tbl [10 x 2]>
-#> # A tibble: 10 × 2
+#> # A measure_tbl: 10 x 2
 #>    location value
 #>       <dbl> <dbl>
 #>  1        0 105. 
@@ -506,8 +502,7 @@ time_trace
 # Sum across time to get total absorbance per wavelength
 wl_total <- measure_project(m1, along = "time", fn = sum)
 wl_total
-#> <measure_tbl [4 x 2]>
-#> # A tibble: 4 × 2
+#> # A measure_tbl: 4 x 2
 #>   location value
 #>      <dbl> <dbl>
 #> 1      254 1044.
