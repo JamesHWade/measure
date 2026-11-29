@@ -54,5 +54,5 @@ tidy(report)
 #> # A tibble: 1 × 6
 #>   section limit_type value method       k uncertainty
 #>   <chr>   <chr>      <dbl> <chr>    <dbl>       <dbl>
-#> 1 LOD/LOQ LOD         88.1 blank_sd     3        13.1
+#> 1 LOD/LOQ LOD         86.4 blank_sd     3        10.3
 ```

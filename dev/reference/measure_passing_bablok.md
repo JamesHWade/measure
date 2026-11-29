@@ -93,8 +93,6 @@ Other method-comparison:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Requires mcr package
 data <- data.frame(
   reference = c(5.2, 10.5, 15.8, 25.3, 50.1, 75.4, 100.2),
   new_method = c(5.1, 10.8, 16.2, 25.9, 49.8, 76.1, 101.3)
@@ -105,7 +103,25 @@ result <- measure_passing_bablok(
   method1_col = "reference",
   method2_col = "new_method"
 )
+#> Warning: Passing-Bablok regression typically requires at least 10 observations for
+#> reliable results.
 
 print(result)
-} # }
+#> measure_passing_bablok
+#> ──────────────────────────────────────────────────────────────────────────────── 
+#> 
+#> Coefficients:
+#> # A tibble: 2 × 4
+#>   term      estimate ci_lower ci_upper
+#>   <chr>        <dbl>    <dbl>    <dbl>
+#> 1 intercept  -0.0419   -0.516    0.459
+#> 2 slope       1.01      0.996    1.03 
+#> 
+#> Statistics:
+#>   n = 7 
+#>   RMSE = 0.3699 
+#>   Correlation = 0.9999 
+#> 
+#> Linearity Test (CUSUM):
+#>   Not available
 ```

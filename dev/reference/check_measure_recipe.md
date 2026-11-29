@@ -69,22 +69,28 @@ The following checks are performed:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
 library(recipes)
 
 # Check a properly structured recipe
-rec <- recipe(outcome ~ ., data = meats_long) |>
+rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
   update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   step_measure_snv() |>
   step_measure_output_wide()
 
 check_measure_recipe(rec)
+#> # A tibble: 0 × 3
+#> # ℹ 3 variables: level <chr>, check <chr>, message <chr>
 
-# Check a recipe with issues
-bad_rec <- recipe(outcome ~ ., data = my_data) |>
-  step_measure_snv()  # Missing input step!
+# Check a recipe missing an input step
+bad_rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
+  step_measure_snv()
 
 check_measure_recipe(bad_rec)
-} # }
+#> # A tibble: 3 × 3
+#>   level   check     message                                                     
+#>   <chr>   <chr>     <chr>                                                       
+#> 1 error   no_input  Recipe has no input step. Add step_measure_input_wide() or …
+#> 2 warning no_output Recipe has no output step. Data will remain in internal .me…
+#> 3 info    no_id     No ID column identified. Consider using update_role(col, ne…
 ```

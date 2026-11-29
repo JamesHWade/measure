@@ -76,10 +76,10 @@ measure_repeatability(data, "concentration")
 #> measure_precision: repeatability 
 #> ──────────────────────────────────────────────────────────────────────────────── 
 #>   n = 10 
-#>   Mean = 99.73 
-#>   SD = 1.407 
-#>   CV = 1.4 %
-#>   95% CI: [98.72, 100.7]
+#>   Mean = 99.08 
+#>   SD = 2.375 
+#>   CV = 2.4 %
+#>   95% CI: [97.39, 100.8]
 
 # Repeatability at multiple concentration levels
 data <- data.frame(
@@ -96,22 +96,22 @@ measure_repeatability(data, "concentration", group_col = "level")
 #> 
 #> Group: low 
 #>   n = 6 
-#>   Mean = 9.693 
-#>   SD = 0.5634 
-#>   CV = 5.8 %
-#>   95% CI: [9.102, 10.28]
+#>   Mean = 9.65 
+#>   SD = 0.3523 
+#>   CV = 3.7 %
+#>   95% CI: [9.281, 10.02]
 #> 
 #> Group: mid 
 #>   n = 6 
-#>   Mean = 50.19 
-#>   SD = 0.5624 
-#>   CV = 1.1 %
-#>   95% CI: [49.6, 50.78]
+#>   Mean = 50.76 
+#>   SD = 2.017 
+#>   CV = 4 %
+#>   95% CI: [48.64, 52.88]
 #> 
 #> Group: high 
 #>   n = 6 
-#>   Mean = 102.6 
-#>   SD = 1.957 
-#>   CV = 1.9 %
-#>   95% CI: [100.5, 104.6]
+#>   Mean = 99.32 
+#>   SD = 3.205 
+#>   CV = 3.2 %
+#>   95% CI: [95.96, 102.7]
 ```

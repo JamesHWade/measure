@@ -115,26 +115,104 @@ to create the report object.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Create a validation report (see measure_validation_report examples)
+# \donttest{
 report <- measure_validation_report(
   title = "Method Validation Report",
   method_name = "HPLC Assay",
   analyst = "J. Smith"
 )
 
-# Render to HTML with ICH Q2 template
-render_validation_report(report, output_format = "html")
-
-# Render to PDF with USP template
 render_validation_report(
   report,
-  output_format = "pdf",
-  template = "usp_1225",
-  output_file = "validation_report.pdf"
+  output_format = "html",
+  output_dir = tempdir(),
+  open = FALSE
 )
-
-# Render to Word for editing
-render_validation_report(report, output_format = "docx")
-} # }
+#> ℹ Rendering validation report...
+#> 
+#> 
+#> processing file: report.qmd
+#> 1/51                            
+#> 2/51 [setup]                    
+#> 3/51                            
+#> 4/51 [title-block]              
+#> 5/51                            
+#> 6/51 [method-description]       
+#> 7/51                            
+#> 8/51 [validation-summary]       
+#> 9/51                            
+#> 10/51 [conclusions-executive]    
+#> 11/51                            
+#> 12/51 [specificity-section]      
+#> 13/51                            
+#> 14/51 [calibration-section]      
+#> 15/51                            
+#> 16/51 [calibration-plot]         
+#> 17/51                            
+#> 18/51 [linearity-section]        
+#> 19/51                            
+#> 20/51 [range-section]            
+#> 21/51                            
+#> 22/51 [accuracy-section]         
+#> 23/51                            
+#> 24/51 [precision-section]        
+#> 25/51                            
+#> 26/51 [lod-loq-section]          
+#> 27/51                            
+#> 28/51 [robustness-section]       
+#> 29/51                            
+#> 30/51 [carryover-section]        
+#> 31/51                            
+#> 32/51 [sst-section]              
+#> 33/51                            
+#> 34/51 [stability-section]        
+#> 35/51                            
+#> 36/51 [uncertainty-section]      
+#> 37/51                            
+#> 38/51 [uncertainty-plot]         
+#> 39/51                            
+#> 40/51 [method-comparison-section]
+#> 41/51                            
+#> 42/51 [method-comparison-plot]   
+#> 43/51                            
+#> 44/51 [conclusions-section]      
+#> 45/51                            
+#> 46/51 [references-section]       
+#> 47/51                            
+#> 48/51 [provenance-section]       
+#> 49/51                            
+#> 50/51 [appendices-section]       
+#> 51/51                            
+#> output file: report.knit.md
+#> 
+#> pandoc 
+#>   to: html
+#>   output-file: /tmp/Rtmpz4S0tL/validation_report_196c62c09438/method_validation_report.html
+#>   standalone: true
+#>   embed-resources: true
+#>   section-divs: true
+#>   html-math-method: mathjax
+#>   wrap: none
+#>   default-image-extension: png
+#>   toc: true
+#>   toc-depth: 3
+#>   number-sections: true
+#>   
+#> metadata
+#>   document-css: false
+#>   link-citations: true
+#>   date-format: long
+#>   lang: en
+#>   title: Analytical Method Validation Report
+#>   subtitle: ICH Q2(R2) Analytical Procedure Validation Report
+#>   toc-location: left
+#>   code-summary: Show code
+#>   theme: cosmo
+#>   output-file: method_validation_report.html
+#>   
+#> Output created: method_validation_report.html
+#> 
+#> 
+#> ✔ Report saved to /tmp/Rtmpz4S0tL/method_validation_report.html
+# }
 ```

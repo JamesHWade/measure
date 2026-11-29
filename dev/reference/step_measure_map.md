@@ -207,13 +207,35 @@ rec2 <- recipe(water + fat + protein ~ ., data = meats_long) |>
   }) |>
   prep()
 
-# Example 3: Using external package functions
-# (e.g., custom baseline from a spectroscopy package)
-if (FALSE) { # \dontrun{
+# Example 3: Passing extra arguments to a custom function
+scale_offset <- function(x, factor = 1) {
+  x$value <- (x$value - min(x$value)) * factor
+  x
+}
+
 rec3 <- recipe(water + fat + protein ~ ., data = meats_long) |>
   update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
-  step_measure_map(my_baseline_correction, method = "als") |>
+  step_measure_map(scale_offset, factor = 2) |>
   step_measure_output_wide()
-} # }
+
+prep(rec3)
+#> Dropping 1 list column for wide output: channel
+#> 
+#> ── Recipe ──────────────────────────────────────────────────────────────────────
+#> 
+#> ── Inputs 
+#> Number of variables by role
+#> outcome:   3
+#> predictor: 2
+#> id:        1
+#> 
+#> ── Training information 
+#> Training data contained 21500 data points and no incomplete rows.
+#> 
+#> ── Operations 
+#> • Collate long analytical measurements: transmittance channel | Trained
+#> Custom transformation on <internal measurements>
+#> • Restructure analytical measurements to wide format: ~"<internal data>" |
+#>   Trained
 ```

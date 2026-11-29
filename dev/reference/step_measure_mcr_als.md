@@ -129,18 +129,32 @@ Other measure-multiway:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
 library(recipes)
 
-# After ingesting chromatographic data
-rec <- recipe(concentration ~ ., data = chrom_data) |>
+grid <- expand.grid(sample = 1:4, time = 1:4, wavelength = 1:3)
+grid$concentration <- grid$sample * 10
+grid$absorbance <- abs(
+  grid$sample * exp(-0.3 * (grid$time - 2)^2) * (1 + 0.2 * grid$wavelength)
+)
+
+rec <- recipe(concentration ~ ., data = grid) |>
+  update_role(sample, new_role = "id") |>
   step_measure_input_long(
     absorbance,
     location = vars(time, wavelength)
   ) |>
-  step_measure_mcr_als(n_components = 3) |>
+  step_measure_mcr_als(n_components = 2) |>
   prep()
+#> Warning: `step_measure_mcr_als()` is experimental.
+#> ℹ The API may change in future versions.
+#> This warning is displayed once per session.
 
 bake(rec, new_data = NULL)
-} # }
+#> # A tibble: 4 × 6
+#>   sample concentration time       wavelength mcr_.measures_1 mcr_.measures_2
+#>    <int>         <dbl> <list>     <list>               <dbl>           <dbl>
+#> 1      1            10 <int [12]> <int [12]>               0            4.85
+#> 2      2            20 <int [12]> <int [12]>               0            9.71
+#> 3      3            30 <int [12]> <int [12]>               0           14.6 
+#> 4      4            40 <int [12]> <int [12]>               0           19.4 
 ```

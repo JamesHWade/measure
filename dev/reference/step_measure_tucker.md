@@ -120,18 +120,53 @@ Other measure-multiway:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
 library(recipes)
 
-# After ingesting 2D data as nD measurements
-rec <- recipe(concentration ~ ., data = lc_dad_data) |>
+grid <- expand.grid(sample = 1:4, time = 1:4, wavelength = 1:3)
+grid$concentration <- grid$sample * 10
+grid$absorbance <- abs(
+  grid$sample * exp(-0.3 * (grid$time - 2)^2) * (1 + 0.2 * grid$wavelength)
+)
+
+rec <- recipe(concentration ~ ., data = grid) |>
+  update_role(sample, new_role = "id") |>
   step_measure_input_long(
     absorbance,
     location = vars(time, wavelength)
   ) |>
-  step_measure_tucker(ranks = c(5, 3)) |>
+  step_measure_tucker(ranks = c(2, 2)) |>
   prep()
+#> 
+  |                                                                            
+  |                                                                      |   0%
+  |                                                                            
+  |=======                                                               |  10%
+  |                                                                            
+  |==============                                                        |  20%
+  |                                                                            
+  |=====================                                                 |  30%
+  |                                                                            
+  |============================                                          |  40%
+  |                                                                            
+  |===================================                                   |  50%
+  |                                                                            
+  |==========================================                            |  60%
+  |                                                                            
+  |=================================================                     |  70%
+  |                                                                            
+  |========================================================              |  80%
+  |                                                                            
+  |===============================================================       |  90%
+  |                                                                            
+  |======================================================================| 100%
 
 bake(rec, new_data = NULL)
-} # }
+#> # A tibble: 4 × 8
+#>   sample concentration time   wavelength tucker_.measures_1 tucker_.measures_2
+#>    <int>         <dbl> <list> <list>                  <dbl>              <dbl>
+#> 1      1            10 <int>  <int [12]>               5.42          -2.60e-15
+#> 2      2            20 <int>  <int [12]>               1.81          -1.01e-15
+#> 3      3            30 <int>  <int [12]>              -1.81           5.19e-16
+#> 4      4            40 <int>  <int [12]>              -5.42           2.04e-15
+#> # ℹ 2 more variables: tucker_.measures_3 <dbl>, tucker_.measures_4 <dbl>
 ```

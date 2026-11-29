@@ -35,19 +35,22 @@ A tibble with columns `location` and `value` (for `measure_tbl`) or
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
 library(ggplot2)
+library(recipes)
 
 # Single spectrum
-spec <- new_measure_tbl(location = 1:100, value = rnorm(100))
+spec <- new_measure_tbl(location = 1:50, value = sin(1:50 / 8))
 ggplot(fortify(spec), aes(location, value)) + geom_line()
 
+
 # Multiple spectra (from recipe output)
-rec <- recipe(water ~ ., data = meats_long) |>
+sub_meats <- meats_long[meats_long$id <= 5, ]
+rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
+  update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   prep()
 baked <- bake(rec, new_data = NULL)
 ggplot(fortify(baked$.measures), aes(location, value, group = sample)) +
   geom_line(alpha = 0.5)
-} # }
+
 ```

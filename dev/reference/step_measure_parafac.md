@@ -121,18 +121,53 @@ Other measure-multiway:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
 library(recipes)
 
-# After ingesting EEM data as 2D measurements
-rec <- recipe(concentration ~ ., data = eem_data) |>
+grid <- expand.grid(sample = 1:4, excitation = 1:4, emission = 1:3)
+grid$concentration <- grid$sample * 10
+grid$fluorescence <- abs(
+  grid$sample * exp(-0.3 * (grid$excitation - 2)^2) * (1 + 0.2 * grid$emission)
+)
+
+rec <- recipe(concentration ~ ., data = grid) |>
+  update_role(sample, new_role = "id") |>
   step_measure_input_long(
     fluorescence,
     location = vars(excitation, emission)
   ) |>
-  step_measure_parafac(n_components = 3) |>
+  step_measure_parafac(n_components = 2) |>
   prep()
+#> 
+  |                                                                            
+  |                                                                      |   0%
+  |                                                                            
+  |=======                                                               |  10%
+  |                                                                            
+  |==============                                                        |  20%
+  |                                                                            
+  |=====================                                                 |  30%
+  |                                                                            
+  |============================                                          |  40%
+  |                                                                            
+  |===================================                                   |  50%
+  |                                                                            
+  |==========================================                            |  60%
+  |                                                                            
+  |=================================================                     |  70%
+  |                                                                            
+  |========================================================              |  80%
+  |                                                                            
+  |===============================================================       |  90%
+  |                                                                            
+  |======================================================================| 100%
 
 bake(rec, new_data = NULL)
-} # }
+#> # A tibble: 4 × 6
+#>   sample concentration excitation emission   parafac_.measures_1
+#>    <int>         <dbl> <list>     <list>                   <dbl>
+#> 1      1            10 <int [12]> <int [12]>               1.34 
+#> 2      2            20 <int [12]> <int [12]>               0.447
+#> 3      3            30 <int [12]> <int [12]>              -0.447
+#> 4      4            40 <int [12]> <int [12]>              -1.34 
+#> # ℹ 1 more variable: parafac_.measures_2 <dbl>
 ```

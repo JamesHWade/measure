@@ -373,3 +373,9 @@ tidy(x, ...)
 - type:
 
   For PARAFAC steps, either `"loadings"` or `"parameters"`.
+
+## Value
+
+A
+[`tibble::tibble()`](https://tibble.tidyverse.org/reference/tibble.html)
+describing the step's parameters or learned quantities.

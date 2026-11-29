@@ -54,27 +54,25 @@ register_peak_algorithm(
 
 Invisible `TRUE`.
 
+## Details
+
+Call `register_peak_algorithm()` from your technique pack's `.onLoad()`
+hook (typically in `R/zzz.R`):
+
+    .onLoad <- function(libname, pkgname) {
+      if (requireNamespace("measure", quietly = TRUE)) {
+        measure::register_peak_algorithm(
+          name = "sec_loess_ist",
+          algorithm_fn = .detect_peaks_sec_loess_ist,
+          pack_name = pkgname,
+          description = "LOESS smoothing with iterative soft thresholding",
+          default_params = list(loess_span = 0.01, ist_points = 50),
+          technique = "SEC/GPC"
+        )
+      }
+    }
+
 ## See also
 
 [`peak_algorithms()`](https://jameshwade.github.io/measure/dev/reference/peak_algorithms.md),
 [`get_peak_algorithm()`](https://jameshwade.github.io/measure/dev/reference/get_peak_algorithm.md)
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-# In a technique pack's R/zzz.R file:
-.onLoad <- function(libname, pkgname) {
-  if (requireNamespace("measure", quietly = TRUE)) {
-    measure::register_peak_algorithm(
-      name = "sec_loess_ist",
-      algorithm_fn = .detect_peaks_sec_loess_ist,
-      pack_name = pkgname,
-      description = "LOESS smoothing with iterative soft thresholding",
-      default_params = list(loess_span = 0.01, ist_points = 50),
-      technique = "SEC/GPC"
-    )
-  }
-}
-} # }
-```

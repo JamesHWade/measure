@@ -41,22 +41,20 @@ register_peak_model(
 
 Invisible `TRUE`.
 
+## Details
+
+Call `register_peak_model()` from your technique pack's `.onLoad()` hook
+(typically in `R/zzz.R`):
+
+    register_peak_model(
+      name = "fraser_suzuki",
+      constructor = fraser_suzuki_model,
+      pack_name = pkgname,
+      description = "Fraser-Suzuki asymmetric peak",
+      technique = "SEC/GPC"
+    )
+
 ## See also
 
 [`peak_models()`](https://jameshwade.github.io/measure/dev/reference/peak_models.md),
 [`create_peak_model()`](https://jameshwade.github.io/measure/dev/reference/create_peak_model.md)
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-# In a technique pack's R/zzz.R:
-register_peak_model(
-  name = "fraser_suzuki",
-  constructor = fraser_suzuki_model,
-  pack_name = pkgname,
-  description = "Fraser-Suzuki asymmetric peak",
-  technique = "SEC/GPC"
-)
-} # }
-```

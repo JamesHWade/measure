@@ -93,7 +93,12 @@ Convert back to modeling-ready format:
 ## Author
 
 **Maintainer**: James Wade <github@jameshwade.com>
-([ORCID](https://orcid.org/0000-0002-9740-1905))
+([ORCID](https://orcid.org/0000-0002-9740-1905)) \[copyright holder\]
+
+Authors:
+
+- James Wade <github@jameshwade.com>
+  ([ORCID](https://orcid.org/0000-0002-9740-1905)) \[copyright holder\]
 
 Other contributors:
 

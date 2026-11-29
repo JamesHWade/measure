@@ -34,24 +34,22 @@ register_measure_pack(pack_name, technique, version = NULL, description = NULL)
 
 Invisible `TRUE`.
 
+## Details
+
+Call `register_measure_pack()` from your technique pack's `.onLoad()`
+hook (typically in `R/zzz.R`):
+
+    .onLoad <- function(libname, pkgname) {
+      if (requireNamespace("measure", quietly = TRUE)) {
+        measure::register_measure_pack(
+          pack_name = pkgname,
+          technique = "SEC/GPC",
+          description = "Size Exclusion Chromatography"
+        )
+      }
+    }
+
 ## See also
 
 [`register_measure_step()`](https://jameshwade.github.io/measure/dev/reference/register_measure_step.md),
 [`measure_packs()`](https://jameshwade.github.io/measure/dev/reference/measure_packs.md)
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-# In a technique pack's R/zzz.R file:
-.onLoad <- function(libname, pkgname) {
-  if (requireNamespace("measure", quietly = TRUE)) {
-    measure::register_measure_pack(
-      pack_name = pkgname,
-      technique = "SEC/GPC",
-      description = "Size Exclusion Chromatography"
-    )
-  }
-}
-} # }
-```

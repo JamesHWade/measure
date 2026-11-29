@@ -66,3 +66,7 @@ required_pkgs(x, ...)
 - ...:
 
   Not used.
+
+## Value
+
+A character vector of package names required by the step.

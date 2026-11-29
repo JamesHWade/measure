@@ -60,13 +60,18 @@ step_measure_output_wide(
 
   A character string that is unique to this step to identify it.
 
+## Value
+
+An updated version of `recipe` with the new step added to the sequence
+of any existing operations.
+
 ## Details
 
-This step is designed convert analytical measurements from their
+This step is designed to convert analytical measurements from their
 internal data structure to separate columns.
 
 Wide outputs can be helpful when you want to use standard recipes steps
-with the measuresments, such as
+with the measurements, such as
 [`recipes::step_pca()`](https://recipes.tidymodels.org/reference/step_pca.html),
 [`recipes::step_pls()`](https://recipes.tidymodels.org/reference/step_pls.html),
 and so on.

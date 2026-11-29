@@ -86,15 +86,22 @@ Other measure-align:
 ``` r
 library(recipes)
 
-# Create a reference spectrum (in practice, this would be from calibration)
-ref <- rep(1, 100)  # placeholder
+sub_meats <- meats_long[meats_long$id <= 5, ]
+ref <- sub_meats$transmittance[sub_meats$id == 1]
 
-# Note: This example would need matching spectrum lengths to work
-if (FALSE) { # \dontrun{
-rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
+rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
   update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   step_measure_align_reference(ref_spectrum = ref) |>
   prep()
-} # }
+
+bake(rec, new_data = NULL)
+#> # A tibble: 5 × 6
+#>      id water   fat protein .measures channel    
+#>   <int> <dbl> <dbl>   <dbl>    <meas> <list>     
+#> 1     1  60.5  22.5    16.7 [100 × 2] <int [100]>
+#> 2     2  46    40.1    13.5 [100 × 2] <int [100]>
+#> 3     3  71     8.4    20.5 [100 × 2] <int [100]>
+#> 4     4  72.8   5.9    20.7 [100 × 2] <int [100]>
+#> 5     5  58.3  25.5    15.5 [100 × 2] <int [100]>
 ```

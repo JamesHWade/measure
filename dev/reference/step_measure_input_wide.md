@@ -78,6 +78,11 @@ step_measure_input_wide(
 
   A character string that is unique to this step to identify it.
 
+## Value
+
+An updated version of `recipe` with the new step added to the sequence
+of any existing operations.
+
 ## Details
 
 This step is designed for data in a format where the analytical
