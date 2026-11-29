@@ -166,13 +166,7 @@ print.step_measure_smooth_ma <- function(
     .format_step_parameter(x$window),
     ") on "
   )
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -367,13 +361,7 @@ print.step_measure_smooth_median <- function(
     .format_step_parameter(x$window),
     ") on "
   )
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -585,13 +573,7 @@ print.step_measure_smooth_gaussian <- function(
   ...
 ) {
   title <- paste0("Gaussian smoothing (sigma = ", x$sigma, ") on ")
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -795,13 +777,7 @@ print.step_measure_filter_fourier <- function(
   ...
 ) {
   title <- paste0("Fourier ", x$type, " filter (cutoff = ", x$cutoff, ") on ")
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

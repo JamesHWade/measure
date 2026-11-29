@@ -219,16 +219,10 @@ print.step_measure_augment_noise <- function(
 ) {
   rel_str <- if (x$relative) " (relative)" else ""
   title <- paste0("Add ", x$distribution, " noise (sd=", x$sd, rel_str, ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
   if (x$skip) {
-    cat(" [training only]")
+    title <- paste0(title, " [training only]")
   }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -418,16 +412,10 @@ print.step_measure_augment_shift <- function(
   ...
 ) {
   title <- paste0("Random x-shift (max=", x$max_shift, ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
   if (x$skip) {
-    cat(" [training only]")
+    title <- paste0(title, " [training only]")
   }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -613,16 +601,10 @@ print.step_measure_augment_scale <- function(
   ...
 ) {
   title <- paste0("Random scaling [", x$range[1], ", ", x$range[2], "]")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
   if (x$skip) {
-    cat(" [training only]")
+    title <- paste0(title, " [training only]")
   }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

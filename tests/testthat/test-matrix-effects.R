@@ -314,7 +314,7 @@ test_that("print.step_measure_standard_addition works", {
     ) |>
     recipes::prep()
 
-  expect_output(print(rec), "Standard addition")
+  expect_message(print(rec), "Standard addition")
 })
 
 # ==============================================================================

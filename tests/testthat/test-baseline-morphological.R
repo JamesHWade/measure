@@ -99,7 +99,7 @@ test_that("step_measure_baseline_morphological print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_morphological()
 
-  expect_output(print(rec), "Morphological baseline")
+  expect_message(print(rec), "Morphological baseline")
 })
 
 test_that("step_measure_baseline_morphological works with multiple iterations", {

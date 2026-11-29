@@ -14,8 +14,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance
-    Output
-      Custom transformation on 
+      * Custom transformation: .measures
 
 ---
 
@@ -36,6 +35,5 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Custom transformation on <internal measurements>
+      * Custom transformation: .measures | Trained
 

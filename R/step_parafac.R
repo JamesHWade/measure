@@ -253,14 +253,8 @@ print.step_measure_parafac <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  title <- paste0("PARAFAC decomposition (", x$n_components, " components) ")
-  if (x$trained) {
-    cat(title, "on ", paste(x$measure_cols, collapse = ", "), sep = "")
-  } else {
-    cat(title, "<pending>", sep = "")
-  }
-  cat("\n")
-  invisible(x)
+  title <- paste0("PARAFAC decomposition (", x$n_components, " components)")
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

@@ -323,24 +323,22 @@ print.step_measure_drift_qc_loess <- function(
   ...
 ) {
   title <- "QC-LOESS drift correction"
+  tr_obj <- NULL
 
   if (x$trained) {
-    features <- names(x$drift_models)
-    n_features <- length(features)
-    cat(
+    tr_obj <- names(x$drift_models)
+    n_features <- length(tr_obj)
+    title <- paste0(
       title,
       " (",
       n_features,
       " feature",
       if (n_features != 1) "s",
-      ")\n",
-      sep = ""
+      ")"
     )
-  } else {
-    cat(title, "\n", sep = "")
   }
 
-  invisible(x)
+  print_measure_step(title, x, width, tr_obj = tr_obj)
 }
 
 #' @rdname tidy.recipe
@@ -810,24 +808,22 @@ print.step_measure_drift_linear <- function(
   ...
 ) {
   title <- "Linear drift correction"
+  tr_obj <- NULL
 
   if (x$trained) {
-    features <- names(x$drift_models)
-    n_features <- length(features)
-    cat(
+    tr_obj <- names(x$drift_models)
+    n_features <- length(tr_obj)
+    title <- paste0(
       title,
       " (",
       n_features,
       " feature",
       if (n_features != 1) "s",
-      ")\n",
-      sep = ""
+      ")"
     )
-  } else {
-    cat(title, "\n", sep = "")
   }
 
-  invisible(x)
+  print_measure_step(title, x, width, tr_obj = tr_obj)
 }
 
 #' @rdname tidy.recipe
@@ -1117,24 +1113,22 @@ print.step_measure_drift_spline <- function(
   ...
 ) {
   title <- "Spline drift correction"
+  tr_obj <- NULL
 
   if (x$trained) {
-    features <- names(x$drift_models)
-    n_features <- length(features)
-    cat(
+    tr_obj <- names(x$drift_models)
+    n_features <- length(tr_obj)
+    title <- paste0(
       title,
       " (",
       n_features,
       " feature",
       if (n_features != 1) "s",
-      ")\n",
-      sep = ""
+      ")"
     )
-  } else {
-    cat(title, "\n", sep = "")
   }
 
-  invisible(x)
+  print_measure_step(title, x, width, tr_obj = tr_obj)
 }
 
 #' @rdname tidy.recipe
@@ -1436,12 +1430,13 @@ print.step_measure_qc_bracket <- function(
   ...
 ) {
   title <- "QC bracket interpolation"
+  tr_obj <- NULL
 
   if (x$trained) {
-    features <- names(x$qc_data)
-    n_features <- length(features)
-    n_qc <- nrow(x$qc_data[[1]])
-    cat(
+    tr_obj <- names(x$qc_data)
+    n_features <- length(tr_obj)
+    n_qc <- if (n_features > 0L) nrow(x$qc_data[[1]]) else 0L
+    title <- paste0(
       title,
       " (",
       n_features,
@@ -1449,14 +1444,11 @@ print.step_measure_qc_bracket <- function(
       if (n_features != 1) "s",
       ", ",
       n_qc,
-      " QC samples)\n",
-      sep = ""
+      " QC samples)"
     )
-  } else {
-    cat(title, "\n", sep = "")
   }
 
-  invisible(x)
+  print_measure_step(title, x, width, tr_obj = tr_obj)
 }
 
 #' @rdname tidy.recipe

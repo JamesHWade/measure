@@ -224,3 +224,41 @@ check_has_measure <- function(x, cl, call = rlang::caller_env()) {
   }
   x
 }
+
+print_measure_step <- function(
+  title,
+  x,
+  width = max(20, options()$width - 30),
+  tr_obj = NULL,
+  untr_obj = NULL
+) {
+  title <- sub("\\s+on\\s*$", "", trimws(title))
+  if (is.null(tr_obj)) {
+    tr_obj <- x$measures %||%
+      x$measure_cols %||%
+      x$col_names %||%
+      x$columns %||%
+      "<internal measurements>"
+  }
+  if (is.null(untr_obj)) {
+    untr_obj <- if (!is.null(x$terms) && length(x$terms) > 0L) {
+      x$terms
+    } else if (!is.null(x$measures) && length(x$measures) > 0L) {
+      lapply(x$measures, function(col) rlang::new_quosure(rlang::sym(col)))
+    } else {
+      list(rlang::quo(.measures))
+    }
+  } else {
+    untr_obj <- lapply(untr_obj, function(el) {
+      if (rlang::is_quosure(el)) el else rlang::new_quosure(el)
+    })
+  }
+  recipes::print_step(
+    tr_obj = tr_obj,
+    untr_obj = untr_obj,
+    trained = x$trained,
+    title = title,
+    width = width
+  )
+  invisible(x)
+}

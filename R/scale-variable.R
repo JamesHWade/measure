@@ -158,13 +158,7 @@ print.step_measure_center <- function(
   ...
 ) {
   title <- "Mean centering on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -356,14 +350,7 @@ print.step_measure_scale_auto <- function(
   ...
 ) {
   title <- "Auto-scaling (z-score) on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -563,13 +550,7 @@ print.step_measure_scale_pareto <- function(
   ...
 ) {
   title <- "Pareto scaling on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -761,13 +742,7 @@ print.step_measure_scale_range <- function(
   ...
 ) {
   title <- "Range scaling on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -976,13 +951,7 @@ print.step_measure_scale_vast <- function(
   ...
 ) {
   title <- "VAST scaling on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

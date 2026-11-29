@@ -211,15 +211,9 @@ print.step_measure_channel_align <- function(
     x$method,
     ", interp = ",
     x$interpolation,
-    ") on "
+    ")"
   )
-  if (x$trained) {
-    cat(title, paste(x$measure_cols, collapse = ", "), sep = "")
-  } else {
-    cat(title, "<pending>", sep = "")
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

@@ -309,24 +309,27 @@ print.step_measure_batch_reference <- function(
   ...
 ) {
   title <- paste0("Reference-based batch correction (", x$method, ")")
+  tr_obj <- NULL
 
   if (x$trained) {
+    tr_obj <- names(x$correction_factors)
     n_features <- length(x$correction_factors)
-    n_batches <- length(x$correction_factors[[1]]$batch_factors)
-    cat(
+    n_batches <- if (n_features > 0L) {
+      length(x$correction_factors[[1]]$batch_factors)
+    } else {
+      0L
+    }
+    title <- paste0(
       title,
       " [",
       n_features,
       " features, ",
       n_batches,
-      " batches]\n",
-      sep = ""
+      " batches]"
     )
-  } else {
-    cat(title, "\n", sep = "")
   }
 
-  invisible(x)
+  print_measure_step(title, x, width, tr_obj = tr_obj)
 }
 
 #' @rdname tidy.recipe

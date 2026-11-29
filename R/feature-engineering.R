@@ -257,14 +257,7 @@ print.step_measure_integrals <- function(
 ) {
   n_regions <- length(x$regions)
   title <- paste0("Calculate integrals for ", n_regions, " region(s)")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -487,13 +480,7 @@ print.step_measure_ratios <- function(
     x$denominator[2],
     "]"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -748,13 +735,7 @@ print.step_measure_moments <- function(
   if (x$weighted) {
     title <- paste0(title, " (weighted)")
   }
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1006,20 +987,15 @@ print.step_measure_bin <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  if (x$trained) {
+  title <- if (x$trained) {
     n_bins <- length(x$bin_breaks) - 1
-    title <- paste0("Bin to ", n_bins, " points (", x$method, ")")
-    cat(title, " on <internal measurements>", sep = "")
+    paste0("Bin to ", n_bins, " points (", x$method, ")")
+  } else if (!is.null(x$n_bins)) {
+    paste0("Bin to ", x$n_bins, " bins (", x$method, ")")
   } else {
-    if (!is.null(x$n_bins)) {
-      title <- paste0("Bin to ", x$n_bins, " bins (", x$method, ")")
-    } else {
-      title <- paste0("Bin with width ", x$bin_width, " (", x$method, ")")
-    }
-    cat(title)
+    paste0("Bin with width ", x$bin_width, " (", x$method, ")")
   }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

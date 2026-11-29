@@ -148,14 +148,7 @@ print.step_measure_trim <- function(
 ) {
   title <- paste0("Trim measurements to [", x$range[1], ", ", x$range[2], "]")
 
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -356,7 +349,11 @@ print.step_measure_exclude <- function(
 ) {
   n_ranges <- length(x$ranges)
   ranges_str <- paste(
-    purrr::map_chr(x$ranges, ~ paste0("[", .x[1], ", ", .x[2], "]")),
+    vapply(
+      x$ranges,
+      function(rng) paste0("[", rng[1], ", ", rng[2], "]"),
+      character(1)
+    ),
     collapse = ", "
   )
   title <- paste0(
@@ -372,14 +369,7 @@ print.step_measure_exclude <- function(
     title <- paste0("Exclude ", n_ranges, " range", if (n_ranges > 1) "s")
   }
 
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -670,21 +660,15 @@ print.step_measure_resample <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  if (x$trained) {
+  title <- if (x$trained) {
     n_pts <- length(x$new_locations)
-    title <- paste0("Resample to ", n_pts, " points (", x$method, ")")
-    cat(title, " on <internal measurements>", sep = "")
+    paste0("Resample to ", n_pts, " points (", x$method, ")")
+  } else if (!is.null(x$n)) {
+    paste0("Resample to ", x$n, " points (", x$method, ")")
   } else {
-    if (!is.null(x$n)) {
-      title <- paste0("Resample to ", x$n, " points (", x$method, ")")
-    } else {
-      title <- paste0("Resample with spacing ", x$spacing, " (", x$method, ")")
-    }
-    cat(title)
+    paste0("Resample with spacing ", x$spacing, " (", x$method, ")")
   }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -916,13 +900,7 @@ print.step_measure_interpolate <- function(
 ) {
   n_ranges <- length(x$ranges)
   title <- paste0("Interpolate ", n_ranges, " region(s) (", x$method, ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

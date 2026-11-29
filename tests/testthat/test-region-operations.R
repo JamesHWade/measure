@@ -120,10 +120,10 @@ test_that("step_measure_trim print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_trim(range = c(20, 80))
 
-  expect_output(print(rec$steps[[2]]), "Trim measurements to \\[20, 80\\]")
+  expect_message(print(rec$steps[[2]]), "Trim measurements to \\[20, 80\\]")
 
   rec_prepped <- prep(rec)
-  expect_output(
+  expect_message(
     print(rec_prepped$steps[[2]]),
     "Trim measurements to \\[20, 80\\]"
   )
@@ -242,10 +242,10 @@ test_that("step_measure_exclude print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_exclude(ranges = list(c(1, 10), c(90, 100)))
 
-  expect_output(print(rec$steps[[2]]), "Exclude 2 ranges")
+  expect_message(print(rec$steps[[2]]), "Exclude 2 ranges")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "Exclude 2 ranges")
+  expect_message(print(rec_prepped$steps[[2]]), "Exclude 2 ranges")
 })
 
 test_that("step_measure_exclude tidy method works", {
@@ -416,10 +416,10 @@ test_that("step_measure_resample print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_resample(n = 50)
 
-  expect_output(print(rec$steps[[2]]), "Resample to 50 points")
+  expect_message(print(rec$steps[[2]]), "Resample to 50 points")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "Resample to 50 points")
+  expect_message(print(rec_prepped$steps[[2]]), "Resample to 50 points")
 })
 
 test_that("step_measure_resample tidy method works", {

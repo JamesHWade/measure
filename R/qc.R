@@ -154,9 +154,7 @@ print.step_measure_qc_snr <- function(
   ...
 ) {
   title <- paste0("Signal-to-noise ratio calculation -> ", x$new_col)
-  cat(title)
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -414,9 +412,7 @@ print.step_measure_qc_saturated <- function(
       "]"
     )
   }
-  cat(title)
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -591,13 +587,7 @@ print.step_measure_impute <- function(
   ...
 ) {
   title <- paste0("Imputation (", x$method, ") on ")
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -947,9 +937,7 @@ print.step_measure_qc_outlier <- function(
     x$threshold,
     ")"
   )
-  cat(title)
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

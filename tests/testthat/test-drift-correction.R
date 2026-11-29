@@ -141,10 +141,10 @@ test_that("step_measure_drift_qc_loess print method works", {
     update_role(sample_id, new_role = "id") |>
     step_measure_drift_qc_loess(feature1, feature2)
 
-  expect_output(print(rec$steps[[1]]), "QC-LOESS drift correction")
+  expect_message(print(rec$steps[[1]]), "QC-LOESS drift correction")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[1]]), "2 features")
+  expect_message(print(rec_prepped$steps[[1]]), "2 features")
 })
 
 test_that("step_measure_drift_qc_loess works with custom qc_type", {

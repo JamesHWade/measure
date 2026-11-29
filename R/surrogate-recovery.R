@@ -328,12 +328,10 @@ print.step_measure_surrogate_recovery <- function(
     desc <- cli::format_inline(
       "{cli::qty(n_cols)}{n_cols} surrogate{?s}, action={x$action}, limits={limits}"
     )
-  } else {
-    desc <- "(not trained)"
+    title <- paste0(title, " (", as.character(desc), ")")
   }
 
-  cat(title, ": ", as.character(desc), "\n", sep = "")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

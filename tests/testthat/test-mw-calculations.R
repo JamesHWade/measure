@@ -168,7 +168,7 @@ test_that("step_measure_mw_averages print method works", {
     step_measure_input_long(signal, location = vars(log_mw)) |>
     step_measure_mw_averages()
 
-  expect_output(print(rec$steps[[2]]), "MW averages")
+  expect_message(print(rec$steps[[2]]), "MW averages")
 })
 
 test_that("step_measure_mw_averages tidy method works", {

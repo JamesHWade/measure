@@ -98,7 +98,7 @@ test_that("step_measure_center print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_center()
 
-  expect_output(print(rec), "Mean centering")
+  expect_message(print(rec), "Mean centering")
 })
 
 # ==============================================================================
@@ -168,7 +168,7 @@ test_that("step_measure_scale_auto print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_scale_auto()
 
-  expect_output(print(rec), "Auto-scaling")
+  expect_message(print(rec), "Auto-scaling")
 })
 
 # ==============================================================================
@@ -228,7 +228,7 @@ test_that("step_measure_scale_pareto print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_scale_pareto()
 
-  expect_output(print(rec), "Pareto scaling")
+  expect_message(print(rec), "Pareto scaling")
 })
 
 # ==============================================================================
@@ -295,7 +295,7 @@ test_that("step_measure_scale_range print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_scale_range()
 
-  expect_output(print(rec), "Range scaling")
+  expect_message(print(rec), "Range scaling")
 })
 
 # ==============================================================================
@@ -348,7 +348,7 @@ test_that("step_measure_scale_vast print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_scale_vast()
 
-  expect_output(print(rec), "VAST scaling")
+  expect_message(print(rec), "VAST scaling")
 })
 
 # ==============================================================================

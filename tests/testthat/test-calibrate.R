@@ -180,10 +180,10 @@ test_that("step_measure_calibrate_x print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_calibrate_x(calibration = function(x) x)
 
-  expect_output(print(rec$steps[[2]]), "X-axis calibration")
+  expect_message(print(rec$steps[[2]]), "X-axis calibration")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "spline")
+  expect_message(print(rec_prepped$steps[[2]]), "spline")
 })
 
 test_that("step_measure_calibrate_x tidy method works", {
@@ -299,10 +299,10 @@ test_that("step_measure_calibrate_y print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_calibrate_y(response_factor = 2.5)
 
-  expect_output(print(rec$steps[[2]]), "Y-axis calibration")
+  expect_message(print(rec$steps[[2]]), "Y-axis calibration")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "2.5")
+  expect_message(print(rec_prepped$steps[[2]]), "2.5")
 })
 
 test_that("step_measure_calibrate_y tidy method works", {

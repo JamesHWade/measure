@@ -158,11 +158,11 @@ test_that("step_measure_subtract_blank print method works", {
     step_measure_subtract_blank(blank = blank)
 
   # Before training
-  expect_output(print(rec$steps[[2]]), "Blank subtraction")
+  expect_message(print(rec$steps[[2]]), "Blank subtraction")
 
   # After training
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "external")
+  expect_message(print(rec_prepped$steps[[2]]), "external")
 })
 
 test_that("step_measure_subtract_blank tidy method works", {
@@ -254,7 +254,7 @@ test_that("step_measure_subtract_reference print method works", {
     step_measure_subtract_reference(reference = ref, method = "divide") |>
     prep()
 
-  expect_output(print(rec$steps[[2]]), "Reference division")
+  expect_message(print(rec$steps[[2]]), "Reference division")
 })
 
 test_that("step_measure_subtract_reference tidy method works", {
@@ -340,7 +340,7 @@ test_that("step_measure_ratio_reference print method works", {
     step_measure_ratio_reference(reference = ref, blank = blank) |>
     prep()
 
-  expect_output(print(rec$steps[[2]]), "with blank")
+  expect_message(print(rec$steps[[2]]), "with blank")
 })
 
 test_that("step_measure_ratio_reference tidy method works", {

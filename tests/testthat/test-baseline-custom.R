@@ -283,7 +283,7 @@ test_that("step_measure_baseline_custom print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_custom(.fn = ~ .x$value)
 
-  expect_output(print(rec), "Custom baseline correction")
+  expect_message(print(rec), "Custom baseline correction")
 })
 
 test_that("step_measure_baseline_custom tunable returns empty for no tunable params", {

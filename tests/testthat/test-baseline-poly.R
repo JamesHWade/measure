@@ -88,7 +88,7 @@ test_that("step_measure_baseline_poly print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_poly()
 
-  expect_output(print(rec), "Polynomial baseline correction")
+  expect_message(print(rec), "Polynomial baseline correction")
 })
 
 test_that("step_measure_baseline_poly works with iterative fitting", {

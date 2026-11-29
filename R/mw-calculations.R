@@ -298,13 +298,7 @@ print.step_measure_mw_averages <- function(
 ) {
   cols <- paste(x$output_cols, collapse = ", ")
   title <- paste0("MW averages (", cols, ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -574,14 +568,7 @@ print.step_measure_mw_fractions <- function(
 ) {
   cutoffs_str <- paste(format(x$cutoffs, scientific = FALSE), collapse = ", ")
   title <- paste0("MW fractions at cutoffs: ", cutoffs_str)
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -935,13 +922,7 @@ print.step_measure_mw_distribution <- function(
   if (!is.null(x$n_points)) {
     title <- paste0(title, ", ", x$n_points, " points")
   }
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
