@@ -314,9 +314,9 @@ test_that("Savitzky-Golay metadata methods report recipe state", {
   )
 
   prepped <- prep(rec)
-  expect_output(
+  expect_message(
     print(prepped$steps[[2]]),
-    "Savitzky-Golay preprocessing on <internal measurements>"
+    "Savitzky-Golay preprocessing: \\.measures \\| Trained"
   )
   expect_equal(tidy(prepped, number = 2)$terms, ".measures")
 })
