@@ -1,5 +1,24 @@
 # measure 0.0.1.9004
 
+* Core measurement classes (`measure_tbl`, `measure_list`, `measure_nd_tbl`,
+  and `measure_nd_list`) now construct via `tibble::new_tibble()` and implement
+  `pillar::tbl_sum()`, `vctrs::vec_restore()`, `vctrs::vec_ptype2()`,
+  `vctrs::vec_cast()`, `dplyr::dplyr_reconstruct()`, and `[` methods so
+  `vctrs` and `dplyr` operations preserve class invariants or downgrade cleanly
+  to plain tibbles (#215, #217).
+
+* All recipe steps now implement `required_pkgs()` and validate `new_data`
+  columns with `recipes::check_new_data()`, backed by a shared step-contract
+  test suite (#213, #217).
+
+* Argument validation and error reporting now use `rlang::arg_match()`,
+  `rlang::check_installed()`, `rlang::check_dots_empty()`, and caller-aware
+  `cli::cli_abort()` across the package (#212, #214, #217).
+
+* Documentation, `DESCRIPTION`, and examples were updated for CRAN checks,
+  replacing `\dontrun{}` blocks with runnable examples or `@examplesIf` guards
+  and filling in missing `@return` documentation (#216, #217).
+
 * `measure_record_curves()` extracts a provenance-linked, recipe-ready curve
   table from a `measure_record`, and `measure_quantify_batch()` runs external
   calibration, dilution back-calculation, QC verification, and report export

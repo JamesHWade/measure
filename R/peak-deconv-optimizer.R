@@ -298,6 +298,7 @@ optimize_deconvolution <- function(
   )
   best_result <- NULL
   best_value <- Inf
+  last_error <- NULL
 
   for (i in seq_len(n_starts)) {
     # Keep the rank from the original initialization even when a jitter crosses.
@@ -307,6 +308,9 @@ optimize_deconvolution <- function(
       perturbed_params <- .perturb_params(init_params, scale = 0.2 * i)
     }
 
+    # Individual perturbed starts can hit singular/non-finite objective
+    # evaluations; keep trying remaining starts and surface the last failure
+    # if all starts fail.
     result <- tryCatch(
       .opt_lbfgsb(
         x,
@@ -318,17 +322,22 @@ optimize_deconvolution <- function(
         constrain_positions,
         fit_context = fit_context
       ),
-      error = function(e) NULL
+      error = identity
     )
 
-    if (!is.null(result) && result$final_value < best_value) {
+    if (inherits(result, "error")) {
+      last_error <- result
+      next
+    }
+
+    if (result$final_value < best_value) {
       best_value <- result$final_value
       best_result <- result
     }
   }
 
   if (is.null(best_result)) {
-    cli::cli_abort("All optimization starts failed.")
+    cli::cli_abort("All optimization starts failed.", parent = last_error)
   }
 
   best_result$optimizer <- "multistart"

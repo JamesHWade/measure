@@ -204,7 +204,9 @@ prep.step_measure_emsc <- function(x, training, info = NULL, ...) {
     }
   }
 
-  # Fit linear model: values = X %*% beta + epsilon
+  # Fit linear model: values = X %*% beta + epsilon.
+  # Singular/non-finite design matrices can cause lm.fit() to fail; warn below
+  # and fall back to mean-centered values rather than aborting the whole batch.
   fit <- tryCatch(
     stats::lm.fit(X, values),
     error = function(e) NULL
@@ -474,7 +476,9 @@ step_measure_osc_new <- function(
   X_resid <- X
 
   for (comp in seq_len(n_components)) {
-    # Initial score: first left singular vector of X
+    # Initial score: first left singular vector of X.
+    # LAPACK SVD can fail to converge on ill-conditioned residual matrices;
+    # stop extracting further OSC components and emit a warning below.
     svd_result <- tryCatch(
       svd(X_resid, nu = 1, nv = 0),
       error = function(e) NULL

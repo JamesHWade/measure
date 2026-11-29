@@ -23,7 +23,7 @@
 #' (with "L" for large and "S" for small), and `batch_sample` that is the ID
 #' and the day.
 #' @source Kuhn and Johnson (2020), _Feature Engineering and Selection_,
-#' Chapman and Hall/CRC . \url{https://bookdown.org/max/FES/} and
+#' Chapman and Hall/CRC. \url{https://feat.engineering/} and
 #' \url{https://github.com/topepo/FES}
 #' @keywords datasets
 #' @examples
