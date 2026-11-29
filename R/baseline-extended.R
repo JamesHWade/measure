@@ -336,17 +336,26 @@ prep.step_measure_baseline_airpls <- function(x, training, info = NULL, ...) {
 
 #' Whittaker smoother (2nd derivative penalty)
 #' @noRd
-.whittaker_smooth <- function(y, w, lambda) {
+.whittaker_smooth <- function(y, w, lambda, call = rlang::caller_env()) {
   n <- length(y)
 
   if (length(w) != n) {
-    stop("`w` must have the same length as `y`.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg w} must have the same length as {.arg y}.",
+      call = call
+    )
   }
   if (length(lambda) != 1L || !is.finite(lambda) || lambda <= 0) {
-    stop("`lambda` must be a finite positive number.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg lambda} must be a finite positive number.",
+      call = call
+    )
   }
   if (!all(is.finite(w)) || any(w < 0)) {
-    stop("`w` must contain finite nonnegative weights.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg w} must contain finite nonnegative weights.",
+      call = call
+    )
   }
 
   # With fewer than three points, the second-difference penalty is empty.
@@ -404,18 +413,17 @@ prep.step_measure_baseline_airpls <- function(x, training, info = NULL, ...) {
   solution <- tryCatch(
     Matrix::solve(system, rhs),
     error = function(e) {
-      stop(
-        "Sparse Whittaker system solve failed: ",
-        conditionMessage(e),
-        call. = FALSE
+      cli::cli_abort(
+        "Sparse Whittaker system solve failed: {conditionMessage(e)}",
+        call = call
       )
     }
   )
   z <- as.numeric(solution[seq_len(n)])
   if (length(z) != n || !all(is.finite(z))) {
-    stop(
+    cli::cli_abort(
       "Sparse Whittaker system solve returned non-finite values.",
-      call. = FALSE
+      call = call
     )
   }
 

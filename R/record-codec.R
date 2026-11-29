@@ -1,8 +1,13 @@
 # Private parsing and formatting helpers for analytical record interchange.
 
-.record_parse_double <- function(x, field, allow_missing = FALSE) {
+.record_parse_double <- function(
+  x,
+  field,
+  allow_missing = FALSE,
+  call = rlang::caller_env()
+) {
   if (!is.character(x) || !is.null(dim(x))) {
-    stop("`x` must be a character vector.", call. = FALSE)
+    cli::cli_abort("{.arg x} must be a character vector.", call = call)
   }
   if (
     !is.character(field) ||
@@ -10,14 +15,17 @@
       is.na(field) ||
       !nzchar(field)
   ) {
-    stop("`field` must be one non-empty string.", call. = FALSE)
+    cli::cli_abort("{.arg field} must be one non-empty string.", call = call)
   }
   if (
     !is.logical(allow_missing) ||
       length(allow_missing) != 1L ||
       is.na(allow_missing)
   ) {
-    stop("`allow_missing` must be TRUE or FALSE.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg allow_missing} must be TRUE or FALSE.",
+      call = call
+    )
   }
 
   missing <- if (allow_missing) x == "" | x == "NA" else rep(FALSE, length(x))
@@ -29,13 +37,9 @@
   valid <- !is.na(tokens) & grepl(grammar, tokens, perl = TRUE, useBytes = TRUE)
   if (!all(valid)) {
     row <- present[which(!valid)[1L]]
-    stop(
-      "Invalid numeric token in field `",
-      field,
-      "` at row ",
-      row,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Invalid numeric token in field {.code {field}} at row {row}.",
+      call = call
     )
   }
 
@@ -44,13 +48,9 @@
   json_valid <- grepl(json_grammar, normalized, perl = TRUE, useBytes = TRUE)
   if (!all(json_valid)) {
     row <- present[which(!json_valid)[1L]]
-    stop(
-      "Invalid numeric token in field `",
-      field,
-      "` at row ",
-      row,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Invalid numeric token in field {.code {field}} at row {row}.",
+      call = call
     )
   }
 
@@ -60,19 +60,15 @@
   }
 
   json <- paste0("[", paste(normalized, collapse = ","), "]")
-  parsed <- .record_codec_parse_json(json)
+  parsed <- .record_codec_parse_json(json, call = call)
   values <- as.double(unlist(parsed, recursive = FALSE, use.names = FALSE))
 
   bad_range <- !is.finite(values)
   if (any(bad_range)) {
     row <- present[which(bad_range)[1L]]
-    stop(
-      "Numeric value in field `",
-      field,
-      "` is outside the finite double range at row ",
-      row,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Numeric value in field {.code {field}} is outside the finite double range at row {row}.",
+      call = call
     )
   }
 
@@ -80,13 +76,9 @@
     vapply(tokens, .record_codec_nonzero_significand, logical(1))
   if (any(underflow)) {
     row <- present[which(underflow)[1L]]
-    stop(
-      "Non-zero numeric value in field `",
-      field,
-      "` underflows to zero at row ",
-      row,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Non-zero numeric value in field {.code {field}} underflows to zero at row {row}.",
+      call = call
     )
   }
 
@@ -145,7 +137,7 @@
   grepl("[1-9]", significand, perl = TRUE, useBytes = TRUE)
 }
 
-.record_codec_parse_json <- function(json) {
+.record_codec_parse_json <- function(json, call = rlang::caller_env()) {
   decimal <- Sys.localeconv()[["decimal_point"]]
   if (!identical(decimal, ".")) {
     old_locale <- Sys.getlocale("LC_NUMERIC")
@@ -159,22 +151,25 @@
         !nzchar(locale) ||
         Sys.localeconv()[["decimal_point"]] != "."
     ) {
-      stop(
+      cli::cli_abort(
         "Could not select a dot-decimal locale for strict numeric parsing.",
-        call. = FALSE
+        call = call
       )
     }
   }
   suppressWarnings(jsonlite::fromJSON(json, simplifyVector = FALSE))
 }
 
-.record_format_double <- function(x) {
+.record_format_double <- function(x, call = rlang::caller_env()) {
   if (typeof(x) != "double" || !is.null(dim(x))) {
-    stop("`x` must be a double vector.", call. = FALSE)
+    cli::cli_abort("{.arg x} must be a double vector.", call = call)
   }
   invalid <- is.nan(x) | is.infinite(x)
   if (any(invalid)) {
-    stop("Only finite doubles and NA values can be formatted.", call. = FALSE)
+    cli::cli_abort(
+      "Only finite doubles and NA values can be formatted.",
+      call = call
+    )
   }
 
   x[x == 0] <- 0
@@ -188,27 +183,37 @@
     }
     out[present] <- formatted
 
-    parsed <- .record_parse_double(out[present], "formatted value")
+    parsed <- .record_parse_double(
+      out[present],
+      "formatted value",
+      call = call
+    )
     expected <- x[present]
     expected[expected == 0] <- 0
     if (!identical(parsed, expected)) {
-      stop(
+      cli::cli_abort(
         "Formatted double values did not survive an exact codec roundtrip.",
-        call. = FALSE
+        call = call
       )
     }
   }
   out
 }
 
-.record_read_raw <- function(file, max_bytes) {
+.record_read_raw <- function(file, max_bytes, call = rlang::caller_env()) {
   if (
     !is.character(file) || length(file) != 1L || is.na(file) || !nzchar(file)
   ) {
-    stop("`file` must be one non-empty local file path.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg file} must be one non-empty local file path.",
+      call = call
+    )
   }
   if (grepl("^[A-Za-z][A-Za-z0-9+.-]*://", file, perl = TRUE)) {
-    stop("`file` must be a local regular file path.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg file} must be a local regular file path.",
+      call = call
+    )
   }
   if (
     !is.numeric(max_bytes) ||
@@ -220,15 +225,18 @@
       max_bytes != floor(max_bytes) ||
       max_bytes > .Machine$integer.max - 1
   ) {
-    stop(
-      "`max_bytes` must be a positive whole number safely representable for bounded reads.",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg max_bytes} must be a positive whole number safely representable for bounded reads.",
+      call = call
     )
   }
   if (
     !isTRUE(fs::file_info(file, follow = TRUE, fail = FALSE)$type == "file")
   ) {
-    stop("`file` must name an existing local regular file.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg file} must name an existing local regular file.",
+      call = call
+    )
   }
 
   limit <- as.integer(max_bytes)
@@ -236,14 +244,17 @@
   on.exit(close(con), add = TRUE)
   bytes <- readBin(con, what = "raw", n = limit + 1L)
   if (length(bytes) > limit) {
-    stop("File exceeds `max_bytes` while reading.", call. = FALSE)
+    cli::cli_abort(
+      "File exceeds {.arg max_bytes} while reading.",
+      call = call
+    )
   }
   bytes
 }
 
-.record_parse_delim <- function(raw, delim) {
+.record_parse_delim <- function(raw, delim, call = rlang::caller_env()) {
   if (!is.raw(raw)) {
-    stop("`raw` must be a raw vector.", call. = FALSE)
+    cli::cli_abort("{.arg raw} must be a raw vector.", call = call)
   }
   if (
     !is.character(delim) ||
@@ -251,10 +262,13 @@
       is.na(delim) ||
       !(delim %in% c(",", "\t"))
   ) {
-    stop("`delim` must be either a comma or a tab.", call. = FALSE)
+    cli::cli_abort(
+      "{.arg delim} must be either a comma or a tab.",
+      call = call
+    )
   }
   if (any(raw == as.raw(0))) {
-    stop("Delimited input must not contain NUL bytes.", call. = FALSE)
+    cli::cli_abort("Delimited input must not contain NUL bytes.", call = call)
   }
 
   if (length(raw) >= 3L && identical(raw[1:3], as.raw(c(0xef, 0xbb, 0xbf)))) {
@@ -264,11 +278,14 @@
   Encoding(text) <- "UTF-8"
   iconv_text <- iconv(text, from = "UTF-8", to = "UTF-8", sub = NA_character_)
   if (length(iconv_text) != 1L || is.na(iconv_text) || !validUTF8(text)) {
-    stop("Delimited input must be valid UTF-8.", call. = FALSE)
+    cli::cli_abort("Delimited input must be valid UTF-8.", call = call)
   }
 
   if (length(raw) == 0L) {
-    stop("Delimited input is empty and has no header.", call. = FALSE)
+    cli::cli_abort(
+      "Delimited input is empty and has no header.",
+      call = call
+    )
   }
 
   bytes <- as.integer(raw)
@@ -343,9 +360,9 @@
     }
 
     if (mode == "after_quote" && position > last_event + 1L) {
-      stop(
+      cli::cli_abort(
         "Unexpected bytes after a closing quote in delimited input.",
-        call. = FALSE
+        call = call
       )
     }
 
@@ -353,9 +370,9 @@
     if (
       byte == cr && (position == input_length || bytes[position + 1L] != lf)
     ) {
-      stop(
+      cli::cli_abort(
         "A carriage return outside a quoted field must be followed by line feed.",
-        call. = FALSE
+        call = call
       )
     }
     newline_width <- if (byte == cr) 2L else 1L
@@ -363,7 +380,10 @@
     if (mode == "start") {
       if (byte == quote) {
         if (position != field_start) {
-          stop("Unexpected quote inside an unquoted field.", call. = FALSE)
+          cli::cli_abort(
+            "Unexpected quote inside an unquoted field.",
+            call = call
+          )
         }
         mode <- "quoted"
         chunk_start <- position + 1L
@@ -396,9 +416,9 @@
         mode <- "start"
         field_start <- position + newline_width
       } else {
-        stop(
+        cli::cli_abort(
           "Unexpected bytes after a closing quote in delimited input.",
-          call. = FALSE
+          call = call
         )
       }
     }
@@ -419,13 +439,13 @@
   }
 
   if (mode == "quoted") {
-    stop("Unterminated quoted field in delimited input.", call. = FALSE)
+    cli::cli_abort("Unterminated quoted field in delimited input.", call = call)
   }
   if (mode == "after_quote") {
     if (input_length > last_event) {
-      stop(
+      cli::cli_abort(
         "Unexpected bytes after a closing quote in delimited input.",
-        call. = FALSE
+        call = call
       )
     }
     finish_quoted_field()
@@ -442,26 +462,28 @@
   }
 
   if (row_count == 0L) {
-    stop("Delimited input has no header record.", call. = FALSE)
+    cli::cli_abort("Delimited input has no header record.", call = call)
   }
   rows <- rows[seq_len(row_count)]
   header <- rows[[1L]]
   if (anyNA(header) || !all(nzchar(header))) {
-    stop("Delimited input headers must be non-empty strings.", call. = FALSE)
+    cli::cli_abort(
+      "Delimited input headers must be non-empty strings.",
+      call = call
+    )
   }
   if (anyDuplicated(header)) {
-    stop("Delimited input has duplicate headers.", call. = FALSE)
+    cli::cli_abort("Delimited input has duplicate headers.", call = call)
   }
 
   data_rows <- rows[-1L]
   if (length(data_rows) > 0L) {
     bad_counts <- which(lengths(data_rows) != length(header))
     if (length(bad_counts) > 0L) {
-      stop(
-        "Delimited record ",
-        bad_counts[1L] + 1L,
-        " has a different number of fields than the header.",
-        call. = FALSE
+      record_row <- bad_counts[1L] + 1L
+      cli::cli_abort(
+        "Delimited record {record_row} has a different number of fields than the header.",
+        call = call
       )
     }
   }

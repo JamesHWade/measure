@@ -730,7 +730,7 @@ measure_summarize <- function(
             !all(c("location", "value") %in% names(out)) ||
             nrow(out) != nrow(x[[i]])
         ) {
-          stop("Invalid output structure")
+          cli::cli_abort("Invalid output structure")
         }
 
         list(result = out, error = NULL)

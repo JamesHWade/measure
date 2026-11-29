@@ -130,7 +130,7 @@ write_measure_acquisition <- function(x, path, delim = c(",", "\t")) {
 
   destination <- .record_io_destination(path)
   if (.record_io_path_exists(destination)) {
-    stop("path already exists.", call. = FALSE)
+    cli::cli_abort("path already exists.")
   }
 
   stage <- .record_io_make_stage(dirname(destination), basename(destination))
@@ -164,23 +164,18 @@ write_measure_acquisition <- function(x, path, delim = c(",", "\t")) {
   )
   staged_bytes <- sum(file.info(staged_paths)$size)
   if (!is.finite(staged_bytes) || staged_bytes > .Machine$integer.max - 1) {
-    stop(
-      "Staged acquisition bundle is too large to verify safely.",
-      call. = FALSE
-    )
+    cli::cli_abort("Staged acquisition bundle is too large to verify safely.")
   }
   staged <- read_measure_acquisition(stage, max_bytes = max(1, staged_bytes))
   if (!.acquisition_io_fidelity_equal(staged, x)) {
-    stop(
-      "Staged acquisition bundle did not preserve the supplied object.",
-      call. = FALSE
+    cli::cli_abort(
+      "Staged acquisition bundle did not preserve the supplied object."
     )
   }
 
   if (!.record_io_reserve_destination(destination)) {
-    stop(
-      "Could not reserve the destination directory; it may have appeared during writing.",
-      call. = FALSE
+    cli::cli_abort(
+      "Could not reserve the destination directory; it may have appeared during writing."
     )
   }
   for (table in names(.acquisition_io_table_specs)) {
@@ -196,6 +191,7 @@ write_measure_acquisition <- function(x, path, delim = c(",", "\t")) {
 #' @rdname measure-acquisition-bundle
 #' @export
 read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
+  call <- rlang::current_env()
   max_bytes <- .record_io_max_bytes(max_bytes)
   directory <- .record_io_read_directory(path)
   manifest_path <- file.path(directory, "manifest.dcf")
@@ -208,24 +204,28 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   raw_tables <- vector("list", length(.acquisition_io_table_specs))
   names(raw_tables) <- names(.acquisition_io_table_specs)
   for (table in names(raw_tables)) {
-    member <- file.path(directory, .acquisition_io_filename(table, delim))
+    filename <- .acquisition_io_filename(table, delim)
+    member <- file.path(directory, filename)
     .record_io_check_member(member)
     bytes <- .acquisition_io_read_cumulative_member(member, remaining)
     remaining <- remaining - length(bytes)
     actual_hash <- digest::digest(bytes, algo = "sha256", serialize = FALSE)
     if (!identical(actual_hash, manifest[[paste0(table, "-SHA256")]])) {
-      stop(
-        "Bundle payload hash does not match the manifest for ",
-        .acquisition_io_filename(table, delim),
-        ".",
-        call. = FALSE
+      cli::cli_abort(
+        "Bundle payload hash does not match the manifest for {filename}."
       )
     }
     raw_tables[[table]] <- bytes
   }
 
   tables <- lapply(names(raw_tables), function(table) {
-    .acquisition_io_parse_payload(raw_tables[[table]], table, delim, manifest)
+    .acquisition_io_parse_payload(
+      raw_tables[[table]],
+      table,
+      delim,
+      manifest,
+      call = call
+    )
   })
   names(tables) <- names(raw_tables)
   decoded <- .acquisition_io_decode_tables(tables)
@@ -259,14 +259,17 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   out
 }
 
-.acquisition_io_metadata_table <- function(columns) {
+.acquisition_io_metadata_table <- function(
+  columns,
+  call = rlang::caller_env()
+) {
   columns <- lapply(columns, function(x) {
     x %||% character()
   })
   if (!all(vapply(columns, is.character, logical(1)))) {
-    stop(
+    cli::cli_abort(
       "Internal acquisition payload columns must be character.",
-      call. = FALSE
+      call = call
     )
   }
   tibble::as_tibble(columns, .name_repair = "minimal")
@@ -487,13 +490,21 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     if (
       !identical(names(tables[[table]]), .acquisition_io_table_specs[[table]])
     ) {
-      stop("Internal acquisition table schema is inconsistent.", call. = FALSE)
+      cli::cli_abort(
+        "Internal acquisition table schema is inconsistent.",
+        call = rlang::caller_env()
+      )
     }
   }
   tables
 }
 
-.acquisition_io_make_manifest <- function(tables, hashes, delim) {
+.acquisition_io_make_manifest <- function(
+  tables,
+  hashes,
+  delim,
+  call = rlang::caller_env()
+) {
   fields <- c(
     Format = "measure-acquisition",
     Version = "1",
@@ -505,14 +516,24 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     fields[paste0(table, "-SHA256")] <- hashes[[table]]
   }
   if (!identical(names(fields), .acquisition_io_manifest_fields)) {
-    stop("Internal acquisition manifest schema is inconsistent.", call. = FALSE)
+    cli::cli_abort(
+      "Internal acquisition manifest schema is inconsistent.",
+      call = call
+    )
   }
   fields
 }
 
-.acquisition_io_write_manifest <- function(fields, path) {
+.acquisition_io_write_manifest <- function(
+  fields,
+  path,
+  call = rlang::caller_env()
+) {
   if (!identical(names(fields), .acquisition_io_manifest_fields)) {
-    stop("Internal acquisition manifest schema is inconsistent.", call. = FALSE)
+    cli::cli_abort(
+      "Internal acquisition manifest schema is inconsistent.",
+      call = call
+    )
   }
   lines <- paste0(names(fields), ": ", unname(fields))
   connection <- file(path, open = "wb")
@@ -521,33 +542,42 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   invisible(path)
 }
 
-.acquisition_io_parse_manifest <- function(raw) {
+.acquisition_io_parse_manifest <- function(raw, call = rlang::caller_env()) {
   if (!is.raw(raw) || length(raw) == 0L || any(raw == as.raw(0))) {
-    stop("Bundle manifest is empty or malformed.", call. = FALSE)
+    cli::cli_abort("Bundle manifest is empty or malformed.", call = call)
   }
   if (any(as.integer(raw) > 127L)) {
-    stop("Bundle manifest must contain only ASCII fields.", call. = FALSE)
+    cli::cli_abort(
+      "Bundle manifest must contain only ASCII fields.",
+      call = call
+    )
   }
   text <- sub("\n$", "", rawToChar(raw))
   if (!nzchar(text)) {
-    stop("Bundle manifest is empty or malformed.", call. = FALSE)
+    cli::cli_abort("Bundle manifest is empty or malformed.", call = call)
   }
   lines <- sub("\r$", "", strsplit(text, "\n", fixed = TRUE)[[1L]])
   field_lines <- lines[nzchar(lines) & !grepl("^[[:space:]]", lines)]
   field_keys <- sub(":.*$", "", field_lines)
   if (anyDuplicated(field_keys)) {
-    stop("Bundle manifest has duplicate fields.", call. = FALSE)
+    cli::cli_abort("Bundle manifest has duplicate fields.", call = call)
   }
   connection <- textConnection(text, open = "r")
   on.exit(close(connection), add = TRUE)
   dcf <- tryCatch(
     read.dcf(connection, all = TRUE),
     error = function(error) {
-      stop("Bundle manifest is not a single fixed DCF record.", call. = FALSE)
+      cli::cli_abort(
+        "Bundle manifest is not a single fixed DCF record.",
+        call = call
+      )
     }
   )
   if (!is.data.frame(dcf) || nrow(dcf) != 1L) {
-    stop("Bundle manifest is not a single fixed DCF record.", call. = FALSE)
+    cli::cli_abort(
+      "Bundle manifest is not a single fixed DCF record.",
+      call = call
+    )
   }
   keys <- names(dcf)
   if (
@@ -555,22 +585,25 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
       length(keys) != length(.acquisition_io_manifest_fields) ||
       !setequal(keys, .acquisition_io_manifest_fields)
   ) {
-    stop(
+    cli::cli_abort(
       "Bundle manifest has missing, duplicate, or unknown fields.",
-      call. = FALSE
+      call = call
     )
   }
   values <- unlist(dcf[1L, , drop = FALSE], use.names = TRUE)
   values <- values[.acquisition_io_manifest_fields]
   manifest <- as.list(values)
   if (!identical(manifest[["Format"]], "measure-acquisition")) {
-    stop("Unsupported bundle format.", call. = FALSE)
+    cli::cli_abort("Unsupported bundle format.", call = call)
   }
   if (!identical(manifest[["Version"]], "1")) {
-    stop("Unsupported measure-acquisition bundle version.", call. = FALSE)
+    cli::cli_abort(
+      "Unsupported measure-acquisition bundle version.",
+      call = call
+    )
   }
   if (!(manifest[["Delimiter"]] %in% c("csv", "tsv"))) {
-    stop("Unsupported bundle delimiter.", call. = FALSE)
+    cli::cli_abort("Unsupported bundle delimiter.", call = call)
   }
   for (table in names(.acquisition_io_table_specs)) {
     rows_key <- paste0(table, "-Rows")
@@ -580,88 +613,113 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
       manifest[[rows_key]],
       paste0(table, " rows"),
       allow_missing = FALSE,
-      allow_zero = TRUE
+      allow_zero = TRUE,
+      call = call
     )
     manifest[[columns_key]] <- .record_io_parse_integer(
       manifest[[columns_key]],
       paste0(table, " columns"),
       allow_missing = FALSE,
-      allow_zero = FALSE
+      allow_zero = FALSE,
+      call = call
     )
     if (
       manifest[[columns_key]] != length(.acquisition_io_table_specs[[table]])
     ) {
-      stop("Bundle has an invalid field count for ", table, ".", call. = FALSE)
+      cli::cli_abort(
+        "Bundle has an invalid field count for {table}.",
+        call = call
+      )
     }
     if (!grepl("\\A[0-9a-f]{64}\\z", manifest[[hash_key]], perl = TRUE)) {
-      stop("Bundle manifest has an invalid SHA256 field.", call. = FALSE)
+      cli::cli_abort(
+        "Bundle manifest has an invalid SHA256 field.",
+        call = call
+      )
     }
   }
   manifest
 }
 
-.acquisition_io_read_cumulative_member <- function(path, remaining) {
+.acquisition_io_read_cumulative_member <- function(
+  path,
+  remaining,
+  call = rlang::caller_env()
+) {
   if (remaining > 0L) {
-    return(.record_read_raw(path, remaining))
+    return(.record_read_raw(path, remaining, call = call))
   }
   connection <- file(path, open = "rb")
   on.exit(close(connection), add = TRUE)
   probe <- readBin(connection, what = "raw", n = 1L)
   if (length(probe) > 0L) {
-    stop("Bundle exceeds max_bytes while reading.", call. = FALSE)
+    cli::cli_abort("Bundle exceeds max_bytes while reading.", call = call)
   }
   raw()
 }
 
-.acquisition_io_parse_payload <- function(raw, table, delim, manifest) {
-  parsed <- .record_parse_delim(raw, delim)
+.acquisition_io_parse_payload <- function(
+  raw,
+  table,
+  delim,
+  manifest,
+  call = rlang::caller_env()
+) {
+  parsed <- .record_parse_delim(raw, delim, call = call)
   expected <- .acquisition_io_table_specs[[table]]
   if (!identical(names(parsed), expected)) {
-    stop(
-      "Bundle payload has unexpected columns for ",
-      table,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Bundle payload has unexpected columns for {table}.",
+      call = call
     )
   }
   if (nrow(parsed) != manifest[[paste0(table, "-Rows")]]) {
-    stop(
-      "Bundle payload row count does not match the manifest for ",
-      table,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Bundle payload row count does not match the manifest for {table}.",
+      call = call
     )
   }
   if (ncol(parsed) != manifest[[paste0(table, "-Columns")]]) {
-    stop(
-      "Bundle payload column count does not match the manifest for ",
-      table,
-      ".",
-      call. = FALSE
+    cli::cli_abort(
+      "Bundle payload column count does not match the manifest for {table}.",
+      call = call
     )
   }
   if (!all(vapply(parsed, is.character, logical(1)))) {
-    stop("Bundle payload columns must be parsed as character.", call. = FALSE)
+    cli::cli_abort(
+      "Bundle payload columns must be parsed as character.",
+      call = call
+    )
   }
   parsed
 }
 
-.acquisition_io_parse_key <- function(x, field, allow_zero = FALSE) {
+.acquisition_io_parse_key <- function(
+  x,
+  field,
+  allow_zero = FALSE,
+  call = rlang::caller_env()
+) {
   parsed <- .record_io_parse_integer(
     x,
     field,
     allow_missing = FALSE,
-    allow_zero = allow_zero
+    allow_zero = allow_zero,
+    call = call
   )
   if (anyNA(parsed)) {
-    stop("Invalid key in ", field, ".", call. = FALSE)
+    cli::cli_abort("Invalid key in {field}.", call = call)
   }
   parsed
 }
 
-.acquisition_io_parse_optional_positive <- function(x, field) {
+.acquisition_io_parse_optional_positive <- function(
+  x,
+  field,
+  call = rlang::caller_env()
+) {
   if (!is.character(x) || anyNA(x)) {
-    stop(field, " must be represented as text.", call. = FALSE)
+    cli::cli_abort("{field} must be represented as text.", call = call)
   }
   out <- rep(NA_integer_, length(x))
   present <- which(x != "")
@@ -670,22 +728,23 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
       x[present],
       field,
       allow_missing = FALSE,
-      allow_zero = FALSE
+      allow_zero = FALSE,
+      call = call
     )
   }
   out
 }
 
-.acquisition_io_parse_flags <- function(x, field) {
+.acquisition_io_parse_flags <- function(x, field, call = rlang::caller_env()) {
   if (!is.character(x) || anyNA(x) || !all(x %in% c("0", "1"))) {
-    stop("Invalid flag in ", field, ".", call. = FALSE)
+    cli::cli_abort("Invalid flag in {field}.", call = call)
   }
   x == "1"
 }
 
-.acquisition_io_parse_mask <- function(x, field) {
+.acquisition_io_parse_mask <- function(x, field, call = rlang::caller_env()) {
   if (!is.character(x) || anyNA(x) || !all(x %in% c("", "0", "1"))) {
-    stop("Invalid mask token in ", field, ".", call. = FALSE)
+    cli::cli_abort("Invalid mask token in {field}.", call = call)
   }
   out <- rep(NA, length(x))
   out[x == "0"] <- FALSE
@@ -693,17 +752,21 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   out
 }
 
-.acquisition_io_restore_row_order <- function(table, field) {
+.acquisition_io_restore_row_order <- function(
+  table,
+  field,
+  call = rlang::caller_env()
+) {
   index <- .acquisition_io_parse_key(
     table$row_index,
-    paste0(field, ".row_index")
+    paste0(field, ".row_index"),
+    call = call
   )
   expected <- seq_len(nrow(table))
   if (anyDuplicated(index) || !identical(sort(index), expected)) {
-    stop(
-      field,
-      ".row_index must be unique and contiguous from 1.",
-      call. = FALSE
+    cli::cli_abort(
+      "{field}.row_index must be unique and contiguous from 1.",
+      call = call
     )
   }
   table <- table[order(index), , drop = FALSE]
@@ -716,63 +779,87 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   invisible(x)
 }
 
-.acquisition_io_validate_unique <- function(x, field) {
+.acquisition_io_validate_unique <- function(
+  x,
+  field,
+  call = rlang::caller_env()
+) {
   if (anyDuplicated(x)) {
-    stop(field, " values must be unique.", call. = FALSE)
+    cli::cli_abort("{field} values must be unique.", call = call)
   }
 }
 
-.acquisition_io_validate_curve_points <- function(points, curves) {
+.acquisition_io_validate_curve_points <- function(
+  points,
+  curves,
+  call = rlang::caller_env()
+) {
   point_index <- .acquisition_io_parse_key(
     points$point_index,
-    "Points.point_index"
+    "Points.point_index",
+    call = call
   )
   source_row <- .record_io_parse_integer(
     points$source_row,
     "Points.source_row",
     allow_missing = TRUE,
-    allow_zero = FALSE
+    allow_zero = FALSE,
+    call = call
   )
-  location <- .record_parse_double(points$location, "Points.location")
+  location <- .record_parse_double(
+    points$location,
+    "Points.location",
+    call = call
+  )
   value <- .record_parse_double(
     points$value,
     "Points.value",
-    allow_missing = TRUE
+    allow_missing = TRUE,
+    call = call
   )
   if (
     any(.nd_io_is_negative_zero(location)) ||
       any(.nd_io_is_negative_zero(value))
   ) {
-    stop("Scalar record numeric fields must use positive zero.", call. = FALSE)
+    cli::cli_abort(
+      "Scalar record numeric fields must use positive zero.",
+      call = call
+    )
   }
   if (!all(points$curve_id %in% curves$curve_id)) {
-    stop("Bundle points contain an orphan curve ID.", call. = FALSE)
+    cli::cli_abort("Bundle points contain an orphan curve ID.", call = call)
   }
   groups <- vector("list", nrow(curves))
   for (i in seq_len(nrow(curves))) {
     selected <- which(points$curve_id == curves$curve_id[[i]])
     if (length(selected) == 0L) {
-      stop("Every bundle curve must have at least one point.", call. = FALSE)
+      cli::cli_abort(
+        "Every bundle curve must have at least one point.",
+        call = call
+      )
     }
     ordered <- selected[order(point_index[selected])]
     if (!identical(point_index[ordered], seq_len(length(selected)))) {
-      stop(
+      cli::cli_abort(
         "Bundle point indices must be unique and contiguous within each curve.",
-        call. = FALSE
+        call = call
       )
     }
     known_rows <- source_row[ordered][!is.na(source_row[ordered])]
     if (anyDuplicated(known_rows)) {
-      stop("Curve source rows must be unique within each curve.", call. = FALSE)
+      cli::cli_abort(
+        "Curve source rows must be unique within each curve.",
+        call = call
+      )
     }
     selected_locations <- location[ordered]
     if (length(selected_locations) > 1L) {
       increasing <- all(diff(selected_locations) > 0)
       decreasing <- all(diff(selected_locations) < 0)
       if (!increasing && !decreasing) {
-        stop(
+        cli::cli_abort(
           "Curve locations must be strictly increasing or decreasing.",
-          call. = FALSE
+          call = call
         )
       }
     }
@@ -787,7 +874,10 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   )
 }
 
-.acquisition_io_validate_record <- function(tables) {
+.acquisition_io_validate_record <- function(
+  tables,
+  call = rlang::caller_env()
+) {
   samples <- tables$Samples
   injections <- tables$Injections
   channels <- tables$Channels
@@ -835,37 +925,57 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     )
   }
 
-  .acquisition_io_validate_unique(samples$sample_id, "samples.sample_id")
+  .acquisition_io_validate_unique(
+    samples$sample_id,
+    "samples.sample_id",
+    call = call
+  )
   .acquisition_io_validate_unique(
     injections$injection_id,
-    "injections.injection_id"
+    "injections.injection_id",
+    call = call
   )
-  .acquisition_io_validate_unique(channels$channel_id, "channels.channel_id")
-  .acquisition_io_validate_unique(sources$source_id, "sources.source_id")
-  .acquisition_io_validate_unique(curves$curve_id, "curves.curve_id")
+  .acquisition_io_validate_unique(
+    channels$channel_id,
+    "channels.channel_id",
+    call = call
+  )
+  .acquisition_io_validate_unique(
+    sources$source_id,
+    "sources.source_id",
+    call = call
+  )
+  .acquisition_io_validate_unique(
+    curves$curve_id,
+    "curves.curve_id",
+    call = call
+  )
   invalid_hash <- !is.na(sources$source_sha256) &
     !grepl("^[0-9a-f]{64}$", sources$source_sha256)
   if (any(invalid_hash)) {
-    stop(
+    cli::cli_abort(
       "Known source SHA256 values must be 64 lowercase hexadecimal characters.",
-      call. = FALSE
+      call = call
     )
   }
   if (
     nrow(injections) > 0L && !all(injections$sample_id %in% samples$sample_id)
   ) {
-    stop("Every injection must refer to a sample.", call. = FALSE)
+    cli::cli_abort("Every injection must refer to a sample.", call = call)
   }
   if (nrow(curves) > 0L) {
     if (!all(curves$injection_id %in% injections$injection_id)) {
-      stop("Every curve must refer to an injection.", call. = FALSE)
+      cli::cli_abort("Every curve must refer to an injection.", call = call)
     }
     if (!all(curves$channel_id %in% channels$channel_id)) {
-      stop("Every curve must refer to a channel.", call. = FALSE)
+      cli::cli_abort("Every curve must refer to a channel.", call = call)
     }
     known_source <- !is.na(curves$source_id)
     if (any(known_source & !curves$source_id %in% sources$source_id)) {
-      stop("Every known curve source must refer to a source.", call. = FALSE)
+      cli::cli_abort(
+        "Every known curve source must refer to a source.",
+        call = call
+      )
     }
     pairs <- data.frame(
       injection_id = curves$injection_id,
@@ -873,14 +983,18 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
       stringsAsFactors = FALSE
     )
     if (anyDuplicated(pairs)) {
-      stop(
+      cli::cli_abort(
         "Each injection and channel pair may identify only one curve.",
-        call. = FALSE
+        call = call
       )
     }
   }
 
-  point_data <- .acquisition_io_validate_curve_points(points, curves)
+  point_data <- .acquisition_io_validate_curve_points(
+    points,
+    curves,
+    call = call
+  )
   list(
     point_index = point_data$point_index,
     source_row = point_data$source_row,
@@ -895,14 +1009,16 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   owner_column,
   owner_ids,
   field,
-  expected_counts = NULL
+  expected_counts = NULL,
+  call = rlang::caller_env()
 ) {
   point_index <- .acquisition_io_parse_key(
     table$point_index,
-    paste0(field, ".point_index")
+    paste0(field, ".point_index"),
+    call = call
   )
   if (!all(table[[owner_column]] %in% owner_ids)) {
-    stop(field, " contains an unknown owner reference.", call. = FALSE)
+    cli::cli_abort("{field} contains an unknown owner reference.", call = call)
   }
   groups <- vector("list", length(owner_ids))
   names(groups) <- owner_ids
@@ -910,17 +1026,15 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     selected <- which(table[[owner_column]] == owner_ids[[i]])
     ordered <- selected[order(point_index[selected])]
     if (!identical(point_index[ordered], seq_len(length(selected)))) {
-      stop(
-        field,
-        " point_index must be unique and contiguous within each owner.",
-        call. = FALSE
+      cli::cli_abort(
+        "{field} point_index must be unique and contiguous within each owner.",
+        call = call
       )
     }
     if (!is.null(expected_counts) && length(selected) != expected_counts[[i]]) {
-      stop(
-        field,
-        " rows disagree with the declared point_count.",
-        call. = FALSE
+      cli::cli_abort(
+        "{field} rows disagree with the declared point_count.",
+        call = call
       )
     }
     groups[[i]] <- ordered
@@ -928,7 +1042,7 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   list(index = point_index, groups = groups)
 }
 
-.acquisition_io_decode_tables <- function(tables) {
+.acquisition_io_decode_tables <- function(tables, call = rlang::caller_env()) {
   for (table in c(
     "Samples",
     "Injections",
@@ -941,7 +1055,8 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   )) {
     tables[[table]] <- .acquisition_io_restore_row_order(
       tables[[table]],
-      table
+      table,
+      call = call
     )
   }
 
@@ -967,7 +1082,7 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     )
   }
 
-  record_numeric <- .acquisition_io_validate_record(tables)
+  record_numeric <- .acquisition_io_validate_record(tables, call = call)
   streams <- tables$Streams
   for (column in c(
     "source_id",
@@ -990,19 +1105,26 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
       TRUE
     )
   }
-  .acquisition_io_validate_unique(streams$stream_id, "streams.stream_id")
+  .acquisition_io_validate_unique(
+    streams$stream_id,
+    "streams.stream_id",
+    call = call
+  )
   if (!all(streams$injection_id %in% tables$Injections$injection_id)) {
-    stop("Every stream must refer to an injection.", call. = FALSE)
+    cli::cli_abort("Every stream must refer to an injection.", call = call)
   }
   if (!all(streams$channel_id %in% tables$Channels$channel_id)) {
-    stop("Every stream must refer to a channel.", call. = FALSE)
+    cli::cli_abort("Every stream must refer to a channel.", call = call)
   }
   known_sources <- !is.na(streams$source_id)
   if (any(known_sources & !(streams$source_id %in% tables$Sources$source_id))) {
-    stop("Every known stream source must refer to a source.", call. = FALSE)
+    cli::cli_abort(
+      "Every known stream source must refer to a source.",
+      call = call
+    )
   }
   if (!all(streams$kind %in% c("ms", "nd"))) {
-    stop("streams.kind must be ms or nd.", call. = FALSE)
+    cli::cli_abort("streams.kind must be ms or nd.", call = call)
   }
   nd_stream <- streams$kind == "nd"
   if (
@@ -1012,7 +1134,10 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
           !is.na(.record_io_nullable_text(streams$mz_unit)))
     )
   ) {
-    stop("ND stream time_unit and mz_unit must be missing.", call. = FALSE)
+    cli::cli_abort(
+      "ND stream time_unit and mz_unit must be missing.",
+      call = call
+    )
   }
 
   scan_table <- tables$Scans
@@ -1027,52 +1152,69 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     "scans.source_scan_id",
     TRUE
   )
-  .acquisition_io_validate_unique(scan_table$scan_id, "scans.scan_id")
+  .acquisition_io_validate_unique(
+    scan_table$scan_id,
+    "scans.scan_id",
+    call = call
+  )
   scan_index <- .acquisition_io_parse_key(
     scan_table$scan_index,
-    "scans.scan_index"
+    "scans.scan_index",
+    call = call
   )
   retention_time <- .nd_io_parse_numeric(
     scan_table$retention_time,
     "double",
-    "scans.retention_time"
+    "scans.retention_time",
+    call = call
   )
   if (any(is.nan(retention_time) | is.infinite(retention_time))) {
-    stop("scans.retention_time must be finite or missing.", call. = FALSE)
+    cli::cli_abort(
+      "scans.retention_time must be finite or missing.",
+      call = call
+    )
   }
   ms_level <- .acquisition_io_parse_optional_positive(
     scan_table$ms_level,
-    "scans.ms_level"
+    "scans.ms_level",
+    call = call
   )
   point_count <- .acquisition_io_parse_key(
     scan_table$point_count,
     "scans.point_count",
-    allow_zero = TRUE
+    allow_zero = TRUE,
+    call = call
   )
   if (!all(scan_table$scan_status %in% c("acquired", "missing"))) {
-    stop("scans.scan_status must be acquired or missing.", call. = FALSE)
+    cli::cli_abort(
+      "scans.scan_status must be acquired or missing.",
+      call = call
+    )
   }
   if (!all(scan_table$polarity %in% c("", "positive", "negative"))) {
-    stop(
+    cli::cli_abort(
       "scans.polarity must be positive, negative, or unknown.",
-      call. = FALSE
+      call = call
     )
   }
   if (!all(scan_table$spectrum_type %in% c("", "centroid", "profile"))) {
-    stop(
+    cli::cli_abort(
       "scans.spectrum_type must be centroid, profile, or unknown.",
-      call. = FALSE
+      call = call
     )
   }
   if (!all(scan_table$location_type %in% c("integer", "double"))) {
-    stop("scans.location_type must be integer or double.", call. = FALSE)
+    cli::cli_abort(
+      "scans.location_type must be integer or double.",
+      call = call
+    )
   }
   if (!all(scan_table$value_type %in% c("integer", "double"))) {
-    stop("scans.value_type must be integer or double.", call. = FALSE)
+    cli::cli_abort("scans.value_type must be integer or double.", call = call)
   }
   stream_match <- match(scan_table$stream_id, streams$stream_id)
   if (anyNA(stream_match) || any(streams$kind[stream_match] != "ms")) {
-    stop("Every scan must refer to an MS stream.", call. = FALSE)
+    cli::cli_abort("Every scan must refer to an MS stream.", call = call)
   }
   scan_pairs <- data.frame(
     stream_id = scan_table$stream_id,
@@ -1080,10 +1222,13 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     stringsAsFactors = FALSE
   )
   if (anyDuplicated(scan_pairs)) {
-    stop("scan_index values must be unique within each stream.", call. = FALSE)
+    cli::cli_abort(
+      "scan_index values must be unique within each stream.",
+      call = call
+    )
   }
   if (any(scan_table$scan_status == "missing" & point_count != 0L)) {
-    stop("Missing scans must have zero points.", call. = FALSE)
+    cli::cli_abort("Missing scans must have zero points.", call = call)
   }
   scan_points <- tables$ScanPoints
   .acquisition_io_validate_text(scan_points$scan_id, "scan_points.scan_id")
@@ -1092,15 +1237,18 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     "scan_id",
     scan_table$scan_id,
     "ScanPoints",
-    point_count
+    point_count,
+    call = call
   )
   scan_source_rows <- .acquisition_io_parse_optional_positive(
     scan_points$source_row,
-    "scan_points.source_row"
+    "scan_points.source_row",
+    call = call
   )
   scan_saturated <- .acquisition_io_parse_mask(
     scan_points$saturated,
-    "scan_points.saturated"
+    "scan_points.saturated",
+    call = call
   )
   scan_measurements <- vector("list", nrow(scan_table))
   scan_lineage <- vector("list", nrow(scan_table))
@@ -1111,12 +1259,14 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
       location = .nd_io_parse_numeric(
         scan_points$location[selected],
         scan_table$location_type[[i]],
-        paste0("scan_points.location for ", scan_table$scan_id[[i]])
+        paste0("scan_points.location for ", scan_table$scan_id[[i]]),
+        call = call
       ),
       value = .nd_io_parse_numeric(
         scan_points$value[selected],
         scan_table$value_type[[i]],
-        paste0("scan_points.value for ", scan_table$scan_id[[i]])
+        paste0("scan_points.value for ", scan_table$scan_id[[i]]),
+        call = call
       )
     )
     scan_lineage[[i]] <- scan_source_rows[selected]
@@ -1126,41 +1276,52 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   arrays <- tables$Arrays
   .acquisition_io_validate_text(arrays$array_id, "arrays.array_id")
   .acquisition_io_validate_text(arrays$stream_id, "arrays.stream_id")
-  .acquisition_io_validate_unique(arrays$array_id, "arrays.array_id")
+  .acquisition_io_validate_unique(
+    arrays$array_id,
+    "arrays.array_id",
+    call = call
+  )
   dim_names_present <- .acquisition_io_parse_flags(
     arrays$dim_names_present,
-    "arrays.dim_names_present"
+    "arrays.dim_names_present",
+    call = call
   )
   dim_units_present <- .acquisition_io_parse_flags(
     arrays$dim_units_present,
-    "arrays.dim_units_present"
+    "arrays.dim_units_present",
+    call = call
   )
   array_point_count <- .acquisition_io_parse_key(
     arrays$point_count,
     "arrays.point_count",
-    allow_zero = TRUE
+    allow_zero = TRUE,
+    call = call
   )
   if (!all(arrays$value_type %in% c("integer", "double"))) {
-    stop("arrays.value_type must be integer or double.", call. = FALSE)
+    cli::cli_abort("arrays.value_type must be integer or double.", call = call)
   }
   array_stream_match <- match(arrays$stream_id, streams$stream_id)
   if (
     anyNA(array_stream_match) || any(streams$kind[array_stream_match] != "nd")
   ) {
-    stop("Every array must refer to an ND stream.", call. = FALSE)
+    cli::cli_abort("Every array must refer to an ND stream.", call = call)
   }
 
   axes <- tables$ArrayAxes
   .acquisition_io_validate_text(axes$array_id, "array_axes.array_id")
   axis_index <- .acquisition_io_parse_key(
     axes$axis_index,
-    "array_axes.axis_index"
+    "array_axes.axis_index",
+    call = call
   )
   if (!all(axes$storage_type %in% c("integer", "double"))) {
-    stop("array_axes.storage_type must be integer or double.", call. = FALSE)
+    cli::cli_abort(
+      "array_axes.storage_type must be integer or double.",
+      call = call
+    )
   }
   if (!all(axes$array_id %in% arrays$array_id)) {
-    stop("ArrayAxes contains an unknown array ID.", call. = FALSE)
+    cli::cli_abort("ArrayAxes contains an unknown array ID.", call = call)
   }
   axis_pairs <- data.frame(
     array_id = axes$array_id,
@@ -1176,9 +1337,9 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
       nrow(axis_pairs) != expected_axis_rows ||
       !identical(sort(axis_keys), as.double(seq_len(nrow(axis_pairs))))
   ) {
-    stop(
+    cli::cli_abort(
       "ArrayAxes must contain exactly axes 1 and 2 for each array.",
-      call. = FALSE
+      call = call
     )
   }
   array_axis_data <- vector("list", nrow(arrays))
@@ -1188,15 +1349,15 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     axis_names <- axes$axis_name[ordered]
     axis_units <- axes$axis_unit[ordered]
     if (!dim_names_present[[i]] && any(axis_names != "")) {
-      stop(
+      cli::cli_abort(
         "Absent dim_names metadata requires blank axis_name cells.",
-        call. = FALSE
+        call = call
       )
     }
     if (!dim_units_present[[i]] && any(axis_units != "")) {
-      stop(
+      cli::cli_abort(
         "Absent dim_units metadata requires blank axis_unit cells.",
-        call. = FALSE
+        call = call
       )
     }
     dim_names <- if (dim_names_present[[i]]) {
@@ -1225,15 +1386,18 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     "array_id",
     arrays$array_id,
     "ArrayPoints",
-    array_point_count
+    array_point_count,
+    call = call
   )
   array_source_rows <- .acquisition_io_parse_optional_positive(
     array_points$source_row,
-    "array_points.source_row"
+    "array_points.source_row",
+    call = call
   )
   array_saturated <- .acquisition_io_parse_mask(
     array_points$saturated,
-    "array_points.saturated"
+    "array_points.saturated",
+    call = call
   )
   array_measurements <- vector("list", nrow(arrays))
   array_lineage <- vector("list", nrow(arrays))
@@ -1245,17 +1409,20 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
       location_1 = .nd_io_parse_numeric(
         array_points$location_1[selected],
         types[[1L]],
-        paste0("array_points.location_1 for ", arrays$array_id[[i]])
+        paste0("array_points.location_1 for ", arrays$array_id[[i]]),
+        call = call
       ),
       location_2 = .nd_io_parse_numeric(
         array_points$location_2[selected],
         types[[2L]],
-        paste0("array_points.location_2 for ", arrays$array_id[[i]])
+        paste0("array_points.location_2 for ", arrays$array_id[[i]]),
+        call = call
       ),
       value = .nd_io_parse_numeric(
         array_points$value[selected],
         arrays$value_type[[i]],
-        paste0("array_points.value for ", arrays$array_id[[i]])
+        paste0("array_points.value for ", arrays$array_id[[i]]),
+        call = call
       )
     )
     array_lineage[[i]] <- array_source_rows[selected]
