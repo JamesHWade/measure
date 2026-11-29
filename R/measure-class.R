@@ -484,7 +484,27 @@ vec_cast.measure_list.list <- function(
       details = "Cannot cast an untagged list to a tagged `measure_list`."
     )
   }
-  out <- new_measure_list(x)
+  if (any(vapply(x, is_measure_nd_tbl, logical(1)))) {
+    vctrs::stop_incompatible_cast(
+      x,
+      to,
+      x_arg = x_arg,
+      to_arg = to_arg,
+      details = "Cannot cast n-dimensional measurements to a 1D `measure_list`."
+    )
+  }
+  out <- tryCatch(
+    new_measure_list(x),
+    error = function(cnd) {
+      vctrs::stop_incompatible_cast(
+        x,
+        to,
+        x_arg = x_arg,
+        to_arg = to_arg,
+        details = conditionMessage(cnd)
+      )
+    }
+  )
   if (!is.null(meta_to)) {
     attr(out, .measure_value_metadata_attr) <- meta_to
   }

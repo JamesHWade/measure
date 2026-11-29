@@ -173,6 +173,55 @@ test_that("measure_nd_tbl and measure_nd_list support vctrs and dplyr verbs", {
   plain_nl <- vctrs::vec_cast(nl1, list())
   expect_identical(class(plain_nl), "list")
   expect_true(is_measure_nd_tbl(plain_nl[[1L]]))
+
+  # Casting plain lists into measure_nd_list preserves nD class and dimensionality
+  from_list_2d <- vctrs::vec_cast(list(m1, m2), nl1)
+  expect_s3_class(from_list_2d, "measure_nd_list")
+  expect_length(from_list_2d, 2L)
+  expect_identical(measure_ndim(from_list_2d), 2L)
+
+  from_list_3d <- vctrs::vec_cast(list(m3d), nl_3d)
+  expect_s3_class(from_list_3d, "measure_nd_list")
+  expect_identical(measure_ndim(from_list_3d), 3L)
+
+  # Empty list preserves target dimensionality prototype (e.g., 3D)
+  empty_3d <- vctrs::vec_cast(list(), nl_3d)
+  expect_s3_class(empty_3d, "measure_nd_list")
+  expect_length(empty_3d, 0L)
+  expect_identical(measure_ndim(empty_3d), 3L)
+
+  # Mismatched dimensionality or invalid elements error cleanly
+  expect_error(
+    vctrs::vec_cast(list(m1), nl_3d),
+    class = "vctrs_error_incompatible_type"
+  )
+  expect_error(
+    vctrs::vec_cast(list(new_measure_tbl(1:2, c(1, 2))), nl1),
+    class = "vctrs_error_incompatible_type"
+  )
+  expect_error(
+    vctrs::vec_cast(list(m1), new_measure_list()),
+    class = "vctrs_error_incompatible_type"
+  )
+
+  # Casting plain tibble/data.frame into measure_nd_tbl preserves class & attrs
+  plain_2d <- tibble::tibble(
+    location_1 = c(1, 2),
+    location_2 = c(10, 20),
+    value = c(0.5, 0.6)
+  )
+  casted_2d <- vctrs::vec_cast(plain_2d, m1)
+  expect_s3_class(casted_2d, "measure_nd_tbl")
+  expect_identical(attr(casted_2d, "dim_names"), c("time", "wavelength"))
+  expect_identical(attr(casted_2d, "dim_units"), c("min", "nm"))
+
+  casted_2d_df <- vctrs::vec_cast(as.data.frame(plain_2d), m1)
+  expect_s3_class(casted_2d_df, "measure_nd_tbl")
+
+  expect_error(
+    vctrs::vec_cast(tibble::tibble(location_1 = 1:2, value = 1:2), m1),
+    class = "vctrs_error_incompatible_type"
+  )
 })
 
 test_that("measure_tbl and measure_nd_tbl use pillar tbl_sum headers", {

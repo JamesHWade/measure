@@ -409,6 +409,42 @@ vec_cast.measure_nd_tbl.measure_nd_tbl <- function(
 }
 
 #' @exportS3Method vctrs::vec_cast
+vec_cast.measure_nd_tbl.tbl_df <- function(
+  x,
+  to,
+  ...,
+  x_arg = "",
+  to_arg = ""
+) {
+  ndim <- attr(to, "ndim", exact = TRUE)
+  if (!.is_valid_measure_nd_tbl_df(x, ndim)) {
+    vctrs::stop_incompatible_cast(
+      x,
+      to,
+      x_arg = x_arg,
+      to_arg = to_arg,
+      details = paste0(
+        "Input must have numeric `location_1`..`location_",
+        ndim,
+        "` and `value` columns."
+      )
+    )
+  }
+  vctrs::vec_restore(vctrs::df_cast(x, to, ...), to)
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.measure_nd_tbl.data.frame <- function(
+  x,
+  to,
+  ...,
+  x_arg = "",
+  to_arg = ""
+) {
+  vec_cast.measure_nd_tbl.tbl_df(x, to, ..., x_arg = x_arg, to_arg = to_arg)
+}
+
+#' @exportS3Method vctrs::vec_cast
 vec_cast.tbl_df.measure_nd_tbl <- function(x, to, ...) {
   vctrs::tib_cast(x, to, ...)
 }
@@ -688,6 +724,49 @@ vec_cast.measure_nd_list.measure_nd_list <- function(
     )
   }
   x
+}
+
+#' @exportS3Method vctrs::vec_cast
+vec_cast.measure_nd_list.list <- function(
+  x,
+  to,
+  ...,
+  x_arg = "",
+  to_arg = ""
+) {
+  pt <- .measure_nd_list_ptype(to)
+  if (length(x) == 0L) {
+    return(vctrs::new_list_of(
+      list(),
+      ptype = pt,
+      class = c("measure_nd_list", "measure_list")
+    ))
+  }
+
+  out <- tryCatch(
+    new_measure_nd_list(x),
+    error = function(cnd) {
+      vctrs::stop_incompatible_cast(
+        x,
+        to,
+        x_arg = x_arg,
+        to_arg = to_arg,
+        details = conditionMessage(cnd)
+      )
+    }
+  )
+
+  if (!.same_nd_tbl_attrs(.measure_nd_list_ptype(out), pt)) {
+    vctrs::stop_incompatible_cast(
+      x,
+      to,
+      x_arg = x_arg,
+      to_arg = to_arg,
+      details = "List elements do not match target n-dimensional measurement metadata."
+    )
+  }
+
+  out
 }
 
 #' @exportS3Method vctrs::vec_cast
