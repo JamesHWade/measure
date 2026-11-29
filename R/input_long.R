@@ -31,6 +31,8 @@
 #'   combinations.
 #' @param columns A character vector of column names determined by the recipe.
 #'
+#' @return An updated version of `recipe` with the new step added to the
+#'   sequence of any existing operations.
 #' @details
 #' This step is designed for data in a format where there is a column
 #' for the analytical measurement (e.g., absorption, etc.) and one or more
@@ -543,6 +545,8 @@ print.step_measure_input_long <-
 
 #' Tidiers for measure steps
 #' @param x A recipe step.
+#' @return A [tibble::tibble()] describing the step's parameters or learned
+#'   quantities.
 #' @rdname tidy.recipe
 #' @export
 tidy.step_measure_input_long <- function(x, ...) {

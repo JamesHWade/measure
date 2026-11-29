@@ -268,9 +268,11 @@
 #'
 #' @return Invisible `TRUE`.
 #'
-#' @examples
-#' \dontrun{
-#' # In a technique pack's R/zzz.R file:
+#' @details
+#' Call `register_measure_pack()` from your technique pack's `.onLoad()` hook
+#' (typically in `R/zzz.R`):
+#'
+#' ```r
 #' .onLoad <- function(libname, pkgname) {
 #'   if (requireNamespace("measure", quietly = TRUE)) {
 #'     measure::register_measure_pack(
@@ -280,7 +282,7 @@
 #'     )
 #'   }
 #' }
-#' }
+#' ```
 #'
 #' @seealso [register_measure_step()], [measure_packs()]
 #' @export
@@ -328,16 +330,18 @@ register_measure_pack <- function(
 #'
 #' @return Invisible `TRUE`.
 #'
-#' @examples
-#' \dontrun{
-#' # In a technique pack's R/zzz.R file:
+#' @details
+#' Call `register_measure_step()` from your technique pack's `.onLoad()` hook
+#' (typically in `R/zzz.R`):
+#'
+#' ```r
 #' measure::register_measure_step(
 #'   step_name = "step_sec_mw_averages",
 #'   pack_name = pkgname,
 #'   category = "calculation",
 #'   description = "Calculate Mn, Mw, Mz, dispersity"
 #' )
-#' }
+#' ```
 #'
 #' @seealso [register_measure_pack()], [measure_steps()]
 #' @export

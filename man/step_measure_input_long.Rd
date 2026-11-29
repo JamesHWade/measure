@@ -66,6 +66,10 @@ may affect the computations for subsequent operations.}
 
 \item{id}{A character string that is unique to this step to identify it.}
 }
+\value{
+An updated version of \code{recipe} with the new step added to the
+sequence of any existing operations.
+}
 \description{
 \code{step_measure_input_long} creates a \emph{specification} of a recipe
 step that converts measures organized in a column for the analytical results

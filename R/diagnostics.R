@@ -35,21 +35,22 @@ check_ggplot2 <- function(call = rlang::caller_env()) {
 #'   or `location`, `value`, and `sample` (for `measure_list`).
 #'
 #' @examples
-#' \dontrun{
 #' library(ggplot2)
+#' library(recipes)
 #'
 #' # Single spectrum
-#' spec <- new_measure_tbl(location = 1:100, value = rnorm(100))
+#' spec <- new_measure_tbl(location = 1:50, value = sin(1:50 / 8))
 #' ggplot(fortify(spec), aes(location, value)) + geom_line()
 #'
 #' # Multiple spectra (from recipe output)
-#' rec <- recipe(water ~ ., data = meats_long) |>
+#' sub_meats <- meats_long[meats_long$id <= 5, ]
+#' rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
+#'   update_role(id, new_role = "id") |>
 #'   step_measure_input_long(transmittance, location = vars(channel)) |>
 #'   prep()
 #' baked <- bake(rec, new_data = NULL)
 #' ggplot(fortify(baked$.measures), aes(location, value, group = sample)) +
 #'   geom_line(alpha = 0.5)
-#' }
 #'
 #' @name fortify-measure
 #' @exportS3Method ggplot2::fortify
@@ -111,28 +112,29 @@ fortify.measure_list <- function(model, data = NULL, ...) {
 #' @return A ggplot2 object.
 #'
 #' @examples
-#' \dontrun{
 #' library(ggplot2)
+#' library(recipes)
 #'
 #' # Single spectrum
-#' spec <- new_measure_tbl(location = 1:100, value = sin(1:100 / 10) + rnorm(100, sd = 0.1))
+#' spec <- new_measure_tbl(location = 1:50, value = sin(1:50 / 8))
 #' autoplot(spec)
 #'
 #' # Multiple spectra with summary
-#' rec <- recipe(water ~ ., data = meats_long) |>
+#' sub_meats <- meats_long[meats_long$id <= 5, ]
+#' rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
+#'   update_role(id, new_role = "id") |>
 #'   step_measure_input_long(transmittance, location = vars(channel)) |>
 #'   prep()
 #' baked <- bake(rec, new_data = NULL)
 #' autoplot(baked$.measures, summary = TRUE)
 #'
 #' # Recipe before/after comparison
-#' rec <- recipe(water ~ ., data = meats_long) |>
+#' rec_snv <- recipe(water + fat + protein ~ ., data = sub_meats) |>
 #'   update_role(id, new_role = "id") |>
 #'   step_measure_input_long(transmittance, location = vars(channel)) |>
 #'   step_measure_snv() |>
 #'   prep()
-#' autoplot(rec, n_samples = 10)
-#' }
+#' autoplot(rec_snv, n_samples = 5)
 #'
 #' @name autoplot-measure
 #' @export
@@ -454,12 +456,12 @@ apply_input_step_only <- function(recipe) {
 #' @return A ggplot2 object with faceted comparison.
 #'
 #' @examples
-#' \dontrun{
 #' library(recipes)
 #' library(ggplot2)
 #'
 #' # Compare SNV vs MSC preprocessing
-#' base_rec <- recipe(water ~ ., data = meats_long) |>
+#' sub_meats <- meats_long[meats_long$id <= 5, ]
+#' base_rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
 #'   update_role(id, new_role = "id") |>
 #'   step_measure_input_long(transmittance, location = vars(channel))
 #'
@@ -474,9 +476,8 @@ apply_input_step_only <- function(recipe) {
 #' plot_measure_comparison(
 #'   "SNV" = snv_rec,
 #'   "MSC" = msc_rec,
-#'   n_samples = 10
+#'   n_samples = 5
 #' )
-#' }
 #'
 #' @export
 plot_measure_comparison <- function(
@@ -612,15 +613,17 @@ plot_measure_comparison <- function(
 #' @return A ggplot2 object.
 #'
 #' @examples
-#' \dontrun{
-#' rec <- recipe(water ~ ., data = meats_long) |>
+#' library(recipes)
+#'
+#' sub_meats <- meats_long[meats_long$id <= 5, ]
+#' rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
+#'   update_role(id, new_role = "id") |>
 #'   step_measure_input_long(transmittance, location = vars(channel)) |>
 #'   step_measure_snv() |>
 #'   prep()
 #'
 #' baked <- bake(rec, new_data = NULL)
 #' measure_plot_summary(baked)
-#' }
 #'
 #' @export
 measure_plot_summary <- function(data, measure_col = NULL, show_range = FALSE) {

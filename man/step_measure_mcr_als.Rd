@@ -90,26 +90,30 @@ ALS algorithm without advanced constraints. For production use, consider
 using dedicated MCR-ALS packages.
 }
 \examples{
-\dontrun{
 library(recipes)
 
-# After ingesting chromatographic data
-rec <- recipe(concentration ~ ., data = chrom_data) |>
+grid <- expand.grid(sample = 1:4, time = 1:4, wavelength = 1:3)
+grid$concentration <- grid$sample * 10
+grid$absorbance <- abs(
+  grid$sample * exp(-0.3 * (grid$time - 2)^2) * (1 + 0.2 * grid$wavelength)
+)
+
+rec <- recipe(concentration ~ ., data = grid) |>
+  update_role(sample, new_role = "id") |>
   step_measure_input_long(
     absorbance,
     location = vars(time, wavelength)
   ) |>
-  step_measure_mcr_als(n_components = 3) |>
+  step_measure_mcr_als(n_components = 2) |>
   prep()
 
 bake(rec, new_data = NULL)
 }
-}
 \seealso{
 \code{\link[=step_measure_parafac]{step_measure_parafac()}} for PARAFAC decomposition
 
-Other measure-multiway: 
-\code{\link{step_measure_parafac}()},
-\code{\link{step_measure_tucker}()}
+Other measure-multiway:
+\code{\link[=step_measure_parafac]{step_measure_parafac()}},
+\code{\link[=step_measure_tucker]{step_measure_tucker()}}
 }
 \concept{measure-multiway}

@@ -59,21 +59,25 @@
 #' @family measure-multiway
 #' @export
 #'
-#' @examples
-#' \dontrun{
+#' @examplesIf rlang::is_installed("multiway")
 #' library(recipes)
 #'
-#' # After ingesting EEM data as 2D measurements
-#' rec <- recipe(concentration ~ ., data = eem_data) |>
+#' grid <- expand.grid(sample = 1:4, excitation = 1:4, emission = 1:3)
+#' grid$concentration <- grid$sample * 10
+#' grid$fluorescence <- abs(
+#'   grid$sample * exp(-0.3 * (grid$excitation - 2)^2) * (1 + 0.2 * grid$emission)
+#' )
+#'
+#' rec <- recipe(concentration ~ ., data = grid) |>
+#'   update_role(sample, new_role = "id") |>
 #'   step_measure_input_long(
 #'     fluorescence,
 #'     location = vars(excitation, emission)
 #'   ) |>
-#'   step_measure_parafac(n_components = 3) |>
+#'   step_measure_parafac(n_components = 2) |>
 #'   prep()
 #'
 #' bake(rec, new_data = NULL)
-#' }
 step_measure_parafac <- function(
   recipe,
   ...,

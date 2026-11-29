@@ -301,17 +301,16 @@ tidy.step_measure_align_shift <- function(x, ...) {
 #' @examples
 #' library(recipes)
 #'
-#' # Create a reference spectrum (in practice, this would be from calibration)
-#' ref <- rep(1, 100)  # placeholder
+#' sub_meats <- meats_long[meats_long$id <= 5, ]
+#' ref <- sub_meats$transmittance[sub_meats$id == 1]
 #'
-#' # Note: This example would need matching spectrum lengths to work
-#' \dontrun{
-#' rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
+#' rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
 #'   update_role(id, new_role = "id") |>
 #'   step_measure_input_long(transmittance, location = vars(channel)) |>
 #'   step_measure_align_reference(ref_spectrum = ref) |>
 #'   prep()
-#' }
+#'
+#' bake(rec, new_data = NULL)
 step_measure_align_reference <- function(
   recipe,
   measures = NULL,

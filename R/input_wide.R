@@ -16,6 +16,8 @@
 #'   column that will contain the measure data. Defaults to `".measures"`. Use
 #'   different names when creating multiple measure columns (e.g., `".uv_spectrum"`
 #'   and `".ms_spectrum"`).
+#' @return An updated version of `recipe` with the new step added to the
+#'   sequence of any existing operations.
 #' @details
 #' This step is designed for data in a format where the analytical measurements
 #' are in separate columns.

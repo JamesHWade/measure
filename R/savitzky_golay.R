@@ -262,6 +262,7 @@ tidy.step_measure_savitzky_golay <- function(x, ...) {
 #' Set package dependencies
 #' @param x A step object.
 #' @param ... Not used.
+#' @return A character vector of package names required by the step.
 #' @name required_pkgs.recipe
 #' @export
 required_pkgs.step_measure_savitzky_golay <- function(x, ...) {

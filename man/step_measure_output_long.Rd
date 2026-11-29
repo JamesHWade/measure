@@ -46,14 +46,17 @@ may affect the computations for subsequent operations.}
 
 \item{id}{A character string that is unique to this step to identify it.}
 }
+\value{
+An updated version of \code{recipe} with the new step added to the
+sequence of any existing operations.
+}
 \description{
 \code{step_measure_output_long} creates a \emph{specification} of a recipe
-}
-\details{
 step that converts measures to a format with columns for the measurement and
 the corresponding location (i.e., "long" format).
-
-This step is designed convert analytical measurements from their internal
+}
+\details{
+This step is designed to convert analytical measurements from their internal
 data structure to a long format with explicit location columns.
 
 For 1D data, the output has two columns: the measurement value and a single
@@ -93,9 +96,9 @@ output_rec |> bake(new_data = small_te)
 
 }
 \seealso{
-Other input/output steps: 
-\code{\link{step_measure_input_long}()},
-\code{\link{step_measure_input_wide}()},
-\code{\link{step_measure_output_wide}()}
+Other input/output steps:
+\code{\link[=step_measure_input_long]{step_measure_input_long()}},
+\code{\link[=step_measure_input_wide]{step_measure_input_wide()}},
+\code{\link[=step_measure_output_wide]{step_measure_output_wide()}}
 }
 \concept{input/output steps}

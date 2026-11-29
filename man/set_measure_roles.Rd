@@ -35,7 +35,7 @@ Updated recipe object with roles assigned.
 \description{
 Batch assign roles to columns based on their detected types or
 explicit patterns. This is a convenience wrapper around
-\code{\link[recipes:roles]{recipes::update_role()}} for common analytical data patterns.
+\code{\link[recipes:update_role]{recipes::update_role()}} for common analytical data patterns.
 }
 \details{
 Common roles for analytical chemistry workflows:\tabular{ll}{
@@ -51,23 +51,21 @@ Common roles for analytical chemistry workflows:\tabular{ll}{
 }
 }
 \examples{
-\dontrun{
 library(recipes)
 
-# Basic role assignment
-rec <- recipe(outcome ~ ., data = my_data) |>
-  set_measure_roles(
-    id_cols = sample_id,
-    metadata_cols = c(batch, operator)
-  )
+demo_data <- tibble::tibble(
+  sample_id = c("S1", "S2", "S3"),
+  batch = c("B1", "B1", "B2"),
+  outcome = c(1.2, 2.4, 3.1),
+  x1 = c(0.1, 0.2, 0.3),
+  x2 = c(0.4, 0.5, 0.6)
+)
 
-# With QC and blank identification by column name patterns
-rec <- recipe(outcome ~ ., data = my_data) |>
+rec <- recipe(outcome ~ ., data = demo_data) |>
   set_measure_roles(
     id_cols = sample_id,
-    blank_cols = starts_with("blank_"),
-    qc_cols = starts_with("qc_")
+    metadata_cols = batch
   )
-}
+summary(rec)
 
 }

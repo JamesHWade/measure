@@ -21,14 +21,16 @@ Create a summary plot showing mean +/- standard deviation across
 all samples at each measurement location.
 }
 \examples{
-\dontrun{
-rec <- recipe(water ~ ., data = meats_long) |>
+library(recipes)
+
+sub_meats <- meats_long[meats_long$id <= 5, ]
+rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
+  update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   step_measure_snv() |>
   prep()
 
 baked <- bake(rec, new_data = NULL)
 measure_plot_summary(baked)
-}
 
 }

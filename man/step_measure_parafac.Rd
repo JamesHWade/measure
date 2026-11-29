@@ -84,26 +84,32 @@ sample with no observed values receives missing scores.
 }
 }
 \examples{
-\dontrun{
+\dontshow{if (rlang::is_installed("multiway")) withAutoprint(\{ # examplesIf}
 library(recipes)
 
-# After ingesting EEM data as 2D measurements
-rec <- recipe(concentration ~ ., data = eem_data) |>
+grid <- expand.grid(sample = 1:4, excitation = 1:4, emission = 1:3)
+grid$concentration <- grid$sample * 10
+grid$fluorescence <- abs(
+  grid$sample * exp(-0.3 * (grid$excitation - 2)^2) * (1 + 0.2 * grid$emission)
+)
+
+rec <- recipe(concentration ~ ., data = grid) |>
+  update_role(sample, new_role = "id") |>
   step_measure_input_long(
     fluorescence,
     location = vars(excitation, emission)
   ) |>
-  step_measure_parafac(n_components = 3) |>
+  step_measure_parafac(n_components = 2) |>
   prep()
 
 bake(rec, new_data = NULL)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=step_measure_tucker]{step_measure_tucker()}} for Tucker decomposition
 
-Other measure-multiway: 
-\code{\link{step_measure_mcr_als}()},
-\code{\link{step_measure_tucker}()}
+Other measure-multiway:
+\code{\link[=step_measure_mcr_als]{step_measure_mcr_als()}},
+\code{\link[=step_measure_tucker]{step_measure_tucker()}}
 }
 \concept{measure-multiway}

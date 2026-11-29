@@ -56,23 +56,22 @@ training and prediction. Resample spectra first if their grids differ.
 \examples{
 library(recipes)
 
-# Create a reference spectrum (in practice, this would be from calibration)
-ref <- rep(1, 100)  # placeholder
+sub_meats <- meats_long[meats_long$id <= 5, ]
+ref <- sub_meats$transmittance[sub_meats$id == 1]
 
-# Note: This example would need matching spectrum lengths to work
-\dontrun{
-rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
+rec <- recipe(water + fat + protein ~ ., data = sub_meats) |>
   update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   step_measure_align_reference(ref_spectrum = ref) |>
   prep()
-}
+
+bake(rec, new_data = NULL)
 }
 \seealso{
-Other measure-align: 
-\code{\link{step_measure_align_cow}()},
-\code{\link{step_measure_align_dtw}()},
-\code{\link{step_measure_align_ptw}()},
-\code{\link{step_measure_align_shift}()}
+Other measure-align:
+\code{\link[=step_measure_align_cow]{step_measure_align_cow()}},
+\code{\link[=step_measure_align_dtw]{step_measure_align_dtw()}},
+\code{\link[=step_measure_align_ptw]{step_measure_align_ptw()}},
+\code{\link[=step_measure_align_shift]{step_measure_align_shift()}}
 }
 \concept{measure-align}

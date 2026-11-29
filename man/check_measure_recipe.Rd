@@ -50,11 +50,10 @@ The following checks are performed:
 }
 }
 \examples{
-\dontrun{
 library(recipes)
 
 # Check a properly structured recipe
-rec <- recipe(outcome ~ ., data = meats_long) |>
+rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
   update_role(id, new_role = "id") |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   step_measure_snv() |>
@@ -62,11 +61,10 @@ rec <- recipe(outcome ~ ., data = meats_long) |>
 
 check_measure_recipe(rec)
 
-# Check a recipe with issues
-bad_rec <- recipe(outcome ~ ., data = my_data) |>
-  step_measure_snv()  # Missing input step!
+# Check a recipe missing an input step
+bad_rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
+  step_measure_snv()
 
 check_measure_recipe(bad_rec)
-}
 
 }
