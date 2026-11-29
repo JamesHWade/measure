@@ -645,7 +645,7 @@ summary.measure_validation_report <- function(object, ...) {
     )
   })
 
-  summary_tbl <- do.call(rbind, summary_data)
+  summary_tbl <- purrr::list_rbind(summary_data)
 
   # Print summary
   cli::cli_h1("Validation Report Summary")

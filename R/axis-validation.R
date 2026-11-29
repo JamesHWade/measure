@@ -91,7 +91,7 @@ validate_measure <- function(
   # Report issues based on action
   failed <- purrr::keep(results, ~ !.x$valid)
   if (length(failed) > 0) {
-    msgs <- purrr::map_chr(failed, ~ .x$message)
+    msgs <- purrr::map_chr(failed, \(res) res$message)
     combined_msg <- paste(msgs, collapse = "\n")
 
     if (action == "error") {

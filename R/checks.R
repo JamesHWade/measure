@@ -38,20 +38,11 @@ pad_measure_dims <- function(x, col = ".measures") {
   # Pad each measure so they all have 'most_freq' rows
   x[[col]] <- purrr::map(
     x[[col]],
-    ~ {
-      df <- .x
+    function(df) {
       if (nrow(df) < most_freq) {
-        # Calculate how many rows to add
         rows_to_add <- most_freq - nrow(df)
-        # Create a data frame with the required number of missing rows
-        missing_rows <-
-          purrr::map_dfc(names(df), ~ rep(NA_real_, rows_to_add)) |>
-          tibble::as_tibble() |>
-          setNames(names(df)) |>
-          suppressMessages() # suppress message about new column names
-        # Bind the missing rows to the original data frame
-        df <- bind_rows(df, missing_rows)
-        df
+        missing_rows <- vctrs::vec_init(df, rows_to_add)
+        df <- vctrs::vec_rbind(df, missing_rows)
       }
       df
     }

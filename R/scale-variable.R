@@ -172,14 +172,14 @@ print.step_measure_center <- function(
 #' @keywords internal
 tidy.step_measure_center <- function(x, ...) {
   if (is_trained(x)) {
-    res <- purrr::map_dfr(names(x$learned_params), function(col) {
+    res <- purrr::list_rbind(purrr::map(names(x$learned_params), function(col) {
       params <- x$learned_params[[col]]
       tibble::tibble(
         terms = col,
         location = params$locations,
         mean = params$means
       )
-    })
+    }))
     res$id <- x$id
     res
   } else {
@@ -371,7 +371,7 @@ print.step_measure_scale_auto <- function(
 #' @keywords internal
 tidy.step_measure_scale_auto <- function(x, ...) {
   if (is_trained(x)) {
-    res <- purrr::map_dfr(names(x$learned_params), function(col) {
+    res <- purrr::list_rbind(purrr::map(names(x$learned_params), function(col) {
       params <- x$learned_params[[col]]
       tibble::tibble(
         terms = col,
@@ -379,7 +379,7 @@ tidy.step_measure_scale_auto <- function(x, ...) {
         mean = params$means,
         sd = params$sds
       )
-    })
+    }))
     res$id <- x$id
     res
   } else {
@@ -577,7 +577,7 @@ print.step_measure_scale_pareto <- function(
 #' @keywords internal
 tidy.step_measure_scale_pareto <- function(x, ...) {
   if (is_trained(x)) {
-    res <- purrr::map_dfr(names(x$learned_params), function(col) {
+    res <- purrr::list_rbind(purrr::map(names(x$learned_params), function(col) {
       params <- x$learned_params[[col]]
       tibble::tibble(
         terms = col,
@@ -585,7 +585,7 @@ tidy.step_measure_scale_pareto <- function(x, ...) {
         mean = params$means,
         sd = params$sds
       )
-    })
+    }))
     res$id <- x$id
     res
   } else {
@@ -775,7 +775,7 @@ print.step_measure_scale_range <- function(
 #' @keywords internal
 tidy.step_measure_scale_range <- function(x, ...) {
   if (is_trained(x)) {
-    res <- purrr::map_dfr(names(x$learned_params), function(col) {
+    res <- purrr::list_rbind(purrr::map(names(x$learned_params), function(col) {
       params <- x$learned_params[[col]]
       tibble::tibble(
         terms = col,
@@ -783,7 +783,7 @@ tidy.step_measure_scale_range <- function(x, ...) {
         mean = params$means,
         range = params$ranges
       )
-    })
+    }))
     res$id <- x$id
     res
   } else {
@@ -990,7 +990,7 @@ print.step_measure_scale_vast <- function(
 #' @keywords internal
 tidy.step_measure_scale_vast <- function(x, ...) {
   if (is_trained(x)) {
-    res <- purrr::map_dfr(names(x$learned_params), function(col) {
+    res <- purrr::list_rbind(purrr::map(names(x$learned_params), function(col) {
       params <- x$learned_params[[col]]
       tibble::tibble(
         terms = col,
@@ -999,7 +999,7 @@ tidy.step_measure_scale_vast <- function(x, ...) {
         sd = params$sds,
         cv = params$cvs
       )
-    })
+    }))
     res$id <- x$id
     res
   } else {

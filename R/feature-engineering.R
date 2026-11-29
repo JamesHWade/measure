@@ -924,7 +924,7 @@ prep.step_measure_bin <- function(x, training, info = NULL, ...) {
   }
 
   # Determine bin breaks from training data
-  all_locs <- unlist(purrr::map(training[[measure_cols[1]]], ~ .x$location))
+  all_locs <- unlist(purrr::map(training[[measure_cols[1]]], "location"))
   loc_min <- min(all_locs, na.rm = TRUE)
   loc_max <- max(all_locs, na.rm = TRUE)
 

@@ -902,23 +902,23 @@ bake.step_measure_mw_distribution <- function(object, new_data, ...) {
   # Replace measure column with distribution data
   if (type == "differential") {
     new_data[[measure_col]] <- new_measure_list(
-      purrr::map(all_results, ~ .x$differential)
+      purrr::map(all_results, "differential")
     )
   } else if (type == "cumulative") {
     new_data[[measure_col]] <- new_measure_list(
-      purrr::map(all_results, ~ .x$cumulative)
+      purrr::map(all_results, "cumulative")
     )
   } else {
     # Both - create two columns
     new_data[[paste0(measure_col, "_differential")]] <- new_measure_list(
-      purrr::map(all_results, ~ .x$differential)
+      purrr::map(all_results, "differential")
     )
     new_data[[paste0(measure_col, "_cumulative")]] <- new_measure_list(
-      purrr::map(all_results, ~ .x$cumulative)
+      purrr::map(all_results, "cumulative")
     )
     # Keep original column as differential
     new_data[[measure_col]] <- new_measure_list(
-      purrr::map(all_results, ~ .x$differential)
+      purrr::map(all_results, "differential")
     )
   }
 

@@ -79,7 +79,7 @@ matrix_to_measure <- function(x, loc, call = rlang::caller_env()) {
   x <- tibble::as_tibble(x, .name_repair = "minimal")
 
   # Create measure_tbl objects for each column
-  res <- purrr::map(x, ~ new_measure_tbl(location = loc, value = .x))
+  res <- purrr::map(x, \(col) new_measure_tbl(location = loc, value = col))
   unname(res)
 }
 
