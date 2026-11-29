@@ -2,6 +2,45 @@
 
 ## measure 0.0.1.9004
 
+- Core measurement classes (`measure_tbl`, `measure_list`,
+  `measure_nd_tbl`, and `measure_nd_list`) now construct via
+  [`tibble::new_tibble()`](https://tibble.tidyverse.org/reference/new_tibble.html)
+  and implement
+  [`pillar::tbl_sum()`](https://pillar.r-lib.org/reference/tbl_sum.html),
+  [`vctrs::vec_restore()`](https://vctrs.r-lib.org/reference/vec_proxy.html),
+  [`vctrs::vec_ptype2()`](https://vctrs.r-lib.org/reference/vec_ptype2.html),
+  [`vctrs::vec_cast()`](https://vctrs.r-lib.org/reference/vec_cast.html),
+  [`dplyr::dplyr_reconstruct()`](https://dplyr.tidyverse.org/reference/dplyr_extending.html),
+  and `[` methods so `vctrs` and `dplyr` operations preserve class
+  invariants or downgrade cleanly to plain tibbles
+  ([\#215](https://github.com/JamesHWade/measure/issues/215),
+  [\#217](https://github.com/JamesHWade/measure/issues/217)).
+
+- All recipe steps now implement
+  [`required_pkgs()`](https://generics.r-lib.org/reference/required_pkgs.html)
+  and validate `new_data` columns with
+  [`recipes::check_new_data()`](https://recipes.tidymodels.org/reference/check_new_data.html),
+  backed by a shared step-contract test suite
+  ([\#213](https://github.com/JamesHWade/measure/issues/213),
+  [\#217](https://github.com/JamesHWade/measure/issues/217)).
+
+- Argument validation and error reporting now use
+  [`rlang::arg_match()`](https://rlang.r-lib.org/reference/arg_match.html),
+  [`rlang::check_installed()`](https://rlang.r-lib.org/reference/is_installed.html),
+  [`rlang::check_dots_empty()`](https://rlang.r-lib.org/reference/check_dots_empty.html),
+  and caller-aware
+  [`cli::cli_abort()`](https://cli.r-lib.org/reference/cli_abort.html)
+  across the package
+  ([\#212](https://github.com/JamesHWade/measure/issues/212),
+  [\#214](https://github.com/JamesHWade/measure/issues/214),
+  [\#217](https://github.com/JamesHWade/measure/issues/217)).
+
+- Documentation, `DESCRIPTION`, and examples were updated for CRAN
+  checks, replacing `\dontrun{}` blocks with runnable examples or
+  `@examplesIf` guards and filling in missing `@return` documentation
+  ([\#216](https://github.com/JamesHWade/measure/issues/216),
+  [\#217](https://github.com/JamesHWade/measure/issues/217)).
+
 - [`measure_record_curves()`](https://jameshwade.github.io/measure/dev/reference/measure_record_curves.md)
   extracts a provenance-linked, recipe-ready curve table from a
   `measure_record`, and

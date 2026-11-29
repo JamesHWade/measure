@@ -85,3 +85,9 @@ c(...)
 - drop:
 
   Ignored because `measure_nd_list` is always one-dimensional.
+
+## Value
+
+A formatted character vector, abbreviated/full type label, subsetted or
+combined `measure_list` / `measure_nd_list`, or `x` invisibly for print
+methods.
