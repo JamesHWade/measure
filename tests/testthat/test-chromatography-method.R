@@ -1,0 +1,260 @@
+# ==============================================================================
+# Tests for measure_gradient_program(), measure_method_space(),
+# measure_method_feasibility(), and measure_method_sample() (#92)
+# ==============================================================================
+
+test_that("measure_gradient_program supports equivalent time and duration forms with exact solvent use", {
+  # Non-monotonic 3-solvent gradient with hold, ramp-up, ramp-down, and variable flow
+  prog_time <- tibble::tibble(
+    time = c(0, 2, 6, 8, 10),
+    flow_rate = c(0.5, 0.5, 1.0, 1.0, 0.5),
+    A = c(0.80, 0.80, 0.20, 0.50, 0.80),
+    B = c(0.15, 0.15, 0.60, 0.40, 0.15),
+    C = c(0.05, 0.05, 0.20, 0.10, 0.05)
+  )
+  g_time <- measure_gradient_program(
+    prog_time,
+    temperature = 35,
+    pre_flush_time = 1.0,
+    post_flush_time = 2.0,
+    equilibration_time = 3.0,
+    detector_delay = 0.25,
+    column_id = "C18-100",
+    detector_id = "DAD",
+    method_id = "M-NONMONO",
+    method_revision = "grad-v1"
+  )
+
+  expect_s3_class(g_time, "measure_gradient_program")
+  expect_true(is_measure_gradient_program(g_time))
+  expect_false(is_measure_gradient_program(list()))
+  expect_false(g_time$resources$is_isocratic)
+  expect_output(print(g_time), "piecewise_linear")
+
+  # Lossless round-trip to duration representation and back
+  dur_tbl <- as_gradient_durations(g_time)
+  expect_equal(dur_tbl$duration, c(0, 2, 4, 2, 2))
+  g_dur <- measure_gradient_program(
+    dur_tbl,
+    temperature = 35,
+    pre_flush_time = 1.0,
+    post_flush_time = 2.0,
+    equilibration_time = 3.0,
+    detector_delay = 0.25,
+    column_id = "C18-100",
+    detector_id = "DAD",
+    method_id = "M-NONMONO",
+    method_revision = "grad-v1"
+  )
+
+  expect_equal(
+    as_gradient_times(g_dur),
+    as_gradient_times(g_time),
+    tolerance = 1e-12
+  )
+  expect_equal(
+    g_dur$resources$analytical_solvent,
+    g_time$resources$analytical_solvent,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    g_dur$resources$total_solvent_volume,
+    g_time$resources$total_solvent_volume,
+    tolerance = 1e-12
+  )
+
+  # Independent exact numerical check of variable-flow quadratic integral via stats::integrate
+  for (nm in c("A", "B", "C")) {
+    expected_ana <- 0
+    for (k in seq_len(nrow(prog_time) - 1L)) {
+      t0 <- prog_time$time[[k]]
+      t1 <- prog_time$time[[k + 1L]]
+      f0 <- prog_time$flow_rate[[k]]
+      f1 <- prog_time$flow_rate[[k + 1L]]
+      c0 <- prog_time[[nm]][[k]]
+      c1 <- prog_time[[nm]][[k + 1L]]
+      seg_int <- stats::integrate(
+        function(u) {
+          alpha <- (u - t0) / (t1 - t0)
+          (f0 + alpha * (f1 - f0)) * (c0 + alpha * (c1 - c0))
+        },
+        lower = t0,
+        upper = t1
+      )$value
+      expected_ana <- expected_ana + seg_int
+    }
+    expect_equal(
+      g_time$resources$analytical_solvent[[nm]],
+      expected_ana,
+      tolerance = 1e-10
+    )
+  }
+
+  # Timeline separates analytical runtime from overheads
+  expect_equal(g_time$resources$analytical_runtime, 10)
+  expect_equal(g_time$resources$overhead_time, 6)
+  expect_equal(g_time$resources$total_instrument_time, 16)
+  expect_equal(g_time$resources$detector_delay, 0.25)
+
+  # Total solvent sum equals sum of flow integrals across analytical + overheads
+  # Pre-flush (1 min @ 0.5) + post-flush (2 min @ 0.5) + eq (3 min @ 0.5) = 3.0 mL overhead
+  expect_equal(sum(g_time$resources$overhead_solvent), 3.0, tolerance = 1e-12)
+  expect_equal(
+    sum(g_time$resources$total_solvent),
+    g_time$resources$total_solvent_volume,
+    tolerance = 1e-12
+  )
+
+  res_tbl <- tidy(g_time, type = "resources")
+  expect_equal(res_tbl$total_instrument_time, 16)
+
+  skip_if_not_installed("ggplot2")
+  expect_s3_class(ggplot2::autoplot(g_time), "ggplot")
+})
+
+test_that("measure_method_space rejects impossible spaces and diagnoses every violation", {
+  # Impossible solvent bounds (cannot sum to 1)
+  expect_error(
+    measure_method_space(
+      solvent_bounds = list(A = c(0.6, 0.9), B = c(0.5, 0.9)),
+      runtime_bounds = c(5, 15),
+      segment_duration_bounds = c(1, 10)
+    ),
+    "Impossible solvent space"
+  )
+
+  # Impossible runtime vs segment durations
+  expect_error(
+    measure_method_space(
+      solvent_bounds = list(A = c(0.1, 0.9), B = c(0.1, 0.9)),
+      runtime_bounds = c(5, 8),
+      segment_duration_bounds = c(5, 10),
+      n_segments = c(2L, 3L)
+    ),
+    "Impossible runtime space"
+  )
+
+  space <- measure_method_space(
+    solvent_bounds = list(A = c(0.10, 0.95), B = c(0.05, 0.90)),
+    runtime_bounds = c(5, 15),
+    segment_duration_bounds = c(1, 10),
+    n_segments = c(1L, 3L),
+    flow_bounds = c(0.3, 1.0),
+    temperature_bounds = c(25, 45),
+    max_gradient_slope = 0.20,
+    columns = c("C18", "Phenyl")
+  )
+  expect_true(is_measure_method_space(space))
+  expect_output(print(space), "measure_method_space")
+
+  # Feasible program
+  good <- measure_gradient_program(
+    tibble::tibble(
+      time = c(0, 4, 10),
+      A = c(0.90, 0.50, 0.20),
+      B = c(0.10, 0.50, 0.80)
+    ),
+    flow_rate = 0.6,
+    temperature = 35,
+    column_id = "C18"
+  )
+  f_good <- measure_method_feasibility(good, space)
+  expect_true(f_good$feasible)
+  expect_equal(f_good$n_violations, 0L)
+  expect_output(print(f_good), "FEASIBLE")
+
+  # Infeasible program violating runtime, flow, solvent bounds, slope, temperature, and column
+  bad <- measure_gradient_program(
+    tibble::tibble(
+      time = c(0, 1, 20),
+      A = c(0.99, 0.10, 0.05),
+      B = c(0.01, 0.90, 0.95)
+    ),
+    flow_rate = 1.5,
+    temperature = 60,
+    column_id = "HILIC"
+  )
+  f_bad <- measure_method_feasibility(bad, space)
+  expect_false(f_bad$feasible)
+  viols <- tidy(f_bad)
+  expect_true(all(
+    c(
+      "analytical_runtime",
+      "segment_duration",
+      "flow_rate",
+      "solvent_A",
+      "solvent_B",
+      "max_gradient_slope",
+      "temperature",
+      "column_id"
+    ) %in%
+      viols$constraint
+  ))
+  expect_output(print(f_bad), "INFEASIBLE")
+})
+
+test_that("measure_method_sample reproducibly generates distinct feasible programs", {
+  space <- measure_method_space(
+    solvent_bounds = list(
+      A = c(0.10, 0.90),
+      B = c(0.05, 0.85),
+      C = c(0.0, 0.30)
+    ),
+    runtime_bounds = c(6, 18),
+    segment_duration_bounds = c(2, 10),
+    n_segments = c(2L, 3L),
+    flow_bounds = c(0.4, 1.0),
+    temperature_bounds = c(30, 45),
+    max_gradient_slope = 0.25,
+    columns = c("C18", "C8"),
+    overheads = list(
+      pre_flush_time = 0.5,
+      post_flush_time = 1.5,
+      equilibration_time = 2.0
+    )
+  )
+
+  d1 <- measure_method_sample(
+    space,
+    n = 6L,
+    strategy = "random_gradient",
+    seed = 42L
+  )
+  d2 <- measure_method_sample(
+    space,
+    n = 6L,
+    strategy = "random_gradient",
+    seed = 42L
+  )
+  expect_identical(tidy(d1), tidy(d2))
+  expect_equal(nrow(tidy(d1)), 6L)
+  expect_equal(d1$provenance$seed, 42L)
+  expect_output(print(d1), "random_gradient")
+
+  # Every sampled candidate must pass feasibility and carry declared overheads
+  for (p in d1$programs) {
+    expect_true(measure_method_feasibility(p, space)$feasible)
+    expect_equal(p$resources$overhead_time, 4.0)
+  }
+
+  # Isocratic scouting generates isocratic feasible programs
+  iso_space <- measure_method_space(
+    solvent_bounds = list(A = c(0.20, 0.80), B = c(0.20, 0.80)),
+    runtime_bounds = c(5, 10),
+    segment_duration_bounds = c(5, 10),
+    n_segments = 1L,
+    flow_bounds = c(0.5, 1.0)
+  )
+  d_iso <- measure_method_sample(
+    iso_space,
+    n = 4L,
+    strategy = "isocratic_scouting",
+    seed = 7L
+  )
+  expect_true(all(tidy(d_iso)$is_isocratic))
+  expect_true(all(vapply(
+    d_iso$programs,
+    function(p) measure_method_feasibility(p, iso_space)$feasible,
+    logical(1)
+  )))
+})
