@@ -1,0 +1,343 @@
+# ==============================================================================
+# Tests for measure_correspondence() and measure_correspondence_revise() (#98)
+# ==============================================================================
+
+test_that("measure_correspondence resolves elution-order swap, missing peak, and large area changes", {
+  s_a <- c(0.05, 0.95, 0.30, 0.05, 0.02)
+  s_b <- c(0.05, 0.15, 0.92, 0.45, 0.10)
+  s_c <- c(0.88, 0.25, 0.05, 0.02, 0.01)
+
+  # Run 2 swaps elution order of A and B, drops C, and scales A's area 10x
+  obs <- tibble::tibble(
+    run_id = c("R1", "R1", "R1", "R2", "R2"),
+    feature_id = c("F1", "F2", "F3", "F1", "F2"),
+    location = c(4.0, 5.2, 7.0, 4.1, 5.3),
+    area = c(100, 200, 150, 210, 1000),
+    uv_spectrum = list(s_a, s_b, s_c, s_b, s_a)
+  )
+
+  corr <- measure_correspondence(
+    obs,
+    rt_sigma = 1.5,
+    rt_weight = 0.5,
+    uv_weight = 3.0,
+    min_uv_cosine = 0.95,
+    min_similarity = 0.70,
+    assignment_revision = "corr-swap-v1"
+  )
+
+  expect_s3_class(corr, "measure_correspondence")
+  expect_true(is_measure_correspondence(corr))
+  expect_false(is_measure_correspondence(list()))
+  expect_false(corr$method$is_calibrated_probability)
+  expect_output(print(corr), "corr-swap-v1")
+
+  asg <- tidy(corr, type = "assignments")
+  # R1::F1 (s_a) matches R2::F2 (s_a) despite elution-order swap and 10x area jump
+  trk_r1_f1 <- asg$track_id[asg$run_id == "R1" & asg$feature_id == "F1"]
+  trk_r2_f2 <- asg$track_id[asg$run_id == "R2" & asg$feature_id == "F2"]
+  expect_identical(trk_r1_f1, trk_r2_f2)
+
+  # R1::F2 (s_b) matches R2::F1 (s_b)
+  trk_r1_f2 <- asg$track_id[asg$run_id == "R1" & asg$feature_id == "F2"]
+  trk_r2_f1 <- asg$track_id[asg$run_id == "R2" & asg$feature_id == "F1"]
+  expect_identical(trk_r1_f2, trk_r2_f1)
+  expect_false(identical(trk_r1_f1, trk_r1_f2))
+
+  # R1::F3 (s_c) is a singleton unknown track, missing in R2 (NOT 0 area!)
+  trk_c <- asg$track_id[asg$run_id == "R1" & asg$feature_id == "F3"]
+  expect_equal(
+    asg$assignment_status[asg$run_id == "R1" & asg$feature_id == "F3"],
+    "singleton"
+  )
+
+  mat <- tidy(corr, type = "matrix")
+  expect_equal(nrow(mat), 6L)
+  miss_c_r2 <- mat[mat$track_id == trk_c & mat$run_id == "R2", ]
+  expect_equal(miss_c_r2$detection_status, "missing")
+  expect_true(is.na(miss_c_r2$area))
+  expect_true(is.na(miss_c_r2$feature_id))
+})
+
+test_that("measure_correspondence flags ambiguous competitions instead of forcing a match", {
+  # Two nearly identical isomers in R2 compete for one peak in R1 within ambiguity_margin
+  s1 <- c(0.1, 0.9, 0.5, 0.1)
+  s2 <- c(0.1, 0.89, 0.51, 0.1)
+
+  obs <- tibble::tibble(
+    run_id = c("R1", "R2", "R2"),
+    feature_id = c("P1", "Q1", "Q2"),
+    location = c(5.00, 4.98, 5.03),
+    uv_spectrum = list(s1, s1, s2)
+  )
+
+  corr <- measure_correspondence(
+    obs,
+    rt_sigma = 0.5,
+    min_similarity = 0.70,
+    ambiguity_margin = 0.05
+  )
+
+  asg <- tidy(corr, type = "assignments")
+  p1 <- asg[asg$run_id == "R1" & asg$feature_id == "P1", ]
+  expect_true(is.na(p1$track_id))
+  expect_equal(p1$assignment_status, "unresolved_ambiguous")
+  expect_equal(p1$conflict_flag, "ambiguous_candidate_competition")
+  expect_gte(p1$n_alternatives, 1L)
+
+  edges <- tidy(corr, type = "edges")
+  expect_true(all(edges$edge_status == "ambiguous_competition"))
+})
+
+test_that("measure_correspondence prevents same-run transitive bridge collisions", {
+  # R1 has two resolved peaks A1 (4.8) and A2 (5.2).
+  # R2 has B (5.0) which matches A1 strongly (via R1-R2) and R3 has C (5.1)
+  # which matches B (R2-R3) and A2 (R1-R3), forming a transitive chain A1-B-C-A2!
+  obs <- tibble::tibble(
+    run_id = c("R1", "R1", "R2", "R3"),
+    feature_id = c("A1", "A2", "B", "C"),
+    location = c(4.80, 5.20, 4.95, 5.10)
+  )
+
+  corr <- measure_correspondence(
+    obs,
+    rt_sigma = 0.4,
+    rt_max_diff = 0.30,
+    min_similarity = 0.65,
+    ambiguity_margin = 0.02
+  )
+
+  asg <- tidy(corr, type = "assignments")
+  # A1 and A2 in R1 must NEVER end up in the same track
+  t_a1 <- asg$track_id[asg$feature_id == "A1"]
+  t_a2 <- asg$track_id[asg$feature_id == "A2"]
+  expect_false(is.na(t_a1))
+  expect_false(is.na(t_a2))
+  expect_false(identical(t_a1, t_a2))
+
+  # At most one feature per run in every track
+  resolved <- asg[!is.na(asg$track_id), ]
+  expect_false(
+    anyDuplicated(paste0(resolved$track_id, "::", resolved$run_id)) > 0L
+  )
+
+  edges <- tidy(corr, type = "edges")
+  expect_true("rejected_transitive_collision" %in% edges$edge_status)
+})
+
+test_that("measure_correspondence enforces polarity isolation and MS cosine matching", {
+  ms_caf <- tibble::tibble(mz = c(195.088, 138.066), intensity = c(100, 45))
+  ms_caf_shift <- tibble::tibble(
+    mz = c(195.092, 138.061),
+    intensity = c(95, 42)
+  )
+  ms_other <- tibble::tibble(mz = c(207.100, 161.095), intensity = c(100, 80))
+
+  obs <- tibble::tibble(
+    run_id = c("R1", "R2", "R2", "R2"),
+    feature_id = c("M1", "M_POS_MATCH", "M_NEG_SAME_MZ", "M_POS_DIFF"),
+    location = c(5.0, 5.05, 5.00, 5.00),
+    polarity = c("positive", "positive", "negative", "positive"),
+    record_level = rep("ion_feature", 4L),
+    ms_spectrum = list(ms_caf, ms_caf_shift, ms_caf, ms_other)
+  )
+
+  corr <- measure_correspondence(
+    obs,
+    rt_sigma = 0.3,
+    min_ms_cosine = 0.85,
+    mz_tol = 0.02,
+    min_similarity = 0.70
+  )
+
+  asg <- tidy(corr, type = "assignments")
+  expect_identical(
+    asg$track_id[asg$feature_id == "M1"],
+    asg$track_id[asg$feature_id == "M_POS_MATCH"]
+  )
+  # Opposite polarity must NEVER match M1
+  expect_false(identical(
+    asg$track_id[asg$feature_id == "M1"],
+    asg$track_id[asg$feature_id == "M_NEG_SAME_MZ"]
+  ))
+  # Different MS spectrum at identical RT is rejected by min_ms_cosine
+  expect_false(identical(
+    asg$track_id[asg$feature_id == "M1"],
+    asg$track_id[asg$feature_id == "M_POS_DIFF"]
+  ))
+
+  edges <- tidy(corr, type = "edges")
+  pol_edge <- edges[
+    edges$feature_a == "M1" & edges$feature_b == "M_NEG_SAME_MZ",
+  ]
+  expect_false(pol_edge$compatible)
+  expect_equal(pol_edge$evidence_note, "polarity_mismatch")
+
+  diff_edge <- edges[
+    edges$feature_a == "M1" & edges$feature_b == "M_POS_DIFF",
+  ]
+  expect_false(diff_edge$compatible)
+  expect_equal(diff_edge$evidence_note, "below_min_ms_cosine")
+})
+
+test_that("measure_correspondence enforces cross-method policy and predicted_location bridges", {
+  # Different gradient methods without spectral or retention-model evidence -> blocked
+  obs_no_bridge <- tibble::tibble(
+    run_id = c("R1", "R2"),
+    feature_id = c("F1", "F1"),
+    location = c(5.0, 5.02),
+    method_id = c("grad_10min", "grad_20min")
+  )
+  corr_blocked <- measure_correspondence(
+    obs_no_bridge,
+    cross_method_policy = "require_evidence"
+  )
+  expect_equal(nrow(tidy(corr_blocked, type = "tracks")), 2L)
+  expect_equal(
+    tidy(corr_blocked, type = "edges")$evidence_note,
+    "method_incompatible_no_bridge_evidence"
+  )
+
+  # Same methods WITH predicted_location from a retention model -> matched cleanly!
+  obs_pred <- tibble::tibble(
+    run_id = c("R1", "R2"),
+    feature_id = c("F1", "F1"),
+    location = c(5.05, 9.88),
+    predicted_location = c(5.00, 9.85),
+    method_id = c("grad_10min", "grad_20min")
+  )
+  corr_pred <- measure_correspondence(
+    obs_pred,
+    rt_sigma = 0.25,
+    cross_method_policy = "require_evidence"
+  )
+  expect_equal(nrow(tidy(corr_pred, type = "tracks")), 1L)
+  expect_equal(tidy(corr_pred, type = "tracks")$n_runs, 2L)
+})
+
+test_that("measure_correspondence keeps reference standards separate and supports versioned revisions", {
+  wl <- c(220, 250, 280, 310)
+  s_a <- new_measure_tbl(wl, c(0.1, 0.9, 0.3, 0.1))
+  s_b <- new_measure_tbl(wl, c(0.2, 0.2, 0.9, 0.6))
+
+  obs <- tibble::tibble(
+    run_id = c("R1", "R1", "R2", "R2"),
+    feature_id = c("F1", "F2", "F1", "F2"),
+    location = c(4.0, 6.0, 4.02, 6.03),
+    uv_spectrum = list(s_a, s_b, s_a, s_b)
+  )
+  refs <- tibble::tibble(
+    analyte_id = c("STD-CAF"),
+    analyte_name = c("caffeine"),
+    location = c(4.01),
+    uv_spectrum = list(s_a)
+  )
+
+  corr <- measure_correspondence(
+    obs,
+    reference_standards = refs,
+    rt_sigma = 0.2,
+    assignment_revision = "rev-1"
+  )
+
+  ref_m <- tidy(corr, type = "reference_matches")
+  expect_equal(nrow(ref_m), 1L)
+  expect_true(ref_m$selected)
+  expect_equal(ref_m$analyte_id, "STD-CAF")
+
+  trks <- summary(corr)
+  t_caf <- trks[trks$reference_analyte_id %in% "STD-CAF", ]
+  expect_equal(t_caf$record_level, "putative_analyte")
+  expect_false(t_caf$is_unknown)
+
+  t_unk <- trks[is.na(trks$reference_analyte_id), ]
+  expect_equal(t_unk$record_level, "observed_peak")
+  expect_true(t_unk$is_unknown)
+
+  # Non-destructive revision 1: confirm caffeine track
+  corr2 <- measure_correspondence_revise(
+    corr,
+    action = "confirm",
+    revision = "rev-2",
+    track_id = t_caf$track_id,
+    analyte_label = "Caffeine (confirmed)",
+    reason = "Verified by co-injection and MS/MS"
+  )
+  expect_identical(corr$method$assignment_revision, "rev-1")
+  expect_identical(corr2$method$assignment_revision, "rev-2")
+  expect_equal(
+    corr2$tracks$record_level[corr2$tracks$track_id == t_caf$track_id],
+    "confirmed_compound"
+  )
+  expect_equal(nrow(corr2$history), 2L)
+  expect_true(all(corr2$history$parent_revision == "rev-1"))
+
+  # Non-destructive revision 2: split unknown track into two tracks, then merge back
+  corr3 <- measure_correspondence_revise(
+    corr2,
+    action = "split",
+    revision = "rev-3",
+    run_ids = "R2",
+    feature_ids = "F2",
+    track_id = t_unk$track_id,
+    target_track_id = "TRK-SPLIT",
+    reason = "Suspected coeluting isomer in R2"
+  )
+  expect_equal(nrow(corr3$tracks), 3L)
+  expect_equal(nrow(corr3$history), 3L)
+
+  # Merge TRK-SPLIT back into t_unk$track_id
+  corr4 <- measure_correspondence_revise(
+    corr3,
+    action = "merge",
+    revision = "rev-4",
+    track_id = "TRK-SPLIT",
+    target_track_id = t_unk$track_id,
+    reason = "Confirmed identical by HRMS"
+  )
+  expect_equal(nrow(corr4$tracks), 2L)
+  expect_equal(nrow(corr4$history), 4L)
+
+  # Merging tracks that share a run must error
+  expect_error(
+    measure_correspondence_revise(
+      corr4,
+      action = "merge",
+      revision = "rev-5",
+      track_id = t_caf$track_id,
+      target_track_id = t_unk$track_id
+    ),
+    "both contain feature"
+  )
+
+  # Unassign and re-assign
+  corr5 <- measure_correspondence_revise(
+    corr4,
+    action = "unassign",
+    revision = "rev-5",
+    run_ids = "R2",
+    feature_ids = "F2",
+    reason = "Hold for manual review"
+  )
+  expect_true(is.na(
+    corr5$assignments$track_id[
+      corr5$assignments$run_id == "R2" & corr5$assignments$feature_id == "F2"
+    ]
+  ))
+  corr6 <- measure_correspondence_revise(
+    corr5,
+    action = "assign",
+    revision = "rev-6",
+    run_ids = "R2",
+    feature_ids = "F2",
+    track_id = t_unk$track_id,
+    reason = "Restored after review"
+  )
+  expect_equal(
+    corr6$assignments$track_id[
+      corr6$assignments$run_id == "R2" & corr6$assignments$feature_id == "F2"
+    ],
+    t_unk$track_id
+  )
+  expect_equal(nrow(corr6$history), 6L)
+})

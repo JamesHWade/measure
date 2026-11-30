@@ -345,6 +345,9 @@ reference:
   - is_measure_batch_integrals
   - measure_reaction_metrics
   - is_measure_reaction_metrics
+  - measure_correspondence
+  - measure_correspondence_revise
+  - is_measure_correspondence
   - is_measure_calibration
   - tidy.measure_calibration
   - glance.measure_calibration
