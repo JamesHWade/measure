@@ -359,6 +359,10 @@ measure_gradient_program <- function(
     overheads_tbl[[nm]] <- c(pre_comp[[nm]], post_comp[[nm]], eq_comp[[nm]])
   }
 
+  # Reconcile time_unit with flow_unit time denominator before integrating solvent use
+  unit_conv <- .resolve_time_to_flow_scale(time_unit, flow_unit)
+  time_to_flow_scale <- unit_conv$scale
+
   # Exact piecewise quadratic integral of f(t)*c(t) over each segment [t_k, t_{k+1}]
   n_seg <- nrow(sched) - 1L
   analytical_solvent <- stats::setNames(
@@ -371,13 +375,14 @@ measure_gradient_program <- function(
     if (dt <= 0) {
       next
     }
+    dt_flow <- dt * time_to_flow_scale
     f0 <- sched$flow_rate[[k]]
     f1 <- sched$flow_rate[[k + 1L]]
     for (nm in solvent_cols) {
       c0 <- sched[[nm]][[k]]
       c1 <- sched[[nm]][[k + 1L]]
       analytical_solvent[[nm]] <- analytical_solvent[[nm]] +
-        (dt / 6) * (2 * f0 * c0 + f0 * c1 + f1 * c0 + 2 * f1 * c1)
+        (dt_flow / 6) * (2 * f0 * c0 + f0 * c1 + f1 * c0 + 2 * f1 * c1)
       slope <- abs(c1 - c0) / dt
       if (slope > max_slope) {
         max_slope <- slope
@@ -393,9 +398,10 @@ measure_gradient_program <- function(
     dt <- overheads_tbl$duration[[p_i]]
     fl <- overheads_tbl$flow_rate[[p_i]]
     if (dt > 0) {
+      dt_flow <- dt * time_to_flow_scale
       for (nm in solvent_cols) {
         overhead_solvent[[nm]] <- overhead_solvent[[nm]] +
-          dt * fl * overheads_tbl[[nm]][[p_i]]
+          dt_flow * fl * overheads_tbl[[nm]][[p_i]]
       }
     }
   }
@@ -768,15 +774,15 @@ measure_method_space <- function(
     )
   }
 
-  # Verify at least one feasible (n_segments, segment_duration, runtime) exists
-  if (n_seg_b[[1L]] * seg_b[[1L]] > rt_b[[2L]] + 1e-12) {
+  # Verify at least one allowed integer segment count has an overlapping runtime interval
+  cand_k <- seq.int(n_seg_b[[1L]], n_seg_b[[2L]])
+  feasible_k <- cand_k[
+    cand_k * seg_b[[1L]] <= rt_b[[2L]] + 1e-12 &
+      cand_k * seg_b[[2L]] >= rt_b[[1L]] - 1e-12
+  ]
+  if (length(feasible_k) == 0L) {
     cli::cli_abort(
-      "Impossible runtime space: min segments ({n_seg_b[[1L]]}) * min segment duration ({seg_b[[1L]]}) exceeds max runtime ({rt_b[[2L]]})."
-    )
-  }
-  if (n_seg_b[[2L]] * seg_b[[2L]] < rt_b[[1L]] - 1e-12) {
-    cli::cli_abort(
-      "Impossible runtime space: max segments ({n_seg_b[[2L]]}) * max segment duration ({seg_b[[2L]]}) is below min runtime ({rt_b[[1L]]})."
+      "Impossible runtime space: no allowed integer segment count in [{n_seg_b[[1L]]}, {n_seg_b[[2L]]}] can achieve runtime [{rt_b[[1L]]}, {rt_b[[2L]]}] with segment durations [{seg_b[[1L]]}, {seg_b[[2L]]}]."
     )
   }
 
@@ -830,6 +836,7 @@ measure_method_space <- function(
   rlang::check_string(flow_unit, allow_empty = FALSE)
   rlang::check_string(temp_unit, allow_empty = FALSE)
   rlang::check_string(space_revision, allow_empty = FALSE)
+  .resolve_time_to_flow_scale(time_unit, flow_unit)
 
   structure(
     list(
@@ -1694,4 +1701,55 @@ tidy.measure_method_design <- function(x, ...) {
   out[[k]] <- max(los[[k]], min(his[[k]], rem))
   names(out) <- names(solvent_bounds)
   out
+}
+
+.resolve_time_to_flow_scale <- function(
+  time_unit,
+  flow_unit,
+  call = rlang::caller_env()
+) {
+  parts <- strsplit(trimws(flow_unit), "/", fixed = TRUE)[[1L]]
+  if (length(parts) != 2L || !all(nzchar(trimws(parts)))) {
+    cli::cli_abort(
+      "Incompatible {.arg flow_unit} ({.val {flow_unit}}): expected {.val <volume>/<time>} (e.g., {.val mL/min}).",
+      call = call
+    )
+  }
+  vol_unit <- trimws(parts[[1L]])
+  flow_time <- tolower(trimws(parts[[2L]]))
+  t_unit <- tolower(trimws(time_unit))
+
+  if (identical(t_unit, flow_time)) {
+    return(list(scale = 1.0, volume_unit = vol_unit))
+  }
+
+  time_to_sec <- c(
+    ms = 1e-3,
+    msec = 1e-3,
+    millisecond = 1e-3,
+    milliseconds = 1e-3,
+    s = 1,
+    sec = 1,
+    second = 1,
+    seconds = 1,
+    min = 60,
+    minute = 60,
+    minutes = 60,
+    h = 3600,
+    hr = 3600,
+    hour = 3600,
+    hours = 3600
+  )
+
+  if ((t_unit %in% names(time_to_sec)) && (flow_time %in% names(time_to_sec))) {
+    return(list(
+      scale = unname(time_to_sec[[t_unit]] / time_to_sec[[flow_time]]),
+      volume_unit = vol_unit
+    ))
+  }
+
+  cli::cli_abort(
+    "Cannot reconcile {.arg time_unit} ({.val {time_unit}}) with {.arg flow_unit} ({.val {flow_unit}}).",
+    call = call
+  )
 }

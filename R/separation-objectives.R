@@ -703,11 +703,13 @@ tidy.measure_separation_objectives <- function(
       "coeluting"
     )
 
-  saturated <- if ("saturated" %in% names(peaks)) {
-    as.logical(peaks$saturated)
+  is_saturated_status <- raw_status %in% c("saturated", "saturated_peak")
+  saturated_col <- if ("saturated" %in% names(peaks)) {
+    as.logical(peaks$saturated) %in% TRUE
   } else {
     rep(FALSE, n)
   }
+  saturated <- saturated_col | is_saturated_status
 
   source_sha256 <- if ("source_sha256" %in% names(peaks)) {
     as.character(peaks$source_sha256)

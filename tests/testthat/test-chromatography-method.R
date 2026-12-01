@@ -258,3 +258,57 @@ test_that("measure_method_sample reproducibly generates distinct feasible progra
     logical(1)
   )))
 })
+
+test_that("measure_gradient_program reconciles time_unit and flow_unit and rejects incompatible units", {
+  # 60 s analytical + 30 s post-flush at 1 mL/min = 1.0 mL analytical + 0.5 mL overhead = 1.5 mL
+  g_sec <- measure_gradient_program(
+    tibble::tibble(time = c(0, 60), A = c(0.8, 0.8), B = c(0.2, 0.2)),
+    flow_rate = 1.0,
+    time_unit = "s",
+    flow_unit = "mL/min",
+    post_flush_time = 30
+  )
+  expect_equal(
+    g_sec$resources$analytical_solvent[["A"]],
+    0.8,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    g_sec$resources$analytical_solvent[["B"]],
+    0.2,
+    tolerance = 1e-12
+  )
+  expect_equal(sum(g_sec$resources$overhead_solvent), 0.5, tolerance = 1e-12)
+  expect_equal(g_sec$resources$total_solvent_volume, 1.5, tolerance = 1e-12)
+
+  expect_error(
+    measure_gradient_program(
+      tibble::tibble(time = c(0, 10), A = c(0.5, 0.5), B = c(0.5, 0.5)),
+      flow_rate = 1.0,
+      time_unit = "ticks",
+      flow_unit = "mL/min"
+    ),
+    "Cannot reconcile"
+  )
+  expect_error(
+    measure_gradient_program(
+      tibble::tibble(time = c(0, 10), A = c(0.5, 0.5), B = c(0.5, 0.5)),
+      flow_rate = 1.0,
+      flow_unit = "mL"
+    ),
+    "Incompatible"
+  )
+})
+
+test_that("measure_method_space rejects integer-infeasible segment counts", {
+  # Only k=1 (runtime 2) and k=2 (runtime 4) are possible; runtime 3 is impossible!
+  expect_error(
+    measure_method_space(
+      solvent_bounds = list(A = c(0.1, 0.9), B = c(0.1, 0.9)),
+      runtime_bounds = c(3, 3),
+      segment_duration_bounds = c(2, 2),
+      n_segments = c(1L, 2L)
+    ),
+    "no allowed integer segment count"
+  )
+})
