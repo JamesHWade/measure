@@ -262,12 +262,23 @@ print.step_measure_channel_ratio <- function(
     if (x$log_transform) " [log-transformed]" else ""
   )
   pairs <- paste0(x$numerator, "/", x$denominator)
+  untr_exprs <- Map(
+    function(num, den) {
+      rlang::new_quosure(
+        rlang::call2("/", rlang::sym(num), rlang::sym(den)),
+        env = rlang::empty_env()
+      )
+    },
+    x$numerator,
+    x$denominator,
+    USE.NAMES = FALSE
+  )
   print_measure_step(
     title,
     x,
     width,
     tr_obj = pairs,
-    untr_obj = lapply(pairs, rlang::parse_expr)
+    untr_obj = untr_exprs
   )
 }
 
