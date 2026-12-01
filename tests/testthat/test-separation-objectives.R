@@ -182,7 +182,7 @@ test_that("measure_separation_objectives never inflates resolution over unresolv
   expect_equal(nrow(tidy(obj_unres, "pairs")), 2L)
   expect_true(all(tidy(obj_unres, "pairs")$pair_status == "unresolved_peak"))
 
-  # Saturated peak invalidates its neighbor pair
+  # Saturated peak invalidates its neighbor pair (both logical column and status = "saturated")
   p_sat <- tibble::tibble(
     analyte = c("A", "B"),
     location = c(3.0, 6.0),
@@ -191,7 +191,21 @@ test_that("measure_separation_objectives never inflates resolution over unresolv
   )
   obj_sat <- measure_separation_objectives(p_sat, n_expected = 2L)
   expect_true(is.na(summary(obj_sat)$critical_resolution))
+  expect_equal(summary(obj_sat)$n_saturated, 1L)
   expect_equal(summary(obj_sat)$status, "fail_saturated_peaks")
+
+  p_sat_status <- tibble::tibble(
+    analyte = c("A", "B"),
+    location = c(3.0, 6.0),
+    width = c(0.4, 0.4),
+    status = c("ok", "saturated")
+  )
+  obj_sat_status <- measure_separation_objectives(p_sat_status, n_expected = 2L)
+  expect_true(is.na(summary(obj_sat_status)$critical_resolution))
+  expect_equal(summary(obj_sat_status)$n_saturated, 1L)
+  expect_false(summary(obj_sat_status)$acceptance_pass)
+  expect_equal(summary(obj_sat_status)$status, "fail_saturated_peaks")
+  expect_equal(tidy(obj_sat_status, "pairs")$pair_status, "saturated_peak")
 })
 
 test_that("measure_separation_objectives computes target-specific separation for interior and edge targets", {
