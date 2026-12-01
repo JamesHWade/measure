@@ -399,18 +399,44 @@ measure_correspondence_revise <- function(
     asg$track_id[affected_idx] <- track_id
     asg$assignment_status[affected_idx] <- "curated_assigned"
     asg$conflict_flag[affected_idx] <- NA_character_
-    if (!is.null(analyte_label)) {
-      asg$analyte_label[affected_idx] <- analyte_label
-    } else if (any(!is.na(prev_asg$track_id) & prev_asg$track_id == track_id)) {
-      existing_label <- prev_asg$analyte_label[
-        !is.na(prev_asg$track_id) & prev_asg$track_id == track_id
-      ][[1L]]
-      asg$analyte_label[affected_idx] <- existing_label
+    dest_existing_idx <- which(
+      !is.na(prev_asg$track_id) &
+        prev_asg$track_id == track_id &
+        !(seq_len(nrow(prev_asg)) %in% affected_idx)
+    )
+    if (length(dest_existing_idx) > 0L) {
+      dest_refs <- unique(
+        prev_asg$reference_analyte_id[dest_existing_idx][
+          !is.na(prev_asg$reference_analyte_id[dest_existing_idx])
+        ]
+      )
+      dest_ref_id <- if (length(dest_refs) == 1L) {
+        dest_refs[[1L]]
+      } else {
+        NA_character_
+      }
+      asg$reference_analyte_id[affected_idx] <- dest_ref_id
+      if (!is.null(analyte_label)) {
+        asg$analyte_label[affected_idx] <- analyte_label
+      } else {
+        asg$analyte_label[affected_idx] <- prev_asg$analyte_label[
+          dest_existing_idx
+        ][[1L]]
+      }
     } else {
-      asg$analyte_label[affected_idx] <- track_id
+      asg$reference_analyte_id[affected_idx] <- NA_character_
+      asg$analyte_label[affected_idx] <- analyte_label %||% track_id
     }
     if (!is.null(record_level)) {
       asg$record_level[affected_idx] <- record_level
+    } else if (
+      all(is.na(asg$reference_analyte_id[affected_idx])) &&
+        any(asg$record_level[affected_idx] == "putative_analyte")
+    ) {
+      put_idx <- affected_idx[
+        asg$record_level[affected_idx] == "putative_analyte"
+      ]
+      asg$record_level[put_idx] <- "observed_peak"
     }
   } else if (action == "confirm") {
     rlang::check_string(track_id, allow_empty = FALSE)
@@ -443,13 +469,54 @@ measure_correspondence_revise <- function(
       }
     } else {
       rlang::check_string(target_track_id, allow_empty = FALSE)
+      if (identical(target_track_id, track_id)) {
+        cli::cli_abort(
+          "{.arg target_track_id} must differ from source {.arg track_id} ({.val {track_id}})."
+        )
+      }
+    }
+    dest_existing_idx <- which(
+      !is.na(asg$track_id) &
+        asg$track_id == target_track_id &
+        !(seq_len(nrow(asg)) %in% affected_idx)
+    )
+    split_runs <- c(asg$run_id[dest_existing_idx], asg$run_id[affected_idx])
+    if (anyDuplicated(split_runs)) {
+      dup_r <- split_runs[duplicated(split_runs)][[1L]]
+      cli::cli_abort(
+        "Cannot split into {.val {target_track_id}}: run {.val {dup_r}} already has a feature in the destination track."
+      )
     }
     asg$track_id[affected_idx] <- target_track_id
-    asg$analyte_label[affected_idx] <- analyte_label %||% target_track_id
+    if (length(dest_existing_idx) > 0L) {
+      dest_refs <- unique(
+        prev_asg$reference_analyte_id[dest_existing_idx][
+          !is.na(prev_asg$reference_analyte_id[dest_existing_idx])
+        ]
+      )
+      asg$reference_analyte_id[affected_idx] <- if (length(dest_refs) == 1L) {
+        dest_refs[[1L]]
+      } else {
+        NA_character_
+      }
+      asg$analyte_label[affected_idx] <- analyte_label %||%
+        prev_asg$analyte_label[dest_existing_idx][[1L]]
+    } else {
+      asg$reference_analyte_id[affected_idx] <- NA_character_
+      asg$analyte_label[affected_idx] <- analyte_label %||% target_track_id
+    }
     asg$assignment_status[affected_idx] <- "curated_split"
     asg$conflict_flag[affected_idx] <- NA_character_
     if (!is.null(record_level)) {
       asg$record_level[affected_idx] <- record_level
+    } else if (
+      all(is.na(asg$reference_analyte_id[affected_idx])) &&
+        any(asg$record_level[affected_idx] == "putative_analyte")
+    ) {
+      put_idx <- affected_idx[
+        asg$record_level[affected_idx] == "putative_analyte"
+      ]
+      asg$record_level[put_idx] <- "observed_peak"
     }
   } else if (action == "merge") {
     rlang::check_string(track_id, allow_empty = FALSE)
@@ -476,7 +543,17 @@ measure_correspondence_revise <- function(
       )
     }
     target_label <- asg$analyte_label[target_idx][[1L]]
+    target_refs <- unique(
+      prev_asg$reference_analyte_id[target_idx][
+        !is.na(prev_asg$reference_analyte_id[target_idx])
+      ]
+    )
     asg$track_id[affected_idx] <- target_track_id
+    asg$reference_analyte_id[affected_idx] <- if (length(target_refs) == 1L) {
+      target_refs[[1L]]
+    } else {
+      NA_character_
+    }
     asg$analyte_label[affected_idx] <- analyte_label %||% target_label
     asg$assignment_status[affected_idx] <- "curated_merged"
     asg$conflict_flag[affected_idx] <- NA_character_
@@ -488,6 +565,7 @@ measure_correspondence_revise <- function(
     affected_idx <- match_obs_pairs(run_ids, feature_ids)
     asg$track_id[affected_idx] <- NA_character_
     asg$analyte_label[affected_idx] <- NA_character_
+    asg$reference_analyte_id[affected_idx] <- NA_character_
     asg$assignment_status[affected_idx] <- "unresolved_manual"
     if (!is.null(record_level)) {
       asg$record_level[affected_idx] <- record_level
@@ -1478,6 +1556,21 @@ tidy.measure_correspondence <- function(
         }
         next
       }
+
+      pol_a <- unique(obs$polarity[members_a][!is.na(obs$polarity[members_a])])
+      pol_b <- unique(obs$polarity[members_b][!is.na(obs$polarity[members_b])])
+      if (length(unique(c(pol_a, pol_b))) > 1L) {
+        # Transitive polarity collision across an NA-polarity bridge: refuse to merge!
+        edges$edge_status[[e_i]] <- "rejected_transitive_polarity_conflict"
+        edges$evidence_note[[e_i]] <- "component_polarity_mismatch"
+        if (is.na(conflict_flags[[a]])) {
+          conflict_flags[[a]] <- "transitive_polarity_conflict"
+        }
+        if (is.na(conflict_flags[[b]])) {
+          conflict_flags[[b]] <- "transitive_polarity_conflict"
+        }
+        next
+      }
       parent[[rb]] <- ra
     }
   }
@@ -1615,32 +1708,41 @@ tidy.measure_correspondence <- function(
 
   for (tid in uniq_tracks) {
     members <- which(!is.na(track_id) & track_id == tid)
-    first_uv <- NULL
-    for (m_i in members) {
-      if (!is.null(obs$uv_spectrum[[m_i]])) {
-        first_uv <- obs$uv_spectrum[[m_i]]
-        break
-      }
-    }
-    first_ms <- NULL
-    for (m_i in members) {
-      if (!is.null(obs$ms_spectrum[[m_i]])) {
-        first_ms <- obs$ms_spectrum[[m_i]]
-        break
-      }
-    }
-    pols <- unique(obs$polarity[members][!is.na(obs$polarity[members])])
-    meths <- unique(obs$method_id[members][!is.na(obs$method_id[members])])
+    # Build method-specific sub-prototypes so cross-method retention coordinates
+    # are never pooled into an artificial average retention time.
+    member_methods <- obs$method_id[members]
+    method_keys <- ifelse(is.na(member_methods), "__NA__", member_methods)
+    uniq_mkeys <- unique(method_keys)
 
-    trk_proto <- list(
-      location = mean(obs$location[members]),
-      predicted_location = NA_real_,
-      width = mean(obs$width[members], na.rm = TRUE),
-      polarity = if (length(pols) == 1L) pols[[1L]] else NA_character_,
-      method_id = if (length(meths) == 1L) meths[[1L]] else NA_character_,
-      uv_spectrum = first_uv,
-      ms_spectrum = first_ms
-    )
+    sub_protos <- lapply(uniq_mkeys, function(mk) {
+      sub_m <- members[method_keys == mk]
+      sub_uv <- NULL
+      for (m_i in sub_m) {
+        if (!is.null(obs$uv_spectrum[[m_i]])) {
+          sub_uv <- obs$uv_spectrum[[m_i]]
+          break
+        }
+      }
+      sub_ms <- NULL
+      for (m_i in sub_m) {
+        if (!is.null(obs$ms_spectrum[[m_i]])) {
+          sub_ms <- obs$ms_spectrum[[m_i]]
+          break
+        }
+      }
+      pols <- unique(obs$polarity[sub_m][!is.na(obs$polarity[sub_m])])
+      list(
+        method_key = mk,
+        location = mean(obs$location[sub_m]),
+        predicted_location = NA_real_,
+        width = mean(obs$width[sub_m], na.rm = TRUE),
+        polarity = if (length(pols) == 1L) pols[[1L]] else NA_character_,
+        method_id = if (identical(mk, "__NA__")) NA_character_ else mk,
+        uv_spectrum = sub_uv,
+        ms_spectrum = sub_ms
+      )
+    })
+    names(sub_protos) <- uniq_mkeys
 
     cand_rows <- list()
     for (r_i in seq_len(nrow(reference_standards))) {
@@ -1657,15 +1759,38 @@ tidy.measure_correspondence <- function(
       if (is.finite(ref_tol[[r_i]])) {
         p_ref$rt_max_diff <- min(params$rt_max_diff, ref_tol[[r_i]])
       }
-      sc <- .score_observation_pair(trk_proto, ref_obj, p_ref)
-      if (
-        sc$compatible &&
-          is.finite(sc$similarity) &&
-          sc$similarity >= params$min_similarity
+
+      target_protos <- if (
+        !is.na(ref_method[[r_i]]) && (ref_method[[r_i]] %in% uniq_mkeys)
       ) {
+        list(sub_protos[[ref_method[[r_i]]]])
+      } else {
+        sub_protos
+      }
+
+      best_sc <- NULL
+      for (proto in target_protos) {
+        sc <- .score_observation_pair(proto, ref_obj, p_ref)
+        if (
+          sc$compatible &&
+            is.finite(sc$similarity) &&
+            sc$similarity >= params$min_similarity
+        ) {
+          if (
+            is.null(best_sc) ||
+              sc$similarity > best_sc$similarity ||
+              (sc$similarity == best_sc$similarity &&
+                sc$rt_diff < best_sc$rt_diff)
+          ) {
+            best_sc <- sc
+          }
+        }
+      }
+
+      if (!is.null(best_sc)) {
         cand_rows[[length(cand_rows) + 1L]] <- list(
           r_i = r_i,
-          sc = sc
+          sc = best_sc
         )
       }
     }

@@ -341,3 +341,118 @@ test_that("measure_correspondence keeps reference standards separate and support
   )
   expect_equal(nrow(corr6$history), 6L)
 })
+
+test_that("measure_correspondence blocks transitive polarity merge via NA-polarity bridge", {
+  obs <- tibble::tibble(
+    run_id = c("R1", "R2", "R3"),
+    feature_id = c("P_POS", "P_NA", "P_NEG"),
+    location = c(5.0, 5.0, 5.0),
+    polarity = c("positive", NA_character_, "negative")
+  )
+  corr <- measure_correspondence(obs, rt_sigma = 0.25)
+  asg <- tidy(corr, "assignments")
+
+  expect_false(identical(
+    asg$track_id[asg$feature_id == "P_POS"],
+    asg$track_id[asg$feature_id == "P_NEG"]
+  ))
+  edges <- tidy(corr, "edges")
+  expect_true("rejected_transitive_polarity_conflict" %in% edges$edge_status)
+})
+
+test_that("measure_correspondence matches reference standards on method-specific coordinates", {
+  obs <- tibble::tibble(
+    run_id = c("R1", "R2"),
+    feature_id = c("F1", "F1"),
+    location = c(5.0, 10.0),
+    predicted_location = c(5.0, 10.0),
+    method_id = c("grad_10min", "grad_20min")
+  )
+  refs <- tibble::tibble(
+    analyte_id = "REF-1",
+    analyte_name = "analyte_x",
+    location = 5.02,
+    method_id = "grad_10min",
+    rt_tolerance = 0.2
+  )
+  corr <- measure_correspondence(
+    obs,
+    reference_standards = refs,
+    rt_sigma = 0.25,
+    cross_method_policy = "require_evidence"
+  )
+
+  expect_equal(nrow(tidy(corr, "tracks")), 1L)
+  ref_m <- tidy(corr, "reference_matches")
+  expect_equal(nrow(ref_m), 1L)
+  expect_true(ref_m$selected)
+  expect_lt(ref_m$rt_diff, 0.05)
+  expect_identical(tidy(corr, "tracks")$reference_analyte_id, "REF-1")
+})
+
+test_that("measure_correspondence_revise rejects split run collisions and reconciles reference IDs", {
+  obs <- tibble::tibble(
+    run_id = c("R1", "R2", "R1"),
+    feature_id = c("A1", "A2", "B1"),
+    location = c(4.0, 4.02, 7.0)
+  )
+  refs <- tibble::tibble(
+    analyte_id = "STD-A",
+    analyte_name = "compound_a",
+    location = 4.01,
+    rt_tolerance = 0.2
+  )
+  corr <- measure_correspondence(
+    obs,
+    reference_standards = refs,
+    rt_sigma = 0.2
+  )
+  t_a <- corr$tracks$track_id[corr$tracks$reference_analyte_id %in% "STD-A"]
+  t_b <- corr$tracks$track_id[is.na(corr$tracks$reference_analyte_id)]
+
+  # Splitting R1::A1 into t_b (which already has R1::B1) must error!
+  expect_error(
+    measure_correspondence_revise(
+      corr,
+      action = "split",
+      revision = "rev-2",
+      run_ids = "R1",
+      feature_ids = "A1",
+      track_id = t_a,
+      target_track_id = t_b
+    ),
+    "already has a feature"
+  )
+
+  # Reassigning R2::A2 (which carried STD-A) into unknown track t_b must clear STD-A!
+  corr_moved <- measure_correspondence_revise(
+    corr,
+    action = "assign",
+    revision = "rev-2",
+    run_ids = "R2",
+    feature_ids = "A2",
+    track_id = t_b,
+    reason = "Reassigned to unknown track"
+  )
+  trks <- tidy(corr_moved, "tracks")
+  tb_row <- trks[trks$track_id == t_b, ]
+  expect_true(is.na(tb_row$reference_analyte_id))
+  expect_true(tb_row$is_unknown)
+  expect_equal(tb_row$record_level, "observed_peak")
+
+  # Splitting R1::A1 into a brand-new track also clears STD-A
+  corr_split <- measure_correspondence_revise(
+    corr,
+    action = "split",
+    revision = "rev-2",
+    run_ids = "R1",
+    feature_ids = "A1",
+    track_id = t_a,
+    target_track_id = "TRK-NEW"
+  )
+  new_row <- tidy(corr_split, "tracks")[
+    tidy(corr_split, "tracks")$track_id == "TRK-NEW",
+  ]
+  expect_true(is.na(new_row$reference_analyte_id))
+  expect_true(new_row$is_unknown)
+})
