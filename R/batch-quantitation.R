@@ -624,14 +624,9 @@ measure_quantify_batch <- function(
       }
       resolved_blank_max_ratio <- (blank_max_pct_lloq / 100) * abs(lloq_ratio)
 
-      std_areas <- area[std_fit_idx]
-      lloq_std_mask <- if (length(pos_std) > 0L) {
-        std_in_vial_conc == min(pos_std)
-      } else {
-        rep(TRUE, length(std_areas))
-      }
-      unspiked_blank_max_area <- (blank_max_pct_lloq / 100) *
-        min(std_areas[lloq_std_mask])
+      # Derive unspiked blank area ceiling at resolved_lloq using reference ISTD area
+      ref_istd_area <- stats::median(istd_area[std_fit_idx])
+      unspiked_blank_max_area <- resolved_blank_max_ratio * ref_istd_area
     } else {
       resolved_blank_max_ratio <- NULL
       unspiked_blank_max_area <- blank_max_area

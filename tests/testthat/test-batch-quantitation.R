@@ -1382,3 +1382,55 @@ test_that("measure_batch_lineage rejects tampered or mismatched records", {
     "not found"
   )
 })
+
+test_that("unspiked blank threshold in ISTD mode honors explicit lloq", {
+  times <- seq(3, 9.5, by = 0.04)
+  ids <- c("BLK-UNSPIKED", "STD-1", "STD-2", "STD-3")
+  # Proportional response: analyte_area ~ 2.0 * conc with ISTD area = 40
+  # STD-1 (conc=10 -> area ~ 20); explicit lloq = 20 -> expected LLOQ area ~ 40
+  # Blank peak area = 6.0 (30% of STD-1 -> FAIL at default lloq=10, 15% of lloq=20 -> PASS!)
+  curves <- list(
+    .make_istd_trace(times, analyte_area = 6.0, istd_area = 0),
+    .make_istd_trace(times, analyte_area = 20.1, istd_area = 40),
+    .make_istd_trace(times, analyte_area = 49.9, istd_area = 40),
+    .make_istd_trace(times, analyte_area = 100.1, istd_area = 40)
+  )
+  rec <- measure_record(
+    samples = tibble::tibble(sample_id = ids),
+    injections = tibble::tibble(injection_id = ids, sample_id = ids),
+    channels = tibble::tibble(channel_id = "uv", channel_name = "UV"),
+    curves = tibble::tibble(
+      curve_id = paste0("C-", ids),
+      injection_id = ids,
+      channel_id = rep("uv", length(ids)),
+      .measures = curves
+    )
+  )
+  manifest <- tibble::tibble(
+    injection_id = ids,
+    injection_type = c("blank", "standard", "standard", "standard"),
+    nominal_conc = c(NA_real_, 10, 25, 50)
+  )
+
+  batch_default <- measure_quantify_batch(
+    rec,
+    manifest,
+    window = c(4.6, 5.6),
+    istd_window = c(7.1, 8.1),
+    min_prominence = 1.0,
+    blank_max_pct_lloq = 20
+  )
+  expect_equal(summary(batch_default)$outcome[[1L]], "blank_interference")
+
+  batch_explicit_lloq <- measure_quantify_batch(
+    rec,
+    manifest,
+    window = c(4.6, 5.6),
+    istd_window = c(7.1, 8.1),
+    lloq = 20,
+    min_prominence = 1.0,
+    blank_max_pct_lloq = 20
+  )
+  expect_equal(summary(batch_explicit_lloq)$outcome[[1L]], "blank_ok")
+  expect_equal(summary(batch_explicit_lloq)$qc_status[[1L]], "pass")
+})
