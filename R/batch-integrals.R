@@ -605,7 +605,15 @@ tidy.measure_batch_integrals <- function(
 #'   `measure_batch_integrals` object; disallowed for calibrated
 #'   `measure_batch_results` inputs.
 #' @param conc_unit Optional single non-empty string declaring concentration
-#'   units. Inferred from `measure_batch_results` when available.
+#'   units. Inferred from `measure_batch_results` when available; supplying a
+#'   different unit than the calibrated batch errors rather than relabeling
+#'   without conversion.
+#' @param molecular_weights Optional named positive finite numeric vector of
+#'   molecular weights (in g/mol) required to convert mass-basis concentrations
+#'   (e.g., `"mg/L"`, `"g/L"`, `"ug/mL"`, `"ppm"`) to a molar basis before
+#'   applying `stoichiometry`. Must name `product` and either `substrate` (when
+#'   supplied) or `"limiting"` (when `substrate = NULL`). Disallowed when
+#'   concentrations are already declared on a molar basis.
 #'
 #' @return A `measure_reaction_metrics` object with components:
 #'   - `results`: Per-injection tibble with `batch_order`, `sample_id`,
@@ -614,7 +622,8 @@ tidy.measure_batch_integrals <- function(
 #'     `conversion_pct`, `yield_pct`, `selectivity_pct`, `status`, `flags`,
 #'     `basis_result_type`, and `source_sha256`.
 #'   - `method`: Named list of declared stoichiometry, analytes, response
-#'     factors, calibration revisions, and units.
+#'     factors, molecular weights, molar conversion basis, calibration
+#'     revisions, and units.
 #'
 #' @seealso [measure_quantify_batch()], [measure_batch_integrals()]
 #'
@@ -667,7 +676,8 @@ measure_reaction_metrics <- function(
   substrate = NULL,
   stoichiometry = 1,
   response_factors = NULL,
-  conc_unit = NULL
+  conc_unit = NULL,
+  molecular_weights = NULL
 ) {
   rlang::check_string(product, allow_empty = FALSE)
   if (!nzchar(trimws(product))) {
@@ -713,6 +723,13 @@ measure_reaction_metrics <- function(
   basis_type <- extracted$basis_result_type
   cal_revisions <- extracted$calibration_revisions
 
+  molar_basis <- .resolve_reaction_molar_basis(
+    resolved_unit = resolved_unit,
+    molecular_weights = molecular_weights,
+    product = product,
+    substrate = substrate
+  )
+
   n_inj <- nrow(inj_tbl)
   start_vec <- .resolve_starting_conc(starting_conc, inj_tbl$injection_id)
 
@@ -740,9 +757,14 @@ measure_reaction_metrics <- function(
   status <- character(n_inj)
   flags <- rep(NA_character_, n_inj)
 
+  mw_lim <- molar_basis$mw_limiting
+  mw_prod <- molar_basis$mw_product
+  mw_sub <- molar_basis$mw_substrate
+
   for (i in seq_len(n_inj)) {
     c0 <- start_vec[[i]]
-    theo_prod <- c0 * stoichiometry
+    n0 <- c0 / mw_lim
+    theo_n_prod <- n0 * stoichiometry
     row_flags <- character()
 
     p_ok <- isTRUE(prod_valid[[i]]) && is.finite(prod_conc[[i]])
@@ -750,8 +772,11 @@ measure_reaction_metrics <- function(
       isTRUE(sub_valid[[i]]) &&
       is.finite(sub_conc[[i]])
 
+    n_prod <- if (p_ok) prod_conc[[i]] / mw_prod else NA_real_
+    n_sub <- if (s_ok) sub_conc[[i]] / mw_sub else NA_real_
+
     if (p_ok) {
-      yield_pct[[i]] <- 100 * prod_conc[[i]] / theo_prod
+      yield_pct[[i]] <- 100 * n_prod / theo_n_prod
       if (yield_pct[[i]] > 100) {
         row_flags <- c(row_flags, "exceeds_theoretical_yield")
       }
@@ -761,8 +786,8 @@ measure_reaction_metrics <- function(
     }
 
     if (!is.null(substrate) && s_ok) {
-      consumed <- c0 - sub_conc[[i]]
-      conversion_pct[[i]] <- 100 * consumed / c0
+      consumed_n <- n0 - n_sub
+      conversion_pct[[i]] <- 100 * consumed_n / n0
       if (conversion_pct[[i]] < 0) {
         row_flags <- c(row_flags, "negative_conversion")
       }
@@ -770,10 +795,10 @@ measure_reaction_metrics <- function(
         row_flags <- c(row_flags, "exceeds_100pct_conversion")
       }
       if (p_ok) {
-        if (consumed > 0) {
+        if (consumed_n > 0) {
           selectivity_pct[[i]] <- 100 *
-            (prod_conc[[i]] / stoichiometry) /
-            consumed
+            (n_prod / stoichiometry) /
+            consumed_n
           if (selectivity_pct[[i]] > 100) {
             row_flags <- c(row_flags, "selectivity_exceeds_100")
           }
@@ -789,7 +814,7 @@ measure_reaction_metrics <- function(
     if (is.null(substrate)) {
       status[[i]] <- if (p_ok) "ok" else paste0("product_", prod_outcome[[i]])
     } else if (p_ok && s_ok) {
-      status[[i]] <- if ((c0 - sub_conc[[i]]) > 0) {
+      status[[i]] <- if ((n0 - n_sub) > 0) {
         "ok"
       } else {
         "non_positive_conversion"
@@ -834,6 +859,8 @@ measure_reaction_metrics <- function(
     substrate = substrate,
     stoichiometry = as.numeric(stoichiometry),
     conc_unit = resolved_unit,
+    molar_basis = molar_basis$basis,
+    molecular_weights = molecular_weights,
     basis_result_type = basis_type,
     response_factors = response_factors,
     calibration_revisions = cal_revisions
@@ -1256,7 +1283,17 @@ tidy.measure_reaction_metrics <- function(x, ...) {
       call = call
     )
   }
-  resolved_unit <- conc_unit %||% if (length(units) == 1L) units[[1L]] else NULL
+  if (
+    length(units) == 1L &&
+      !is.null(conc_unit) &&
+      !identical(conc_unit, units[[1L]])
+  ) {
+    cli::cli_abort(
+      "Declared {.arg conc_unit} ({.val {conc_unit}}) conflicts with calibrated batch unit ({.val {units[[1L]]}}).",
+      call = call
+    )
+  }
+  resolved_unit <- if (length(units) == 1L) units[[1L]] else conc_unit
 
   first_res <- selected[[1L]]$results
   common_ids <- first_res$injection_id
@@ -1362,4 +1399,158 @@ tidy.measure_reaction_metrics <- function(x, ...) {
     )
   }
   vals
+}
+
+.resolve_reaction_molar_basis <- function(
+  resolved_unit,
+  molecular_weights,
+  product,
+  substrate,
+  call = rlang::caller_env()
+) {
+  molar_units <- c(
+    "M",
+    "mM",
+    "uM",
+    "\u00b5M",
+    "\u03bcM",
+    "nM",
+    "pM",
+    "fM",
+    "mol/L",
+    "mmol/L",
+    "umol/L",
+    "\u00b5mol/L",
+    "\u03bcmol/L",
+    "nmol/L",
+    "pmol/L",
+    "mol/mL",
+    "mmol/mL",
+    "umol/mL",
+    "mol",
+    "mmol",
+    "umol",
+    "\u00b5mol",
+    "\u03bcmol",
+    "nmol",
+    "pmol"
+  )
+  mass_units <- c(
+    "g/l",
+    "mg/l",
+    "ug/l",
+    "\u00b5g/l",
+    "\u03bcg/l",
+    "ng/l",
+    "pg/l",
+    "g/ml",
+    "mg/ml",
+    "ug/ml",
+    "\u00b5g/ml",
+    "\u03bcg/ml",
+    "ng/ml",
+    "pg/ml",
+    "ppm",
+    "ppb",
+    "mg/kg",
+    "ug/kg",
+    "g/kg",
+    "g",
+    "mg",
+    "ug",
+    "ng",
+    "wt%",
+    "%w/v",
+    "%w/w"
+  )
+
+  unit_trimmed <- if (!is.null(resolved_unit)) trimws(resolved_unit) else NULL
+  is_molar <- !is.null(unit_trimmed) && (unit_trimmed %in% molar_units)
+  is_mass <- !is.null(unit_trimmed) && (tolower(unit_trimmed) %in% mass_units)
+
+  if (!is.null(molecular_weights)) {
+    if (is_molar) {
+      cli::cli_abort(
+        "{.arg molecular_weights} should only be supplied for mass-basis concentrations, not molar unit {.val {resolved_unit}}.",
+        call = call
+      )
+    }
+    if (
+      !is.numeric(molecular_weights) ||
+        is.null(names(molecular_weights)) ||
+        anyNA(names(molecular_weights)) ||
+        !all(is.finite(molecular_weights)) ||
+        any(molecular_weights <= 0)
+    ) {
+      cli::cli_abort(
+        "{.arg molecular_weights} must be a named vector of positive finite numbers (g/mol).",
+        call = call
+      )
+    }
+    if (!(product %in% names(molecular_weights))) {
+      cli::cli_abort(
+        "{.arg molecular_weights} must include product {.val {product}}.",
+        call = call
+      )
+    }
+    mw_prod <- as.numeric(molecular_weights[[product]])
+
+    if (!is.null(substrate)) {
+      if (!(substrate %in% names(molecular_weights))) {
+        cli::cli_abort(
+          "{.arg molecular_weights} must include substrate {.val {substrate}}.",
+          call = call
+        )
+      }
+      mw_lim <- as.numeric(molecular_weights[[substrate]])
+      mw_sub <- mw_lim
+    } else {
+      lim_candidates <- intersect(
+        c("limiting", "limiting_reagent"),
+        names(molecular_weights)
+      )
+      if (length(lim_candidates) == 0L) {
+        cli::cli_abort(
+          "{.arg molecular_weights} must include {.val limiting} (the limiting reagent's molecular weight) when {.code substrate = NULL}.",
+          call = call
+        )
+      }
+      mw_lim <- as.numeric(molecular_weights[[lim_candidates[[1L]]]])
+      mw_sub <- NA_real_
+    }
+
+    return(list(
+      basis = "mass_converted_to_molar",
+      mw_limiting = mw_lim,
+      mw_product = mw_prod,
+      mw_substrate = mw_sub
+    ))
+  }
+
+  if (is_mass) {
+    cli::cli_abort(
+      c(
+        "Cannot apply molar {.arg stoichiometry} directly to mass concentration unit {.val {resolved_unit}}.",
+        "i" = "Provide concentrations on a molar basis (e.g., {.val mM}, {.val mol/L}) or supply named {.arg molecular_weights} (in g/mol) to convert mass concentrations to a molar basis."
+      ),
+      call = call
+    )
+  }
+
+  if (is.null(unit_trimmed) || !is_molar) {
+    cli::cli_abort(
+      c(
+        "Stoichiometric reaction metrics require either a declared molar {.arg conc_unit} (e.g., {.val mM}, {.val mol/L}) or explicit {.arg molecular_weights} (in g/mol).",
+        "x" = "Got {.field conc_unit} = {.val {resolved_unit %||% '<undeclared>'}}."
+      ),
+      call = call
+    )
+  }
+
+  list(
+    basis = "molar",
+    mw_limiting = 1,
+    mw_product = 1,
+    mw_substrate = 1
+  )
 }

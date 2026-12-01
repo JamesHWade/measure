@@ -495,7 +495,32 @@ test_that("measure_reaction_metrics handles stoichiometry, calibrated batch resu
     min_prominence = 1.0
   )
 
-  # 2:1 dimerization (stoichiometry = 0.5): starting_conc = 100 -> theoretical max product = 50 mg/L
+  # Mass-basis batch (mg/L) must reject molar stoichiometry without molecular_weights
+  expect_error(
+    measure_reaction_metrics(
+      batch,
+      product = "caffeine_control",
+      substrate = NULL,
+      starting_conc = 100,
+      stoichiometry = 0.5
+    ),
+    "mass concentration unit"
+  )
+
+  # Conflicting conc_unit override on calibrated batch must error (never silently relabel)
+  expect_error(
+    measure_reaction_metrics(
+      batch,
+      product = "caffeine_control",
+      substrate = NULL,
+      starting_conc = 100,
+      conc_unit = "mM"
+    ),
+    "conflicts with calibrated batch unit"
+  )
+
+  # Mass-conserving dimerization 2 A -> A2 (MW_A = 100, MW_A2 = 200, stoichiometry = 0.5):
+  # starting_conc = 50 mg/L of A (0.5 mmol/L) -> theoretical max A2 = 0.25 mmol/L = 50 mg/L!
   # UNK-1 (INJ-09, ~35 mg/L) -> yield ~ 70%
   # UNK-2 (INJ-10, ~80 mg/L) -> yield ~ 160% -> preserved unclipped with exceeds_theoretical_yield flag!
   # UNK-3 (INJ-11, above_uloq) -> NA yield with product_above_uloq status!
@@ -503,19 +528,25 @@ test_that("measure_reaction_metrics handles stoichiometry, calibrated batch resu
     batch,
     product = "caffeine_control",
     substrate = NULL,
-    starting_conc = 100,
-    stoichiometry = 0.5
+    starting_conc = 50,
+    stoichiometry = 0.5,
+    molecular_weights = c(limiting = 100, caffeine_control = 200)
   )
   res <- tidy(rxn)
 
   expect_identical(rxn$method$conc_unit, "mg/L")
+  expect_identical(rxn$method$molar_basis, "mass_converted_to_molar")
   expect_identical(
     rxn$method$calibration_revisions[["caffeine_control"]],
     "cal-control-v1"
   )
 
   unk1 <- res[res$injection_id == "INJ-09", ]
-  expect_equal(unk1$yield_pct, 100 * unk1$product_conc / 50, tolerance = 1e-12)
+  expect_equal(
+    unk1$yield_pct,
+    100 * (unk1$product_conc / 200) / ((50 / 100) * 0.5),
+    tolerance = 1e-12
+  )
   expect_equal(unk1$status, "ok")
   expect_true(is.na(unk1$flags))
 

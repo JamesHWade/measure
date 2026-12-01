@@ -14,7 +14,8 @@ measure_reaction_metrics(
   substrate = NULL,
   stoichiometry = 1,
   response_factors = NULL,
-  conc_unit = NULL
+  conc_unit = NULL,
+  molecular_weights = NULL
 )
 
 \method{print}{measure_reaction_metrics}(x, ...)
@@ -57,7 +58,16 @@ factors (\code{signal_or_ratio / in_vial_conc}) required when \code{batch} is a
 \code{measure_batch_results} inputs.}
 
 \item{conc_unit}{Optional single non-empty string declaring concentration
-units. Inferred from \code{measure_batch_results} when available.}
+units. Inferred from \code{measure_batch_results} when available; supplying a
+different unit than the calibrated batch errors rather than relabeling
+without conversion.}
+
+\item{molecular_weights}{Optional named positive finite numeric vector of
+molecular weights (in g/mol) required to convert mass-basis concentrations
+(e.g., \code{"mg/L"}, \code{"g/L"}, \code{"ug/mL"}, \code{"ppm"}) to a molar basis before
+applying \code{stoichiometry}. Must name \code{product} and either \code{substrate} (when
+supplied) or \code{"limiting"} (when \code{substrate = NULL}). Disallowed when
+concentrations are already declared on a molar basis.}
 
 \item{x}{A \code{measure_reaction_metrics} object.}
 
@@ -74,7 +84,8 @@ A \code{measure_reaction_metrics} object with components:
 \code{conversion_pct}, \code{yield_pct}, \code{selectivity_pct}, \code{status}, \code{flags},
 \code{basis_result_type}, and \code{source_sha256}.
 \item \code{method}: Named list of declared stoichiometry, analytes, response
-factors, calibration revisions, and units.
+factors, molecular weights, molar conversion basis, calibration
+revisions, and units.
 }
 }
 \description{
