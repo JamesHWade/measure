@@ -246,9 +246,6 @@ measure_batch_integrals <- function(
       window_role = "istd",
       target_name = resolved_istd_name
     )
-    istd_ok <- istd_ext$peak_status == "unique" &
-      is.finite(istd_ext$area) &
-      istd_ext$area > 0
   }
 
   # Precompute declared-windows denominator when requested
@@ -1105,9 +1102,9 @@ tidy.measure_reaction_metrics <- function(x, ...) {
 
   if ("batch_order" %in% names(manifest)) {
     ord <- manifest$batch_order
-    if (!is.numeric(ord) || !all(is.finite(ord))) {
+    if (!is.numeric(ord) || !all(is.finite(ord)) || any(ord != floor(ord))) {
       cli::cli_abort(
-        "{.field manifest$batch_order} must contain finite numbers.",
+        "{.field manifest$batch_order} must contain finite whole numbers.",
         call = call
       )
     }
@@ -1364,6 +1361,12 @@ tidy.measure_reaction_metrics <- function(x, ...) {
         call = call
       )
     }
+    if (!is.numeric(starting_conc$starting_conc)) {
+      cli::cli_abort(
+        "{.field starting_conc$starting_conc} must be numeric.",
+        call = call
+      )
+    }
     idx <- match(injection_ids, starting_conc$injection_id)
     if (anyNA(idx)) {
       missing_ids <- injection_ids[is.na(idx)]
@@ -1408,30 +1411,26 @@ tidy.measure_reaction_metrics <- function(x, ...) {
   substrate,
   call = rlang::caller_env()
 ) {
-  molar_units <- c(
-    "M",
-    "mM",
-    "uM",
-    "\u00b5M",
-    "\u03bcM",
-    "nM",
-    "pM",
-    "fM",
-    "mol/L",
-    "mmol/L",
-    "umol/L",
-    "\u00b5mol/L",
-    "\u03bcmol/L",
-    "nmol/L",
-    "pmol/L",
-    "mol/mL",
-    "mmol/mL",
-    "umol/mL",
+  # Canonicalize micro symbols and volume/mol case so spellings like "mmol/l"
+  # and "µmol/L" match consistently while preserving M (molar) vs m (mass).
+  normalize_unit <- function(u) {
+    u <- trimws(u)
+    u <- gsub("\u00b5|\u03bc", "u", u)
+    u
+  }
+  molar_units_exact <- c("M", "mM", "uM", "nM", "pM", "fM")
+  molar_units_ci <- c(
+    "mol/l",
+    "mmol/l",
+    "umol/l",
+    "nmol/l",
+    "pmol/l",
+    "mol/ml",
+    "mmol/ml",
+    "umol/ml",
     "mol",
     "mmol",
     "umol",
-    "\u00b5mol",
-    "\u03bcmol",
     "nmol",
     "pmol"
   )
@@ -1439,15 +1438,11 @@ tidy.measure_reaction_metrics <- function(x, ...) {
     "g/l",
     "mg/l",
     "ug/l",
-    "\u00b5g/l",
-    "\u03bcg/l",
     "ng/l",
     "pg/l",
     "g/ml",
     "mg/ml",
     "ug/ml",
-    "\u00b5g/ml",
-    "\u03bcg/ml",
     "ng/ml",
     "pg/ml",
     "ppm",
@@ -1464,8 +1459,14 @@ tidy.measure_reaction_metrics <- function(x, ...) {
     "%w/w"
   )
 
-  unit_trimmed <- if (!is.null(resolved_unit)) trimws(resolved_unit) else NULL
-  is_molar <- !is.null(unit_trimmed) && (unit_trimmed %in% molar_units)
+  unit_trimmed <- if (!is.null(resolved_unit)) {
+    normalize_unit(resolved_unit)
+  } else {
+    NULL
+  }
+  is_molar <- !is.null(unit_trimmed) &&
+    ((unit_trimmed %in% molar_units_exact) ||
+      (tolower(unit_trimmed) %in% molar_units_ci))
   is_mass <- !is.null(unit_trimmed) && (tolower(unit_trimmed) %in% mass_units)
 
   if (!is.null(molecular_weights)) {

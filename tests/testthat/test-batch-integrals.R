@@ -569,3 +569,61 @@ test_that("measure_reaction_metrics handles stoichiometry, calibrated batch resu
     "cannot be supplied"
   )
 })
+
+test_that("measure_batch_integrals and measure_reaction_metrics validate types and normalize molar units", {
+  rec <- .build_rxn_record()
+  wins <- list(substrate = c(3.8, 4.6), product = c(5.4, 6.2))
+
+  # Fractional batch_order must be rejected instead of silently truncated
+  bad_ord <- tibble::tibble(
+    injection_id = c("INJ-1", "INJ-2"),
+    batch_order = c(1.0, 1.9)
+  )
+  expect_error(
+    measure_batch_integrals(
+      rec,
+      windows = wins,
+      manifest = bad_ord,
+      min_prominence = 1.0
+    ),
+    "whole numbers"
+  )
+
+  ints <- measure_batch_integrals(
+    rec,
+    windows = wins,
+    manifest = tibble::tibble(injection_id = c("INJ-1", "INJ-2")),
+    result_type = "istd_relative_integral",
+    istd_window = c(7.1, 7.9),
+    min_prominence = 1.0
+  )
+
+  # Factor starting_conc column in data frame must be rejected (never coerced to level codes)
+  factor_df <- tibble::tibble(
+    injection_id = c("INJ-1", "INJ-2"),
+    starting_conc = factor(c("100", "200"))
+  )
+  expect_error(
+    measure_reaction_metrics(
+      ints,
+      product = "product",
+      substrate = "substrate",
+      starting_conc = factor_df,
+      response_factors = c(substrate = 0.02, product = 0.025),
+      conc_unit = "mmol/l"
+    ),
+    "must be numeric"
+  )
+
+  # Case/micro variants of molar units ("mmol/l", "µmol/l") are recognized consistently
+  rxn_ci <- measure_reaction_metrics(
+    ints,
+    product = "product",
+    substrate = "substrate",
+    starting_conc = 100,
+    response_factors = c(substrate = 0.02, product = 0.025),
+    conc_unit = "mmol/l"
+  )
+  expect_identical(rxn_ci$method$molar_basis, "molar")
+  expect_equal(tidy(rxn_ci)$status[[1L]], "ok")
+})
