@@ -1707,10 +1707,15 @@ tidy.measure_correspondence <- function(
               }
               has_pred_bridge <- is.finite(obs$predicted_location[[ia]]) &&
                 is.finite(obs$predicted_location[[ib]])
-              has_uv_bridge <- !is.null(obs$uv_spectrum[[ia]]) &&
-                !is.null(obs$uv_spectrum[[ib]])
-              has_ms_bridge <- !is.null(obs$ms_spectrum[[ia]]) &&
-                !is.null(obs$ms_spectrum[[ib]])
+              has_uv_bridge <- is.finite(.uv_cosine_similarity(
+                obs$uv_spectrum[[ia]],
+                obs$uv_spectrum[[ib]]
+              ))
+              has_ms_bridge <- is.finite(.ms_cosine_similarity(
+                obs$ms_spectrum[[ia]],
+                obs$ms_spectrum[[ib]],
+                mz_tol = params$mz_tol
+              ))
               if (!has_pred_bridge && !has_uv_bridge && !has_ms_bridge) {
                 method_blocked <- TRUE
                 block_note <- "component_method_incompatible_no_bridge"
@@ -1878,7 +1883,14 @@ tidy.measure_correspondence <- function(
   for (tid in uniq_tracks) {
     members <- which(!is.na(track_id) & track_id == tid)
     # Build method-specific sub-prototypes so cross-method retention coordinates
-    # are never pooled into an artificial average retention time.
+    # are never pooled, while carrying track-wide declared polarity into every
+    # sub-prototype so missing polarity in one method cannot bypass isolation.
+    track_pols <- unique(obs$polarity[members][!is.na(obs$polarity[members])])
+    track_pol <- if (length(track_pols) == 1L) {
+      track_pols[[1L]]
+    } else {
+      NA_character_
+    }
     member_methods <- obs$method_id[members]
     method_keys <- ifelse(is.na(member_methods), "__NA__", member_methods)
     uniq_mkeys <- unique(method_keys)
@@ -1899,13 +1911,12 @@ tidy.measure_correspondence <- function(
           break
         }
       }
-      pols <- unique(obs$polarity[sub_m][!is.na(obs$polarity[sub_m])])
       list(
         method_key = mk,
         location = mean(obs$location[sub_m]),
         predicted_location = NA_real_,
         width = mean(obs$width[sub_m], na.rm = TRUE),
-        polarity = if (length(pols) == 1L) pols[[1L]] else NA_character_,
+        polarity = track_pol,
         method_id = if (identical(mk, "__NA__")) NA_character_ else mk,
         uv_spectrum = sub_uv,
         ms_spectrum = sub_ms

@@ -673,4 +673,50 @@ test_that("measure_correspondence enforces component-level method policy, delimi
   )
   new_tid <- c5$assignments$track_id[c5$assignments$feature_id == "I3"]
   expect_false(new_tid %in% c(t1, t2, t3))
+
+  # 5. Incompatible spectra (different vector lengths -> NA cosine) do NOT count
+  #    as bridging evidence under cross_method_policy = "require_evidence"
+  obs_bad_uv <- tibble::tibble(
+    run_id = c("R1", "R2", "R3"),
+    feature_id = c("F1", "F2", "F3"),
+    location = c(5.0, 5.0, 5.0),
+    method_id = c("A", NA_character_, "B"),
+    uv_spectrum = list(c(1, 0), NULL, c(1, 0, 0))
+  )
+  corr_bad_uv <- measure_correspondence(
+    obs_bad_uv,
+    rt_sigma = 0.25,
+    cross_method_policy = "require_evidence"
+  )
+  asg_buv <- tidy(corr_bad_uv, "assignments")
+  expect_false(identical(
+    asg_buv$track_id[asg_buv$feature_id == "F1"],
+    asg_buv$track_id[asg_buv$feature_id == "F3"]
+  ))
+
+  # 6. Cross-method track carries track-wide polarity into NA-polarity method sub-prototype
+  obs_tpol <- tibble::tibble(
+    run_id = c("R1", "R2"),
+    feature_id = c("F1", "F1"),
+    location = c(5.0, 10.0),
+    predicted_location = c(5.0, 5.0),
+    method_id = c("A", "B"),
+    polarity = c("positive", NA_character_)
+  )
+  refs_neg <- tibble::tibble(
+    analyte_id = "REF-NEG",
+    location = 10.0,
+    method_id = "B",
+    polarity = "negative",
+    rt_tolerance = 0.2
+  )
+  corr_tpol <- measure_correspondence(
+    obs_tpol,
+    reference_standards = refs_neg,
+    rt_sigma = 0.25,
+    cross_method_policy = "require_evidence"
+  )
+  expect_equal(nrow(tidy(corr_tpol, "tracks")), 1L)
+  expect_equal(nrow(tidy(corr_tpol, "reference_matches")), 0L)
+  expect_true(is.na(tidy(corr_tpol, "tracks")$reference_analyte_id))
 })
