@@ -43,9 +43,9 @@ measure_correspondence(
 \code{run_id}).
 \item \code{location}: Finite numeric retention time (or axis coordinate).
 Optional columns:
-\item \code{predicted_location}: Finite numeric predicted retention time from a
-retention model (used for cross-method matching when available on both
-observations).
+\item \code{predicted_location}: Finite numeric retention coordinate projected onto
+a common reference retention axis or method (used for cross-method
+matching when available on both observations).
 \item \code{width}: Positive numeric peak width.
 \item \code{area}, \code{height}: Numeric peak metrics (carried into tracks and the
 analyte-by-run matrix; area changes are never treated as proof of a

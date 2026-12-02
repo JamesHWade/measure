@@ -32,9 +32,9 @@
 #'     `run_id`).
 #'   - `location`: Finite numeric retention time (or axis coordinate).
 #'   Optional columns:
-#'   - `predicted_location`: Finite numeric predicted retention time from a
-#'     retention model (used for cross-method matching when available on both
-#'     observations).
+#'   - `predicted_location`: Finite numeric retention coordinate projected onto
+#'     a common reference retention axis or method (used for cross-method
+#'     matching when available on both observations).
 #'   - `width`: Positive numeric peak width.
 #'   - `area`, `height`: Numeric peak metrics (carried into tracks and the
 #'     analyte-by-run matrix; area changes are never treated as proof of a
@@ -164,7 +164,6 @@ measure_correspondence <- function(
   )
 
   n_obs <- nrow(obs)
-  obs_key <- paste0(obs$run_id, "::", obs$feature_id)
 
   # 1. Score all inter-run observation pairs with explicit compatibility rules
   edges <- .build_correspondence_edges(obs, params)
@@ -176,7 +175,8 @@ measure_correspondence <- function(
   conflict_flags <- edge_eval$conflict_flags
   n_alternatives <- edge_eval$n_alternatives
 
-  # 3. Form connected components from unambiguous mutual edges with same-run bridge guard
+  # 3. Form connected components from unambiguous mutual edges with same-run,
+  # polarity, and method-compatibility guards
   cluster_res <- .cluster_mutual_edges(
     obs = obs,
     edges = edges,
@@ -211,6 +211,7 @@ measure_correspondence <- function(
   matrix_tbl <- .build_correspondence_matrix(
     assignments = assignments,
     tracks = tracks,
+    edges = edges,
     all_runs = unique(obs$run_id),
     assignment_revision = assignment_revision
   )
@@ -232,22 +233,28 @@ measure_correspondence <- function(
     ambiguity_margin = params$ambiguity_margin,
     cross_method_policy = params$cross_method_policy,
     n_runs = length(unique(obs$run_id)),
-    n_observations = n_obs,
-    obs_keys = obs_key
+    n_observations = n_obs
   )
 
   history_tbl <- tibble::tibble(
     revision = character(),
     parent_revision = character(),
+    previous_assignment_revision = character(),
     action = character(),
     run_id = character(),
     feature_id = character(),
     previous_track_id = character(),
     new_track_id = character(),
+    previous_analyte_label = character(),
+    new_analyte_label = character(),
+    previous_reference_analyte_id = character(),
+    new_reference_analyte_id = character(),
     previous_status = character(),
     new_status = character(),
     previous_record_level = character(),
     new_record_level = character(),
+    previous_conflict_flag = character(),
+    new_conflict_flag = character(),
     reason = character()
   )
 
@@ -331,9 +338,15 @@ measure_correspondence_revise <- function(
     cli::cli_abort("{.arg revision} must be a single non-empty string.")
   }
   parent_rev <- correspondence$method$assignment_revision
-  if (identical(revision, parent_rev)) {
+  used_revs <- unique(stats::na.omit(c(
+    parent_rev,
+    correspondence$history$revision,
+    correspondence$history$parent_revision,
+    correspondence$assignments$assignment_revision
+  )))
+  if (revision %in% used_revs) {
     cli::cli_abort(
-      "{.arg revision} ({.val {revision}}) must differ from current revision ({.val {parent_rev}})."
+      "{.arg revision} ({.val {revision}}) has already been used in this correspondence history."
     )
   }
   rlang::check_string(reason, allow_empty = FALSE, allow_null = TRUE)
@@ -366,16 +379,30 @@ measure_correspondence_revise <- function(
         "{.arg run_ids} and {.arg feature_ids} must be non-empty character vectors of equal length."
       )
     }
-    target_keys <- paste0(r_ids, "::", f_ids)
-    existing_keys <- paste0(asg$run_id, "::", asg$feature_id)
-    idx <- match(target_keys, existing_keys)
+    idx <- vapply(
+      seq_along(r_ids),
+      function(k) {
+        hit <- which(asg$run_id == r_ids[[k]] & asg$feature_id == f_ids[[k]])
+        if (length(hit) == 1L) hit else NA_integer_
+      },
+      integer(1)
+    )
     if (anyNA(idx)) {
-      missing_k <- target_keys[is.na(idx)]
+      bad_pos <- which(is.na(idx))
+      missing_desc <- sprintf("(%s, %s)", r_ids[bad_pos], f_ids[bad_pos])
       cli::cli_abort(
-        "Observation{?s} not found in correspondence: {.val {missing_k}}."
+        "Observation{?s} not found in correspondence: {.val {missing_desc}}."
       )
     }
     unique(idx)
+  }
+
+  restore_obs_type <- function(indices) {
+    if ("observation_type" %in% names(asg)) {
+      asg$observation_type[indices]
+    } else {
+      rep("observed_peak", length(indices))
+    }
   }
 
   if (action == "assign") {
@@ -399,15 +426,15 @@ measure_correspondence_revise <- function(
     asg$track_id[affected_idx] <- track_id
     asg$assignment_status[affected_idx] <- "curated_assigned"
     asg$conflict_flag[affected_idx] <- NA_character_
-    dest_existing_idx <- which(
-      !is.na(prev_asg$track_id) &
-        prev_asg$track_id == track_id &
-        !(seq_len(nrow(prev_asg)) %in% affected_idx)
+    # Read destination metadata from all pre-existing destination members so
+    # assigning a track's own member(s) preserves its existing metadata.
+    dest_all_idx <- which(
+      !is.na(prev_asg$track_id) & prev_asg$track_id == track_id
     )
-    if (length(dest_existing_idx) > 0L) {
+    if (length(dest_all_idx) > 0L) {
       dest_refs <- unique(
-        prev_asg$reference_analyte_id[dest_existing_idx][
-          !is.na(prev_asg$reference_analyte_id[dest_existing_idx])
+        prev_asg$reference_analyte_id[dest_all_idx][
+          !is.na(prev_asg$reference_analyte_id[dest_all_idx])
         ]
       )
       dest_ref_id <- if (length(dest_refs) == 1L) {
@@ -420,7 +447,7 @@ measure_correspondence_revise <- function(
         asg$analyte_label[affected_idx] <- analyte_label
       } else {
         asg$analyte_label[affected_idx] <- prev_asg$analyte_label[
-          dest_existing_idx
+          dest_all_idx
         ][[1L]]
       }
     } else {
@@ -436,7 +463,7 @@ measure_correspondence_revise <- function(
       put_idx <- affected_idx[
         asg$record_level[affected_idx] == "putative_analyte"
       ]
-      asg$record_level[put_idx] <- "observed_peak"
+      asg$record_level[put_idx] <- restore_obs_type(put_idx)
     }
   } else if (action == "confirm") {
     rlang::check_string(track_id, allow_empty = FALSE)
@@ -460,10 +487,14 @@ measure_correspondence_revise <- function(
       )
     }
     if (is.null(target_track_id)) {
-      existing_tracks <- unique(asg$track_id[!is.na(asg$track_id)])
-      next_num <- length(existing_tracks) + 1L
+      reserved_tracks <- unique(stats::na.omit(c(
+        asg$track_id,
+        correspondence$history$previous_track_id,
+        correspondence$history$new_track_id
+      )))
+      next_num <- length(reserved_tracks) + 1L
       target_track_id <- sprintf("TRK-%03d", next_num)
-      while (target_track_id %in% existing_tracks) {
+      while (target_track_id %in% reserved_tracks) {
         next_num <- next_num + 1L
         target_track_id <- sprintf("TRK-%03d", next_num)
       }
@@ -516,7 +547,7 @@ measure_correspondence_revise <- function(
       put_idx <- affected_idx[
         asg$record_level[affected_idx] == "putative_analyte"
       ]
-      asg$record_level[put_idx] <- "observed_peak"
+      asg$record_level[put_idx] <- restore_obs_type(put_idx)
     }
   } else if (action == "merge") {
     rlang::check_string(track_id, allow_empty = FALSE)
@@ -559,6 +590,14 @@ measure_correspondence_revise <- function(
     asg$conflict_flag[affected_idx] <- NA_character_
     if (!is.null(record_level)) {
       asg$record_level[affected_idx] <- record_level
+    } else if (
+      all(is.na(asg$reference_analyte_id[affected_idx])) &&
+        any(asg$record_level[affected_idx] == "putative_analyte")
+    ) {
+      put_idx <- affected_idx[
+        asg$record_level[affected_idx] == "putative_analyte"
+      ]
+      asg$record_level[put_idx] <- restore_obs_type(put_idx)
     }
   } else {
     # unassign
@@ -569,6 +608,11 @@ measure_correspondence_revise <- function(
     asg$assignment_status[affected_idx] <- "unresolved_manual"
     if (!is.null(record_level)) {
       asg$record_level[affected_idx] <- record_level
+    } else if (any(asg$record_level[affected_idx] == "putative_analyte")) {
+      put_idx <- affected_idx[
+        asg$record_level[affected_idx] == "putative_analyte"
+      ]
+      asg$record_level[put_idx] <- restore_obs_type(put_idx)
     }
   }
 
@@ -577,24 +621,61 @@ measure_correspondence_revise <- function(
   new_history <- tibble::tibble(
     revision = rep(revision, length(affected_idx)),
     parent_revision = rep(parent_rev, length(affected_idx)),
+    previous_assignment_revision = prev_asg$assignment_revision[affected_idx],
     action = rep(action, length(affected_idx)),
     run_id = asg$run_id[affected_idx],
     feature_id = asg$feature_id[affected_idx],
     previous_track_id = prev_asg$track_id[affected_idx],
     new_track_id = asg$track_id[affected_idx],
+    previous_analyte_label = prev_asg$analyte_label[affected_idx],
+    new_analyte_label = asg$analyte_label[affected_idx],
+    previous_reference_analyte_id = prev_asg$reference_analyte_id[affected_idx],
+    new_reference_analyte_id = asg$reference_analyte_id[affected_idx],
     previous_status = prev_asg$assignment_status[affected_idx],
     new_status = asg$assignment_status[affected_idx],
     previous_record_level = prev_asg$record_level[affected_idx],
     new_record_level = asg$record_level[affected_idx],
+    previous_conflict_flag = prev_asg$conflict_flag[affected_idx],
+    new_conflict_flag = asg$conflict_flag[affected_idx],
     reason = rep(reason %||% NA_character_, length(affected_idx))
   )
 
   out <- correspondence
   out$assignments <- asg
   out$tracks <- .summarize_correspondence_tracks(asg, revision)
+
+  # Reconcile reference_matches so removed tracks or cleared references are
+  # marked superseded rather than remaining active selections.
+  ref_m <- correspondence$reference_matches
+  if (nrow(ref_m) > 0L) {
+    active_tracks <- out$tracks$track_id
+    for (r_i in seq_len(nrow(ref_m))) {
+      if (!isTRUE(ref_m$selected[[r_i]])) {
+        next
+      }
+      r_tid <- ref_m$track_id[[r_i]]
+      if (!(r_tid %in% active_tracks)) {
+        ref_m$selected[[r_i]] <- FALSE
+        ref_m$superseded[[r_i]] <- TRUE
+        ref_m$selection_reason[[r_i]] <- paste0("superseded_in_", revision)
+      } else {
+        cur_ref <- out$tracks$reference_analyte_id[
+          out$tracks$track_id == r_tid
+        ][[1L]]
+        if (is.na(cur_ref) || !identical(cur_ref, ref_m$analyte_id[[r_i]])) {
+          ref_m$selected[[r_i]] <- FALSE
+          ref_m$superseded[[r_i]] <- TRUE
+          ref_m$selection_reason[[r_i]] <- paste0("superseded_in_", revision)
+        }
+      }
+    }
+  }
+  out$reference_matches <- ref_m
+
   out$matrix <- .build_correspondence_matrix(
     assignments = asg,
     tracks = out$tracks,
+    edges = out$edges,
     all_runs = unique(asg$run_id),
     assignment_revision = revision
   )
@@ -659,9 +740,11 @@ print.measure_correspondence <- function(x, ...) {
     sep = ""
   )
   if (nrow(x$reference_matches) > 0L) {
+    active_sel <- x$reference_matches$selected &
+      !(x$reference_matches$superseded %in% TRUE)
     cat(
       "  Reference matches: ",
-      sum(x$reference_matches$selected),
+      sum(active_sel),
       " selected (",
       nrow(x$reference_matches),
       " candidates)\n",
@@ -751,11 +834,16 @@ tidy.measure_correspondence <- function(
       call = call
     )
   }
-  obs_keys <- paste0(run_id, "::", feature_id)
-  if (anyDuplicated(obs_keys)) {
-    dup <- obs_keys[duplicated(obs_keys)][[1L]]
+  pair_df <- data.frame(
+    run_id = run_id,
+    feature_id = feature_id,
+    stringsAsFactors = FALSE
+  )
+  dup_pos <- anyDuplicated(pair_df)
+  if (dup_pos > 0L) {
+    dup_desc <- sprintf("(%s, %s)", run_id[[dup_pos]], feature_id[[dup_pos]])
     cli::cli_abort(
-      "Duplicate (run_id, feature_id) pair found in {.arg observations}: {.val {dup}}.",
+      "Duplicate (run_id, feature_id) pair found in {.arg observations}: {.val {dup_desc}}.",
       call = call
     )
   }
@@ -1201,15 +1289,11 @@ tidy.measure_correspondence <- function(
     }
   }
 
-  # Compute retention difference (using predicted_location when cross-method & available)
+  # Compute retention difference: when cross-method and predicted_location
+  # (projected onto a common reference retention axis) is available on both
+  # observations, compare the aligned coordinates directly rather than residuals.
   if (diff_method && has_pred) {
-    # Compare residuals relative to each method's predicted retention time
-    rt_diff <- abs(
-      (obs1$location - obs1$predicted_location) -
-        (obs2$location - obs2$predicted_location)
-    )
-  } else if (has_pred && !diff_method) {
-    rt_diff <- abs(obs1$location - obs2$location)
+    rt_diff <- abs(obs1$predicted_location - obs2$predicted_location)
   } else {
     rt_diff <- abs(obs1$location - obs2$location)
   }
@@ -1526,6 +1610,7 @@ tidy.measure_correspondence <- function(
       edges$idx_b[sel_edges]
     )
     sel_edges <- sel_edges[ord]
+    accepted_edges <- integer()
 
     for (e_i in sel_edges) {
       a <- edges$idx_a[[e_i]]
@@ -1542,25 +1627,51 @@ tidy.measure_correspondence <- function(
 
       members_a <- which(vapply(seq_len(n), find_root, integer(1)) == ra)
       members_b <- which(vapply(seq_len(n), find_root, integer(1)) == rb)
+
+      # 1. Same-run transitive bridge collision check (honoring ambiguity_margin)
       if (
         length(intersect(obs$run_id[members_a], obs$run_id[members_b])) > 0L
       ) {
-        # Same-run transitive bridge collision: refuse to merge!
-        edges$edge_status[[e_i]] <- "rejected_transitive_collision"
-        edges$evidence_note[[e_i]] <- "same_run_transitive_collision"
-        if (is.na(conflict_flags[[a]])) {
-          conflict_flags[[a]] <- "transitive_bridge_conflict"
+        comp_nodes <- c(members_a, members_b)
+        comp_acc <- accepted_edges[
+          (edges$idx_a[accepted_edges] %in% comp_nodes) &
+            (edges$idx_b[accepted_edges] %in% comp_nodes)
+        ]
+        min_acc_sim <- if (length(comp_acc) > 0L) {
+          min(edges$similarity[comp_acc])
+        } else {
+          Inf
         }
-        if (is.na(conflict_flags[[b]])) {
-          conflict_flags[[b]] <- "transitive_bridge_conflict"
+        if (
+          (min_acc_sim - edges$similarity[[e_i]]) <= params$ambiguity_margin
+        ) {
+          ambiguous_nodes[comp_nodes] <- TRUE
+          conflict_flags[comp_nodes] <- "transitive_bridge_ambiguous"
+          edges$edge_status[c(comp_acc, e_i)] <- "ambiguous_transitive_bridge"
+          edges$evidence_note[c(
+            comp_acc,
+            e_i
+          )] <- "transitive_bridge_within_ambiguity_margin"
+          # Dissolve the tied components back to unresolved nodes
+          parent[comp_nodes] <- comp_nodes
+          accepted_edges <- setdiff(accepted_edges, comp_acc)
+        } else {
+          edges$edge_status[[e_i]] <- "rejected_transitive_collision"
+          edges$evidence_note[[e_i]] <- "same_run_transitive_collision"
+          if (is.na(conflict_flags[[a]])) {
+            conflict_flags[[a]] <- "transitive_bridge_conflict"
+          }
+          if (is.na(conflict_flags[[b]])) {
+            conflict_flags[[b]] <- "transitive_bridge_conflict"
+          }
         }
         next
       }
 
+      # 2. Component-wide polarity compatibility check
       pol_a <- unique(obs$polarity[members_a][!is.na(obs$polarity[members_a])])
       pol_b <- unique(obs$polarity[members_b][!is.na(obs$polarity[members_b])])
       if (length(unique(c(pol_a, pol_b))) > 1L) {
-        # Transitive polarity collision across an NA-polarity bridge: refuse to merge!
         edges$edge_status[[e_i]] <- "rejected_transitive_polarity_conflict"
         edges$evidence_note[[e_i]] <- "component_polarity_mismatch"
         if (is.na(conflict_flags[[a]])) {
@@ -1571,7 +1682,61 @@ tidy.measure_correspondence <- function(
         }
         next
       }
+
+      # 3. Component-wide method compatibility check
+      meth_a <- unique(obs$method_id[members_a][
+        !is.na(obs$method_id[members_a])
+      ])
+      meth_b <- unique(obs$method_id[members_b][
+        !is.na(obs$method_id[members_b])
+      ])
+      all_meth <- unique(c(meth_a, meth_b))
+      if (length(all_meth) > 1L && params$cross_method_policy != "allow") {
+        method_blocked <- FALSE
+        block_note <- "component_method_incompatible"
+        if (params$cross_method_policy == "disallow") {
+          method_blocked <- TRUE
+        } else if (params$cross_method_policy == "require_evidence") {
+          # Require bridging evidence between every cross-method pair across A and B
+          cross_a <- members_a[!is.na(obs$method_id[members_a])]
+          cross_b <- members_b[!is.na(obs$method_id[members_b])]
+          for (ia in cross_a) {
+            for (ib in cross_b) {
+              if (obs$method_id[[ia]] == obs$method_id[[ib]]) {
+                next
+              }
+              has_pred_bridge <- is.finite(obs$predicted_location[[ia]]) &&
+                is.finite(obs$predicted_location[[ib]])
+              has_uv_bridge <- !is.null(obs$uv_spectrum[[ia]]) &&
+                !is.null(obs$uv_spectrum[[ib]])
+              has_ms_bridge <- !is.null(obs$ms_spectrum[[ia]]) &&
+                !is.null(obs$ms_spectrum[[ib]])
+              if (!has_pred_bridge && !has_uv_bridge && !has_ms_bridge) {
+                method_blocked <- TRUE
+                block_note <- "component_method_incompatible_no_bridge"
+                break
+              }
+            }
+            if (method_blocked) {
+              break
+            }
+          }
+        }
+        if (method_blocked) {
+          edges$edge_status[[e_i]] <- "rejected_transitive_method_conflict"
+          edges$evidence_note[[e_i]] <- block_note
+          if (is.na(conflict_flags[[a]])) {
+            conflict_flags[[a]] <- "transitive_method_conflict"
+          }
+          if (is.na(conflict_flags[[b]])) {
+            conflict_flags[[b]] <- "transitive_method_conflict"
+          }
+          next
+        }
+      }
+
       parent[[rb]] <- ra
+      accepted_edges <- c(accepted_edges, e_i)
     }
   }
 
@@ -1595,15 +1760,17 @@ tidy.measure_correspondence <- function(
       function(r) mean(obs$location[roots == r & !ambiguous_nodes]),
       double(1)
     )
-    first_keys <- vapply(
+    first_runs <- vapply(
       uniq_roots,
-      function(r) {
-        idx_r <- which(roots == r & !ambiguous_nodes)
-        paste0(obs$run_id[idx_r[[1L]]], "::", obs$feature_id[idx_r[[1L]]])
-      },
+      function(r) obs$run_id[which(roots == r & !ambiguous_nodes)[[1L]]],
       character(1)
     )
-    root_ord <- order(mean_locs, first_keys)
+    first_feats <- vapply(
+      uniq_roots,
+      function(r) obs$feature_id[which(roots == r & !ambiguous_nodes)[[1L]]],
+      character(1)
+    )
+    root_ord <- order(mean_locs, first_runs, first_feats)
     uniq_roots <- uniq_roots[root_ord]
 
     for (k in seq_along(uniq_roots)) {
@@ -1647,7 +1814,9 @@ tidy.measure_correspondence <- function(
     ms_cosine = double(),
     similarity = double(),
     selected = logical(),
-    selection_reason = character()
+    selection_reason = character(),
+    superseded = logical(),
+    assignment_revision = character()
   )
   if (is.null(reference_standards)) {
     return(list(matches = empty_matches, track_map = list()))
@@ -1800,35 +1969,59 @@ tidy.measure_correspondence <- function(
     }
 
     sims <- vapply(cand_rows, function(c_x) c_x$sc$similarity, double(1))
-    ord <- order(-sims)
+    rt_diffs <- vapply(cand_rows, function(c_x) c_x$sc$rt_diff, double(1))
+    ord <- order(-sims, rt_diffs)
     cand_rows <- cand_rows[ord]
     sims <- sims[ord]
 
-    is_ambig <- length(cand_rows) >= 2L &&
-      (sims[[1L]] - sims[[2L]]) <= params$ambiguity_margin
+    # Evaluate ambiguity between distinct analyte_ids rather than between
+    # agreeing method-specific standard rows for the same analyte_id.
+    cand_aids <- vapply(
+      cand_rows,
+      function(c_x) as.character(reference_standards$analyte_id[[c_x$r_i]]),
+      character(1)
+    )
+    uniq_aids <- unique(cand_aids)
+    best_by_aid <- vapply(
+      uniq_aids,
+      function(aid) max(sims[cand_aids == aid]),
+      double(1)
+    )
+    aid_ord <- order(-best_by_aid)
+    uniq_aids <- uniq_aids[aid_ord]
+    best_by_aid <- best_by_aid[aid_ord]
+
+    is_ambig <- length(uniq_aids) >= 2L &&
+      (best_by_aid[[1L]] - best_by_aid[[2L]]) <= params$ambiguity_margin
+    winning_aid <- if (!is_ambig) uniq_aids[[1L]] else NA_character_
+    winner_selected <- FALSE
 
     for (k in seq_along(cand_rows)) {
       c_x <- cand_rows[[k]]
       r_i <- c_x$r_i
       sc <- c_x$sc
-      sel <- !is_ambig && k == 1L
+      aid_k <- cand_aids[[k]]
+      sel <- !is_ambig && identical(aid_k, winning_aid) && !winner_selected
+      if (sel) {
+        winner_selected <- TRUE
+        track_map[[tid]] <- list(
+          analyte_id = aid_k,
+          analyte_name = ref_name[[r_i]]
+        )
+      }
       sel_reason <- if (is_ambig) {
         "ambiguous_reference_match"
       } else if (sel) {
         "unique_best_reference"
+      } else if (identical(aid_k, winning_aid)) {
+        "agreeing_reference_standard"
       } else {
         "secondary_reference_candidate"
-      }
-      if (sel) {
-        track_map[[tid]] <- list(
-          analyte_id = as.character(reference_standards$analyte_id[[r_i]]),
-          analyte_name = ref_name[[r_i]]
-        )
       }
       idx_out <- idx_out + 1L
       rows[[idx_out]] <- tibble::tibble(
         track_id = tid,
-        analyte_id = as.character(reference_standards$analyte_id[[r_i]]),
+        analyte_id = aid_k,
         analyte_name = ref_name[[r_i]],
         rt_diff = sc$rt_diff,
         rt_sim = sc$rt_sim,
@@ -1836,7 +2029,9 @@ tidy.measure_correspondence <- function(
         ms_cosine = sc$ms_cosine,
         similarity = sc$similarity,
         selected = sel,
-        selection_reason = sel_reason
+        selection_reason = sel_reason,
+        superseded = FALSE,
+        assignment_revision = params$assignment_revision
       )
     }
   }
@@ -1880,6 +2075,7 @@ tidy.measure_correspondence <- function(
   tibble::tibble(
     run_id = obs$run_id,
     feature_id = obs$feature_id,
+    observation_type = obs$record_level,
     track_id = track_id,
     analyte_label = analyte_label,
     reference_analyte_id = ref_id,
@@ -1965,6 +2161,7 @@ tidy.measure_correspondence <- function(
 .build_correspondence_matrix <- function(
   assignments,
   tracks,
+  edges,
   all_runs,
   assignment_revision
 ) {
@@ -1983,6 +2180,20 @@ tidy.measure_correspondence <- function(
       n_alternatives = integer(),
       assignment_revision = character()
     ))
+  }
+
+  # Pre-identify unresolved observations and ambiguous candidate edges so the
+  # matrix distinguishes unresolved correspondence from genuine absence.
+  unresolved_asg <- assignments[is.na(assignments$track_id), , drop = FALSE]
+  ambig_edge_statuses <- c(
+    "ambiguous_competition",
+    "ambiguous_transitive_bridge",
+    "withheld_ambiguous_endpoint"
+  )
+  ambig_edges <- if (!is.null(edges) && nrow(edges) > 0L) {
+    edges[edges$edge_status %in% ambig_edge_statuses, , drop = FALSE]
+  } else {
+    NULL
   }
 
   grid_list <- vector("list", nrow(tracks) * length(all_runs))
@@ -2017,18 +2228,69 @@ tidy.measure_correspondence <- function(
           assignment_revision = hit$assignment_revision[[1L]]
         )
       } else {
+        # Check whether any unresolved observation in r_id has an ambiguous edge
+        # to a member of this track.
+        ambig_feats <- character()
+        if (
+          nrow(unresolved_asg) > 0L &&
+            !is.null(ambig_edges) &&
+            nrow(ambig_edges) > 0L
+        ) {
+          unres_r <- unresolved_asg[
+            unresolved_asg$run_id == r_id,
+            ,
+            drop = FALSE
+          ]
+          if (nrow(unres_r) > 0L) {
+            for (u_i in seq_len(nrow(unres_r))) {
+              uf <- unres_r$feature_id[[u_i]]
+              linked <- FALSE
+              for (m_i in seq_len(nrow(sub_t))) {
+                mr <- sub_t$run_id[[m_i]]
+                mf <- sub_t$feature_id[[m_i]]
+                has_edge <- any(
+                  (ambig_edges$run_a == r_id &
+                    ambig_edges$feature_a == uf &
+                    ambig_edges$run_b == mr &
+                    ambig_edges$feature_b == mf) |
+                    (ambig_edges$run_b == r_id &
+                      ambig_edges$feature_b == uf &
+                      ambig_edges$run_a == mr &
+                      ambig_edges$feature_a == mf)
+                )
+                if (has_edge) {
+                  linked <- TRUE
+                  break
+                }
+              }
+              if (linked) {
+                ambig_feats <- c(ambig_feats, uf)
+              }
+            }
+          }
+        }
+
+        is_unresolved_cell <- length(ambig_feats) > 0L
         grid_list[[k]] <- tibble::tibble(
           track_id = tid,
           analyte_label = lbl,
           reference_analyte_id = ref_id,
           record_level = lvl,
           run_id = r_id,
-          detection_status = "missing",
+          detection_status = if (is_unresolved_cell) {
+            "unresolved_ambiguous"
+          } else {
+            "missing"
+          },
           feature_id = NA_character_,
           location = NA_real_,
           area = NA_real_,
-          assignment_status = "missing",
-          n_alternatives = 0L,
+          assignment_status = if (is_unresolved_cell) {
+            "unresolved_ambiguous"
+          } else {
+            "missing"
+          },
+          n_alternatives = length(ambig_feats),
           assignment_revision = assignment_revision
         )
       }

@@ -90,13 +90,12 @@ test_that("measure_correspondence flags ambiguous competitions instead of forcin
 })
 
 test_that("measure_correspondence prevents same-run transitive bridge collisions", {
-  # R1 has two resolved peaks A1 (4.8) and A2 (5.2).
-  # R2 has B (5.0) which matches A1 strongly (via R1-R2) and R3 has C (5.1)
-  # which matches B (R2-R3) and A2 (R1-R3), forming a transitive chain A1-B-C-A2!
+  # Clear-winner transitive bridge: A1-B (d=0.10) and C-A2 (d=0.10) strictly beat
+  # the weaker B-C bridge (d=0.15) by > ambiguity_margin, so only B-C is rejected.
   obs <- tibble::tibble(
     run_id = c("R1", "R1", "R2", "R3"),
     feature_id = c("A1", "A2", "B", "C"),
-    location = c(4.80, 5.20, 4.95, 5.10)
+    location = c(4.85, 5.20, 4.95, 5.10)
   )
 
   corr <- measure_correspondence(
@@ -118,11 +117,37 @@ test_that("measure_correspondence prevents same-run transitive bridge collisions
   # At most one feature per run in every track
   resolved <- asg[!is.na(asg$track_id), ]
   expect_false(
-    anyDuplicated(paste0(resolved$track_id, "::", resolved$run_id)) > 0L
+    anyDuplicated(data.frame(
+      track_id = resolved$track_id,
+      run_id = resolved$run_id
+    )) >
+      0L
   )
 
   edges <- tidy(corr, type = "edges")
   expect_true("rejected_transitive_collision" %in% edges$edge_status)
+
+  # Tied transitive bridge within ambiguity_margin: all 3 links score identically
+  # (0.8825), so colliding nodes are withheld as unresolved_ambiguous!
+  obs_tied <- tibble::tibble(
+    run_id = c("R1", "R1", "R2", "R3"),
+    feature_id = c("A1", "A2", "B", "C"),
+    location = c(0.0, 0.75, 0.25, 0.50)
+  )
+  corr_tied <- measure_correspondence(
+    obs_tied,
+    rt_sigma = 0.5,
+    rt_max_diff = 0.30,
+    min_similarity = 0.65,
+    ambiguity_margin = 0.05
+  )
+  expect_true(all(is.na(tidy(corr_tied, "assignments")$track_id)))
+  expect_true(all(
+    tidy(corr_tied, "assignments")$assignment_status == "unresolved_ambiguous"
+  ))
+  expect_true(
+    "ambiguous_transitive_bridge" %in% tidy(corr_tied, "edges")$edge_status
+  )
 })
 
 test_that("measure_correspondence enforces polarity isolation and MS cosine matching", {
@@ -198,12 +223,12 @@ test_that("measure_correspondence enforces cross-method policy and predicted_loc
     "method_incompatible_no_bridge_evidence"
   )
 
-  # Same methods WITH predicted_location from a retention model -> matched cleanly!
+  # Same methods WITH common-axis predicted_location -> matched cleanly!
   obs_pred <- tibble::tibble(
     run_id = c("R1", "R2"),
     feature_id = c("F1", "F1"),
     location = c(5.05, 9.88),
-    predicted_location = c(5.00, 9.85),
+    predicted_location = c(5.05, 5.02),
     method_id = c("grad_10min", "grad_20min")
   )
   corr_pred <- measure_correspondence(
@@ -213,6 +238,21 @@ test_that("measure_correspondence enforces cross-method policy and predicted_loc
   )
   expect_equal(nrow(tidy(corr_pred, type = "tracks")), 1L)
   expect_equal(tidy(corr_pred, type = "tracks")$n_runs, 2L)
+
+  # Unrelated compounds with zero residual (loc == pred) at 2 vs 20 must NOT match!
+  obs_unrel <- tibble::tibble(
+    run_id = c("R1", "R2"),
+    feature_id = c("F1", "F1"),
+    location = c(2.0, 20.0),
+    predicted_location = c(2.0, 20.0),
+    method_id = c("grad_10min", "grad_20min")
+  )
+  corr_unrel <- measure_correspondence(
+    obs_unrel,
+    rt_sigma = 0.25,
+    cross_method_policy = "require_evidence"
+  )
+  expect_equal(nrow(tidy(corr_unrel, type = "tracks")), 2L)
 })
 
 test_that("measure_correspondence keeps reference standards separate and supports versioned revisions", {
@@ -365,15 +405,17 @@ test_that("measure_correspondence matches reference standards on method-specific
     run_id = c("R1", "R2"),
     feature_id = c("F1", "F1"),
     location = c(5.0, 10.0),
-    predicted_location = c(5.0, 10.0),
+    predicted_location = c(5.0, 5.01),
     method_id = c("grad_10min", "grad_20min")
   )
+  # Two method-specific standards for the SAME analyte_id with equal scores must
+  # agree rather than trigger false ambiguity!
   refs <- tibble::tibble(
-    analyte_id = "REF-1",
-    analyte_name = "analyte_x",
-    location = 5.02,
-    method_id = "grad_10min",
-    rt_tolerance = 0.2
+    analyte_id = c("REF-1", "REF-1"),
+    analyte_name = c("analyte_x", "analyte_x"),
+    location = c(5.02, 10.02),
+    method_id = c("grad_10min", "grad_20min"),
+    rt_tolerance = c(0.2, 0.2)
   )
   corr <- measure_correspondence(
     obs,
@@ -384,9 +426,10 @@ test_that("measure_correspondence matches reference standards on method-specific
 
   expect_equal(nrow(tidy(corr, "tracks")), 1L)
   ref_m <- tidy(corr, "reference_matches")
-  expect_equal(nrow(ref_m), 1L)
-  expect_true(ref_m$selected)
-  expect_lt(ref_m$rt_diff, 0.05)
+  expect_equal(nrow(ref_m), 2L)
+  expect_equal(sum(ref_m$selected), 1L)
+  expect_true("agreeing_reference_standard" %in% ref_m$selection_reason)
+  expect_lt(max(ref_m$rt_diff), 0.05)
   expect_identical(tidy(corr, "tracks")$reference_analyte_id, "REF-1")
 })
 
@@ -455,4 +498,179 @@ test_that("measure_correspondence_revise rejects split run collisions and reconc
   ]
   expect_true(is.na(new_row$reference_analyte_id))
   expect_true(new_row$is_unknown)
+})
+
+test_that("measure_correspondence enforces component-level method policy, delimiter safety, and audit invariants", {
+  # 1. Component-level cross_method_policy = "disallow" blocks M1 -- NA -- M2
+  obs_m <- tibble::tibble(
+    run_id = c("R1", "R2", "R3"),
+    feature_id = c("F1", "F2", "F3"),
+    location = c(5.0, 5.0, 5.0),
+    method_id = c("M1", NA_character_, "M2")
+  )
+  corr_dis <- measure_correspondence(
+    obs_m,
+    rt_sigma = 0.25,
+    cross_method_policy = "disallow"
+  )
+  asg_dis <- tidy(corr_dis, "assignments")
+  expect_false(identical(
+    asg_dis$track_id[asg_dis$feature_id == "F1"],
+    asg_dis$track_id[asg_dis$feature_id == "F3"]
+  ))
+  expect_true(
+    "rejected_transitive_method_conflict" %in%
+      tidy(corr_dis, "edges")$edge_status
+  )
+
+  # Also blocked under cross_method_policy = "require_evidence" when no bridge evidence exists
+  corr_req <- measure_correspondence(
+    obs_m,
+    rt_sigma = 0.25,
+    cross_method_policy = "require_evidence"
+  )
+  asg_req <- tidy(corr_req, "assignments")
+  expect_false(identical(
+    asg_req$track_id[asg_req$feature_id == "F1"],
+    asg_req$track_id[asg_req$feature_id == "F3"]
+  ))
+
+  # 2. Delimiter safety: ("A", "B::C") and ("A::B", "C") are distinct observations
+  obs_delim <- tibble::tibble(
+    run_id = c("A", "A::B"),
+    feature_id = c("B::C", "C"),
+    location = c(4.0, 8.0)
+  )
+  corr_delim <- measure_correspondence(obs_delim, rt_sigma = 0.2)
+  expect_equal(nrow(tidy(corr_delim, "assignments")), 2L)
+  expect_error(
+    measure_correspondence_revise(
+      corr_delim,
+      action = "unassign",
+      revision = "rev-2",
+      run_ids = "A::B",
+      feature_ids = "B::C"
+    ),
+    "not found"
+  )
+
+  # 3. Matrix distinguishes unresolved_ambiguous from genuine missing
+  s1 <- c(0.1, 0.9, 0.5, 0.1)
+  s2 <- c(0.1, 0.89, 0.51, 0.1)
+  obs_amb <- tibble::tibble(
+    run_id = c("R1", "R2", "R2"),
+    feature_id = c("P1", "Q1", "Q2"),
+    location = c(5.00, 4.98, 5.03),
+    uv_spectrum = list(s1, s1, s2)
+  )
+  corr_amb <- measure_correspondence(
+    obs_amb,
+    rt_sigma = 0.5,
+    min_similarity = 0.70,
+    ambiguity_margin = 0.05
+  )
+  mat_amb <- tidy(corr_amb, "matrix")
+  r1_cells <- mat_amb[mat_amb$run_id == "R1", ]
+  expect_true(all(r1_cells$detection_status == "unresolved_ambiguous"))
+  expect_true(all(r1_cells$n_alternatives >= 1L))
+
+  # 4. Immutable observation_type, self-assign metadata preservation, revision reuse,
+  #    retired track IDs, full history fields, and superseded reference_matches
+  obs_inv <- tibble::tibble(
+    run_id = c("R1", "R2", "R3"),
+    feature_id = c("I1", "I2", "I3"),
+    location = c(4.0, 7.0, 9.0),
+    record_level = c("ion_feature", "deconvolved_component", "observed_peak")
+  )
+  refs_inv <- tibble::tibble(
+    analyte_id = "STD-I1",
+    analyte_name = "ion_target",
+    location = 4.01,
+    rt_tolerance = 0.2
+  )
+  c1 <- measure_correspondence(
+    obs_inv,
+    reference_standards = refs_inv,
+    rt_sigma = 0.2,
+    assignment_revision = "rev-1"
+  )
+  t1 <- c1$tracks$track_id[c1$tracks$reference_analyte_id %in% "STD-I1"]
+  t2 <- c1$tracks$track_id[abs(c1$tracks$mean_location - 7.0) < 0.1]
+  t3 <- c1$tracks$track_id[abs(c1$tracks$mean_location - 9.0) < 0.1]
+
+  # observation_type stays "ion_feature" even while record_level is "putative_analyte"
+  i1_row <- c1$assignments[c1$assignments$feature_id == "I1", ]
+  expect_equal(i1_row$observation_type, "ion_feature")
+  expect_equal(i1_row$record_level, "putative_analyte")
+
+  # Self-assigning singleton I1 to its own track t1 preserves reference ID & label
+  c2 <- measure_correspondence_revise(
+    c1,
+    action = "assign",
+    revision = "rev-2",
+    run_ids = "R1",
+    feature_ids = "I1",
+    track_id = t1
+  )
+  expect_identical(
+    c2$assignments$reference_analyte_id[c2$assignments$feature_id == "I1"],
+    "STD-I1"
+  )
+  expect_identical(
+    c2$assignments$analyte_label[c2$assignments$feature_id == "I1"],
+    "ion_target"
+  )
+
+  # Reusing earlier revision "rev-1" must error!
+  expect_error(
+    measure_correspondence_revise(
+      c2,
+      action = "confirm",
+      revision = "rev-1",
+      track_id = t1,
+      analyte_label = "dup_rev"
+    ),
+    "already been used"
+  )
+
+  # Merging t1 (reference-matched) into unknown t2 supersedes t1's reference_matches
+  # and restores I1's immutable observation_type ("ion_feature")!
+  c3 <- measure_correspondence_revise(
+    c2,
+    action = "merge",
+    revision = "rev-3",
+    track_id = t1,
+    target_track_id = t2,
+    reason = "Merged into unknown track"
+  )
+  expect_true(!any(c3$reference_matches$selected))
+  expect_true(all(c3$reference_matches$superseded))
+  expect_equal(
+    c3$assignments$record_level[c3$assignments$feature_id == "I1"],
+    "ion_feature"
+  )
+
+  # History preserves previous_analyte_label and previous_reference_analyte_id
+  h3 <- c3$history[c3$history$revision == "rev-3", ]
+  expect_identical(h3$previous_analyte_label, "ion_target")
+  expect_identical(h3$previous_reference_analyte_id, "STD-I1")
+
+  # Auto-generated split after merging t3 into t2 must NOT reuse retired IDs t1 or t3
+  c4 <- measure_correspondence_revise(
+    c3,
+    action = "merge",
+    revision = "rev-4",
+    track_id = t3,
+    target_track_id = t2
+  )
+  c5 <- measure_correspondence_revise(
+    c4,
+    action = "split",
+    revision = "rev-5",
+    run_ids = "R3",
+    feature_ids = "I3",
+    track_id = t2
+  )
+  new_tid <- c5$assignments$track_id[c5$assignments$feature_id == "I3"]
+  expect_false(new_tid %in% c(t1, t2, t3))
 })
