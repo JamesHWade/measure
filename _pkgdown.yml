@@ -341,6 +341,10 @@ reference:
   - is_measure_batch_results
   - measure_batch_lineage
   - is_measure_batch_lineage
+  - measure_batch_integrals
+  - is_measure_batch_integrals
+  - measure_reaction_metrics
+  - is_measure_reaction_metrics
   - is_measure_calibration
   - tidy.measure_calibration
   - glance.measure_calibration
