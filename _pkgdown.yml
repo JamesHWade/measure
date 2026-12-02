@@ -356,6 +356,19 @@ reference:
   - measure_loq
   - measure_lod_loq
   - tidy.measure_lod
+- title: Chromatography Method Development
+  desc: Gradient programs, method search spaces, and traceable separation objectives
+  contents:
+  - measure_gradient_program
+  - as_gradient_durations
+  - is_measure_gradient_program
+  - autoplot.measure_gradient_program
+  - measure_method_space
+  - is_measure_method_space
+  - measure_method_feasibility
+  - measure_method_sample
+  - measure_separation_objectives
+  - is_measure_separation_objectives
 - title: Precision & Accuracy
   desc: Method validation for precision and accuracy
   contents:
