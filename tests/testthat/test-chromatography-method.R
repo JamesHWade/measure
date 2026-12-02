@@ -346,4 +346,15 @@ test_that("measure_gradient_program records Inf max_gradient_slope on instantane
   feas <- measure_method_feasibility(step_grad, space)
   expect_false(feas$feasible)
   expect_true("max_gradient_slope" %in% tidy(feas)$constraint)
+
+  # Active overhead phase flow exceeding flow_bounds must fail feasibility
+  ov_fast <- measure_gradient_program(
+    tibble::tibble(time = c(0, 10), A = c(0.8, 0.2), B = c(0.2, 0.8)),
+    flow_rate = 0.8,
+    pre_flush_time = 1.0,
+    pre_flush_flow = 5.0
+  )
+  feas_ov <- measure_method_feasibility(ov_fast, space)
+  expect_false(feas_ov$feasible)
+  expect_true("flow_rate" %in% tidy(feas_ov)$constraint)
 })

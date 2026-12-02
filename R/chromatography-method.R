@@ -1098,20 +1098,22 @@ measure_method_feasibility <- function(program, space, tol = 1e-9) {
     )
   }
 
-  # Flow bounds
+  # Flow bounds (analytical schedule plus any active overhead phases)
+  active_ov <- program$overheads$duration > 0
+  all_flows <- c(sched$flow_rate, program$overheads$flow_rate[active_ov])
   if (
-    any(sched$flow_rate < space$flow_bounds[[1L]] - tol) ||
-      any(sched$flow_rate > space$flow_bounds[[2L]] + tol)
+    any(all_flows < space$flow_bounds[[1L]] - tol) ||
+      any(all_flows > space$flow_bounds[[2L]] + tol)
   ) {
     record_v(
       "flow_rate",
-      sprintf("[%g, %g]", min(sched$flow_rate), max(sched$flow_rate)),
+      sprintf("[%g, %g]", min(all_flows), max(all_flows)),
       sprintf("[%g, %g]", space$flow_bounds[[1L]], space$flow_bounds[[2L]]),
       space$flow_unit,
       sprintf(
         "Flow rate [%g, %g] %s violates bounds [%g, %g] %s.",
-        min(sched$flow_rate),
-        max(sched$flow_rate),
+        min(all_flows),
+        max(all_flows),
         space$flow_unit,
         space$flow_bounds[[1L]],
         space$flow_bounds[[2L]],
