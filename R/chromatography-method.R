@@ -1122,10 +1122,10 @@ measure_method_feasibility <- function(program, space, tol = 1e-9) {
     )
   }
 
-  # Solvent fraction bounds
+  # Solvent fraction bounds (analytical schedule plus any active overhead phases)
   common_solvs <- intersect(m$solvent_cols, space_solvs)
   for (nm in common_solvs) {
-    vals <- sched[[nm]]
+    vals <- c(sched[[nm]], program$overheads[[nm]][active_ov])
     b <- space$solvent_bounds[[nm]]
     if (any(vals < b[[1L]] - tol) || any(vals > b[[2L]] + tol)) {
       record_v(

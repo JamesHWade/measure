@@ -357,4 +357,26 @@ test_that("measure_gradient_program records Inf max_gradient_slope on instantane
   feas_ov <- measure_method_feasibility(ov_fast, space)
   expect_false(feas_ov$feasible)
   expect_true("flow_rate" %in% tidy(feas_ov)$constraint)
+
+  # Active overhead phase composition exceeding solvent_bounds must fail feasibility
+  ov_comp <- measure_gradient_program(
+    tibble::tibble(time = c(0, 10), A = c(0.5, 0.5), B = c(0.5, 0.5)),
+    flow_rate = 0.8,
+    pre_flush_time = 1.0,
+    pre_flush_composition = c(A = 1.0, B = 0.0)
+  )
+  feas_ov_comp <- measure_method_feasibility(ov_comp, space)
+  expect_false(feas_ov_comp$feasible)
+  expect_true(all(
+    c("solvent_A", "solvent_B") %in% tidy(feas_ov_comp)$constraint
+  ))
+
+  # Inactive (zero-duration) overhead composition does not violate solvent_bounds
+  ov_inactive <- measure_gradient_program(
+    tibble::tibble(time = c(0, 10), A = c(0.5, 0.5), B = c(0.5, 0.5)),
+    flow_rate = 0.8,
+    pre_flush_time = 0.0,
+    pre_flush_composition = c(A = 1.0, B = 0.0)
+  )
+  expect_true(measure_method_feasibility(ov_inactive, space)$feasible)
 })
