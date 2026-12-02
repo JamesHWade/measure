@@ -634,7 +634,6 @@ test_that("measure_quantify_batch supports ISTD area-ratio quantitation and expl
   # Response factor = 2.0 (analyte_area / istd_area = 0.05 * in_vial_conc)
   # Drift factors vary from 0.70x to 1.35x across injections; ISTD cancels drift
   rf <- 0.05
-  base_istd_area <- 40.0
 
   specs <- list(
     list(

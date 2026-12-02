@@ -137,6 +137,14 @@ measure_batch_lineage <- function(batch, record = NULL) {
 
   # Attach batch-level injection outcome metadata to per-window peak assignments
   assignments_base <- batch$.peak_lineage
+  if (!is.data.frame(assignments_base)) {
+    cli::cli_abort(
+      c(
+        "{.arg batch} is missing internal peak lineage metadata ({.field .peak_lineage}).",
+        "i" = "Re-run {.fn measure_quantify_batch} to generate a lineage-enabled batch result."
+      )
+    )
+  }
   res_match <- match(assignments_base$injection_id, res$injection_id)
   assignments_tbl <- tibble::add_column(
     assignments_base,
@@ -399,17 +407,42 @@ tidy.measure_batch_lineage <- function(
 
   # Verify peak .source_rows are contained within each curve's parsed .source_rows
   assignments <- batch$.peak_lineage
-  if (!is.null(assignments) && nrow(assignments) > 0L) {
-    a_curve_idx <- match(assignments$curve_id, record$curves$curve_id)
-    for (i in seq_len(nrow(assignments))) {
-      pk_rows <- assignments$.source_rows[[i]]
-      if (length(pk_rows) > 0L) {
-        rec_rows <- record$curves$.source_rows[[a_curve_idx[[i]]]]
-        if (!all(pk_rows %in% rec_rows)) {
-          cli::cli_abort(
-            "Peak source-row ordinals for injection {.val {assignments$injection_id[[i]]}} ({assignments$window_role[[i]]}) are not contained in {.field record$curves$.source_rows}.",
-            call = call
-          )
+  if (is.data.frame(assignments) && nrow(assignments) > 0L) {
+    has_any_pk_rows <- any(vapply(
+      assignments$.source_rows,
+      function(r) length(r) > 0L,
+      logical(1)
+    ))
+    if (has_any_pk_rows) {
+      if (
+        !(".source_rows" %in% names(record$curves)) ||
+          !is.list(record$curves$.source_rows)
+      ) {
+        cli::cli_abort(
+          "Record verification requires {.field record$curves$.source_rows} to be a list-column of integer source-row ordinals.",
+          call = call
+        )
+      }
+      a_curve_idx <- match(assignments$curve_id, record$curves$curve_id)
+      for (i in seq_len(nrow(assignments))) {
+        pk_rows <- assignments$.source_rows[[i]]
+        if (length(pk_rows) > 0L) {
+          c_idx <- a_curve_idx[[i]]
+          rec_rows <- if (!is.na(c_idx)) {
+            record$curves$.source_rows[[c_idx]]
+          } else {
+            NULL
+          }
+          if (
+            is.null(rec_rows) ||
+              !is.integer(rec_rows) ||
+              !all(pk_rows %in% rec_rows)
+          ) {
+            cli::cli_abort(
+              "Peak source-row ordinals for injection {.val {assignments$injection_id[[i]]}} ({assignments$window_role[[i]]}) are not contained in {.field record$curves$.source_rows}.",
+              call = call
+            )
+          }
         }
       }
     }
