@@ -719,4 +719,32 @@ test_that("measure_correspondence enforces component-level method policy, delimi
   expect_equal(nrow(tidy(corr_tpol, "tracks")), 1L)
   expect_equal(nrow(tidy(corr_tpol, "reference_matches")), 0L)
   expect_true(is.na(tidy(corr_tpol, "tracks")$reference_analyte_id))
+
+  # 7. Incompatible polarity bridge must not dissolve two valid tracks via collision ambiguity
+  obs_pol_bridge <- tibble::tibble(
+    run_id = c("R1", "R2", "R3", "R1"),
+    feature_id = c("F1", "F2", "F3", "F4"),
+    location = c(0.0, 0.2, 0.45, 0.65),
+    polarity = c("positive", NA_character_, NA_character_, "negative")
+  )
+  corr_pb <- measure_correspondence(
+    obs_pol_bridge,
+    rt_sigma = 0.5,
+    rt_max_diff = 0.3
+  )
+  asg_pb <- tidy(corr_pb, "assignments")
+  expect_equal(nrow(tidy(corr_pb, "tracks")), 2L)
+  expect_true(all(asg_pb$assignment_status == "matched"))
+  expect_identical(
+    asg_pb$track_id[asg_pb$feature_id == "F1"],
+    asg_pb$track_id[asg_pb$feature_id == "F2"]
+  )
+  expect_identical(
+    asg_pb$track_id[asg_pb$feature_id == "F3"],
+    asg_pb$track_id[asg_pb$feature_id == "F4"]
+  )
+  expect_false(identical(
+    asg_pb$track_id[asg_pb$feature_id == "F1"],
+    asg_pb$track_id[asg_pb$feature_id == "F4"]
+  ))
 })

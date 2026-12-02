@@ -1628,47 +1628,7 @@ tidy.measure_correspondence <- function(
       members_a <- which(vapply(seq_len(n), find_root, integer(1)) == ra)
       members_b <- which(vapply(seq_len(n), find_root, integer(1)) == rb)
 
-      # 1. Same-run transitive bridge collision check (honoring ambiguity_margin)
-      if (
-        length(intersect(obs$run_id[members_a], obs$run_id[members_b])) > 0L
-      ) {
-        comp_nodes <- c(members_a, members_b)
-        comp_acc <- accepted_edges[
-          (edges$idx_a[accepted_edges] %in% comp_nodes) &
-            (edges$idx_b[accepted_edges] %in% comp_nodes)
-        ]
-        min_acc_sim <- if (length(comp_acc) > 0L) {
-          min(edges$similarity[comp_acc])
-        } else {
-          Inf
-        }
-        if (
-          (min_acc_sim - edges$similarity[[e_i]]) <= params$ambiguity_margin
-        ) {
-          ambiguous_nodes[comp_nodes] <- TRUE
-          conflict_flags[comp_nodes] <- "transitive_bridge_ambiguous"
-          edges$edge_status[c(comp_acc, e_i)] <- "ambiguous_transitive_bridge"
-          edges$evidence_note[c(
-            comp_acc,
-            e_i
-          )] <- "transitive_bridge_within_ambiguity_margin"
-          # Dissolve the tied components back to unresolved nodes
-          parent[comp_nodes] <- comp_nodes
-          accepted_edges <- setdiff(accepted_edges, comp_acc)
-        } else {
-          edges$edge_status[[e_i]] <- "rejected_transitive_collision"
-          edges$evidence_note[[e_i]] <- "same_run_transitive_collision"
-          if (is.na(conflict_flags[[a]])) {
-            conflict_flags[[a]] <- "transitive_bridge_conflict"
-          }
-          if (is.na(conflict_flags[[b]])) {
-            conflict_flags[[b]] <- "transitive_bridge_conflict"
-          }
-        }
-        next
-      }
-
-      # 2. Component-wide polarity compatibility check
+      # 1. Component-wide polarity compatibility check
       pol_a <- unique(obs$polarity[members_a][!is.na(obs$polarity[members_a])])
       pol_b <- unique(obs$polarity[members_b][!is.na(obs$polarity[members_b])])
       if (length(unique(c(pol_a, pol_b))) > 1L) {
@@ -1683,7 +1643,7 @@ tidy.measure_correspondence <- function(
         next
       }
 
-      # 3. Component-wide method compatibility check
+      # 2. Component-wide method compatibility check
       meth_a <- unique(obs$method_id[members_a][
         !is.na(obs$method_id[members_a])
       ])
@@ -1738,6 +1698,46 @@ tidy.measure_correspondence <- function(
           }
           next
         }
+      }
+
+      # 3. Same-run transitive bridge collision check (honoring ambiguity_margin)
+      if (
+        length(intersect(obs$run_id[members_a], obs$run_id[members_b])) > 0L
+      ) {
+        comp_nodes <- c(members_a, members_b)
+        comp_acc <- accepted_edges[
+          (edges$idx_a[accepted_edges] %in% comp_nodes) &
+            (edges$idx_b[accepted_edges] %in% comp_nodes)
+        ]
+        min_acc_sim <- if (length(comp_acc) > 0L) {
+          min(edges$similarity[comp_acc])
+        } else {
+          Inf
+        }
+        if (
+          (min_acc_sim - edges$similarity[[e_i]]) <= params$ambiguity_margin
+        ) {
+          ambiguous_nodes[comp_nodes] <- TRUE
+          conflict_flags[comp_nodes] <- "transitive_bridge_ambiguous"
+          edges$edge_status[c(comp_acc, e_i)] <- "ambiguous_transitive_bridge"
+          edges$evidence_note[c(
+            comp_acc,
+            e_i
+          )] <- "transitive_bridge_within_ambiguity_margin"
+          # Dissolve the tied components back to unresolved nodes
+          parent[comp_nodes] <- comp_nodes
+          accepted_edges <- setdiff(accepted_edges, comp_acc)
+        } else {
+          edges$edge_status[[e_i]] <- "rejected_transitive_collision"
+          edges$evidence_note[[e_i]] <- "same_run_transitive_collision"
+          if (is.na(conflict_flags[[a]])) {
+            conflict_flags[[a]] <- "transitive_bridge_conflict"
+          }
+          if (is.na(conflict_flags[[b]])) {
+            conflict_flags[[b]] <- "transitive_bridge_conflict"
+          }
+        }
+        next
       }
 
       parent[[rb]] <- ra
