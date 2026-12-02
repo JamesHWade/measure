@@ -320,13 +320,7 @@ print.step_measure_baseline_aspls <- function(
     x$alpha,
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -662,13 +656,7 @@ print.step_measure_baseline_iarpls <- function(
     format(x$lambda, scientific = TRUE),
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -960,13 +948,7 @@ print.step_measure_baseline_fastchrom <- function(
     x$window,
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

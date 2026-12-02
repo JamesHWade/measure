@@ -182,13 +182,7 @@ print.step_measure_baseline_rolling <- function(
   ...
 ) {
   title <- paste0("Rolling ball baseline (window=", x$window_size, ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -497,13 +491,7 @@ print.step_measure_baseline_airpls <- function(
     .format_step_parameter(x$lambda, scientific = TRUE),
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -692,13 +680,7 @@ print.step_measure_baseline_snip <- function(
   ...
 ) {
   title <- paste0("SNIP baseline (iterations=", x$iterations, ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -918,13 +900,7 @@ print.step_measure_baseline_arpls <- function(
     .format_step_parameter(x$lambda, scientific = TRUE),
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1100,13 +1076,7 @@ print.step_measure_baseline_tophat <- function(
   ...
 ) {
   title <- paste0("Top-hat baseline (half_window=", x$half_window, ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1265,13 +1235,7 @@ print.step_measure_baseline_morph <- function(
     x$iterations,
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1456,13 +1420,7 @@ print.step_measure_baseline_minima <- function(
     x$method,
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1727,19 +1685,12 @@ print.step_measure_baseline_auto <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  if (x$trained) {
-    title <- paste0("Auto baseline (selected: ", x$selected_method, ")")
-    cat(title, " on <internal measurements>", sep = "")
+  title <- if (x$trained) {
+    paste0("Auto baseline (selected: ", x$selected_method, ")")
   } else {
-    cat(
-      "Auto baseline (methods: ",
-      paste(x$methods, collapse = ", "),
-      ")",
-      sep = ""
-    )
+    paste0("Auto baseline (methods: ", paste(x$methods, collapse = ", "), ")")
   }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

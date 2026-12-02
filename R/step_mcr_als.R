@@ -253,17 +253,13 @@ print.step_measure_mcr_als <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  title <- paste0("MCR-ALS decomposition (", x$n_components, " components) ")
-  if (x$trained) {
-    cat(title, "on ", paste(x$measure_cols, collapse = ", "), sep = "")
-  } else {
-    cat(title, "<pending>", sep = "")
-  }
-  if (x$non_negativity) {
-    cat(" [non-neg]")
-  }
-  cat("\n")
-  invisible(x)
+  title <- paste0(
+    "MCR-ALS decomposition (",
+    x$n_components,
+    " components)",
+    if (x$non_negativity) " [non-neg]" else ""
+  )
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

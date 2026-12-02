@@ -909,12 +909,10 @@ print.step_measure_standard_addition <- function(
     desc <- cli::format_inline(
       "{cli::qty(n_cols)}{n_cols} response{?s} for {cli::qty(n_samples)}{n_samples} sample{?s}"
     )
-  } else {
-    desc <- "(not trained)"
+    title <- paste0(title, " (", as.character(desc), ")")
   }
 
-  cat(title, ": ", as.character(desc), "\n", sep = "")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

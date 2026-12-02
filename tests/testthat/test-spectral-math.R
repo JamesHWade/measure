@@ -86,10 +86,10 @@ test_that("step_measure_absorbance print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_absorbance()
 
-  expect_output(print(rec$steps[[2]]), "Transmittance to absorbance")
+  expect_message(print(rec$steps[[2]]), "Transmittance to absorbance")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "Transmittance to absorbance")
+  expect_message(print(rec_prepped$steps[[2]]), "Transmittance to absorbance")
 })
 
 test_that("step_measure_absorbance tidy method works", {
@@ -164,10 +164,10 @@ test_that("step_measure_transmittance print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_transmittance()
 
-  expect_output(print(rec$steps[[2]]), "Absorbance to transmittance")
+  expect_message(print(rec$steps[[2]]), "Absorbance to transmittance")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "Absorbance to transmittance")
+  expect_message(print(rec_prepped$steps[[2]]), "Absorbance to transmittance")
 })
 
 test_that("step_measure_transmittance tidy method works", {
@@ -254,10 +254,10 @@ test_that("step_measure_log print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_log(base = 10)
 
-  expect_output(print(rec$steps[[2]]), "Log transformation")
+  expect_message(print(rec$steps[[2]]), "Log transformation")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "base 10")
+  expect_message(print(rec_prepped$steps[[2]]), "base 10")
 })
 
 test_that("step_measure_log tidy method works", {
@@ -337,10 +337,10 @@ test_that("step_measure_kubelka_munk print method works", {
     step_measure_input_long(reflectance, location = vars(wavelength)) |>
     step_measure_kubelka_munk()
 
-  expect_output(print(rec$steps[[2]]), "Kubelka-Munk")
+  expect_message(print(rec$steps[[2]]), "Kubelka-Munk")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "Kubelka-Munk")
+  expect_message(print(rec_prepped$steps[[2]]), "Kubelka-Munk")
 })
 
 test_that("step_measure_kubelka_munk tidy method works", {
@@ -457,10 +457,10 @@ test_that("step_measure_derivative print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_derivative(order = 2L)
 
-  expect_output(print(rec$steps[[2]]), "2nd derivative")
+  expect_message(print(rec$steps[[2]]), "2nd derivative")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "2nd derivative")
+  expect_message(print(rec_prepped$steps[[2]]), "2nd derivative")
 })
 
 test_that("step_measure_derivative tidy method works", {
@@ -612,11 +612,11 @@ test_that("step_measure_derivative_gap print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_derivative_gap(gap = 3L, segment = 2L)
 
-  expect_output(print(rec$steps[[2]]), "Gap derivative")
+  expect_message(print(rec$steps[[2]]), "Gap derivative")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[2]]), "gap=3")
-  expect_output(print(rec_prepped$steps[[2]]), "segment=2")
+  expect_message(print(rec_prepped$steps[[2]]), "gap=3")
+  expect_message(print(rec_prepped$steps[[2]]), "segment=2")
 })
 
 test_that("step_measure_derivative_gap tidy method works", {

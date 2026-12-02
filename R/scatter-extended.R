@@ -273,13 +273,7 @@ print.step_measure_emsc <- function(
   ...
 ) {
   title <- paste0("EMSC (degree = ", x$degree, ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -657,13 +651,7 @@ print.step_measure_osc <- function(
     if (x$n_components > 1) "s",
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

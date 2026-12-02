@@ -268,17 +268,8 @@ print.step_measure_calibrate_x <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  title <- "X-axis calibration"
-  method_str <- paste0(" (", x$method, ")")
-
-  if (x$trained) {
-    cat(title, method_str, " on <internal measurements>", sep = "")
-  } else {
-    cat(title, method_str, sep = "")
-  }
-  cat("\n")
-
-  invisible(x)
+  title <- paste0("X-axis calibration (", x$method, ")")
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -487,18 +478,15 @@ print.step_measure_calibrate_y <- function(
   title <- "Y-axis calibration"
 
   if (x$trained) {
-    if (!is.null(x$calibration)) {
-      type_str <- " (function)"
+    type_str <- if (!is.null(x$calibration)) {
+      " (function)"
     } else {
-      type_str <- paste0(" (factor = ", round(x$response_factor, 3), ")")
+      paste0(" (factor = ", round(x$response_factor, 3), ")")
     }
-    cat(title, type_str, " on <internal measurements>", sep = "")
-  } else {
-    cat(title, sep = "")
+    title <- paste0(title, type_str)
   }
-  cat("\n")
 
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

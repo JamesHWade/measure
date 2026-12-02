@@ -197,7 +197,7 @@ test_that("step_measure_parafac prep extracts components", {
 
   # Trained printing includes the selected measurement column, and tidy()
   # exposes every fitted mode when requested.
-  expect_output(print(rec$steps[[1]]), "on spectrum")
+  expect_message(print(rec$steps[[1]]), "spectrum")
   tidy_loadings <- recipes::tidy(rec, number = 1, type = "loadings")
   expect_true(all(
     c("column", "mode", "location", "id") %in% names(tidy_loadings)
@@ -526,8 +526,8 @@ test_that("step_measure_parafac print method works", {
   rec <- recipes::recipe(outcome ~ ., data = test_data) |>
     step_measure_parafac(spectrum, n_components = 3)
 
-  expect_output(print(rec$steps[[1]]), "PARAFAC")
-  expect_output(print(rec$steps[[1]]), "3 components")
+  expect_message(print(rec$steps[[1]]), "PARAFAC")
+  expect_message(print(rec$steps[[1]]), "3 components")
 })
 
 # ==============================================================================
@@ -578,7 +578,7 @@ test_that("step_measure_tucker prep extracts loadings and core", {
   expect_true(!is.null(rec$steps[[1]]$core))
   expect_true("spectrum" %in% names(rec$steps[[1]]$loadings))
   expect_true(!is.null(rec$steps[[1]]$scale_values$spectrum))
-  expect_output(print(rec$steps[[1]]), "on spectrum")
+  expect_message(print(rec$steps[[1]]), "spectrum")
   tidy_loadings <- recipes::tidy(rec, number = 1, type = "loadings")
   expect_true(all(
     c("column", "mode", "location", "id") %in% names(tidy_loadings)
@@ -633,8 +633,8 @@ test_that("step_measure_tucker print method works", {
   rec <- recipes::recipe(outcome ~ ., data = test_data) |>
     step_measure_tucker(spectrum, ranks = c(3, 2))
 
-  expect_output(print(rec$steps[[1]]), "Tucker")
-  expect_output(print(rec$steps[[1]]), "3")
+  expect_message(print(rec$steps[[1]]), "Tucker")
+  expect_message(print(rec$steps[[1]]), "3")
 })
 
 test_that("step_measure_tucker tidy returns parameters", {
@@ -690,7 +690,7 @@ test_that("step_measure_mcr_als prep extracts spectra", {
   expect_true(rec$steps[[1]]$trained)
   expect_true(!is.null(rec$steps[[1]]$spectra))
   expect_true("spectrum" %in% names(rec$steps[[1]]$spectra))
-  expect_output(print(rec$steps[[1]]), "on spectrum")
+  expect_message(print(rec$steps[[1]]), "spectrum")
 })
 
 test_that("MCR-ALS selects nD columns by default and reports iteration limits", {
@@ -761,9 +761,9 @@ test_that("step_measure_mcr_als print method works", {
       step_measure_mcr_als(spectrum, n_components = 3)
   })
 
-  expect_output(print(rec$steps[[1]]), "MCR-ALS")
-  expect_output(print(rec$steps[[1]]), "3 components")
-  expect_output(print(rec$steps[[1]]), "non-neg")
+  expect_message(print(rec$steps[[1]]), "MCR-ALS")
+  expect_message(print(rec$steps[[1]]), "3 components")
+  expect_message(print(rec$steps[[1]]), "non-neg")
 })
 
 test_that("step_measure_mcr_als tidy returns parameters and spectra", {

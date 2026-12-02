@@ -167,7 +167,7 @@ test_that("step_measure_baseline_py print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_py(method = "asls")
 
-  expect_output(print(rec), "pybaselines.*asls")
+  expect_message(print(rec), "pybaselines.*asls")
 })
 
 test_that("step_measure_baseline_py tunable returns correct params for asls", {

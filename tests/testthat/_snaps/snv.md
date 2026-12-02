@@ -14,8 +14,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance
-    Output
-      SNV transformation on 
+      * SNV transformation: .measures
 
 ---
 
@@ -36,6 +35,5 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      SNV transformation on <internal measurements>
+      * SNV transformation: .measures | Trained
 

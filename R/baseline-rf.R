@@ -165,14 +165,7 @@ print.step_measure_baseline_rf <- function(
 ) {
   title <- "Robust fitting baseline correction on "
 
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

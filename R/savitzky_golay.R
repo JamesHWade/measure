@@ -233,14 +233,7 @@ print.step_measure_savitzky_golay <-
   function(x, width = max(20, options()$width - 30), ...) {
     title <- "Savitzky-Golay preprocessing on "
 
-    if (x$trained) {
-      cat(title, "<internal measurements>", sep = "")
-    } else {
-      cat(title)
-    }
-    cat("\n")
-
-    invisible(x)
+    print_measure_step(title, x, width)
   }
 
 #' @rdname tidy.recipe

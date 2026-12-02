@@ -217,13 +217,7 @@ print.step_measure_baseline_morphological <- function(
     x$iterations,
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

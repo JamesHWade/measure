@@ -208,7 +208,7 @@ test_that("step_measure_baseline_gpc print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_gpc()
 
-  expect_output(print(rec), "GPC/SEC baseline correction")
+  expect_message(print(rec), "GPC/SEC baseline correction")
 })
 
 test_that("step_measure_baseline_gpc works with different fraction values", {

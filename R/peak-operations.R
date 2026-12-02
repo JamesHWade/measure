@@ -899,13 +899,7 @@ print.step_measure_peaks_detect <- function(
   ...
 ) {
   title <- paste0("Peak detection (", x$algorithm, ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1272,13 +1266,7 @@ print.step_measure_peaks_integrate <- function(
     x$baseline,
     " baseline)"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1749,13 +1737,7 @@ print.step_measure_peaks_properties <- function(
     paste(x$properties, collapse = ", "),
     ")"
   )
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1995,13 +1977,7 @@ print.step_measure_peaks_filter <- function(
   }
 
   title <- paste0("Peak filtering (", paste(filters, collapse = ", "), ")")
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -2199,13 +2175,14 @@ print.step_measure_peaks_to_table <- function(
   ...
 ) {
   title <- paste0("Convert peaks to table (max ", x$max_peaks, " peaks)")
-  if (x$trained) {
-    cat(title, sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  peaks_col <- x$peaks_col %||% ".peaks"
+  print_measure_step(
+    title,
+    x,
+    width,
+    tr_obj = peaks_col,
+    untr_obj = list(rlang::sym(peaks_col))
+  )
 }
 
 #' @rdname tidy.recipe
@@ -2776,13 +2753,14 @@ print.step_measure_peaks_deconvolve <- function(
 ) {
   model_name <- if (is.character(x$model)) x$model else x$model$name
   title <- paste0("Deconvolve peaks (", model_name, ", ", x$optimizer, ")")
-  if (x$trained) {
-    cat(title, sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  peaks_col <- x$peaks_col %||% ".peaks"
+  print_measure_step(
+    title,
+    x,
+    width,
+    tr_obj = peaks_col,
+    untr_obj = list(rlang::sym(peaks_col))
+  )
 }
 
 #' @rdname tidy.recipe

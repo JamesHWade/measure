@@ -257,17 +257,29 @@ print.step_measure_channel_ratio <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  if (x$trained) {
-    pairs <- paste0(x$numerator, "/", x$denominator)
-    cat("Channel ratio for ", paste(pairs, collapse = ", "), sep = "")
-  } else {
-    cat("Channel ratio <pending>")
-  }
-  if (x$log_transform) {
-    cat(" [log-transformed]")
-  }
-  cat("\n")
-  invisible(x)
+  title <- paste0(
+    "Channel ratio",
+    if (x$log_transform) " [log-transformed]" else ""
+  )
+  pairs <- paste0(x$numerator, "/", x$denominator)
+  untr_exprs <- Map(
+    function(num, den) {
+      rlang::new_quosure(
+        rlang::call2("/", rlang::sym(num), rlang::sym(den)),
+        env = rlang::empty_env()
+      )
+    },
+    x$numerator,
+    x$denominator,
+    USE.NAMES = FALSE
+  )
+  print_measure_step(
+    title,
+    x,
+    width,
+    tr_obj = pairs,
+    untr_obj = untr_exprs
+  )
 }
 
 #' @rdname tidy.recipe

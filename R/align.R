@@ -189,13 +189,7 @@ print.step_measure_align_shift <- function(
     .format_step_parameter(x$max_shift),
     ") on "
   )
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -417,13 +411,7 @@ print.step_measure_align_reference <- function(
   ...
 ) {
   title <- paste0("Reference alignment (max_shift = ", x$max_shift, ") on ")
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -610,13 +598,7 @@ print.step_measure_align_dtw <- function(
   ...
 ) {
   title <- "DTW alignment on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -887,13 +869,7 @@ print.step_measure_align_ptw <- function(
   ...
 ) {
   title <- "PTW alignment on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1105,13 +1081,7 @@ print.step_measure_align_cow <- function(
     x$slack,
     ") on "
   )
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

@@ -138,7 +138,7 @@ test_that("step_measure_baseline_als print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_als()
 
-  expect_output(print(rec), "ALS baseline correction")
+  expect_message(print(rec), "ALS baseline correction")
 })
 
 test_that("step_measure_baseline_als works with synthetic baseline", {

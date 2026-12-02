@@ -282,26 +282,17 @@ print.step_measure_subtract_blank <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  title <- "Blank subtraction"
-  method_str <- if (x$method == "divide") " (divide)" else ""
+  title <- paste0(
+    "Blank subtraction",
+    if (x$method == "divide") " (divide)" else ""
+  )
 
   if (x$trained) {
     source <- if (!is.null(x$blank)) "external" else "learned"
-    cat(
-      title,
-      method_str,
-      " [",
-      source,
-      "]",
-      " on <internal measurements>",
-      sep = ""
-    )
-  } else {
-    cat(title, method_str, sep = "")
+    title <- paste0(title, " [", source, "]")
   }
-  cat("\n")
 
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -502,17 +493,11 @@ print.step_measure_subtract_reference <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  title <- "Reference "
-  method_str <- if (x$method == "divide") "division" else "subtraction"
-
-  if (x$trained) {
-    cat(title, method_str, " on <internal measurements>", sep = "")
-  } else {
-    cat(title, method_str, sep = "")
-  }
-  cat("\n")
-
-  invisible(x)
+  title <- paste0(
+    "Reference ",
+    if (x$method == "divide") "division" else "subtraction"
+  )
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -718,17 +703,11 @@ print.step_measure_ratio_reference <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  title <- "Reference ratio"
-  blank_str <- if (!is.null(x$blank)) " (with blank)" else ""
-
-  if (x$trained) {
-    cat(title, blank_str, " on <internal measurements>", sep = "")
-  } else {
-    cat(title, blank_str, sep = "")
-  }
-  cat("\n")
-
-  invisible(x)
+  title <- paste0(
+    "Reference ratio",
+    if (!is.null(x$blank)) " (with blank)" else ""
+  )
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

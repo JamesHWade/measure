@@ -753,3 +753,20 @@ test_that("full channel workflow: align -> ratio", {
     result$ri[[1]]$location
   )
 })
+
+test_that("print.step_measure_channel_ratio handles non-syntactic channel names", {
+  df <- test_df_wide_aligned()
+
+  rec <- recipes::recipe(concentration ~ ., data = df) |>
+    recipes::update_role(id, new_role = "id") |>
+    step_measure_input_wide(dplyr::starts_with("uv_"), col_name = "UV 280") |>
+    step_measure_input_wide(dplyr::starts_with("ri_"), col_name = "RI 1") |>
+    step_measure_channel_ratio(numerator = "UV 280", denominator = "RI 1")
+
+  expect_message(print(rec), "Channel ratio")
+  expect_message(print(rec$steps[[3]]), "Channel ratio")
+
+  prepped <- recipes::prep(rec)
+  expect_message(print(prepped), "UV 280/RI 1")
+  expect_message(print(prepped$steps[[3]]), "UV 280/RI 1")
+})
