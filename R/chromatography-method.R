@@ -373,6 +373,15 @@ measure_gradient_program <- function(
   for (k in seq_len(n_seg)) {
     dt <- sched$duration[[k + 1L]]
     if (dt <= 0) {
+      # Instantaneous step transition: zero solvent volume, but nonzero
+      # composition jump represents an unbounded gradient slope.
+      for (nm in solvent_cols) {
+        c0 <- sched[[nm]][[k]]
+        c1 <- sched[[nm]][[k + 1L]]
+        if (abs(c1 - c0) > sum_tol) {
+          max_slope <- Inf
+        }
+      }
       next
     }
     dt_flow <- dt * time_to_flow_scale
@@ -1469,17 +1478,13 @@ measure_method_sample <- function(
         next
       }
 
-      sig <- paste(
-        round(c(seg_durs, as.numeric(comp_mat), fl, temp %||% NA_real_), 6),
-        collapse = "|"
-      )
-      sig <- paste(
-        sig,
-        col_id %||% "",
-        det_id %||% "",
-        inst_id %||% "",
-        sep = "::"
-      )
+      sig <- rlang::hash(list(
+        schedule = cand$schedule,
+        temperature = cand$metadata$temperature,
+        column_id = cand$metadata$column_id,
+        detector_id = cand$metadata$detector_id,
+        instrument_id = cand$metadata$instrument_id
+      ))
       if (sig %in% seen_sigs) {
         next
       }

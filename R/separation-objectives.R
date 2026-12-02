@@ -198,8 +198,7 @@ measure_separation_objectives <- function(
   # Normalize and audit peak table
   audited <- .audit_objective_peaks(peaks, width_convention)
 
-  # Keep rows with finite location sorted by elution order
-  has_loc <- is.finite(audited$location)
+  # Order rows by elution location (NA last)
   ord_loc <- order(audited$location, na.last = TRUE)
   audited <- audited[ord_loc, , drop = FALSE]
 
@@ -650,23 +649,51 @@ tidy.measure_separation_objectives <- function(
     rep(NA_character_, n)
   }
 
-  # Extract declared width according to width_convention
-  if ("width" %in% names(peaks)) {
-    raw_width <- as.numeric(peaks$width)
-  } else if (
-    width_convention == "baseline" &&
-      all(c("left_base", "right_base") %in% names(peaks))
-  ) {
-    raw_width <- abs(as.numeric(peaks$right_base) - as.numeric(peaks$left_base))
-  } else if (width_convention == "fwhm" && "fwhm" %in% names(peaks)) {
-    raw_width <- as.numeric(peaks$fwhm)
-  } else if (width_convention == "sigma" && "sigma" %in% names(peaks)) {
-    raw_width <- as.numeric(peaks$sigma)
+  # Extract declared width strictly according to width_convention so
+  # convention-specific columns (fwhm/sigma) take precedence over generic width.
+  has_bases <- all(c("left_base", "right_base") %in% names(peaks))
+  if (width_convention == "fwhm") {
+    if ("fwhm" %in% names(peaks)) {
+      raw_width <- as.numeric(peaks$fwhm)
+    } else if ("width" %in% names(peaks)) {
+      raw_width <- as.numeric(peaks$width)
+    } else {
+      cli::cli_abort(
+        "{.arg peaks} must provide a {.field fwhm} (or {.field width}) column for {.code width_convention = \"fwhm\"}.",
+        call = call
+      )
+    }
+  } else if (width_convention == "sigma") {
+    if ("sigma" %in% names(peaks)) {
+      raw_width <- as.numeric(peaks$sigma)
+    } else if ("width" %in% names(peaks)) {
+      raw_width <- as.numeric(peaks$width)
+    } else {
+      cli::cli_abort(
+        "{.arg peaks} must provide a {.field sigma} (or {.field width}) column for {.code width_convention = \"sigma\"}.",
+        call = call
+      )
+    }
   } else {
-    cli::cli_abort(
-      "{.arg peaks} must provide a {.field width} column (or {.field left_base}/{.field right_base} for {.val baseline}, {.field fwhm} for {.val fwhm}, or {.field sigma} for {.val sigma}).",
-      call = call
-    )
+    # baseline convention
+    if ("width" %in% names(peaks)) {
+      raw_width <- as.numeric(peaks$width)
+      if (has_bases && anyNA(raw_width)) {
+        base_w <- abs(
+          as.numeric(peaks$right_base) - as.numeric(peaks$left_base)
+        )
+        raw_width[is.na(raw_width)] <- base_w[is.na(raw_width)]
+      }
+    } else if (has_bases) {
+      raw_width <- abs(
+        as.numeric(peaks$right_base) - as.numeric(peaks$left_base)
+      )
+    } else {
+      cli::cli_abort(
+        "{.arg peaks} must provide a {.field width} column or {.field left_base}/{.field right_base} columns for {.code width_convention = \"baseline\"}.",
+        call = call
+      )
+    }
   }
 
   # Convert declared width to exact USP baseline width w_b = 4 * sigma

@@ -258,3 +258,64 @@ test_that("measure_separation_objectives computes target-specific separation for
   expect_false(summary(obj_missing_target)$acceptance_pass)
   expect_equal(summary(obj_missing_target)$status, "fail_target_not_detected")
 })
+
+test_that("measure_separation_objectives prioritizes convention-specific width columns over generic width", {
+  sigmas <- c(0.10, 0.15)
+  wb <- 4 * sigmas
+  fwhm <- 2 * sqrt(2 * log(2)) * sigmas
+  # Table contains baseline `width`, `fwhm`, AND `sigma` simultaneously
+  multi_col_peaks <- tibble::tibble(
+    analyte = c("A", "B"),
+    location = c(3.0, 5.0),
+    width = wb,
+    fwhm = fwhm,
+    sigma = sigmas
+  )
+  expected_rs <- 2 * (5.0 - 3.0) / (wb[1] + wb[2])
+
+  obj_b <- measure_separation_objectives(
+    multi_col_peaks,
+    width_convention = "baseline"
+  )
+  obj_f <- measure_separation_objectives(
+    multi_col_peaks,
+    width_convention = "fwhm"
+  )
+  obj_s <- measure_separation_objectives(
+    multi_col_peaks,
+    width_convention = "sigma"
+  )
+  expect_equal(
+    summary(obj_b)$critical_resolution,
+    expected_rs,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    summary(obj_f)$critical_resolution,
+    expected_rs,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    summary(obj_s)$critical_resolution,
+    expected_rs,
+    tolerance = 1e-12
+  )
+
+  # Baseline convention fills NA entries in `width` from left_base/right_base
+  partial_peaks <- tibble::tibble(
+    analyte = c("A", "B"),
+    location = c(3.0, 5.0),
+    width = c(wb[1], NA_real_),
+    left_base = c(3.0 - wb[1] / 2, 5.0 - wb[2] / 2),
+    right_base = c(3.0 + wb[1] / 2, 5.0 + wb[2] / 2)
+  )
+  obj_part <- measure_separation_objectives(
+    partial_peaks,
+    width_convention = "baseline"
+  )
+  expect_equal(
+    summary(obj_part)$critical_resolution,
+    expected_rs,
+    tolerance = 1e-12
+  )
+})
