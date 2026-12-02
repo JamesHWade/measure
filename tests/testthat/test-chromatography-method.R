@@ -312,3 +312,38 @@ test_that("measure_method_space rejects integer-infeasible segment counts", {
     "no allowed integer segment count"
   )
 })
+
+test_that("measure_gradient_program records Inf max_gradient_slope on instantaneous steps", {
+  step_grad <- measure_gradient_program(
+    tibble::tibble(
+      time = c(0, 5, 5, 10),
+      A = c(0.9, 0.9, 0.1, 0.1),
+      B = c(0.1, 0.1, 0.9, 0.9)
+    ),
+    flow_rate = 1.0,
+    allow_step = TRUE
+  )
+  expect_true(is.infinite(step_grad$resources$max_gradient_slope))
+  expect_equal(
+    step_grad$resources$analytical_solvent[["A"]],
+    5.0,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    step_grad$resources$analytical_solvent[["B"]],
+    5.0,
+    tolerance = 1e-12
+  )
+
+  space <- measure_method_space(
+    solvent_bounds = list(A = c(0.05, 0.95), B = c(0.05, 0.95)),
+    runtime_bounds = c(5, 15),
+    segment_duration_bounds = c(1, 10),
+    n_segments = c(1L, 4L),
+    flow_bounds = c(0.5, 1.5),
+    max_gradient_slope = 0.5
+  )
+  feas <- measure_method_feasibility(step_grad, space)
+  expect_false(feas$feasible)
+  expect_true("max_gradient_slope" %in% tidy(feas)$constraint)
+})
