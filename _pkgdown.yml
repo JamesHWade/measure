@@ -339,6 +339,8 @@ reference:
   - measure_calibration_verify
   - measure_quantify_batch
   - is_measure_batch_results
+  - measure_batch_lineage
+  - is_measure_batch_lineage
   - is_measure_calibration
   - tidy.measure_calibration
   - glance.measure_calibration
