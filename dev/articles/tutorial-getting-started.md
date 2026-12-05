@@ -216,8 +216,8 @@ rec
 #> 
 #> ── Operations
 #> • Collate long analytical measurements: transmittance
-#> Savitzky-Golay preprocessing on 
-#> SNV transformation on
+#> • Savitzky-Golay preprocessing: .measures
+#> • SNV transformation: .measures
 ```
 
 The package includes preprocessing steps for:

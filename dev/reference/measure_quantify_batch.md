@@ -1,7 +1,7 @@
-# Quantify a scalar chromatography batch with external calibration
+# Quantify a scalar chromatography batch with external or internal-standard calibration
 
-`measure_quantify_batch()` runs a complete single-analyte, external
-calibration workflow over a scalar
+`measure_quantify_batch()` runs a complete single-analyte external or
+internal-standard (ISTD) calibration workflow over a scalar
 [`measure_record()`](https://jameshwade.github.io/measure/dev/reference/measure_record.md):
 peak detection and integration via
 [`step_measure_peaks_detect()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_detect.md)
@@ -11,7 +11,8 @@ calibration fitting via
 [`measure_calibration_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_calibration_fit.md),
 QC verification via
 [`measure_calibration_verify()`](https://jameshwade.github.io/measure/dev/reference/measure_calibration_verify.md),
-dilution back-calculation, and explicit per-injection outcome flagging.
+dilution back-calculation, candidate peak diagnostics, and explicit
+per-injection outcome flagging.
 
 ## Usage
 
@@ -38,7 +39,10 @@ measure_quantify_batch(
   uloq = NULL,
   qc_acceptance_pct = 15,
   blank_max_area = NULL,
-  blank_max_pct_lloq = 20
+  blank_max_pct_lloq = 20,
+  istd_window = NULL,
+  istd_name = NULL,
+  istd_conc = NULL
 )
 
 # S3 method for class 'measure_batch_results'
@@ -79,6 +83,11 @@ tidy(x, ...)
 
   - `batch_order`: Integer run order (default
     `seq_len(nrow(manifest))`).
+
+  - `istd_conc`: Optional positive finite in-vial internal-standard
+    concentration per injection (requires `istd_window` and cannot be
+    combined with scalar `istd_conc`). Blanks may contain `NA` or
+    non-negative finite values.
 
 - window:
 
@@ -176,12 +185,37 @@ tidy(x, ...)
 
   Optional absolute peak area ceiling for blank injections. When `NULL`
   (default), blanks are checked against `blank_max_pct_lloq` percent of
-  the fitted response at `lloq`.
+  the fitted response (or response ratio in ISTD mode) at `lloq`.
 
 - blank_max_pct_lloq:
 
   Percent of LLOQ response tolerated in a blank when `blank_max_area` is
   `NULL`. Default `20`.
+
+- istd_window:
+
+  Optional length-2 finite numeric vector `c(min, max)` defining an
+  internal-standard retention-time window disjoint from `window`. When
+  supplied, calibration switches from
+  `"external_calibrated_concentration"` to
+  `"istd_calibrated_concentration"` using the response ratio
+  `area / istd_area`.
+
+- istd_name:
+
+  Optional single non-empty string naming the internal standard
+  (defaults to `"istd"` when `istd_window` is supplied; errors if
+  supplied without `istd_window`).
+
+- istd_conc:
+
+  Optional positive finite scalar declaring a constant in-vial
+  internal-standard concentration across injections (requires
+  `istd_window`, in the same concentration units as `nominal_conc`).
+  When supplied via either `istd_conc` or `manifest$istd_conc`,
+  calibration fits `response_ratio ~ conc_ratio` where
+  `conc_ratio = in_vial_conc / istd_conc` and recovers
+  `estimated_conc = predicted_conc_ratio * istd_conc`.
 
 - x:
 
@@ -202,7 +236,9 @@ A `measure_batch_results` object (inheriting from
 with components:
 
 - `results`: Per-injection tibble linking provenance, peaks, areas,
-  calibration revision, estimated/reported concentrations, and outcomes.
+  `result_type`, `calibration_revision`, estimated/reported
+  concentrations, and outcomes (plus `istd_*` and `response_ratio`
+  columns in ISTD mode).
 
 - `calibration`: Fitted
   [measure_calibration](https://jameshwade.github.io/measure/dev/reference/measure_calibration.md)
@@ -212,9 +248,14 @@ with components:
   [measure_calibration_verify](https://jameshwade.github.io/measure/dev/reference/measure_calibration_verify.md)
   object for QC injections (or `NULL` if no QC injections are present).
 
-- `method`: Named list of declared batch parameters and source digests.
+- `method`: Named list of declared batch parameters, `result_type`,
+  `response_mode`, and source digests.
 
 - `peaks`: All detected peaks across injections for diagnostics.
+
+- `candidates`: In-window candidate peak assignment table recording
+  `window_role` (`"analyte"` or `"istd"`), `selected`,
+  `selection_reason`, and per-candidate parsed source-row spans.
 
 - `data`, `measures`, `id_cols`: Inherited
   [`measure_results()`](https://jameshwade.github.io/measure/dev/reference/measure_results.md)
@@ -224,16 +265,22 @@ with components:
 
 Every reported row links back to its `sample_id`, `injection_id`,
 `curve_id`, `source_id`, `source_sha256`, parsed source-row bounds,
-selected peak bounds, area, `calibration_revision`, estimated and
-reported concentrations, and QC status. Missing peaks, multiple
-coeluting/interfering peaks in the analyte window, blank interferences,
-and out-of-range unknowns (`"below_lloq"` / `"above_uloq"`) are reported
-as distinct outcomes rather than silently coerced to zero or
-extrapolated as valid.
+selected peak bounds, area, `result_type`, `calibration_revision`,
+estimated and reported concentrations, and QC status. Missing peaks,
+multiple coeluting/interfering peaks in the analyte or internal-standard
+window, non-positive internal-standard areas, blank interferences, and
+out-of-range unknowns (`"below_lloq"` / `"above_uloq"`) are reported as
+distinct outcomes rather than silently coerced to zero or extrapolated
+as valid.
+
+Retention-time window matching assigns peaks strictly by declared window
+membership; it does not claim chemical purity or identity beyond window
+uniqueness.
 
 ## See also
 
 [`measure_record_curves()`](https://jameshwade.github.io/measure/dev/reference/measure_record_curves.md),
+[`measure_batch_lineage()`](https://jameshwade.github.io/measure/dev/reference/measure_batch_lineage.md),
 [`measure_calibration_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_calibration_fit.md),
 [`measure_calibration_verify()`](https://jameshwade.github.io/measure/dev/reference/measure_calibration_verify.md),
 [`measure_results()`](https://jameshwade.github.io/measure/dev/reference/measure_results.md),
@@ -279,7 +326,7 @@ batch <- measure_quantify_batch(
   min_prominence = 1.0
 )
 summary(batch)
-#> # A tibble: 13 × 31
+#> # A tibble: 13 × 32
 #>    batch_order sample_id injection_id curve_id channel_id injection_type analyte
 #>          <int> <chr>     <chr>        <chr>    <chr>      <chr>          <chr>  
 #>  1           1 BLK-01    INJ-01       CURVE-01 uv254      blank          caffei…
@@ -295,11 +342,11 @@ summary(batch)
 #> 11          11 UNK-03    INJ-11       CURVE-11 uv254      unknown        caffei…
 #> 12          12 UNK-04    INJ-12       CURVE-12 uv254      unknown        caffei…
 #> 13          13 UNK-05    INJ-13       CURVE-13 uv254      unknown        caffei…
-#> # ℹ 24 more variables: nominal_conc <dbl>, dilution_factor <dbl>,
-#> #   conc_unit <chr>, peak_count <int>, peak_status <chr>, peak_location <dbl>,
-#> #   peak_height <dbl>, left_base <dbl>, right_base <dbl>, area <dbl>,
-#> #   calibration_revision <chr>, estimated_conc <dbl>, reported_conc <dbl>,
-#> #   accuracy_pct <dbl>, deviation_pct <dbl>, outcome <chr>, qc_status <chr>,
-#> #   source_id <chr>, source_name <chr>, source_sha256 <chr>,
-#> #   source_row_start <int>, source_row_end <int>, …
+#> # ℹ 25 more variables: result_type <chr>, nominal_conc <dbl>,
+#> #   dilution_factor <dbl>, conc_unit <chr>, peak_count <int>,
+#> #   peak_status <chr>, peak_location <dbl>, peak_height <dbl>, left_base <dbl>,
+#> #   right_base <dbl>, area <dbl>, calibration_revision <chr>,
+#> #   estimated_conc <dbl>, reported_conc <dbl>, accuracy_pct <dbl>,
+#> #   deviation_pct <dbl>, outcome <chr>, qc_status <chr>, source_id <chr>,
+#> #   source_name <chr>, source_sha256 <chr>, source_row_start <int>, …
 ```

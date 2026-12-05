@@ -164,9 +164,9 @@ bake(rec, new_data = NULL)
 #> # A tibble: 4 × 8
 #>   sample concentration time   wavelength tucker_.measures_1 tucker_.measures_2
 #>    <int>         <dbl> <list> <list>                  <dbl>              <dbl>
-#> 1      1            10 <int>  <int [12]>               5.42          -1.66e-15
-#> 2      2            20 <int>  <int [12]>               1.81          -7.62e-16
-#> 3      3            30 <int>  <int [12]>              -1.81           2.74e-16
-#> 4      4            40 <int>  <int [12]>              -5.42           1.05e-15
+#> 1      1            10 <int>  <int [12]>               5.42          -2.60e-15
+#> 2      2            20 <int>  <int [12]>               1.81          -1.01e-15
+#> 3      3            30 <int>  <int [12]>              -1.81           5.19e-16
+#> 4      4            40 <int>  <int [12]>              -5.42           2.04e-15
 #> # ℹ 2 more variables: tucker_.measures_3 <dbl>, tucker_.measures_4 <dbl>
 ```

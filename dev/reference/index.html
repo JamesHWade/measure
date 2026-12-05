@@ -1412,7 +1412,7 @@
           <code><a href="measure_quantify_batch.html">measure_quantify_batch()</a></code> <code><a href="measure_quantify_batch.html">print(<i>&lt;measure_batch_results&gt;</i>)</a></code> <code><a href="measure_quantify_batch.html">summary(<i>&lt;measure_batch_results&gt;</i>)</a></code> <code><a href="measure_quantify_batch.html">tidy(<i>&lt;measure_batch_results&gt;</i>)</a></code>
 
         </dt>
-        <dd>Quantify a scalar chromatography batch with external calibration</dd>
+        <dd>Quantify a scalar chromatography batch with external or internal-standard calibration</dd>
 
         <dt>
 
@@ -1420,6 +1420,69 @@
 
         </dt>
         <dd>Test whether an object is a batch quantitation result</dd>
+
+        <dt>
+
+          <code><a href="measure_batch_lineage.html">measure_batch_lineage()</a></code> <code><a href="measure_batch_lineage.html">print(<i>&lt;measure_batch_lineage&gt;</i>)</a></code> <code><a href="measure_batch_lineage.html">tidy(<i>&lt;measure_batch_lineage&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Extract record-linked lineage from a quantified batch</dd>
+
+        <dt>
+
+          <code><a href="is_measure_batch_lineage.html">is_measure_batch_lineage()</a></code>
+
+        </dt>
+        <dd>Test whether an object is a batch lineage summary</dd>
+
+        <dt>
+
+          <code><a href="measure_batch_integrals.html">measure_batch_integrals()</a></code> <code><a href="measure_batch_integrals.html">print(<i>&lt;measure_batch_integrals&gt;</i>)</a></code> <code><a href="measure_batch_integrals.html">summary(<i>&lt;measure_batch_integrals&gt;</i>)</a></code> <code><a href="measure_batch_integrals.html">tidy(<i>&lt;measure_batch_integrals&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Compute typed peak integrals across a scalar chromatography batch</dd>
+
+        <dt>
+
+          <code><a href="is_measure_batch_integrals.html">is_measure_batch_integrals()</a></code>
+
+        </dt>
+        <dd>Test whether an object is a batch integrals result</dd>
+
+        <dt>
+
+          <code><a href="measure_reaction_metrics.html">measure_reaction_metrics()</a></code> <code><a href="measure_reaction_metrics.html">print(<i>&lt;measure_reaction_metrics&gt;</i>)</a></code> <code><a href="measure_reaction_metrics.html">summary(<i>&lt;measure_reaction_metrics&gt;</i>)</a></code> <code><a href="measure_reaction_metrics.html">tidy(<i>&lt;measure_reaction_metrics&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Compute reaction conversion, selectivity, and analytical yield</dd>
+
+        <dt>
+
+          <code><a href="is_measure_reaction_metrics.html">is_measure_reaction_metrics()</a></code>
+
+        </dt>
+        <dd>Test whether an object is a reaction metrics result</dd>
+
+        <dt>
+
+          <code><a href="measure_correspondence.html">measure_correspondence()</a></code> <code><a href="measure_correspondence.html">print(<i>&lt;measure_correspondence&gt;</i>)</a></code> <code><a href="measure_correspondence.html">summary(<i>&lt;measure_correspondence&gt;</i>)</a></code> <code><a href="measure_correspondence.html">tidy(<i>&lt;measure_correspondence&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Track features and analytes across runs with explicit correspondence evidence</dd>
+
+        <dt>
+
+          <code><a href="measure_correspondence_revise.html">measure_correspondence_revise()</a></code>
+
+        </dt>
+        <dd>Revise a correspondence graph under a new assignment revision</dd>
+
+        <dt>
+
+          <code><a href="is_measure_correspondence.html">is_measure_correspondence()</a></code>
+
+        </dt>
+        <dd>Test whether an object is a correspondence result</dd>
 
         <dt>
 
@@ -1476,6 +1539,85 @@
 
         </dt>
         <dd>Tidy LOD/LOQ Results</dd>
+      </dl></div><div class="section level2">
+      <h2 id="chromatography-method-development">Chromatography Method Development<a class="anchor" aria-label="anchor" href="#chromatography-method-development"></a></h2>
+
+      <div class="section-desc"><p>Gradient programs, method search spaces, and traceable separation objectives</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="measure_gradient_program.html">measure_gradient_program()</a></code> <code><a href="measure_gradient_program.html">print(<i>&lt;measure_gradient_program&gt;</i>)</a></code> <code><a href="measure_gradient_program.html">tidy(<i>&lt;measure_gradient_program&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Define an isocratic or piecewise-linear chromatography gradient program</dd>
+
+        <dt>
+
+          <code><a href="as_gradient_durations.html">as_gradient_durations()</a></code> <code><a href="as_gradient_durations.html">as_gradient_times()</a></code>
+
+        </dt>
+        <dd>Convert a gradient program between absolute-time and segment-duration tables</dd>
+
+        <dt>
+
+          <code><a href="is_measure_gradient_program.html">is_measure_gradient_program()</a></code>
+
+        </dt>
+        <dd>Test whether an object is a gradient program</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_gradient_program.html">autoplot(<i>&lt;measure_gradient_program&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot a chromatography gradient program</dd>
+
+        <dt>
+
+          <code><a href="measure_method_space.html">measure_method_space()</a></code> <code><a href="measure_method_space.html">print(<i>&lt;measure_method_space&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Define a bounded chromatography method search space</dd>
+
+        <dt>
+
+          <code><a href="is_measure_method_space.html">is_measure_method_space()</a></code>
+
+        </dt>
+        <dd>Test whether an object is a chromatography method search space</dd>
+
+        <dt>
+
+          <code><a href="measure_method_feasibility.html">measure_method_feasibility()</a></code> <code><a href="measure_method_feasibility.html">print(<i>&lt;measure_method_feasibility&gt;</i>)</a></code> <code><a href="measure_method_feasibility.html">tidy(<i>&lt;measure_method_feasibility&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Evaluate feasibility of a gradient program against a method search space</dd>
+
+        <dt>
+
+          <code><a href="measure_method_sample.html">measure_method_sample()</a></code> <code><a href="measure_method_sample.html">print(<i>&lt;measure_method_design&gt;</i>)</a></code> <code><a href="measure_method_sample.html">tidy(<i>&lt;measure_method_design&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Reproducibly sample feasible chromatography methods from a search space</dd>
+
+        <dt>
+
+          <code><a href="measure_separation_objectives.html">measure_separation_objectives()</a></code> <code><a href="measure_separation_objectives.html">print(<i>&lt;measure_separation_objectives&gt;</i>)</a></code> <code><a href="measure_separation_objectives.html">summary(<i>&lt;measure_separation_objectives&gt;</i>)</a></code> <code><a href="measure_separation_objectives.html">tidy(<i>&lt;measure_separation_objectives&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Evaluate traceable chromatography separation objectives</dd>
+
+        <dt>
+
+          <code><a href="is_measure_separation_objectives.html">is_measure_separation_objectives()</a></code>
+
+        </dt>
+        <dd>Test whether an object is a separation objectives result</dd>
       </dl></div><div class="section level2">
       <h2 id="precision-accuracy">Precision &amp; Accuracy<a class="anchor" aria-label="anchor" href="#precision-accuracy"></a></h2>
 
@@ -2394,6 +2536,13 @@
 
         </dt>
         <dd>Plot Method Comparison Regression</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_gradient_program.html">autoplot(<i>&lt;measure_gradient_program&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot a chromatography gradient program</dd>
 
         <dt>
 

@@ -141,8 +141,8 @@ rec
 #> 
 #> ── Operations
 #> • Collate wide analytical measurements: all_of(spec_cols_subset)
-#> Savitzky-Golay preprocessing on 
-#> SNV transformation on
+#> • Savitzky-Golay preprocessing: .measures
+#> • SNV transformation: .measures
 #> • Restructure analytical measurements to wide format: "<internal data>"
 ```
 
@@ -233,7 +233,7 @@ train_preds |>
 #> # A tibble: 1 × 2
 #>       rmse r_squared
 #>      <dbl>     <dbl>
-#> 1 2.29e-12         1
+#> 1 8.66e-13         1
 ```
 
 ## Applying the recipe and model to new records

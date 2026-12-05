@@ -19,8 +19,9 @@ autoplot(object, type = c("chromatograms", "calibration"), ...)
 - type:
 
   Plot type: `"chromatograms"` (default) shows overlaid batch traces
-  with the target retention window shaded; `"calibration"` shows the
-  fitted calibration curve with QC and unknown injections overlaid.
+  with the target retention window (and internal-standard window, when
+  used) shaded; `"calibration"` shows the fitted calibration curve with
+  QC and unknown injections overlaid.
 
 - ...:
 

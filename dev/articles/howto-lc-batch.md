@@ -134,6 +134,7 @@ batch
 
     ## <measure_batch_results>
     ##   Analyte: caffeine_control (channel: uv254)
+    ##   Result type: external_calibrated_concentration (peak_area)
     ##   Window: [4.8, 5.6]
     ##   Calibration: linear (weights = none, revision = cal-control-v1, R² = 0.999996)
     ##   Range: 5 to 100 mg/L

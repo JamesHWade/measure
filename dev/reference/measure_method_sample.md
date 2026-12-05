@@ -1,0 +1,82 @@
+# Reproducibly sample feasible chromatography methods from a search space
+
+Generates `n` distinct, feasibility-verified
+[`measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
+candidates from a
+[`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
+using either `"random_gradient"` or `"isocratic_scouting"`
+initialization, retaining seed and RNG provenance.
+
+## Usage
+
+``` r
+measure_method_sample(
+  space,
+  n,
+  strategy = c("random_gradient", "isocratic_scouting"),
+  seed = NULL,
+  method_id_prefix = "M",
+  max_attempts = max(200L, 50L * n)
+)
+
+# S3 method for class 'measure_method_design'
+print(x, ...)
+
+# S3 method for class 'measure_method_design'
+tidy(x, ...)
+```
+
+## Arguments
+
+- space:
+
+  A `measure_method_space` object.
+
+- n:
+
+  Positive integer number of feasible programs to generate.
+
+- strategy:
+
+  Sampling strategy: `"random_gradient"` (default) or
+  `"isocratic_scouting"`.
+
+- seed:
+
+  Optional integer seed for deterministic reproducibility.
+
+- method_id_prefix:
+
+  Prefix for generated `method_id` strings. Default `"M"`.
+
+- max_attempts:
+
+  Maximum candidate draws before erroring if the space is too tightly
+  constrained. Default `max(200L, 50L * n)`.
+
+- x:
+
+  A `measure_method_design` object.
+
+- ...:
+
+  Additional arguments (unused).
+
+## Value
+
+A list with class `measure_method_design` containing:
+
+- `programs`: List of `n` feasible `measure_gradient_program` objects.
+
+- `summary`: Tibble summarizing each candidate's `method_id`,
+  `n_segments`, `analytical_runtime`, `total_instrument_time`,
+  `total_solvent_volume`, `flow_rate`, `temperature`, `column_id`,
+  `is_isocratic`, and `feasible`.
+
+- `provenance`: Named list recording `strategy`, `seed`, `rng_kind`,
+  `space_revision`, and `n_attempts`.
+
+## See also
+
+[`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md),
+[`measure_method_feasibility()`](https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.md)

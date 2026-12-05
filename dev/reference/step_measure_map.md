@@ -235,7 +235,7 @@ prep(rec3)
 #> 
 #> ── Operations 
 #> • Collate long analytical measurements: transmittance channel | Trained
-#> Custom transformation on <internal measurements>
+#> • Custom transformation: .measures | Trained
 #> • Restructure analytical measurements to wide format: ~"<internal data>" |
 #>   Trained
 ```

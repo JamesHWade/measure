@@ -488,9 +488,40 @@ Calibration curves, LOD/LOQ, and quantitation
   [`print(`*`<measure_batch_results>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_quantify_batch.md)
   [`summary(`*`<measure_batch_results>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_quantify_batch.md)
   [`tidy(`*`<measure_batch_results>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_quantify_batch.md)
-  : Quantify a scalar chromatography batch with external calibration
+  : Quantify a scalar chromatography batch with external or
+  internal-standard calibration
 - [`is_measure_batch_results()`](https://jameshwade.github.io/measure/dev/reference/is_measure_batch_results.md)
   : Test whether an object is a batch quantitation result
+- [`measure_batch_lineage()`](https://jameshwade.github.io/measure/dev/reference/measure_batch_lineage.md)
+  [`print(`*`<measure_batch_lineage>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_batch_lineage.md)
+  [`tidy(`*`<measure_batch_lineage>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_batch_lineage.md)
+  : Extract record-linked lineage from a quantified batch
+- [`is_measure_batch_lineage()`](https://jameshwade.github.io/measure/dev/reference/is_measure_batch_lineage.md)
+  : Test whether an object is a batch lineage summary
+- [`measure_batch_integrals()`](https://jameshwade.github.io/measure/dev/reference/measure_batch_integrals.md)
+  [`print(`*`<measure_batch_integrals>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_batch_integrals.md)
+  [`summary(`*`<measure_batch_integrals>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_batch_integrals.md)
+  [`tidy(`*`<measure_batch_integrals>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_batch_integrals.md)
+  : Compute typed peak integrals across a scalar chromatography batch
+- [`is_measure_batch_integrals()`](https://jameshwade.github.io/measure/dev/reference/is_measure_batch_integrals.md)
+  : Test whether an object is a batch integrals result
+- [`measure_reaction_metrics()`](https://jameshwade.github.io/measure/dev/reference/measure_reaction_metrics.md)
+  [`print(`*`<measure_reaction_metrics>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_reaction_metrics.md)
+  [`summary(`*`<measure_reaction_metrics>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_reaction_metrics.md)
+  [`tidy(`*`<measure_reaction_metrics>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_reaction_metrics.md)
+  : Compute reaction conversion, selectivity, and analytical yield
+- [`is_measure_reaction_metrics()`](https://jameshwade.github.io/measure/dev/reference/is_measure_reaction_metrics.md)
+  : Test whether an object is a reaction metrics result
+- [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+  [`print(`*`<measure_correspondence>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+  [`summary(`*`<measure_correspondence>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+  [`tidy(`*`<measure_correspondence>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+  : Track features and analytes across runs with explicit correspondence
+  evidence
+- [`measure_correspondence_revise()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence_revise.md)
+  : Revise a correspondence graph under a new assignment revision
+- [`is_measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/is_measure_correspondence.md)
+  : Test whether an object is a correspondence result
 - [`is_measure_calibration()`](https://jameshwade.github.io/measure/dev/reference/is_measure_calibration.md)
   : Test if Object is a Calibration Curve
 - [`tidy(`*`<measure_calibration>`*`)`](https://jameshwade.github.io/measure/dev/reference/tidy.measure_calibration.md)
@@ -508,6 +539,47 @@ Calibration curves, LOD/LOQ, and quantitation
   : Calculate LOD and LOQ Together
 - [`tidy(`*`<measure_lod>`*`)`](https://jameshwade.github.io/measure/dev/reference/tidy.measure_lod.md)
   : Tidy LOD/LOQ Results
+
+## Chromatography Method Development
+
+Gradient programs, method search spaces, and traceable separation
+objectives
+
+- [`measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
+  [`print(`*`<measure_gradient_program>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
+  [`tidy(`*`<measure_gradient_program>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
+  : Define an isocratic or piecewise-linear chromatography gradient
+  program
+- [`as_gradient_durations()`](https://jameshwade.github.io/measure/dev/reference/as_gradient_durations.md)
+  [`as_gradient_times()`](https://jameshwade.github.io/measure/dev/reference/as_gradient_durations.md)
+  : Convert a gradient program between absolute-time and
+  segment-duration tables
+- [`is_measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/is_measure_gradient_program.md)
+  : Test whether an object is a gradient program
+- [`autoplot(`*`<measure_gradient_program>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_gradient_program.md)
+  : Plot a chromatography gradient program
+- [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
+  [`print(`*`<measure_method_space>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
+  : Define a bounded chromatography method search space
+- [`is_measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/is_measure_method_space.md)
+  : Test whether an object is a chromatography method search space
+- [`measure_method_feasibility()`](https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.md)
+  [`print(`*`<measure_method_feasibility>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.md)
+  [`tidy(`*`<measure_method_feasibility>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.md)
+  : Evaluate feasibility of a gradient program against a method search
+  space
+- [`measure_method_sample()`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md)
+  [`print(`*`<measure_method_design>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md)
+  [`tidy(`*`<measure_method_design>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md)
+  : Reproducibly sample feasible chromatography methods from a search
+  space
+- [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
+  [`print(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
+  [`summary(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
+  [`tidy(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
+  : Evaluate traceable chromatography separation objectives
+- [`is_measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/is_measure_separation_objectives.md)
+  : Test whether an object is a separation objectives result
 
 ## Precision & Accuracy
 
@@ -848,6 +920,8 @@ Plotting and diagnostic functions for measure data
 - [`autoplot(`*`<measure_deming_regression>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_deming_regression.md)
   [`autoplot(`*`<measure_passing_bablok>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_deming_regression.md)
   : Plot Method Comparison Regression
+- [`autoplot(`*`<measure_gradient_program>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_gradient_program.md)
+  : Plot a chromatography gradient program
 - [`autoplot(`*`<measure_linearity>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_linearity.md)
   : Plot Linearity Assessment Results
 - [`autoplot(`*`<measure_matrix_effect>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_matrix_effect.md)

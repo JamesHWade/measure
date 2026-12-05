@@ -562,7 +562,7 @@ rec_for_pca
 #> 
 #> ── Operations
 #> • Collate wide analytical measurements: tidyselect::starts_with("x_")
-#> SNV transformation on
+#> • SNV transformation: .measures
 #> • Restructure analytical measurements to wide format: "<internal data>"
 #> • PCA extraction with: recipes::all_predictors()
 ```
