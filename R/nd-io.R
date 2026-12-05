@@ -95,6 +95,7 @@ write_measure_nd <- function(x, path, delim = c(",", "\t")) {
   manifest_stage <- file.path(stage, "manifest.dcf")
   .nd_io_write_manifest(manifest, manifest_stage)
   staged_annotations <- .vocab_io_stage_sidecar(x, stage, delim)
+  staged_parser <- .parser_io_stage_sidecar(x, stage, delim)
 
   staged_files <- c(
     "manifest.dcf",
@@ -104,7 +105,8 @@ write_measure_nd <- function(x, path, delim = c(",", "\t")) {
       character(1),
       delim = delim
     ),
-    staged_annotations$files
+    staged_annotations$files,
+    staged_parser$files
   )
   staged_bytes <- sum(file.info(file.path(stage, staged_files))$size)
   if (!is.finite(staged_bytes) || staged_bytes > .Machine$integer.max - 1) {
@@ -127,6 +129,7 @@ write_measure_nd <- function(x, path, delim = c(",", "\t")) {
     )
   }
   .vocab_io_copy_sidecar(staged_annotations, stage, destination)
+  .parser_io_copy_sidecar(staged_parser, stage, destination)
   .record_io_copy_file(manifest_stage, file.path(destination, "manifest.dcf"))
   invisible(destination)
 }
@@ -179,8 +182,19 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
     target = obj,
     call = call
   )
+  remaining <- sidecar$remaining
   if (!is.null(sidecar$annotations) && nrow(sidecar$annotations) > 0L) {
     attr(obj, "measure_annotations") <- sidecar$annotations
+  }
+  parser_sidecar <- .parser_io_read_sidecar(
+    directory = directory,
+    delim = delim,
+    remaining = remaining,
+    target = obj,
+    call = call
+  )
+  if (!is.null(parser_sidecar$parser)) {
+    attr(obj, "measure_parser") <- parser_sidecar$parser
   }
   obj
 }
@@ -323,11 +337,12 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
     "dim_units"
   )
   if (isTRUE(allow_annotations)) {
-    allowed <- c(allowed, "measure_annotations")
+    allowed <- c(allowed, "measure_annotations", "measure_parser")
   }
   .nd_io_check_attributes(x, allowed, arg, call = call)
   if (isTRUE(allow_annotations)) {
     .vocab_validate_attached(x, call = call)
+    .parser_validate_attached(x, call = call)
   }
   .nd_validate_tbl(x, arg = arg)
 
@@ -373,11 +388,12 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
   }
   .nd_io_check_attributes(
     x,
-    c("class", "names", "ptype", "measure_annotations"),
+    c("class", "names", "ptype", "measure_annotations", "measure_parser"),
     arg,
     call = call
   )
   .vocab_validate_attached(x, call = call)
+  .parser_validate_attached(x, call = call)
   if (!is.list(x) || is.data.frame(x) || !is.null(dim(x))) {
     cli::cli_abort(
       "{arg} must be a one-dimensional measure_nd_list.",
@@ -1262,7 +1278,11 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
     !identical(
       attr(x, "measure_annotations", exact = TRUE),
       attr(y, "measure_annotations", exact = TRUE)
-    )
+    ) ||
+      !identical(
+        attr(x, "measure_parser", exact = TRUE),
+        attr(y, "measure_parser", exact = TRUE)
+      )
   ) {
     return(FALSE)
   }

@@ -186,6 +186,17 @@ print.measure_record <- function(x, ...) {
   if (!is.null(annotations) && nrow(annotations) > 0L) {
     cat("  Annotations: ", nrow(annotations), "\n", sep = "")
   }
+  parser <- attr(x, "measure_parser", exact = TRUE)
+  if (!is.null(parser)) {
+    cat(
+      "  Parser: ",
+      parser$parser_name,
+      " ",
+      parser$parser_version,
+      "\n",
+      sep = ""
+    )
+  }
   invisible(x)
 }
 
@@ -742,6 +753,7 @@ print.measure_record <- function(x, ...) {
   }
 
   .vocab_validate_attached(x)
+  .parser_validate_attached(x)
   invisible(x)
 }
 

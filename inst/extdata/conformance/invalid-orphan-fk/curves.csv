@@ -1,0 +1,2 @@
+"curve_id","injection_id","channel_id","source_id","axis_name","axis_unit","value_name","value_unit"
+"curve-01","inj-missing","uv","src-01","retention time","min","absorbance","mAU"

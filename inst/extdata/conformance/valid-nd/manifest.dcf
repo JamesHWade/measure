@@ -1,0 +1,15 @@
+Format: measure-nd
+Version: 1
+Delimiter: csv
+Object-Type: tbl
+Dimensions: 2
+List-Names: absent
+Members-Rows: 1
+Members-Columns: 7
+Members-SHA256: ba5f8985855afbbbc9ddd4904be8409ce25a909ec1245cbcd2a463b0323faac2
+Axes-Rows: 2
+Axes-Columns: 5
+Axes-SHA256: 204ad51708548e8895afc49926f770eec815687fc67841cbbe5bc4542db3d61b
+Points-Rows: 2
+Points-Columns: 5
+Points-SHA256: 68c2da8bdda9831c4711e36fe51f8db26adc429716ac21a1599c432726da1004

@@ -38,10 +38,15 @@ measure_report_sections.measure_results <- function(x, ...) {
   if (!all(is.na(table$value_unit))) {
     fields <- c(fields, "value_unit")
   }
-  list(
+  sections <- list(
     `Sample summary` = table[c(ids, fields)],
     Measurements = ggplot2::autoplot(x, ...)
   )
+  parser <- measure_parser(x)
+  if (!is.null(parser)) {
+    sections[["Parser provenance"]] <- tidy.measure_parser_declaration(parser)
+  }
+  sections
 }
 
 check_measure_report_sections <- function(sections) {

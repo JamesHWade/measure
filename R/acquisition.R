@@ -179,6 +179,17 @@ print.measure_acquisition <- function(x, ...) {
   if (!is.null(annotations) && nrow(annotations) > 0L) {
     cat("  Annotations: ", nrow(annotations), "\n", sep = "")
   }
+  parser <- attr(x, "measure_parser", exact = TRUE)
+  if (!is.null(parser)) {
+    cat(
+      "  Parser: ",
+      parser$parser_name,
+      " ",
+      parser$parser_version,
+      "\n",
+      sep = ""
+    )
+  }
   invisible(x)
 }
 
@@ -822,7 +833,7 @@ print.summary_measure_acquisition <- function(x, ...) {
   }
   .acq_check_attributes(
     x,
-    c("names", "class", "measure_annotations"),
+    c("names", "class", "measure_annotations", "measure_parser"),
     "acquisition"
   )
   components <- c("record", "streams", "scans", "arrays")
@@ -984,6 +995,7 @@ print.summary_measure_acquisition <- function(x, ...) {
     nrow(x$arrays)
   )
   .vocab_validate_attached(x)
+  .parser_validate_attached(x)
   invisible(x)
 }
 

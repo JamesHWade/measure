@@ -98,6 +98,7 @@ write_measure_record <- function(x, path, delim = c(",", "\t")) {
   manifest_stage <- file.path(stage, "manifest.dcf")
   .record_io_write_manifest(manifest, manifest_stage)
   staged_annotations <- .vocab_io_stage_sidecar(x, stage, delim)
+  staged_parser <- .parser_io_stage_sidecar(x, stage, delim)
 
   if (!.record_io_reserve_destination(destination)) {
     cli::cli_abort(
@@ -111,6 +112,7 @@ write_measure_record <- function(x, path, delim = c(",", "\t")) {
     )
   }
   .vocab_io_copy_sidecar(staged_annotations, stage, destination)
+  .parser_io_copy_sidecar(staged_parser, stage, destination)
   .record_io_copy_file(manifest_stage, file.path(destination, "manifest.dcf"))
   invisible(destination)
 }
@@ -153,8 +155,18 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
     remaining = remaining,
     target = record
   )
+  remaining <- sidecar$remaining
   if (!is.null(sidecar$annotations) && nrow(sidecar$annotations) > 0L) {
     attr(record, "measure_annotations") <- sidecar$annotations
+  }
+  parser_sidecar <- .parser_io_read_sidecar(
+    directory = directory,
+    delim = delim,
+    remaining = remaining,
+    target = record
+  )
+  if (!is.null(parser_sidecar$parser)) {
+    attr(record, "measure_parser") <- parser_sidecar$parser
   }
   record
 }

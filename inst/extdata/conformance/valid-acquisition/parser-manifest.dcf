@@ -1,0 +1,6 @@
+Format: measure-parser-declaration
+Version: 1
+Delimiter: csv
+Parser-Rows: 6
+Parser-Columns: 3
+Parser-SHA256: 381b950e15217a63d47e87a5fb3efd6b2fddd92873037ea9db9550a94be0bcc6

@@ -66,6 +66,8 @@ navbar:
         href: articles/howto-lc-batch.html
       - text: Analytical Records
         href: articles/analytical-records.html
+      - text: External Parser Producer Guide
+        href: articles/howto-external-parsers.html
       - text: Acquisition and MS Traces
         href: articles/acquisition-ms.html
       - text: '---'
@@ -98,6 +100,7 @@ articles:
   - articles/howto-tidymodels
   - articles/howto-data-organization
   - analytical-records
+  - articles/howto-external-parsers
   - acquisition-ms
   - multidimensional-measurements
 - title: Reference
@@ -483,6 +486,19 @@ reference:
   - is_measure_annotations
   - validate_measure_annotations
   - measure_annotate
+- title: External Parser Conformance
+  desc: Parser declarations and bundle conformance checks for external producers
+  contents:
+  - measure_parser_declaration
+  - is_measure_parser_declaration
+  - validate_measure_parser_declaration
+  - measure_parser
+  - measure_set_parser
+  - tidy.measure_parser_declaration
+  - check_measure_bundle
+  - is_measure_bundle_check
+  - tidy.measure_bundle_check
+  - measure_bundle_checker_script
 
 - title: Acquisition Records
   desc: Identity-linked raw MS scans and two-dimensional arrays
