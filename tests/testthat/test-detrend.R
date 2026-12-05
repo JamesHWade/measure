@@ -122,21 +122,21 @@ test_that("step_measure_detrend print method shows correct description", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_detrend(degree = 1)
 
-  expect_output(print(rec_linear), "Linear detrending")
+  expect_message(print(rec_linear), "Linear detrending")
 
   rec_center <- recipe(water + fat + protein ~ ., data = meats_small) |>
     update_role(id, new_role = "id") |>
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_detrend(degree = 0)
 
-  expect_output(print(rec_center), "Mean centering")
+  expect_message(print(rec_center), "Mean centering")
 
   rec_poly <- recipe(water + fat + protein ~ ., data = meats_small) |>
     update_role(id, new_role = "id") |>
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_detrend(degree = 3)
 
-  expect_output(print(rec_poly), "Polynomial.*degree 3.*detrending")
+  expect_message(print(rec_poly), "Polynomial.*degree 3.*detrending")
 })
 
 test_that("step_measure_detrend works with different degrees", {

@@ -126,14 +126,7 @@ print.step_measure_absorbance <- function(
 ) {
   title <- "Transmittance to absorbance"
 
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -261,14 +254,7 @@ print.step_measure_transmittance <- function(
 ) {
   title <- "Absorbance to transmittance"
 
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -440,14 +426,7 @@ print.step_measure_log <- function(
   offset_str <- if (x$offset != 0) paste0(", offset=", x$offset) else ""
   title <- paste0("Log transformation (", base_str, offset_str, ")")
 
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -584,14 +563,7 @@ print.step_measure_kubelka_munk <- function(
 ) {
   title <- "Kubelka-Munk transformation"
 
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -787,14 +759,7 @@ print.step_measure_derivative <- function(
   }
   title <- paste0(order_str, " derivative (finite difference)")
 
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1010,14 +975,7 @@ print.step_measure_derivative_gap <- function(
   }
   title <- paste0("Gap derivative (gap=", gap_str, seg_str, ")")
 
-  if (x$trained) {
-    cat(title, " on <internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

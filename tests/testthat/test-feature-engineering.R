@@ -122,7 +122,7 @@ test_that("step_measure_integrals print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_integrals(regions = list(r1 = c(1, 50), r2 = c(50, 100)))
 
-  expect_output(print(rec$steps[[2]]), "integrals.*2 region")
+  expect_message(print(rec$steps[[2]]), "integrals.*2 region")
 })
 
 test_that("step_measure_integrals tidy method works", {
@@ -191,7 +191,7 @@ test_that("step_measure_ratios print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_ratios(numerator = c(1, 30), denominator = c(70, 100))
 
-  expect_output(print(rec$steps[[2]]), "ratio")
+  expect_message(print(rec$steps[[2]]), "ratio")
 })
 
 test_that("step_measure_ratios tidy method works", {
@@ -269,7 +269,7 @@ test_that("step_measure_moments print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_moments(moments = c("mean", "sd"))
 
-  expect_output(print(rec$steps[[2]]), "moments.*mean.*sd")
+  expect_message(print(rec$steps[[2]]), "moments.*mean.*sd")
 })
 
 test_that("step_measure_moments tidy method works", {
@@ -370,7 +370,7 @@ test_that("step_measure_bin print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_bin(n_bins = 20)
 
-  expect_output(print(rec$steps[[2]]), "Bin.*20.*bins")
+  expect_message(print(rec$steps[[2]]), "Bin.*20.*bins")
 })
 
 test_that("step_measure_bin tidy method works", {

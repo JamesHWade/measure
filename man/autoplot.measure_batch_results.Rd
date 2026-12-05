@@ -11,8 +11,9 @@
 \code{\link[=measure_quantify_batch]{measure_quantify_batch()}}.}
 
 \item{type}{Plot type: \code{"chromatograms"} (default) shows overlaid batch
-traces with the target retention window shaded; \code{"calibration"} shows the
-fitted calibration curve with QC and unknown injections overlaid.}
+traces with the target retention window (and internal-standard window, when
+used) shaded; \code{"calibration"} shows the fitted calibration curve with QC
+and unknown injections overlaid.}
 
 \item{...}{Additional arguments (unused).}
 }

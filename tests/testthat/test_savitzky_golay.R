@@ -306,7 +306,7 @@ test_that("Savitzky-Golay metadata methods report recipe state", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_savitzky_golay(window_side = 2, degree = 2)
 
-  expect_output(print(rec$steps[[2]]), "Savitzky-Golay preprocessing")
+  expect_message(print(rec$steps[[2]]), "Savitzky-Golay preprocessing")
   expect_equal(tidy(rec, number = 2)$terms, "<all measure columns>")
   expect_setequal(
     required_pkgs(rec$steps[[2]]),
@@ -314,9 +314,9 @@ test_that("Savitzky-Golay metadata methods report recipe state", {
   )
 
   prepped <- prep(rec)
-  expect_output(
+  expect_message(
     print(prepped$steps[[2]]),
-    "Savitzky-Golay preprocessing on <internal measurements>"
+    "Savitzky-Golay preprocessing: \\.measures \\| Trained"
   )
   expect_equal(tidy(prepped, number = 2)$terms, ".measures")
 })

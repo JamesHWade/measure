@@ -34,7 +34,7 @@ test_that("derivative and baseline tuning markers keep their identifiers", {
     parameters <- tune::extract_parameter_set_dials(recipe_specs[[i]])
 
     expect_setequal(parameters$id, expected[[i]])
-    expect_output(print(step), "tune")
+    expect_message(print(step), "tune")
 
     tidy_step <- recipes::tidy(step)
     for (name in marker_fields[[i]]) {

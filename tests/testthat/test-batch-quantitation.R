@@ -597,3 +597,839 @@ test_that("measure_quantify_batch rejects incompatible axis or signal units acro
     "incompatible signal units"
   )
 })
+
+# ==============================================================================
+# Internal-standard quantitation & candidate diagnostics (#84)
+# ==============================================================================
+
+.make_istd_trace <- function(
+  times,
+  analyte_area = 0,
+  istd_area = 0,
+  analyte_rt = 5.0,
+  istd_rt = 7.5,
+  extra_peaks = list(),
+  baseline = 0.2,
+  sigma = 0.12
+) {
+  val <- rep(baseline, length(times))
+  add_gauss <- function(area_i, rt_i, sd_i = sigma) {
+    if (is.finite(area_i) && area_i != 0) {
+      (area_i / (sd_i * sqrt(2 * pi))) * exp(-0.5 * ((times - rt_i) / sd_i)^2)
+    } else {
+      0
+    }
+  }
+  val <- val + add_gauss(analyte_area, analyte_rt)
+  val <- val + add_gauss(istd_area, istd_rt)
+  for (pk in extra_peaks) {
+    val <- val + add_gauss(pk$area, pk$rt, pk$sd %||% sigma)
+  }
+  new_measure_tbl(times, val)
+}
+
+test_that("measure_quantify_batch supports ISTD area-ratio quantitation and explicit ISTD outcomes", {
+  times <- seq(3, 9.5, by = 0.04)
+
+  # Response factor = 2.0 (analyte_area / istd_area = 0.05 * in_vial_conc)
+  # Drift factors vary from 0.70x to 1.35x across injections; ISTD cancels drift
+  rf <- 0.05
+
+  specs <- list(
+    list(
+      id = "BLK-SPIKED",
+      type = "blank",
+      nom = NA_real_,
+      dil = 1,
+      a = 0,
+      i = 40.0
+    ),
+    list(
+      id = "BLK-SOLV",
+      type = "blank",
+      nom = NA_real_,
+      dil = 1,
+      a = 0,
+      i = 0
+    ),
+    list(
+      id = "BLK-INTF",
+      type = "blank",
+      nom = NA_real_,
+      dil = 1,
+      a = 6.0,
+      i = 40.0
+    ),
+    list(
+      id = "STD-1",
+      type = "standard",
+      nom = 10,
+      dil = 1,
+      a = rf * 10 * 32.0 + 0.15,
+      i = 32.0
+    ),
+    list(
+      id = "STD-2",
+      type = "standard",
+      nom = 25,
+      dil = 1,
+      a = rf * 25 * 52.0 - 0.10,
+      i = 52.0
+    ),
+    list(
+      id = "STD-3",
+      type = "standard",
+      nom = 50,
+      dil = 1,
+      a = rf * 50 * 28.0 + 0.20,
+      i = 28.0
+    ),
+    list(
+      id = "STD-4",
+      type = "standard",
+      nom = 100,
+      dil = 1,
+      a = rf * 100 * 48.0 - 0.15,
+      i = 48.0
+    ),
+    list(
+      id = "QC-PASS",
+      type = "qc",
+      nom = 40,
+      dil = 1,
+      a = rf * 40 * 54.0,
+      i = 54.0
+    ),
+    list(
+      id = "QC-FAIL",
+      type = "qc",
+      nom = 40,
+      dil = 1,
+      a = rf * 52 * 40.0,
+      i = 40.0
+    ),
+    list(
+      id = "QC-NO-IS",
+      type = "qc",
+      nom = 40,
+      dil = 1,
+      a = rf * 40 * 40.0,
+      i = 0
+    ),
+    list(
+      id = "UNK-OK-DIL",
+      type = "unknown",
+      nom = NA_real_,
+      dil = 2,
+      a = rf * 30 * 30.0,
+      i = 30.0
+    ),
+    list(
+      id = "UNK-LOW",
+      type = "unknown",
+      nom = NA_real_,
+      dil = 1,
+      a = rf * 4 * 40.0,
+      i = 40.0
+    ),
+    list(
+      id = "UNK-HIGH",
+      type = "unknown",
+      nom = NA_real_,
+      dil = 1,
+      a = rf * 130 * 40.0,
+      i = 40.0
+    ),
+    list(
+      id = "UNK-NO-A",
+      type = "unknown",
+      nom = NA_real_,
+      dil = 1,
+      a = 0,
+      i = 40.0
+    ),
+    list(
+      id = "UNK-INTF-A",
+      type = "unknown",
+      nom = NA_real_,
+      dil = 1,
+      a = rf * 30 * 40.0,
+      i = 40.0,
+      extra = list(list(area = 25.0, rt = 5.35, sd = 0.08))
+    ),
+    list(
+      id = "UNK-NO-IS",
+      type = "unknown",
+      nom = NA_real_,
+      dil = 1,
+      a = rf * 30 * 40.0,
+      i = 0
+    ),
+    list(
+      id = "UNK-INTF-IS",
+      type = "unknown",
+      nom = NA_real_,
+      dil = 1,
+      a = rf * 30 * 40.0,
+      i = 40.0,
+      extra = list(list(area = 30.0, rt = 7.85, sd = 0.08))
+    )
+  )
+
+  ids <- vapply(specs, `[[`, character(1), "id")
+  curves <- lapply(specs, function(s) {
+    .make_istd_trace(
+      times,
+      analyte_area = s$a,
+      istd_area = s$i,
+      extra_peaks = s$extra %||% list()
+    )
+  })
+  row_offsets <- seq(0L, by = length(times), length.out = length(ids))
+  src_rows <- lapply(row_offsets, function(off) off + seq_along(times))
+
+  rec <- measure_record(
+    samples = tibble::tibble(sample_id = ids),
+    injections = tibble::tibble(injection_id = ids, sample_id = ids),
+    channels = tibble::tibble(channel_id = "uv254", channel_name = "UV 254 nm"),
+    sources = tibble::tibble(
+      source_id = "istd-sim",
+      source_name = "istd_sim.csv",
+      source_sha256 = strrep("a", 64L)
+    ),
+    curves = tibble::tibble(
+      curve_id = paste0("C-", ids),
+      injection_id = ids,
+      channel_id = rep("uv254", length(ids)),
+      source_id = rep("istd-sim", length(ids)),
+      axis_name = rep("retention_time", length(ids)),
+      axis_unit = rep("min", length(ids)),
+      value_name = rep("absorbance", length(ids)),
+      value_unit = rep("mAU", length(ids)),
+      .measures = curves,
+      .source_rows = src_rows
+    )
+  )
+
+  manifest <- tibble::tibble(
+    injection_id = ids,
+    injection_type = vapply(specs, `[[`, character(1), "type"),
+    nominal_conc = vapply(specs, `[[`, double(1), "nom"),
+    dilution_factor = vapply(specs, `[[`, double(1), "dil")
+  )
+
+  batch <- measure_quantify_batch(
+    rec,
+    manifest,
+    window = c(4.6, 5.6),
+    istd_window = c(7.1, 8.1),
+    analyte = "caffeine",
+    istd_name = "caffeine_d9",
+    conc_unit = "mg/L",
+    calibration_revision = "cal-istd-v1",
+    min_prominence = 1.0
+  )
+
+  res <- summary(batch)
+  expect_true(all(res$result_type == "istd_calibrated_concentration"))
+  expect_identical(batch$method$result_type, "istd_calibrated_concentration")
+  expect_identical(batch$method$response_mode, "area_ratio")
+  expect_identical(batch$method$istd_name, "caffeine_d9")
+  expect_true(all(res$istd_name == "caffeine_d9"))
+
+  expected_outcomes <- c(
+    "blank_ok",
+    "blank_ok",
+    "blank_interference",
+    "calibrated",
+    "calibrated",
+    "calibrated",
+    "calibrated",
+    "qc_pass",
+    "qc_fail",
+    "missing_istd",
+    "ok",
+    "below_lloq",
+    "above_uloq",
+    "missing_peak",
+    "interfered_peak",
+    "missing_istd",
+    "interfered_istd"
+  )
+  expected_qc <- c(
+    "pass",
+    "pass",
+    "fail",
+    "pass",
+    "pass",
+    "pass",
+    "pass",
+    "pass",
+    "fail",
+    "fail",
+    "reported",
+    "out_of_range",
+    "out_of_range",
+    "not_quantified",
+    "not_quantified",
+    "not_quantified",
+    "not_quantified"
+  )
+  expect_equal(res$outcome, expected_outcomes)
+  expect_equal(res$qc_status, expected_qc)
+
+  # Exact algebraic verification against direct lm(response_ratio ~ nominal_conc)
+  std_idx <- which(res$injection_type == "standard")
+  direct_ratio <- res$area[std_idx] / res$istd_area[std_idx]
+  expect_equal(res$response_ratio[std_idx], direct_ratio, tolerance = 1e-12)
+  direct_lm <- stats::lm(direct_ratio ~ res$nominal_conc[std_idx])
+  expect_equal(
+    unname(stats::coef(batch$calibration$model)),
+    unname(stats::coef(direct_lm)),
+    tolerance = 1e-12
+  )
+
+  # Drift-cancelled QC-PASS and 2x-diluted UNK-OK-DIL recover true values
+  expect_equal(
+    res$estimated_conc[res$injection_id == "QC-PASS"],
+    40,
+    tolerance = 0.2
+  )
+  expect_equal(
+    res$estimated_conc[res$injection_id == "UNK-OK-DIL"],
+    30,
+    tolerance = 0.2
+  )
+  expect_equal(
+    res$reported_conc[res$injection_id == "UNK-OK-DIL"],
+    60,
+    tolerance = 0.4
+  )
+  expect_true(is.na(res$reported_conc[res$injection_id == "UNK-LOW"]))
+  expect_true(is.na(res$reported_conc[res$injection_id == "UNK-HIGH"]))
+  expect_true(is.na(res$estimated_conc[res$injection_id == "UNK-NO-IS"]))
+  expect_true(is.na(res$estimated_conc[res$injection_id == "UNK-INTF-IS"]))
+
+  # Candidate diagnostics capture both analyte and ISTD ambiguous candidates
+  cands <- batch$candidates
+  expect_s3_class(cands, "tbl_df")
+  intf_a <- cands[
+    cands$injection_id == "UNK-INTF-A" & cands$window_role == "analyte",
+    ,
+    drop = FALSE
+  ]
+  expect_equal(nrow(intf_a), 2L)
+  expect_true(!any(intf_a$selected))
+  expect_true(all(intf_a$selection_reason == "ambiguous_multiple_in_window"))
+
+  intf_is <- cands[
+    cands$injection_id == "UNK-INTF-IS" & cands$window_role == "istd",
+    ,
+    drop = FALSE
+  ]
+  expect_equal(nrow(intf_is), 2L)
+  expect_true(!any(intf_is$selected))
+  expect_true(all(intf_is$selection_reason == "ambiguous_multiple_in_window"))
+
+  # S3 print, autoplot, and report sections work in ISTD mode
+  expect_output(print(batch), "istd_calibrated_concentration")
+  expect_output(print(batch), "caffeine_d9")
+
+  skip_if_not_installed("ggplot2")
+  p_chrom <- ggplot2::autoplot(batch, type = "chromatograms")
+  p_cal <- ggplot2::autoplot(batch, type = "calibration")
+  expect_s3_class(p_chrom, "ggplot")
+  expect_s3_class(p_cal, "ggplot")
+
+  sections <- measure_report_sections(batch)
+  expect_identical(
+    names(sections),
+    c(
+      "Method & Provenance",
+      "Batch Quantitation",
+      "Calibration Curve",
+      "Chromatograms"
+    )
+  )
+  expect_true("Internal standard" %in% sections[["Method & Provenance"]]$Field)
+  expect_true(all(
+    c("istd_peak_count", "istd_area", "response_ratio") %in%
+      names(sections[["Batch Quantitation"]])
+  ))
+
+  # Record-linked lineage in ISTD mode captures both analyte and ISTD assignments
+  istd_lin <- measure_batch_lineage(batch, record = rec)
+  expect_true(istd_lin$method$record_verified)
+  expect_identical(istd_lin$method$istd_name, "caffeine_d9")
+  expect_equal(nrow(istd_lin$assignments), 2L * nrow(manifest))
+  expect_setequal(
+    unique(istd_lin$assignments$window_role),
+    c("analyte", "istd")
+  )
+  expect_output(print(istd_lin), "Internal standard: caffeine_d9")
+})
+
+test_that("measure_quantify_batch supports concentration-normalized ISTD ratio (manifest and scalar)", {
+  times <- seq(3, 9.5, by = 0.04)
+
+  # Response ratio = 1.5 * (in_vial_conc / istd_conc)
+  # Varying ISTD spike concentrations across injections test conc_ratio scaling
+  rrf <- 1.5
+  ids <- c("BLK-1", "STD-1", "STD-2", "STD-3", "STD-4", "QC-1", "UNK-1")
+  types <- c(
+    "blank",
+    "standard",
+    "standard",
+    "standard",
+    "standard",
+    "qc",
+    "unknown"
+  )
+  nom <- c(NA_real_, 10, 40, 100, 200, 60, NA_real_)
+  dil <- c(1, 1, 2, 2, 2, 2, 2)
+  istd_c <- c(10, 10, 20, 10, 25, 15, 20)
+  true_in_vial <- c(0, 10, 20, 50, 100, 30, 40)
+  drift <- c(1.0, 0.85, 1.25, 0.90, 1.15, 1.30, 0.75)
+
+  istd_areas <- 2.0 * istd_c * drift
+  # Tiny deterministic perturbations on standards avoid lm() perfect-fit warning
+  eps <- c(0, 0.04, -0.05, 0.06, -0.04, 0, 0)
+  analyte_areas <- ifelse(
+    true_in_vial > 0,
+    rrf * (true_in_vial / istd_c) * istd_areas + eps,
+    0
+  )
+
+  curves <- lapply(seq_along(ids), function(k) {
+    .make_istd_trace(
+      times,
+      analyte_area = analyte_areas[[k]],
+      istd_area = istd_areas[[k]]
+    )
+  })
+  rec <- measure_record(
+    samples = tibble::tibble(sample_id = ids),
+    injections = tibble::tibble(injection_id = ids, sample_id = ids),
+    channels = tibble::tibble(channel_id = "ms1", channel_name = "MS1"),
+    curves = tibble::tibble(
+      curve_id = paste0("C-", ids),
+      injection_id = ids,
+      channel_id = rep("ms1", length(ids)),
+      .measures = curves
+    )
+  )
+  manifest <- tibble::tibble(
+    injection_id = ids,
+    injection_type = types,
+    nominal_conc = nom,
+    dilution_factor = dil,
+    istd_conc = istd_c
+  )
+
+  batch <- measure_quantify_batch(
+    rec,
+    manifest,
+    window = c(4.6, 5.6),
+    istd_window = c(7.1, 8.1),
+    analyte = "ibuprofen",
+    istd_name = "ibuprofen_d3",
+    conc_unit = "ug/L",
+    min_prominence = 1.0
+  )
+  res <- summary(batch)
+
+  expect_identical(batch$method$response_mode, "concentration_normalized_ratio")
+  expect_identical(batch$method$istd_conc_source, "manifest")
+  expect_equal(batch$method$lloq, 10)
+  expect_equal(batch$method$uloq, 100)
+  expect_equal(
+    unname(stats::coef(batch$calibration$model)[[2L]]),
+    rrf,
+    tolerance = 0.02
+  )
+  expect_equal(res$estimated_conc[2:7], true_in_vial[2:7], tolerance = 0.25)
+  expect_equal(
+    res$reported_conc[res$injection_id == "UNK-1"],
+    80,
+    tolerance = 0.5
+  )
+  expect_equal(res$outcome[res$injection_id == "QC-1"], "qc_pass")
+  expect_true(attr(batch$verification, "overall_pass"))
+
+  # Scalar istd_conc works identically when ISTD concentration is constant
+  manifest_no_col <- manifest[setdiff(names(manifest), "istd_conc")]
+  istd_areas_const <- 2.0 * 10 * drift
+  analyte_areas_const <- ifelse(
+    true_in_vial > 0,
+    rrf * (true_in_vial / 10) * istd_areas_const + eps,
+    0
+  )
+  rec_const <- measure_record(
+    samples = tibble::tibble(sample_id = ids),
+    injections = tibble::tibble(injection_id = ids, sample_id = ids),
+    channels = tibble::tibble(channel_id = "ms1", channel_name = "MS1"),
+    curves = tibble::tibble(
+      curve_id = paste0("C-", ids),
+      injection_id = ids,
+      channel_id = rep("ms1", length(ids)),
+      .measures = lapply(seq_along(ids), function(k) {
+        .make_istd_trace(
+          times,
+          analyte_area = analyte_areas_const[[k]],
+          istd_area = istd_areas_const[[k]]
+        )
+      })
+    )
+  )
+
+  batch_scalar <- measure_quantify_batch(
+    rec_const,
+    manifest_no_col,
+    window = c(4.6, 5.6),
+    istd_window = c(7.1, 8.1),
+    istd_conc = 10,
+    conc_unit = "ug/L",
+    min_prominence = 1.0
+  )
+  expect_identical(batch_scalar$method$istd_conc_source, "scalar")
+  expect_equal(batch_scalar$method$istd_conc, 10)
+  expect_equal(
+    summary(batch_scalar)$reported_conc[
+      summary(batch_scalar)$injection_id == "UNK-1"
+    ],
+    80,
+    tolerance = 0.5
+  )
+
+  skip_if_not_installed("ggplot2")
+  expect_s3_class(ggplot2::autoplot(batch, type = "calibration"), "ggplot")
+})
+
+test_that("measure_quantify_batch flags invalid_istd_area on non-positive ISTD denominator", {
+  times <- seq(3, 9.5, by = 0.04)
+  ids <- c("STD-1", "STD-2", "STD-3", "UNK-NEG-IS")
+
+  # Make UNK-NEG-IS have an ISTD peak sitting below 0 with baseline = "none"
+  # so its integrated area is negative, exercising non-positive denominator guard
+  std_areas <- c(8.05, 19.92, 40.08)
+  std_curves <- lapply(std_areas, function(a) {
+    .make_istd_trace(
+      times,
+      analyte_area = a,
+      istd_area = 40,
+      baseline = 0
+    )
+  })
+  bad_istd <- .make_istd_trace(
+    times,
+    analyte_area = 20,
+    istd_area = 2.0,
+    baseline = 0
+  )
+  # Shift signal inside ISTD region below zero while keeping peak prominence > 1
+  in_istd_reg <- times >= 7.0 & times <= 8.0
+  bad_istd$value[in_istd_reg] <- bad_istd$value[in_istd_reg] - 50
+
+  rec <- measure_record(
+    samples = tibble::tibble(sample_id = ids),
+    injections = tibble::tibble(injection_id = ids, sample_id = ids),
+    channels = tibble::tibble(channel_id = "uv", channel_name = "UV"),
+    curves = tibble::tibble(
+      curve_id = paste0("C-", ids),
+      injection_id = ids,
+      channel_id = rep("uv", length(ids)),
+      .measures = c(std_curves, list(bad_istd))
+    )
+  )
+  manifest <- tibble::tibble(
+    injection_id = ids,
+    injection_type = c("standard", "standard", "standard", "unknown"),
+    nominal_conc = c(10, 25, 50, NA_real_)
+  )
+
+  batch <- measure_quantify_batch(
+    rec,
+    manifest,
+    window = c(4.6, 5.6),
+    istd_window = c(7.1, 8.1),
+    baseline = "none",
+    min_prominence = 1.0
+  )
+  res <- summary(batch)
+
+  expect_equal(res$outcome[[4L]], "invalid_istd_area")
+  expect_equal(res$qc_status[[4L]], "not_quantified")
+  expect_true(is.na(res$response_ratio[[4L]]))
+  expect_true(is.na(res$estimated_conc[[4L]]))
+  expect_true(is.na(res$reported_conc[[4L]]))
+})
+
+test_that("measure_quantify_batch validates ISTD arguments and manifest columns strictly", {
+  fixture <- .load_lc_control_batch()
+
+  expect_error(
+    measure_quantify_batch(
+      fixture$record,
+      fixture$manifest,
+      window = c(4.8, 5.6),
+      istd_window = c(5.2, 6.0)
+    ),
+    "overlap"
+  )
+  expect_error(
+    measure_quantify_batch(
+      fixture$record,
+      fixture$manifest,
+      window = c(4.8, 5.6),
+      istd_window = c(6.5, 6.0)
+    ),
+    "istd_window"
+  )
+  expect_error(
+    measure_quantify_batch(
+      fixture$record,
+      fixture$manifest,
+      window = c(4.8, 5.6),
+      istd_name = "d9"
+    ),
+    "requires.*istd_window"
+  )
+  expect_error(
+    measure_quantify_batch(
+      fixture$record,
+      fixture$manifest,
+      window = c(4.8, 5.6),
+      istd_conc = 10
+    ),
+    "requires.*istd_window"
+  )
+
+  with_col <- fixture$manifest
+  with_col$istd_conc <- 10
+  expect_error(
+    measure_quantify_batch(
+      fixture$record,
+      with_col,
+      window = c(4.8, 5.6)
+    ),
+    "requires.*istd_window"
+  )
+  expect_error(
+    measure_quantify_batch(
+      fixture$record,
+      with_col,
+      window = c(4.8, 5.6),
+      istd_window = c(6.0, 6.8),
+      istd_conc = 10
+    ),
+    "not both"
+  )
+
+  bad_col <- with_col
+  bad_col$istd_conc[bad_col$injection_type == "standard"][[1L]] <- 0
+  expect_error(
+    measure_quantify_batch(
+      fixture$record,
+      bad_col,
+      window = c(4.8, 5.6),
+      istd_window = c(6.0, 6.8)
+    ),
+    "finite positive"
+  )
+
+  bad_blank_col <- with_col
+  bad_blank_col$istd_conc[bad_blank_col$injection_type == "blank"][[1L]] <- -1
+  expect_error(
+    measure_quantify_batch(
+      fixture$record,
+      bad_blank_col,
+      window = c(4.8, 5.6),
+      istd_window = c(6.0, 6.8)
+    ),
+    "Blank injections"
+  )
+})
+
+# ==============================================================================
+# Record-linked batch lineage (#81)
+# ==============================================================================
+
+test_that("measure_batch_lineage links batch outcomes to record provenance and source rows", {
+  fixture <- .load_lc_control_batch()
+  batch <- measure_quantify_batch(
+    fixture$record,
+    fixture$manifest,
+    window = c(4.8, 5.6),
+    analyte = "caffeine_control",
+    conc_unit = "mg/L",
+    calibration_revision = "cal-control-v1",
+    min_prominence = 1.0
+  )
+
+  expect_true(all(
+    summary(batch)$result_type == "external_calibrated_concentration"
+  ))
+
+  # Candidate table captures INJ-13's two interfering peaks
+  cands_13 <- batch$candidates[
+    batch$candidates$injection_id == "INJ-13",
+    ,
+    drop = FALSE
+  ]
+  expect_equal(nrow(cands_13), 2L)
+  expect_true(!any(cands_13$selected))
+  expect_true(all(cands_13$selection_reason == "ambiguous_multiple_in_window"))
+
+  # Unverified lineage (record = NULL)
+  lin_unverified <- measure_batch_lineage(batch)
+  expect_s3_class(lin_unverified, "measure_batch_lineage")
+  expect_true(is_measure_batch_lineage(lin_unverified))
+  expect_false(is_measure_batch_lineage(list()))
+  expect_false(lin_unverified$method$record_verified)
+  expect_output(print(lin_unverified), "Record verified: no")
+
+  # Verified lineage against source measure_record
+  lin <- measure_batch_lineage(batch, record = fixture$record)
+  expect_true(lin$method$record_verified)
+  expect_identical(lin$method$result_type, "external_calibrated_concentration")
+  expect_identical(lin$method$calibration_revision, "cal-control-v1")
+  expect_equal(lin$method$n_injections, 13L)
+  expect_equal(lin$method$n_sources, 1L)
+  expect_output(print(lin), "Record verified: yes")
+
+  # Sources table
+  expect_equal(nrow(lin$sources), 1L)
+  expect_identical(lin$sources$source_id, "lc-batch-control")
+  expect_identical(
+    lin$sources$source_sha256,
+    "8a9f439a1e4c413d0e6abc138ff8bc26e36282d2210a7f0573c116c3e8769949"
+  )
+  expect_equal(lin$sources$n_curves, 13L)
+  expect_equal(lin$sources$source_row_start, 1L)
+  expect_equal(lin$sources$source_row_end, 2938L)
+
+  # Assignments carry exact .source_rows integer vectors for unique peaks
+  assign <- tidy(lin, type = "assignments")
+  expect_equal(nrow(assign), 13L)
+  expect_identical(assign$window_role, rep("analyte", 13L))
+  std1_rows <- assign$.source_rows[[2L]]
+  expect_type(std1_rows, "integer")
+  expect_equal(min(std1_rows), 282L)
+  expect_equal(max(std1_rows), 362L)
+  expect_equal(length(std1_rows), assign$n_peak_points[[2L]])
+  expect_equal(length(assign$.source_rows[[1L]]), 0L)
+  expect_equal(length(assign$.source_rows[[13L]]), 0L)
+
+  # tidy() supports all five lineage tables
+  expect_identical(tidy(lin, type = "results"), batch$results)
+  expect_identical(tidy(lin, type = "candidates"), batch$candidates)
+  expect_identical(tidy(lin, type = "sources"), lin$sources)
+  expect_identical(tidy(lin, type = "method"), lin$method)
+})
+
+test_that("measure_batch_lineage rejects tampered or mismatched records", {
+  fixture <- .load_lc_control_batch()
+  batch <- measure_quantify_batch(
+    fixture$record,
+    fixture$manifest,
+    window = c(4.8, 5.6),
+    analyte = "caffeine_control",
+    min_prominence = 1.0
+  )
+
+  expect_error(measure_batch_lineage(list()), "measure_batch_results")
+
+  # Tampered source SHA-256
+  bad_sha_rec <- fixture$record
+  bad_sha_rec$sources$source_sha256[[1L]] <- strrep("0", 64L)
+  expect_error(
+    measure_batch_lineage(batch, record = bad_sha_rec),
+    "SHA-256 digest mismatch"
+  )
+
+  # Tampered sample mapping
+  bad_sample_rec <- fixture$record
+  bad_sample_rec$samples <- dplyr::bind_rows(
+    bad_sample_rec$samples,
+    tibble::tibble(sample_id = "OTHER-SAMPLE")
+  )
+  bad_sample_rec$injections$sample_id[[2L]] <- "OTHER-SAMPLE"
+  expect_error(
+    measure_batch_lineage(batch, record = bad_sample_rec),
+    "Sample ID mismatch"
+  )
+
+  # Tampered curve .source_rows
+  bad_rows_rec <- fixture$record
+  bad_rows_rec$curves$.source_rows[[2L]] <-
+    bad_rows_rec$curves$.source_rows[[2L]] + 10000L
+  expect_error(
+    measure_batch_lineage(batch, record = bad_rows_rec),
+    "not contained"
+  )
+
+  # Missing injection in record
+  sub_rec <- measure_record(
+    samples = fixture$record$samples[1:3, , drop = FALSE],
+    injections = fixture$record$injections[1:3, , drop = FALSE],
+    channels = fixture$record$channels,
+    sources = fixture$record$sources,
+    curves = fixture$record$curves[1:3, , drop = FALSE]
+  )
+  expect_error(
+    measure_batch_lineage(batch, record = sub_rec),
+    "not found"
+  )
+})
+
+test_that("unspiked blank threshold in ISTD mode honors explicit lloq", {
+  times <- seq(3, 9.5, by = 0.04)
+  ids <- c("BLK-UNSPIKED", "STD-1", "STD-2", "STD-3")
+  # Proportional response: analyte_area ~ 2.0 * conc with ISTD area = 40
+  # STD-1 (conc=10 -> area ~ 20); explicit lloq = 20 -> expected LLOQ area ~ 40
+  # Blank peak area = 6.0 (30% of STD-1 -> FAIL at default lloq=10, 15% of lloq=20 -> PASS!)
+  curves <- list(
+    .make_istd_trace(times, analyte_area = 6.0, istd_area = 0),
+    .make_istd_trace(times, analyte_area = 20.1, istd_area = 40),
+    .make_istd_trace(times, analyte_area = 49.9, istd_area = 40),
+    .make_istd_trace(times, analyte_area = 100.1, istd_area = 40)
+  )
+  rec <- measure_record(
+    samples = tibble::tibble(sample_id = ids),
+    injections = tibble::tibble(injection_id = ids, sample_id = ids),
+    channels = tibble::tibble(channel_id = "uv", channel_name = "UV"),
+    curves = tibble::tibble(
+      curve_id = paste0("C-", ids),
+      injection_id = ids,
+      channel_id = rep("uv", length(ids)),
+      .measures = curves
+    )
+  )
+  manifest <- tibble::tibble(
+    injection_id = ids,
+    injection_type = c("blank", "standard", "standard", "standard"),
+    nominal_conc = c(NA_real_, 10, 25, 50)
+  )
+
+  batch_default <- measure_quantify_batch(
+    rec,
+    manifest,
+    window = c(4.6, 5.6),
+    istd_window = c(7.1, 8.1),
+    min_prominence = 1.0,
+    blank_max_pct_lloq = 20
+  )
+  expect_equal(summary(batch_default)$outcome[[1L]], "blank_interference")
+
+  batch_explicit_lloq <- measure_quantify_batch(
+    rec,
+    manifest,
+    window = c(4.6, 5.6),
+    istd_window = c(7.1, 8.1),
+    lloq = 20,
+    min_prominence = 1.0,
+    blank_max_pct_lloq = 20
+  )
+  expect_equal(summary(batch_explicit_lloq)$outcome[[1L]], "blank_ok")
+  expect_equal(summary(batch_explicit_lloq)$qc_status[[1L]], "pass")
+})

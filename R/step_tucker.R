@@ -260,14 +260,8 @@ print.step_measure_tucker <- function(
   ...
 ) {
   ranks_str <- paste(x$ranks, collapse = " x ")
-  title <- paste0("Tucker decomposition (ranks = ", ranks_str, ") ")
-  if (x$trained) {
-    cat(title, "on ", paste(x$measure_cols, collapse = ", "), sep = "")
-  } else {
-    cat(title, "<pending>", sep = "")
-  }
-  cat("\n")
-  invisible(x)
+  title <- paste0("Tucker decomposition (ranks = ", ranks_str, ")")
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

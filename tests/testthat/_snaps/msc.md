@@ -14,8 +14,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance
-    Output
-      MSC transformation on 
+      * MSC transformation: .measures
 
 ---
 
@@ -36,6 +35,5 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      MSC transformation on <internal measurements>
+      * MSC transformation: .measures | Trained
 

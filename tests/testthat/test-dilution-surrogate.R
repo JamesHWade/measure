@@ -351,7 +351,7 @@ test_that("print.step_measure_surrogate_recovery works", {
     ) |>
     recipes::prep()
 
-  expect_output(print(rec), "Surrogate recovery")
+  expect_message(print(rec), "Surrogate recovery")
 })
 
 # ==============================================================================
@@ -472,7 +472,7 @@ test_that("print methods format singular and plural counts without raw cli marku
   dil_rec <- recipes::recipe(~., data = dil_data) |>
     step_measure_dilution_correct(analyte, dilution_col = "dilution_factor") |>
     recipes::prep()
-  dil_out <- capture.output(print(dil_rec))
+  dil_out <- capture.output(print(dil_rec), type = "message")
   expect_false(any(grepl("\\{\\?s\\}", dil_out)))
   expect_true(any(grepl("1 column \\(multiply", dil_out)))
 
@@ -480,7 +480,7 @@ test_that("print methods format singular and plural counts without raw cli marku
   sur_rec <- recipes::recipe(~., data = sur_data) |>
     step_measure_surrogate_recovery(surrogate, expected_value = 100) |>
     recipes::prep()
-  sur_out <- capture.output(print(sur_rec))
+  sur_out <- capture.output(print(sur_rec), type = "message")
   expect_false(any(grepl("\\{\\?s\\}", sur_out)))
   expect_true(any(grepl("1 surrogate,", sur_out)))
 })

@@ -5,7 +5,7 @@
 \alias{print.measure_batch_results}
 \alias{summary.measure_batch_results}
 \alias{tidy.measure_batch_results}
-\title{Quantify a scalar chromatography batch with external calibration}
+\title{Quantify a scalar chromatography batch with external or internal-standard calibration}
 \usage{
 measure_quantify_batch(
   record,
@@ -29,7 +29,10 @@ measure_quantify_batch(
   uloq = NULL,
   qc_acceptance_pct = 15,
   blank_max_area = NULL,
-  blank_max_pct_lloq = 20
+  blank_max_pct_lloq = 20,
+  istd_window = NULL,
+  istd_name = NULL,
+  istd_conc = NULL
 )
 
 \method{print}{measure_batch_results}(x, ...)
@@ -54,6 +57,10 @@ Optional columns:
 Applied to back-calculate original sample concentration after checking
 in-vial concentration against \verb{[lloq, uloq]}.
 \item \code{batch_order}: Integer run order (default \code{seq_len(nrow(manifest))}).
+\item \code{istd_conc}: Optional positive finite in-vial internal-standard
+concentration per injection (requires \code{istd_window} and cannot be combined
+with scalar \code{istd_conc}). Blanks may contain \code{NA} or non-negative finite
+values.
 }}
 
 \item{window}{Length-2 finite numeric vector \code{c(min, max)} defining the
@@ -111,10 +118,28 @@ nominal for standards and QC samples. Default \code{15}.}
 
 \item{blank_max_area}{Optional absolute peak area ceiling for blank
 injections. When \code{NULL} (default), blanks are checked against
-\code{blank_max_pct_lloq} percent of the fitted response at \code{lloq}.}
+\code{blank_max_pct_lloq} percent of the fitted response (or response ratio in
+ISTD mode) at \code{lloq}.}
 
 \item{blank_max_pct_lloq}{Percent of LLOQ response tolerated in a blank when
 \code{blank_max_area} is \code{NULL}. Default \code{20}.}
+
+\item{istd_window}{Optional length-2 finite numeric vector \code{c(min, max)}
+defining an internal-standard retention-time window disjoint from \code{window}.
+When supplied, calibration switches from \code{"external_calibrated_concentration"}
+to \code{"istd_calibrated_concentration"} using the response ratio
+\code{area / istd_area}.}
+
+\item{istd_name}{Optional single non-empty string naming the internal
+standard (defaults to \code{"istd"} when \code{istd_window} is supplied; errors if
+supplied without \code{istd_window}).}
+
+\item{istd_conc}{Optional positive finite scalar declaring a constant in-vial
+internal-standard concentration across injections (requires \code{istd_window},
+in the same concentration units as \code{nominal_conc}). When supplied via
+either \code{istd_conc} or \code{manifest$istd_conc}, calibration fits
+\code{response_ratio ~ conc_ratio} where \code{conc_ratio = in_vial_conc / istd_conc}
+and recovers \code{estimated_conc = predicted_conc_ratio * istd_conc}.}
 
 \item{x}{A \code{measure_batch_results} object.}
 
@@ -127,33 +152,43 @@ A \code{measure_batch_results} object (inheriting from
 \code{\link[=measure_results]{measure_results()}}) with components:
 \itemize{
 \item \code{results}: Per-injection tibble linking provenance, peaks, areas,
-calibration revision, estimated/reported concentrations, and outcomes.
+\code{result_type}, \code{calibration_revision}, estimated/reported concentrations,
+and outcomes (plus \verb{istd_*} and \code{response_ratio} columns in ISTD mode).
 \item \code{calibration}: Fitted \link{measure_calibration} object.
 \item \code{verification}: \link{measure_calibration_verify} object for QC injections (or
 \code{NULL} if no QC injections are present).
-\item \code{method}: Named list of declared batch parameters and source digests.
+\item \code{method}: Named list of declared batch parameters, \code{result_type},
+\code{response_mode}, and source digests.
 \item \code{peaks}: All detected peaks across injections for diagnostics.
+\item \code{candidates}: In-window candidate peak assignment table recording
+\code{window_role} (\code{"analyte"} or \code{"istd"}), \code{selected}, \code{selection_reason},
+and per-candidate parsed source-row spans.
 \item \code{data}, \code{measures}, \code{id_cols}: Inherited \code{\link[=measure_results]{measure_results()}} fields for
 plotting and report rendering.
 }
 }
 \description{
-\code{measure_quantify_batch()} runs a complete single-analyte, external
-calibration workflow over a scalar \code{\link[=measure_record]{measure_record()}}: peak detection and
-integration via \code{\link[=step_measure_peaks_detect]{step_measure_peaks_detect()}} and
-\code{\link[=step_measure_peaks_integrate]{step_measure_peaks_integrate()}}, calibration fitting via
-\code{\link[=measure_calibration_fit]{measure_calibration_fit()}}, QC verification via
-\code{\link[=measure_calibration_verify]{measure_calibration_verify()}}, dilution back-calculation, and explicit
-per-injection outcome flagging.
+\code{measure_quantify_batch()} runs a complete single-analyte external or
+internal-standard (ISTD) calibration workflow over a scalar
+\code{\link[=measure_record]{measure_record()}}: peak detection and integration via
+\code{\link[=step_measure_peaks_detect]{step_measure_peaks_detect()}} and \code{\link[=step_measure_peaks_integrate]{step_measure_peaks_integrate()}},
+calibration fitting via \code{\link[=measure_calibration_fit]{measure_calibration_fit()}}, QC verification via
+\code{\link[=measure_calibration_verify]{measure_calibration_verify()}}, dilution back-calculation, candidate peak
+diagnostics, and explicit per-injection outcome flagging.
 }
 \details{
 Every reported row links back to its \code{sample_id}, \code{injection_id},
 \code{curve_id}, \code{source_id}, \code{source_sha256}, parsed source-row bounds, selected
-peak bounds, area, \code{calibration_revision}, estimated and reported
-concentrations, and QC status. Missing peaks, multiple coeluting/interfering
-peaks in the analyte window, blank interferences, and out-of-range unknowns
-(\code{"below_lloq"} / \code{"above_uloq"}) are reported as distinct outcomes rather
-than silently coerced to zero or extrapolated as valid.
+peak bounds, area, \code{result_type}, \code{calibration_revision}, estimated and
+reported concentrations, and QC status. Missing peaks, multiple
+coeluting/interfering peaks in the analyte or internal-standard window,
+non-positive internal-standard areas, blank interferences, and out-of-range
+unknowns (\code{"below_lloq"} / \code{"above_uloq"}) are reported as distinct outcomes
+rather than silently coerced to zero or extrapolated as valid.
+
+Retention-time window matching assigns peaks strictly by declared window
+membership; it does not claim chemical purity or identity beyond window
+uniqueness.
 }
 \examples{
 path <- system.file(
@@ -196,7 +231,7 @@ summary(batch)
 
 }
 \seealso{
-\code{\link[=measure_record_curves]{measure_record_curves()}}, \code{\link[=measure_calibration_fit]{measure_calibration_fit()}},
-\code{\link[=measure_calibration_verify]{measure_calibration_verify()}}, \code{\link[=measure_results]{measure_results()}},
-\code{\link[=render_measure_report]{render_measure_report()}}
+\code{\link[=measure_record_curves]{measure_record_curves()}}, \code{\link[=measure_batch_lineage]{measure_batch_lineage()}},
+\code{\link[=measure_calibration_fit]{measure_calibration_fit()}}, \code{\link[=measure_calibration_verify]{measure_calibration_verify()}},
+\code{\link[=measure_results]{measure_results()}}, \code{\link[=render_measure_report]{render_measure_report()}}
 }

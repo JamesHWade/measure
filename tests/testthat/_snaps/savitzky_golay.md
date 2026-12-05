@@ -29,8 +29,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -55,8 +54,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -81,8 +79,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -107,8 +104,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -135,8 +131,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -161,8 +156,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -187,8 +181,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -213,8 +206,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -239,8 +231,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -265,8 +256,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -291,8 +281,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 ---
 
@@ -317,8 +306,7 @@
       
       -- Operations 
       * Collate long analytical measurements: transmittance channel | Trained
-    Output
-      Savitzky-Golay preprocessing on <internal measurements>
+      * Savitzky-Golay preprocessing: .measures | Trained
 
 # savitzky-golay tuning parameters
 

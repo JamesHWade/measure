@@ -132,7 +132,7 @@ test_that("step_measure_emsc print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_emsc(degree = 3)
 
-  expect_output(print(rec$steps[[2]]), "EMSC.*degree = 3")
+  expect_message(print(rec$steps[[2]]), "EMSC.*degree = 3")
 })
 
 test_that("step_measure_emsc tidy method works", {
@@ -221,7 +221,7 @@ test_that("step_measure_osc print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_osc(n_components = 2)
 
-  expect_output(print(rec$steps[[2]]), "OSC.*2 components")
+  expect_message(print(rec$steps[[2]]), "OSC.*2 components")
 })
 
 test_that("step_measure_osc tidy method works", {

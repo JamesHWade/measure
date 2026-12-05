@@ -56,7 +56,7 @@ test_that("step_measure_baseline_rolling print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_rolling(window_size = 50)
 
-  expect_output(print(rec$steps[[2]]), "Rolling ball baseline")
+  expect_message(print(rec$steps[[2]]), "Rolling ball baseline")
 })
 
 test_that("step_measure_baseline_rolling tidy method works", {
@@ -145,7 +145,7 @@ test_that("step_measure_baseline_airpls print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_airpls(lambda = 1e5)
 
-  expect_output(print(rec$steps[[2]]), "airPLS baseline")
+  expect_message(print(rec$steps[[2]]), "airPLS baseline")
 })
 
 test_that("step_measure_baseline_airpls is tunable", {
@@ -222,7 +222,7 @@ test_that("step_measure_baseline_snip print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_snip(iterations = 10)
 
-  expect_output(print(rec$steps[[2]]), "SNIP baseline")
+  expect_message(print(rec$steps[[2]]), "SNIP baseline")
 })
 
 test_that("step_measure_baseline_snip tidy method works", {

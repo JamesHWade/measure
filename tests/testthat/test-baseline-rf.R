@@ -106,7 +106,7 @@ test_that("step_measure_baseline_rf print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_rf()
 
-  expect_output(print(rec), "Robust fitting baseline correction")
+  expect_message(print(rec), "Robust fitting baseline correction")
 })
 
 test_that("step_measure_baseline_rf works with different span values", {

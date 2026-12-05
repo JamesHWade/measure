@@ -117,13 +117,7 @@ print.step_measure_normalize_sum <- function(
   ...
 ) {
   title <- "Sum normalization on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -280,13 +274,7 @@ print.step_measure_normalize_max <- function(
   ...
 ) {
   title <- "Max normalization on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -450,13 +438,7 @@ print.step_measure_normalize_range <- function(
   ...
 ) {
   title <- "Range [0,1] normalization on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -622,13 +604,7 @@ print.step_measure_normalize_vector <- function(
   ...
 ) {
   title <- "L2 (vector) normalization on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -785,13 +761,7 @@ print.step_measure_normalize_auc <- function(
   ...
 ) {
   title <- "AUC normalization on "
-  if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-  } else {
-    cat(title)
-  }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe
@@ -1031,20 +1001,19 @@ print.step_measure_normalize_peak <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  title <- "Peak region normalization on "
+  title <- "Peak region normalization"
   if (x$trained) {
-    cat(title, "<internal measurements>", sep = "")
-    cat(sprintf(
-      " (region: [%s, %s], method: %s)",
-      x$location_min,
-      x$location_max,
-      x$method
-    ))
-  } else {
-    cat(title)
+    title <- paste0(
+      title,
+      sprintf(
+        " (region: [%s, %s], method: %s)",
+        x$location_min,
+        x$location_max,
+        x$method
+      )
+    )
   }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

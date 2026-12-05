@@ -339,6 +339,15 @@ reference:
   - measure_calibration_verify
   - measure_quantify_batch
   - is_measure_batch_results
+  - measure_batch_lineage
+  - is_measure_batch_lineage
+  - measure_batch_integrals
+  - is_measure_batch_integrals
+  - measure_reaction_metrics
+  - is_measure_reaction_metrics
+  - measure_correspondence
+  - measure_correspondence_revise
+  - is_measure_correspondence
   - is_measure_calibration
   - tidy.measure_calibration
   - glance.measure_calibration
@@ -347,6 +356,19 @@ reference:
   - measure_loq
   - measure_lod_loq
   - tidy.measure_lod
+- title: Chromatography Method Development
+  desc: Gradient programs, method search spaces, and traceable separation objectives
+  contents:
+  - measure_gradient_program
+  - as_gradient_durations
+  - is_measure_gradient_program
+  - autoplot.measure_gradient_program
+  - measure_method_space
+  - is_measure_method_space
+  - measure_method_feasibility
+  - measure_method_sample
+  - measure_separation_objectives
+  - is_measure_separation_objectives
 - title: Precision & Accuracy
   desc: Method validation for precision and accuracy
   contents:

@@ -181,11 +181,11 @@ test_that("step_measure_batch_reference print method works", {
     update_role(sample_id, new_role = "id") |>
     step_measure_batch_reference(feature1, batch_col = "batch_id")
 
-  expect_output(print(rec$steps[[1]]), "batch correction")
+  expect_message(print(rec$steps[[1]]), "batch correction")
 
   rec_prepped <- prep(rec)
-  expect_output(print(rec_prepped$steps[[1]]), "1 features")
-  expect_output(print(rec_prepped$steps[[1]]), "2 batches")
+  expect_message(print(rec_prepped$steps[[1]]), "1 features")
+  expect_message(print(rec_prepped$steps[[1]]), "2 batches")
 })
 
 test_that("step_measure_batch_reference handles custom reference_type", {

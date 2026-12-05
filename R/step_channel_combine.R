@@ -241,21 +241,11 @@ print.step_measure_channel_combine <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  title <- paste0("Channel combination (strategy = ", x$strategy, ") ")
-  if (x$trained) {
-    cat(
-      title,
-      "from ",
-      paste(x$measure_cols, collapse = ", "),
-      " to ",
-      x$output_col,
-      sep = ""
-    )
-  } else {
-    cat(title, "<pending>", sep = "")
+  title <- paste0("Channel combination (strategy = ", x$strategy, ")")
+  if (x$trained && !is.null(x$output_col)) {
+    title <- paste0(title, " -> ", x$output_col)
   }
-  cat("\n")
-  invisible(x)
+  print_measure_step(title, x, width)
 }
 
 #' @rdname tidy.recipe

@@ -191,7 +191,7 @@ test_that("step_measure_peaks_detect print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_peaks_detect(algorithm = "prominence")
 
-  expect_output(print(rec$steps[[2]]), "Peak detection")
+  expect_message(print(rec$steps[[2]]), "Peak detection")
 })
 
 test_that("step_measure_peaks_detect tidy method works", {
@@ -276,7 +276,7 @@ test_that("step_measure_peaks_integrate print method works", {
     step_measure_peaks_detect() |>
     step_measure_peaks_integrate()
 
-  expect_output(print(rec$steps[[3]]), "Peak integration")
+  expect_message(print(rec$steps[[3]]), "Peak integration")
 })
 
 # ==============================================================================
@@ -428,7 +428,7 @@ test_that("step_measure_peaks_filter print method works", {
     step_measure_peaks_detect() |>
     step_measure_peaks_filter(min_height = 0.5, max_peaks = 3)
 
-  expect_output(print(rec$steps[[3]]), "Peak filtering")
+  expect_message(print(rec$steps[[3]]), "Peak filtering")
 })
 
 # ==============================================================================
@@ -508,7 +508,7 @@ test_that("step_measure_peaks_to_table print method works", {
     step_measure_peaks_detect() |>
     step_measure_peaks_to_table(max_peaks = 5)
 
-  expect_output(print(rec$steps[[3]]), "Convert peaks to table")
+  expect_message(print(rec$steps[[3]]), "Convert peaks to table")
 })
 
 # ==============================================================================

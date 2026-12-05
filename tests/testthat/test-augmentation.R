@@ -151,7 +151,7 @@ test_that("step_measure_augment_noise print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_augment_noise(sd = 0.05)
 
-  expect_output(print(rec$steps[[2]]), "gaussian noise.*0.05.*training only")
+  expect_message(print(rec$steps[[2]]), "gaussian noise.*0.05.*training only")
 })
 
 test_that("step_measure_augment_noise tidy method works", {
@@ -222,7 +222,7 @@ test_that("step_measure_augment_shift print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_augment_shift(max_shift = 3)
 
-  expect_output(print(rec$steps[[2]]), "x-shift.*3.*training only")
+  expect_message(print(rec$steps[[2]]), "x-shift.*3.*training only")
 })
 
 test_that("step_measure_augment_shift tidy method works", {
@@ -305,7 +305,7 @@ test_that("step_measure_augment_scale print method works", {
     step_measure_input_long(value, location = vars(location)) |>
     step_measure_augment_scale(range = c(0.8, 1.2))
 
-  expect_output(print(rec$steps[[2]]), "scaling.*0.8.*1.2.*training only")
+  expect_message(print(rec$steps[[2]]), "scaling.*0.8.*1.2.*training only")
 })
 
 test_that("step_measure_augment_scale tidy method works", {

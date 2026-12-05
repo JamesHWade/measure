@@ -99,7 +99,7 @@ test_that("step_measure_baseline_aspls print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_aspls()
 
-  expect_output(print(rec), "aspls baseline")
+  expect_message(print(rec), "aspls baseline")
 })
 
 test_that("step_measure_baseline_aspls is tunable", {
@@ -194,7 +194,7 @@ test_that("step_measure_baseline_iarpls print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_iarpls()
 
-  expect_output(print(rec), "iarpls baseline")
+  expect_message(print(rec), "iarpls baseline")
 })
 
 test_that("step_measure_baseline_iarpls is tunable", {
@@ -309,7 +309,7 @@ test_that("step_measure_baseline_fastchrom print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_baseline_fastchrom()
 
-  expect_output(print(rec), "FastChrom baseline")
+  expect_message(print(rec), "FastChrom baseline")
 })
 
 test_that("step_measure_baseline_fastchrom is tunable", {

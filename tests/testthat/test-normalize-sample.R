@@ -55,7 +55,7 @@ test_that("step_measure_normalize_sum print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_normalize_sum()
 
-  expect_output(print(rec), "Sum normalization")
+  expect_message(print(rec), "Sum normalization")
 })
 
 test_that("step_measure_normalize_sum warns on zero sum", {
@@ -128,7 +128,7 @@ test_that("step_measure_normalize_max print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_normalize_max()
 
-  expect_output(print(rec), "Max normalization")
+  expect_message(print(rec), "Max normalization")
 })
 
 # ==============================================================================
@@ -186,7 +186,7 @@ test_that("step_measure_normalize_range print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_normalize_range()
 
-  expect_output(print(rec), "Range.*normalization")
+  expect_message(print(rec), "Range.*normalization")
 })
 
 test_that("step_measure_normalize_range warns on constant spectrum", {
@@ -259,7 +259,7 @@ test_that("step_measure_normalize_vector print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_normalize_vector()
 
-  expect_output(print(rec), "L2.*normalization")
+  expect_message(print(rec), "L2.*normalization")
 })
 
 # ==============================================================================
@@ -319,7 +319,7 @@ test_that("step_measure_normalize_auc print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_normalize_auc()
 
-  expect_output(print(rec), "AUC normalization")
+  expect_message(print(rec), "AUC normalization")
 })
 
 # ==============================================================================
@@ -420,7 +420,7 @@ test_that("step_measure_normalize_peak print method works", {
     step_measure_input_long(transmittance, location = vars(channel)) |>
     step_measure_normalize_peak(location_min = 40, location_max = 60)
 
-  expect_output(print(rec), "Peak region normalization")
+  expect_message(print(rec), "Peak region normalization")
 })
 
 test_that("step_measure_normalize_peak tunable returns correct params", {
