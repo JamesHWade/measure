@@ -107,6 +107,14 @@ measure_acquisition <- function(
   scans <- .acq_canonical_scans(scans)
   arrays <- .acq_canonical_arrays(arrays)
 
+  lifted_annotations <- NULL
+  if (is_measure_record(record)) {
+    lifted_annotations <- attr(record, "measure_annotations", exact = TRUE)
+    if (!is.null(lifted_annotations)) {
+      attr(record, "measure_annotations") <- NULL
+    }
+  }
+
   out <- structure(
     list(
       record = record,
@@ -116,6 +124,9 @@ measure_acquisition <- function(
     ),
     class = c("measure_acquisition", "list")
   )
+  if (!is.null(lifted_annotations) && nrow(lifted_annotations) > 0L) {
+    attr(out, "measure_annotations") <- lifted_annotations
+  }
 
   .acq_validate(out)
   out
@@ -163,6 +174,10 @@ print.measure_acquisition <- function(x, ...) {
   cat("  Streams: ", nrow(x$streams), "\n", sep = "")
   cat("  Scans: ", nrow(x$scans), "\n", sep = "")
   cat("  Arrays: ", nrow(x$arrays), "\n", sep = "")
+  annotations <- attr(x, "measure_annotations", exact = TRUE)
+  if (!is.null(annotations) && nrow(annotations) > 0L) {
+    cat("  Annotations: ", nrow(annotations), "\n", sep = "")
+  }
   invisible(x)
 }
 
@@ -804,7 +819,11 @@ print.summary_measure_acquisition <- function(x, ...) {
   if (!is.list(x) || !identical(class(x), c("measure_acquisition", "list"))) {
     cli::cli_abort("{.arg x} must be a {.cls measure_acquisition} object.")
   }
-  .acq_check_attributes(x, c("names", "class"), "acquisition")
+  .acq_check_attributes(
+    x,
+    c("names", "class", "measure_annotations"),
+    "acquisition"
+  )
   components <- c("record", "streams", "scans", "arrays")
   if (!identical(names(x), components)) {
     cli::cli_abort(
@@ -963,6 +982,7 @@ print.summary_measure_acquisition <- function(x, ...) {
     "arrays",
     nrow(x$arrays)
   )
+  .vocab_validate_attached(x)
   invisible(x)
 }
 

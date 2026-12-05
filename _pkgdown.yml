@@ -471,6 +471,18 @@ reference:
   - read_measure_record_delim
   - write_measure_record
   - read_measure_record
+- title: Vocabulary Annotations
+  desc: Published analytical vocabulary annotations for records and results
+  contents:
+  - measure_vocabularies
+  - register_measure_vocabulary
+  - measure_role_vocabulary_map
+  - measure_term
+  - is_measure_term
+  - measure_annotations
+  - is_measure_annotations
+  - validate_measure_annotations
+  - measure_annotate
 
 - title: Acquisition Records
   desc: Identity-linked raw MS scans and two-dimensional arrays

@@ -11,6 +11,9 @@
   # Initialize the peak model registry
   .peak_model_registry_reset()
 
+  # Initialize the vocabulary registry
+  .measure_vocab_registry_reset()
+
   # Register measure itself as a pack
   register_measure_pack(
     pack_name = "measure",
@@ -26,6 +29,9 @@
 
   # Register core peak models
   .register_core_peak_models()
+
+  # Register core analytical vocabularies
+  .register_core_vocabularies()
 }
 
 #' Check if pybaselines is available
