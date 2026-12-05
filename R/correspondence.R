@@ -1700,7 +1700,54 @@ tidy.measure_correspondence <- function(
         }
       }
 
-      # 3. Same-run transitive bridge collision check (honoring ambiguity_margin)
+      # 3. Component-wide spectral hard-gate check (min_uv_cosine / min_ms_cosine)
+      if (!is.null(params$min_uv_cosine) || !is.null(params$min_ms_cosine)) {
+        spec_blocked <- FALSE
+        spec_note <- NA_character_
+        for (ia in members_a) {
+          for (ib in members_b) {
+            if (!is.null(params$min_uv_cosine)) {
+              uv_cos <- .uv_cosine_similarity(
+                obs$uv_spectrum[[ia]],
+                obs$uv_spectrum[[ib]]
+              )
+              if (is.finite(uv_cos) && uv_cos < params$min_uv_cosine) {
+                spec_blocked <- TRUE
+                spec_note <- "component_below_min_uv_cosine"
+                break
+              }
+            }
+            if (!is.null(params$min_ms_cosine)) {
+              ms_cos <- .ms_cosine_similarity(
+                obs$ms_spectrum[[ia]],
+                obs$ms_spectrum[[ib]],
+                mz_tol = params$mz_tol
+              )
+              if (is.finite(ms_cos) && ms_cos < params$min_ms_cosine) {
+                spec_blocked <- TRUE
+                spec_note <- "component_below_min_ms_cosine"
+                break
+              }
+            }
+          }
+          if (spec_blocked) {
+            break
+          }
+        }
+        if (spec_blocked) {
+          edges$edge_status[[e_i]] <- "rejected_transitive_spectral_conflict"
+          edges$evidence_note[[e_i]] <- spec_note
+          if (is.na(conflict_flags[[a]])) {
+            conflict_flags[[a]] <- "transitive_spectral_conflict"
+          }
+          if (is.na(conflict_flags[[b]])) {
+            conflict_flags[[b]] <- "transitive_spectral_conflict"
+          }
+          next
+        }
+      }
+
+      # 4. Same-run transitive bridge collision check (honoring ambiguity_margin)
       if (
         length(intersect(obs$run_id[members_a], obs$run_id[members_b])) > 0L
       ) {

@@ -747,4 +747,47 @@ test_that("measure_correspondence enforces component-level method policy, delimi
     asg_pb$track_id[asg_pb$feature_id == "F1"],
     asg_pb$track_id[asg_pb$feature_id == "F4"]
   ))
+
+  # 8. Missing-spectrum bridge cannot bypass min_uv_cosine or min_ms_cosine hard gates
+  obs_uv_gate <- tibble::tibble(
+    run_id = c("R1", "R2", "R3"),
+    feature_id = c("U1", "U2", "U3"),
+    location = c(5.0, 5.0, 5.0),
+    uv_spectrum = list(c(1, 0), NULL, c(0, 1))
+  )
+  corr_uv_gate <- measure_correspondence(
+    obs_uv_gate,
+    rt_sigma = 0.25,
+    min_uv_cosine = 0.95
+  )
+  asg_uvg <- tidy(corr_uv_gate, "assignments")
+  expect_false(identical(
+    asg_uvg$track_id[asg_uvg$feature_id == "U1"],
+    asg_uvg$track_id[asg_uvg$feature_id == "U3"]
+  ))
+  expect_true(any(
+    tidy(corr_uv_gate, "edges")$edge_status ==
+      "rejected_transitive_spectral_conflict"
+  ))
+
+  obs_ms_gate <- tibble::tibble(
+    run_id = c("R1", "R2", "R3"),
+    feature_id = c("M1", "M2", "M3"),
+    location = c(5.0, 5.0, 5.0),
+    ms_spectrum = list(
+      tibble::tibble(mz = c(100, 200), intensity = c(100, 10)),
+      NULL,
+      tibble::tibble(mz = c(300, 400), intensity = c(100, 10))
+    )
+  )
+  corr_ms_gate <- measure_correspondence(
+    obs_ms_gate,
+    rt_sigma = 0.25,
+    min_ms_cosine = 0.9
+  )
+  asg_msg <- tidy(corr_ms_gate, "assignments")
+  expect_false(identical(
+    asg_msg$track_id[asg_msg$feature_id == "M1"],
+    asg_msg$track_id[asg_msg$feature_id == "M3"]
+  ))
 })
