@@ -412,6 +412,19 @@ obj_print_data.measure_list <- function(x, ...) {
   invisible(x)
 }
 
+.measure_preserve_extra_attrs <- function(out, source) {
+  source_attrs <- attributes(source)
+  if (is.null(source_attrs)) {
+    return(out)
+  }
+  reserved <- c("class", "ptype", "names", .measure_value_metadata_attr)
+  extra <- source_attrs[setdiff(names(source_attrs), reserved)]
+  for (nm in names(extra)) {
+    attr(out, nm) <- extra[[nm]]
+  }
+  out
+}
+
 #' @exportS3Method vctrs::vec_restore
 vec_restore.measure_list <- function(x, to, ...) {
   out <- vctrs::new_list_of(
@@ -419,6 +432,7 @@ vec_restore.measure_list <- function(x, to, ...) {
     ptype = new_measure_tbl(),
     class = "measure_list"
   )
+  out <- .measure_preserve_extra_attrs(out, to)
   .measure_attach_value_metadata(out, to)
 }
 
@@ -526,6 +540,7 @@ vec_cast.list.measure_list <- function(x, to, ...) {
 `[.measure_list` <- function(x, i, ...) {
   out <- NextMethod()
   out <- new_measure_list(out)
+  out <- .measure_preserve_extra_attrs(out, x)
   .measure_attach_value_metadata(out, x)
 }
 

@@ -109,9 +109,9 @@ bake(rec, new_data = NULL)
 \seealso{
 \code{\link[=step_measure_surrogate_recovery]{step_measure_surrogate_recovery()}}, \code{\link[=measure_calibration_predict]{measure_calibration_predict()}}
 
-Other calibration: 
-\code{\link{measure_matrix_effect}()},
-\code{\link{step_measure_standard_addition}()},
-\code{\link{step_measure_surrogate_recovery}()}
+Other calibration:
+\code{\link[=measure_matrix_effect]{measure_matrix_effect()}},
+\code{\link[=step_measure_standard_addition]{step_measure_standard_addition()}},
+\code{\link[=step_measure_surrogate_recovery]{step_measure_surrogate_recovery()}}
 }
 \concept{calibration}

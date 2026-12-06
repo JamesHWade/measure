@@ -21,10 +21,10 @@ Perturbs initialized parameters to create diverse starting points for
 multi-start optimization strategies.
 }
 \seealso{
-Other peak-deconvolution: 
-\code{\link{assess_deconv_quality}()},
-\code{\link{check_quality_gates}()},
-\code{\link{initialize_peak_params}()},
-\code{\link{optimize_deconvolution}()}
+Other peak-deconvolution:
+\code{\link[=assess_deconv_quality]{assess_deconv_quality()}},
+\code{\link[=check_quality_gates]{check_quality_gates()}},
+\code{\link[=initialize_peak_params]{initialize_peak_params()}},
+\code{\link[=optimize_deconvolution]{optimize_deconvolution()}}
 }
 \concept{peak-deconvolution}

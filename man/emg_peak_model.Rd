@@ -40,9 +40,9 @@ plot(x, y, type = "l")
 
 }
 \seealso{
-Other peak-models: 
-\code{\link{bigaussian_peak_model}()},
-\code{\link{gaussian_peak_model}()},
-\code{\link{lorentzian_peak_model}()}
+Other peak-models:
+\code{\link[=bigaussian_peak_model]{bigaussian_peak_model()}},
+\code{\link[=gaussian_peak_model]{gaussian_peak_model()}},
+\code{\link[=lorentzian_peak_model]{lorentzian_peak_model()}}
 }
 \concept{peak-models}

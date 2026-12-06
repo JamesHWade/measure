@@ -91,9 +91,9 @@ ggplot2::autoplot(ba)
 \seealso{
 \code{\link[=measure_deming_regression]{measure_deming_regression()}}, \code{\link[=measure_passing_bablok]{measure_passing_bablok()}}
 
-Other method-comparison: 
-\code{\link{measure_deming_regression}()},
-\code{\link{measure_passing_bablok}()},
-\code{\link{measure_proficiency_score}()}
+Other method-comparison:
+\code{\link[=measure_deming_regression]{measure_deming_regression()}},
+\code{\link[=measure_passing_bablok]{measure_passing_bablok()}},
+\code{\link[=measure_proficiency_score]{measure_proficiency_score()}}
 }
 \concept{method-comparison}

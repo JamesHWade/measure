@@ -78,7 +78,7 @@
       name = "Chemical Methods Ontology",
       license = "CC BY 4.0",
       default_version = "2024-06-01",
-      id_pattern = "^CHMO:[0-9]{7}$",
+      id_pattern = "\\ACHMO:[0-9]{7}\\z",
       owner = "core",
       url = "https://obofoundry.org/ontology/chmo.html",
       description = "Analytical measurement techniques and experimental methods"
@@ -88,7 +88,7 @@
       name = "QUDT Quantities, Units, Dimensions and Data Types",
       license = "CC BY 4.0",
       default_version = "2.1.40",
-      id_pattern = "^(quantitykind|unit):[A-Za-z][A-Za-z0-9._-]*$",
+      id_pattern = "\\A(quantitykind|unit):[A-Za-z][A-Za-z0-9._-]*\\z",
       owner = "core",
       url = "https://qudt.org/",
       description = "Physical quantity kinds and machine-readable unit IRIs"
@@ -98,7 +98,7 @@
       name = "Unified Code for Units of Measure",
       license = "UCUM License",
       default_version = "2.1",
-      id_pattern = "^[!-~]+$",
+      id_pattern = "\\A[!-~]+\\z",
       owner = "core",
       url = "https://ucum.org/",
       description = "Case-sensitive machine-readable unit codes"
@@ -108,7 +108,7 @@
       name = "Allotrope Foundation Ontology",
       license = "CC BY 4.0",
       default_version = "2024-09",
-      id_pattern = "^AF[EOPQRX]_[0-9]{7}$",
+      id_pattern = "\\AAF[EOPQRX]_[0-9]{7}\\z",
       owner = "core",
       url = "https://www.allotrope.org/ontologies",
       description = "Analytical quantity kinds, roles, and laboratory entities"
@@ -118,7 +118,7 @@
       name = "W3C PROV Ontology",
       license = "W3C Software and Document License",
       default_version = "2013-04-30",
-      id_pattern = "^prov:[A-Za-z][A-Za-z0-9_-]*$",
+      id_pattern = "\\Aprov:[A-Za-z][A-Za-z0-9_-]*\\z",
       owner = "core",
       url = "https://www.w3.org/TR/prov-o/",
       description = "Processing activities, agents, and derivation provenance"
@@ -128,7 +128,7 @@
       name = "HUPO PSI-MS Controlled Vocabulary",
       license = "CC BY 4.0",
       default_version = "4.1.150",
-      id_pattern = "^MS:[0-9]{7}$",
+      id_pattern = "\\AMS:[0-9]{7}\\z",
       owner = "pack",
       url = "https://www.psidev.info/groups/mass-spectrometry",
       description = "Mass spectrometry scan, polarity, and analyzer terms"
@@ -138,7 +138,7 @@
       name = "nmrCV NMR Controlled Vocabulary",
       license = "CC BY 4.0",
       default_version = "1.1.0",
-      id_pattern = "^NMR:[0-9]{7}$",
+      id_pattern = "\\ANMR:[0-9]{7}\\z",
       owner = "pack",
       url = "https://nmrml.org/cv/",
       description = "NMR spectroscopy nucleus, pulse sequence, and acquisition terms"
@@ -148,7 +148,7 @@
       name = "Explicit local term namespace",
       license = "Local declaration",
       default_version = "local",
-      id_pattern = "^local:[a-z0-9][a-z0-9._-]*$",
+      id_pattern = "\\Alocal:[a-z0-9][a-z0-9._-]*\\z",
       owner = "core",
       url = NA_character_,
       description = "Explicit local identifier when no published vocabulary term fits"
@@ -241,7 +241,7 @@ register_measure_vocabulary <- function(
   }
 
   vocabulary <- .vocab_scalar_text(vocabulary, "vocabulary", call = call)
-  if (!grepl("^[a-z][a-z0-9-]*$", vocabulary, perl = TRUE)) {
+  if (!grepl("\\A[a-z][a-z0-9-]*\\z", vocabulary, perl = TRUE)) {
     cli::cli_abort(
       "{.arg vocabulary} must be lowercase letters, digits, or hyphens starting with a letter.",
       call = call
@@ -867,7 +867,10 @@ print.measure_annotations <- function(x, ...) {
   pattern,
   call = rlang::caller_env()
 ) {
-  if (!grepl(pattern, term_id, perl = TRUE)) {
+  if (
+    grepl("[\\r\\n]", term_id, perl = TRUE) ||
+      !grepl(pattern, term_id, perl = TRUE)
+  ) {
     cli::cli_abort(
       c(
         "Malformed identifier {.val {term_id}} for vocabulary {.val {vocabulary}}.",
@@ -1109,12 +1112,16 @@ print.measure_annotations <- function(x, ...) {
     return(invisible(annotations))
   }
 
-  check_ids <- function(type, allowed_ids, label_name) {
+  check_ids <- function(type, allowed_ids, label_name, allow_na = FALSE) {
     rows <- which(annotations$target_type == type)
     if (length(rows) == 0L) {
       return(invisible(NULL))
     }
-    missing_ids <- setdiff(annotations$target_id[rows], allowed_ids)
+    vals <- annotations$target_id[rows]
+    if (allow_na) {
+      vals <- vals[!is.na(vals)]
+    }
+    missing_ids <- setdiff(vals, allowed_ids)
     if (length(missing_ids) > 0L) {
       cli::cli_abort(
         "Annotation references unknown {label_name} ID{?s}: {.val {missing_ids}}.",
@@ -1123,17 +1130,33 @@ print.measure_annotations <- function(x, ...) {
     }
   }
 
-  if (is_measure_record(target)) {
-    forbidden <- intersect(
-      unique(annotations$target_type),
-      c("stream", "scan", "array", "result")
-    )
+  reject_forbidden <- function(forbidden_types, cls_label) {
+    forbidden <- intersect(unique(annotations$target_type), forbidden_types)
     if (length(forbidden) > 0L) {
       cli::cli_abort(
-        "Target type{?s} {.val {forbidden}} {?is/are} not valid on a {.cls measure_record}.",
+        "Target type {.val {forbidden}} is not valid on a {.cls {cls_label}}.",
         call = call
       )
     }
+  }
+
+  nd_allowed_axes <- function(nd_tbl) {
+    ndim <- attr(nd_tbl, "ndim", exact = TRUE)
+    if (
+      is.null(ndim) || !is.numeric(ndim) || length(ndim) != 1L || is.na(ndim)
+    ) {
+      return(character())
+    }
+    allowed_axes <- paste0("axis_", seq_len(as.integer(ndim)))
+    dim_names <- attr(nd_tbl, "dim_names", exact = TRUE)
+    if (!is.null(dim_names)) {
+      allowed_axes <- unique(c(allowed_axes, dim_names[!is.na(dim_names)]))
+    }
+    allowed_axes
+  }
+
+  if (is_measure_record(target)) {
+    reject_forbidden(c("stream", "scan", "array", "result"), "measure_record")
     check_ids("sample", target$samples$sample_id, "sample")
     check_ids("injection", target$injections$injection_id, "injection")
     check_ids("channel", target$channels$channel_id, "channel")
@@ -1142,13 +1165,7 @@ print.measure_annotations <- function(x, ...) {
     check_ids("axis", target$curves$curve_id, "curve (for axis)")
     check_ids("value", target$curves$curve_id, "curve (for value)")
   } else if (is_measure_acquisition(target)) {
-    forbidden <- intersect(unique(annotations$target_type), c("result"))
-    if (length(forbidden) > 0L) {
-      cli::cli_abort(
-        "Target type {.val result} is not valid on a {.cls measure_acquisition}.",
-        call = call
-      )
-    }
+    reject_forbidden("result", "measure_acquisition")
     check_ids("sample", target$record$samples$sample_id, "sample")
     check_ids("injection", target$record$injections$injection_id, "injection")
     check_ids("channel", target$record$channels$channel_id, "channel")
@@ -1157,14 +1174,144 @@ print.measure_annotations <- function(x, ...) {
     check_ids("stream", target$streams$stream_id, "stream")
     check_ids("scan", target$scans$scan_id, "scan")
     check_ids("array", target$arrays$array_id, "array")
+    axis_val_ids <- unique(c(
+      target$record$curves$curve_id,
+      target$streams$stream_id,
+      target$arrays$array_id
+    ))
+    check_ids("axis", axis_val_ids, "curve/stream/array (for axis)")
+    check_ids("value", axis_val_ids, "curve/stream/array (for value)")
   } else if (inherits(target, "measure_nd_tbl")) {
-    ndim <- attr(target, "ndim", exact = TRUE)
-    allowed_axes <- paste0("axis_", seq_len(ndim))
-    dim_names <- attr(target, "dim_names", exact = TRUE)
-    if (!is.null(dim_names)) {
-      allowed_axes <- unique(c(allowed_axes, dim_names[!is.na(dim_names)]))
+    reject_forbidden(
+      c(
+        "sample",
+        "injection",
+        "channel",
+        "curve",
+        "source",
+        "stream",
+        "scan",
+        "array",
+        "result"
+      ),
+      "measure_nd_tbl"
+    )
+    check_ids("axis", nd_allowed_axes(target), "nD axis")
+    check_ids("value", "value", "nD value")
+  } else if (inherits(target, "measure_nd_list")) {
+    reject_forbidden(
+      c(
+        "sample",
+        "injection",
+        "channel",
+        "curve",
+        "source",
+        "stream",
+        "scan",
+        "array",
+        "result"
+      ),
+      "measure_nd_list"
+    )
+    if (length(target) == 0L) {
+      ptype <- attr(target, "ptype", exact = TRUE)
+      allowed_axes <- if (inherits(ptype, "measure_nd_tbl")) {
+        nd_allowed_axes(ptype)
+      } else {
+        character()
+      }
+    } else {
+      member_axes <- lapply(target, nd_allowed_axes)
+      allowed_axes <- Reduce(intersect, member_axes) %||% character()
     }
     check_ids("axis", allowed_axes, "nD axis")
+    check_ids("value", "value", "nD value")
+  } else if (inherits(target, "measure_results")) {
+    reject_forbidden(
+      c("injection", "curve", "source", "stream", "scan", "array"),
+      "measure_results"
+    )
+    data <- target$data
+    is_df <- is.data.frame(data) &&
+      !is_measure_tbl(data) &&
+      !inherits(data, "measure_nd_tbl")
+    retained_results <- unique(c(
+      if (is_df) names(data) else character(),
+      target$measures %||% character()
+    ))
+    if (
+      length(retained_results) == 0L &&
+        (is_measure_tbl(data) ||
+          inherits(data, "measure_nd_tbl") ||
+          inherits(data, "measure_list"))
+    ) {
+      retained_results <- "value"
+    }
+    check_ids("result", retained_results, "result", allow_na = TRUE)
+    if ("sample" %in% annotations$target_type) {
+      sample_ids <- character()
+      if (is_df) {
+        if ("sample_id" %in% names(data)) {
+          sample_ids <- as.character(data[["sample_id"]])
+        } else if (length(target$id_cols) > 0L) {
+          valid_id_cols <- intersect(target$id_cols, names(data))
+          if (length(valid_id_cols) > 0L) {
+            sample_ids <- unique(unlist(lapply(valid_id_cols, function(col) {
+              as.character(data[[col]])
+            })))
+          }
+        }
+      }
+      check_ids("sample", sample_ids, "sample")
+    }
+    if ("channel" %in% annotations$target_type) {
+      channel_ids <- if (is_df) names(data) else character()
+      check_ids("channel", channel_ids, "channel")
+    }
+    if (
+      "axis" %in%
+        annotations$target_type ||
+        "value" %in% annotations$target_type
+    ) {
+      meas_names <- target$measures %||% character()
+      if (inherits(data, "measure_nd_tbl")) {
+        axis_ids <- nd_allowed_axes(data)
+        value_ids <- "value"
+      } else if (inherits(data, "measure_nd_list")) {
+        axis_ids <- if (length(data) > 0L) {
+          Reduce(intersect, lapply(data, nd_allowed_axes)) %||% character()
+        } else {
+          ptype <- attr(data, "ptype", exact = TRUE)
+          if (inherits(ptype, "measure_nd_tbl")) {
+            nd_allowed_axes(ptype)
+          } else {
+            character()
+          }
+        }
+        value_ids <- "value"
+      } else if (is_df) {
+        meas_cols <- find_measure_cols(data)
+        nd_cols <- intersect(
+          meas_cols,
+          names(data)[vapply(data, inherits, logical(1), "measure_nd_list")]
+        )
+        nd_axes <- unique(unlist(lapply(nd_cols, function(col) {
+          col_val <- data[[col]]
+          if (length(col_val) > 0L) {
+            nd_allowed_axes(col_val[[1L]])
+          } else {
+            character()
+          }
+        })))
+        axis_ids <- unique(c(meas_cols, meas_names, nd_axes))
+        value_ids <- unique(c(meas_cols, meas_names))
+      } else {
+        axis_ids <- unique(c("location", meas_names))
+        value_ids <- unique(c("value", meas_names))
+      }
+      check_ids("axis", axis_ids, "axis")
+      check_ids("value", value_ids, "value")
+    }
   }
 
   invisible(annotations)

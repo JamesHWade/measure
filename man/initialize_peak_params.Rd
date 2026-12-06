@@ -47,10 +47,10 @@ init_params <- initialize_peak_params(x, y, n_peaks = 2, models = models)
 
 }
 \seealso{
-Other peak-deconvolution: 
-\code{\link{add_param_jitter}()},
-\code{\link{assess_deconv_quality}()},
-\code{\link{check_quality_gates}()},
-\code{\link{optimize_deconvolution}()}
+Other peak-deconvolution:
+\code{\link[=add_param_jitter]{add_param_jitter()}},
+\code{\link[=assess_deconv_quality]{assess_deconv_quality()}},
+\code{\link[=check_quality_gates]{check_quality_gates()}},
+\code{\link[=optimize_deconvolution]{optimize_deconvolution()}}
 }
 \concept{peak-deconvolution}

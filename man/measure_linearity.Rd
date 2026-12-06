@@ -76,8 +76,8 @@ print(result)
 \seealso{
 \code{\link[=measure_accuracy]{measure_accuracy()}}, \code{\link[=measure_calibration_fit]{measure_calibration_fit()}}
 
-Other accuracy: 
-\code{\link{measure_accuracy}()},
-\code{\link{measure_carryover}()}
+Other accuracy:
+\code{\link[=measure_accuracy]{measure_accuracy()}},
+\code{\link[=measure_carryover]{measure_carryover()}}
 }
 \concept{accuracy}

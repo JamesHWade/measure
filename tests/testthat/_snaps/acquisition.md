@@ -116,3 +116,4 @@
     Condition
       Error in `.acq_check_table_shape()`:
       ! Columns in record table channels must each have a length matching its row count.
+

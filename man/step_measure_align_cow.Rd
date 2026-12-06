@@ -90,10 +90,10 @@ for chemometric data analysis using correlation optimised warping.
 Journal of Chromatography A, 805, 17-35.
 }
 \seealso{
-Other measure-align: 
-\code{\link{step_measure_align_dtw}()},
-\code{\link{step_measure_align_ptw}()},
-\code{\link{step_measure_align_reference}()},
-\code{\link{step_measure_align_shift}()}
+Other measure-align:
+\code{\link[=step_measure_align_dtw]{step_measure_align_dtw()}},
+\code{\link[=step_measure_align_ptw]{step_measure_align_ptw()}},
+\code{\link[=step_measure_align_reference]{step_measure_align_reference()}},
+\code{\link[=step_measure_align_shift]{step_measure_align_shift()}}
 }
 \concept{measure-align}

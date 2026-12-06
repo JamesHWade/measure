@@ -562,12 +562,13 @@ test_that("end-to-end infrared spectrum (SBO.jdx) annotates technique, axes, uni
     recipes::prep()
   area <- recipes::bake(integrator, new_data = NULL)$area_band[[1L]]
   expect_equal(area, 5.651018156303961, tolerance = 1e-12)
+  processed$area_band <- area
 
   # Annotate the processed measure_results object with reported band semantics
   res <- measure_results(
     processed,
     measures = "spectrum",
-    id_cols = "sample_id"
+    id_cols = c("sample_id", "area_band")
   ) |>
     measure_annotate(
       target_type = "result",
@@ -610,4 +611,213 @@ test_that("end-to-end infrared spectrum (SBO.jdx) annotates technique, axes, uni
   res_ann <- measure_annotations(res)
   expect_identical(nrow(res_ann), 3L)
   expect_true("local:endpoint-baseline-band-area" %in% res_ann$term_id)
+  expect_true("area_band" %in% names(res$data))
+})
+
+test_that("trailing newlines, empty/invalid acquisition tables, and dangling targets are rejected", {
+  # Trailing newlines are rejected in both vocabulary registration and built-in term IDs
+  expect_error(
+    register_measure_vocabulary(
+      vocabulary = "obi\n",
+      name = "Bad",
+      license = "CC0",
+      default_version = "1",
+      id_pattern = "\\AOBI:[0-9]{7}\\z"
+    ),
+    "lowercase letters"
+  )
+  expect_error(
+    measure_term("chmo", "CHMO:0000630\n"),
+    "Malformed identifier"
+  )
+  expect_error(
+    measure_term("ucum", "cm-1\n"),
+    "Malformed identifier|whitespace"
+  )
+
+  # Invalid zero-row annotation table on record is rejected before lifting in measure_acquisition
+  rec <- measure_record(
+    samples = tibble::tibble(sample_id = "s1"),
+    injections = tibble::tibble(injection_id = "i1", sample_id = "s1"),
+    channels = tibble::tibble(channel_id = "c1"),
+    curves = tibble::tibble(
+      curve_id = "k1",
+      injection_id = "i1",
+      channel_id = "c1",
+      .measures = list(new_measure_tbl(1:3, c(1, 2, 1)))
+    )
+  )
+  attr(rec, "measure_annotations") <- tibble::tibble(wrong = character())
+  expect_error(measure_acquisition(rec), "unknown column")
+  attr(rec, "measure_annotations") <- tibble::tibble(target_type = character())
+  expect_error(measure_acquisition(rec), "missing required column")
+
+  # Dangling axis/value references on measure_acquisition (including deleted curve) are rejected
+  rec_ok <- measure_record(
+    samples = tibble::tibble(sample_id = "s1"),
+    injections = tibble::tibble(injection_id = "i1", sample_id = "s1"),
+    channels = tibble::tibble(channel_id = "c1"),
+    curves = tibble::tibble(
+      curve_id = "k1",
+      injection_id = "i1",
+      channel_id = "c1",
+      .measures = list(new_measure_tbl(1:3, c(1, 2, 1)))
+    )
+  )
+  acq <- measure_acquisition(rec_ok)
+  expect_error(
+    measure_annotate(
+      acq,
+      target_type = "axis",
+      target_id = "missing-curve",
+      element = "axis_unit",
+      term = measure_term("ucum", "min"),
+      declared_by = "tester"
+    ),
+    "unknown curve/stream/array"
+  )
+  expect_no_error(
+    measure_annotate(
+      acq,
+      target_type = "value",
+      target_id = "k1",
+      element = "value_unit",
+      term = measure_term("ucum", "mAU"),
+      declared_by = "tester"
+    )
+  )
+
+  # measure_nd_tbl & measure_nd_list reject unsupported target types and missing axes
+  nd_tbl <- new_measure_nd_tbl(
+    location_1 = c(1, 1, 2, 2),
+    location_2 = c(10, 20, 10, 20),
+    value = c(1, 2, 3, 4),
+    dim_names = c("time", "wavelength"),
+    dim_units = c("min", "nm")
+  )
+  nd_list <- new_measure_nd_list(list(nd_tbl))
+  nd_empty <- nd_list[0L]
+
+  expect_error(
+    measure_annotate(
+      nd_tbl,
+      target_type = "scan",
+      target_id = "scan-1",
+      element = "custom",
+      term = measure_term("local", "local:test"),
+      declared_by = "tester"
+    ),
+    "not valid on a"
+  )
+  expect_error(
+    measure_annotate(
+      nd_list,
+      target_type = "axis",
+      target_id = "nonexistent_axis",
+      element = "axis_unit",
+      term = measure_term("ucum", "nm"),
+      declared_by = "tester"
+    ),
+    "unknown nD axis"
+  )
+  expect_error(
+    measure_annotate(
+      nd_empty,
+      target_type = "axis",
+      target_id = "nonexistent_axis",
+      element = "axis_unit",
+      term = measure_term("ucum", "nm"),
+      declared_by = "tester"
+    ),
+    "unknown nD axis"
+  )
+  expect_no_error(
+    measure_annotate(
+      nd_empty,
+      target_type = "axis",
+      target_id = "axis_2",
+      element = "axis_unit",
+      term = measure_term("ucum", "nm"),
+      declared_by = "tester"
+    )
+  )
+  nd_named_empty <- vctrs::new_list_of(
+    list(),
+    ptype = nd_tbl[0L, ],
+    class = c("measure_nd_list", "measure_list")
+  )
+  expect_no_error(
+    measure_annotate(
+      nd_named_empty,
+      target_type = "axis",
+      target_id = "wavelength",
+      element = "axis_unit",
+      term = measure_term("ucum", "nm"),
+      declared_by = "tester"
+    )
+  )
+
+  # measure_results validates target_type and retained result IDs while preserving missing target_id
+  tbl_df <- tibble::tibble(
+    sample_id = "s1",
+    signal = new_measure_list(list(new_measure_tbl(1:3, c(1, 2, 1)))),
+    peak_area = 2.0
+  )
+  res <- measure_results(
+    tbl_df,
+    measures = "signal",
+    id_cols = c("sample_id", "peak_area")
+  )
+  expect_error(
+    measure_annotate(
+      res,
+      target_type = "scan",
+      target_id = "scan-1",
+      element = "custom",
+      term = measure_term("local", "local:test"),
+      declared_by = "tester"
+    ),
+    "not valid on a"
+  )
+  expect_error(
+    measure_annotate(
+      res,
+      target_type = "result",
+      target_id = "absent_result",
+      element = "quantity_kind",
+      term = measure_term("local", "local:test"),
+      declared_by = "tester"
+    ),
+    "unknown result"
+  )
+  expect_no_error(
+    measure_annotate(
+      res,
+      target_type = "result",
+      target_id = NA_character_,
+      element = "quantity_kind",
+      term = measure_term("local", "local:whole-result"),
+      declared_by = "tester"
+    )
+  )
+})
+
+test_that("measure_list preserves custom extension attributes across subsetting", {
+  df <- tibble::tibble(
+    sample_id = c("a", "b"),
+    sig = new_measure_list(list(
+      new_measure_tbl(1:3, c(1, 2, 1)),
+      new_measure_tbl(1:3, c(2, 4, 2))
+    ))
+  )
+  attr(df$sig, "sec_concentration_unit") <- "mg/mL"
+  reordered <- df[c(2L, 1L), ]
+  expect_identical(
+    attr(reordered$sig, "sec_concentration_unit", exact = TRUE),
+    "mg/mL"
+  )
+  expect_identical(
+    attr(df$sig[2:1], "sec_concentration_unit", exact = TRUE),
+    "mg/mL"
+  )
 })

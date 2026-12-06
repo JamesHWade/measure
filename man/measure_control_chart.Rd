@@ -74,8 +74,8 @@ print(chart)
 \seealso{
 \code{\link[=measure_control_limits]{measure_control_limits()}}, \code{\link[=autoplot.measure_control_chart]{autoplot.measure_control_chart()}}
 
-Other control-charts: 
-\code{\link{measure_control_limits}()},
-\code{\link{measure_system_suitability}()}
+Other control-charts:
+\code{\link[=measure_control_limits]{measure_control_limits()}},
+\code{\link[=measure_system_suitability]{measure_system_suitability()}}
 }
 \concept{control-charts}

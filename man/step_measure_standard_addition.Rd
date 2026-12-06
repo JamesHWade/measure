@@ -130,9 +130,9 @@ bake(rec, new_data = NULL)
 \seealso{
 \code{\link[=measure_matrix_effect]{measure_matrix_effect()}}, \code{\link[=measure_calibration]{measure_calibration()}}
 
-Other calibration: 
-\code{\link{measure_matrix_effect}()},
-\code{\link{step_measure_dilution_correct}()},
-\code{\link{step_measure_surrogate_recovery}()}
+Other calibration:
+\code{\link[=measure_matrix_effect]{measure_matrix_effect()}},
+\code{\link[=step_measure_dilution_correct]{step_measure_dilution_correct()}},
+\code{\link[=step_measure_surrogate_recovery]{step_measure_surrogate_recovery()}}
 }
 \concept{calibration}

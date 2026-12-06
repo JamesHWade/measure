@@ -67,8 +67,8 @@ bake(rec, new_data = NULL)
 \code{\link[=step_measure_exclude]{step_measure_exclude()}} for removing specific ranges,
 \code{\link[=step_measure_resample]{step_measure_resample()}} for interpolating to a new grid
 
-Other region-operations: 
-\code{\link{step_measure_exclude}()},
-\code{\link{step_measure_resample}()}
+Other region-operations:
+\code{\link[=step_measure_exclude]{step_measure_exclude()}},
+\code{\link[=step_measure_resample]{step_measure_resample()}}
 }
 \concept{region-operations}

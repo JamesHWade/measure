@@ -72,10 +72,10 @@ Eilers, P.H.C. (2004). Parametric Time Warping.
 Analytical Chemistry, 76(2), 404-411.
 }
 \seealso{
-Other measure-align: 
-\code{\link{step_measure_align_cow}()},
-\code{\link{step_measure_align_dtw}()},
-\code{\link{step_measure_align_reference}()},
-\code{\link{step_measure_align_shift}()}
+Other measure-align:
+\code{\link[=step_measure_align_cow]{step_measure_align_cow()}},
+\code{\link[=step_measure_align_dtw]{step_measure_align_dtw()}},
+\code{\link[=step_measure_align_reference]{step_measure_align_reference()}},
+\code{\link[=step_measure_align_shift]{step_measure_align_shift()}}
 }
 \concept{measure-align}

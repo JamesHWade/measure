@@ -104,9 +104,9 @@ tidy(result)
 \seealso{
 \code{\link[=measure_bland_altman]{measure_bland_altman()}}, \code{\link[=measure_passing_bablok]{measure_passing_bablok()}}
 
-Other method-comparison: 
-\code{\link{measure_bland_altman}()},
-\code{\link{measure_passing_bablok}()},
-\code{\link{measure_proficiency_score}()}
+Other method-comparison:
+\code{\link[=measure_bland_altman]{measure_bland_altman()}},
+\code{\link[=measure_passing_bablok]{measure_passing_bablok()}},
+\code{\link[=measure_proficiency_score]{measure_proficiency_score()}}
 }
 \concept{method-comparison}

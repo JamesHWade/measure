@@ -72,9 +72,9 @@ rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 bake(rec, new_data = NULL)
 }
 \seealso{
-Other measure-features: 
-\code{\link{step_measure_bin}()},
-\code{\link{step_measure_integrals}()},
-\code{\link{step_measure_ratios}()}
+Other measure-features:
+\code{\link[=step_measure_bin]{step_measure_bin()}},
+\code{\link[=step_measure_integrals]{step_measure_integrals()}},
+\code{\link[=step_measure_ratios]{step_measure_ratios()}}
 }
 \concept{measure-features}

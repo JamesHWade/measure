@@ -32,7 +32,7 @@ have been estimated.}
 for each measure column. This is \code{NULL} until the step is trained.}
 
 \item{skip}{A logical. Should the step be skipped when the recipe is baked
-by \code{\link[recipes:bake]{recipes::bake()}}? While all operations are baked when \code{\link[recipes:prep]{recipes::prep()}} is run, some
+by \code{\link[recipes:bake]{bake()}}? While all operations are baked when \code{\link[recipes:prep]{prep()}} is run, some
 operations may not be able to be conducted on new data (e.g. processing
 the outcome variable(s)). Care should be taken when using \code{skip = TRUE}
 as it may affect the computations for subsequent operations.}
@@ -94,10 +94,10 @@ the biological information content of metabolomics data. BMC Genomics, 7:142.
 \seealso{
 \code{\link[=step_measure_scale_auto]{step_measure_scale_auto()}}, \code{\link[=step_measure_center]{step_measure_center()}}
 
-Other measure-scaling: 
-\code{\link{step_measure_center}()},
-\code{\link{step_measure_scale_auto}()},
-\code{\link{step_measure_scale_range}()},
-\code{\link{step_measure_scale_vast}()}
+Other measure-scaling:
+\code{\link[=step_measure_center]{step_measure_center()}},
+\code{\link[=step_measure_scale_auto]{step_measure_scale_auto()}},
+\code{\link[=step_measure_scale_range]{step_measure_scale_range()}},
+\code{\link[=step_measure_scale_vast]{step_measure_scale_vast()}}
 }
 \concept{measure-scaling}

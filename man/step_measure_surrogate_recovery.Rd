@@ -125,9 +125,9 @@ bake(rec, new_data = NULL)
 \seealso{
 \code{\link[=step_measure_dilution_correct]{step_measure_dilution_correct()}}, \code{\link[=measure_matrix_effect]{measure_matrix_effect()}}
 
-Other calibration: 
-\code{\link{measure_matrix_effect}()},
-\code{\link{step_measure_dilution_correct}()},
-\code{\link{step_measure_standard_addition}()}
+Other calibration:
+\code{\link[=measure_matrix_effect]{measure_matrix_effect()}},
+\code{\link[=step_measure_dilution_correct]{step_measure_dilution_correct()}},
+\code{\link[=step_measure_standard_addition]{step_measure_standard_addition()}}
 }
 \concept{calibration}

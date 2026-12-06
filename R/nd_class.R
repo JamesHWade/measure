@@ -671,11 +671,12 @@ obj_print_data.measure_nd_list <- function(x, ...) {
 
 #' @exportS3Method vctrs::vec_restore
 vec_restore.measure_nd_list <- function(x, to, ...) {
-  vctrs::new_list_of(
+  out <- vctrs::new_list_of(
     unclass(x),
     ptype = .measure_nd_list_ptype(to),
     class = c("measure_nd_list", "measure_list")
   )
+  .measure_preserve_extra_attrs(out, to)
 }
 
 #' @exportS3Method vctrs::vec_ptype2

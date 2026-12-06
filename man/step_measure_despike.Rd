@@ -87,12 +87,12 @@ rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 bake(rec, new_data = NULL)
 }
 \seealso{
-Other measure-smoothing: 
-\code{\link{step_measure_filter_fourier}()},
-\code{\link{step_measure_savitzky_golay}()},
-\code{\link{step_measure_smooth_gaussian}()},
-\code{\link{step_measure_smooth_ma}()},
-\code{\link{step_measure_smooth_median}()},
-\code{\link{step_measure_smooth_wavelet}()}
+Other measure-smoothing:
+\code{\link[=step_measure_filter_fourier]{step_measure_filter_fourier()}},
+\code{\link[=step_measure_savitzky_golay]{step_measure_savitzky_golay()}},
+\code{\link[=step_measure_smooth_gaussian]{step_measure_smooth_gaussian()}},
+\code{\link[=step_measure_smooth_ma]{step_measure_smooth_ma()}},
+\code{\link[=step_measure_smooth_median]{step_measure_smooth_median()}},
+\code{\link[=step_measure_smooth_wavelet]{step_measure_smooth_wavelet()}}
 }
 \concept{measure-smoothing}

@@ -121,9 +121,9 @@ corrected <- bake(rec, new_data = NULL)
 \seealso{
 \code{\link[=measure_detect_drift]{measure_detect_drift()}} for drift detection before correction.
 
-Other drift-correction: 
-\code{\link{step_measure_drift_linear}()},
-\code{\link{step_measure_drift_spline}()},
-\code{\link{step_measure_qc_bracket}()}
+Other drift-correction:
+\code{\link[=step_measure_drift_linear]{step_measure_drift_linear()}},
+\code{\link[=step_measure_drift_spline]{step_measure_drift_spline()}},
+\code{\link[=step_measure_qc_bracket]{step_measure_qc_bracket()}}
 }
 \concept{drift-correction}

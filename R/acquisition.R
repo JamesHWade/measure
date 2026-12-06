@@ -111,6 +111,7 @@ measure_acquisition <- function(
   if (is_measure_record(record)) {
     lifted_annotations <- attr(record, "measure_annotations", exact = TRUE)
     if (!is.null(lifted_annotations)) {
+      validate_measure_annotations(lifted_annotations, target = record)
       attr(record, "measure_annotations") <- NULL
     }
   }

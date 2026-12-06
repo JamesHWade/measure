@@ -80,8 +80,8 @@ library(recipes)
 #   prep()
 }
 \seealso{
-Other measure-chromatography: 
-\code{\link{step_measure_mw_averages}()},
-\code{\link{step_measure_mw_distribution}()}
+Other measure-chromatography:
+\code{\link[=step_measure_mw_averages]{step_measure_mw_averages()}},
+\code{\link[=step_measure_mw_distribution]{step_measure_mw_distribution()}}
 }
 \concept{measure-chromatography}

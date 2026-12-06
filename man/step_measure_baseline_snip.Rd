@@ -74,24 +74,24 @@ for the quantitative analysis of PIXE spectra in geoscience applications.
 Nuclear Instruments and Methods in Physics Research B, 34, 396-402.
 }
 \seealso{
-Other measure-baseline: 
-\code{\link{step_measure_baseline_airpls}()},
-\code{\link{step_measure_baseline_als}()},
-\code{\link{step_measure_baseline_arpls}()},
-\code{\link{step_measure_baseline_aspls}()},
-\code{\link{step_measure_baseline_auto}()},
-\code{\link{step_measure_baseline_custom}()},
-\code{\link{step_measure_baseline_fastchrom}()},
-\code{\link{step_measure_baseline_gpc}()},
-\code{\link{step_measure_baseline_iarpls}()},
-\code{\link{step_measure_baseline_minima}()},
-\code{\link{step_measure_baseline_morph}()},
-\code{\link{step_measure_baseline_morphological}()},
-\code{\link{step_measure_baseline_poly}()},
-\code{\link{step_measure_baseline_py}()},
-\code{\link{step_measure_baseline_rf}()},
-\code{\link{step_measure_baseline_rolling}()},
-\code{\link{step_measure_baseline_tophat}()},
-\code{\link{step_measure_detrend}()}
+Other measure-baseline:
+\code{\link[=step_measure_baseline_airpls]{step_measure_baseline_airpls()}},
+\code{\link[=step_measure_baseline_als]{step_measure_baseline_als()}},
+\code{\link[=step_measure_baseline_arpls]{step_measure_baseline_arpls()}},
+\code{\link[=step_measure_baseline_aspls]{step_measure_baseline_aspls()}},
+\code{\link[=step_measure_baseline_auto]{step_measure_baseline_auto()}},
+\code{\link[=step_measure_baseline_custom]{step_measure_baseline_custom()}},
+\code{\link[=step_measure_baseline_fastchrom]{step_measure_baseline_fastchrom()}},
+\code{\link[=step_measure_baseline_gpc]{step_measure_baseline_gpc()}},
+\code{\link[=step_measure_baseline_iarpls]{step_measure_baseline_iarpls()}},
+\code{\link[=step_measure_baseline_minima]{step_measure_baseline_minima()}},
+\code{\link[=step_measure_baseline_morph]{step_measure_baseline_morph()}},
+\code{\link[=step_measure_baseline_morphological]{step_measure_baseline_morphological()}},
+\code{\link[=step_measure_baseline_poly]{step_measure_baseline_poly()}},
+\code{\link[=step_measure_baseline_py]{step_measure_baseline_py()}},
+\code{\link[=step_measure_baseline_rf]{step_measure_baseline_rf()}},
+\code{\link[=step_measure_baseline_rolling]{step_measure_baseline_rolling()}},
+\code{\link[=step_measure_baseline_tophat]{step_measure_baseline_tophat()}},
+\code{\link[=step_measure_detrend]{step_measure_detrend()}}
 }
 \concept{measure-baseline}

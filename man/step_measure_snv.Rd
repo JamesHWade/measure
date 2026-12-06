@@ -28,7 +28,7 @@ measure columns when working with multiple measurement types.}
 have been estimated.}
 
 \item{skip}{A logical. Should the step be skipped when the recipe is baked
-by \code{\link[recipes:bake]{recipes::bake()}}? While all operations are baked when \code{\link[recipes:prep]{recipes::prep()}} is run, some
+by \code{\link[recipes:bake]{bake()}}? While all operations are baked when \code{\link[recipes:prep]{prep()}} is run, some
 operations may not be able to be conducted on new data (e.g. processing
 the outcome variable(s)). Care should be taken when using \code{skip = TRUE}
 as it may affect the computations for subsequent operations.}
@@ -81,22 +81,22 @@ rec <-
 bake(rec, new_data = NULL)
 }
 \seealso{
-Other measure-preprocessing: 
-\code{\link{step_measure_absorbance}()},
-\code{\link{step_measure_calibrate_x}()},
-\code{\link{step_measure_calibrate_y}()},
-\code{\link{step_measure_derivative}()},
-\code{\link{step_measure_derivative_gap}()},
-\code{\link{step_measure_emsc}()},
-\code{\link{step_measure_kubelka_munk}()},
-\code{\link{step_measure_log}()},
-\code{\link{step_measure_map}()},
-\code{\link{step_measure_msc}()},
-\code{\link{step_measure_normalize_istd}()},
-\code{\link{step_measure_osc}()},
-\code{\link{step_measure_ratio_reference}()},
-\code{\link{step_measure_subtract_blank}()},
-\code{\link{step_measure_subtract_reference}()},
-\code{\link{step_measure_transmittance}()}
+Other measure-preprocessing:
+\code{\link[=step_measure_absorbance]{step_measure_absorbance()}},
+\code{\link[=step_measure_calibrate_x]{step_measure_calibrate_x()}},
+\code{\link[=step_measure_calibrate_y]{step_measure_calibrate_y()}},
+\code{\link[=step_measure_derivative]{step_measure_derivative()}},
+\code{\link[=step_measure_derivative_gap]{step_measure_derivative_gap()}},
+\code{\link[=step_measure_emsc]{step_measure_emsc()}},
+\code{\link[=step_measure_kubelka_munk]{step_measure_kubelka_munk()}},
+\code{\link[=step_measure_log]{step_measure_log()}},
+\code{\link[=step_measure_map]{step_measure_map()}},
+\code{\link[=step_measure_msc]{step_measure_msc()}},
+\code{\link[=step_measure_normalize_istd]{step_measure_normalize_istd()}},
+\code{\link[=step_measure_osc]{step_measure_osc()}},
+\code{\link[=step_measure_ratio_reference]{step_measure_ratio_reference()}},
+\code{\link[=step_measure_subtract_blank]{step_measure_subtract_blank()}},
+\code{\link[=step_measure_subtract_reference]{step_measure_subtract_reference()}},
+\code{\link[=step_measure_transmittance]{step_measure_transmittance()}}
 }
 \concept{measure-preprocessing}

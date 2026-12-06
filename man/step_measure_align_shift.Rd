@@ -77,10 +77,10 @@ rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 bake(rec, new_data = NULL)
 }
 \seealso{
-Other measure-align: 
-\code{\link{step_measure_align_cow}()},
-\code{\link{step_measure_align_dtw}()},
-\code{\link{step_measure_align_ptw}()},
-\code{\link{step_measure_align_reference}()}
+Other measure-align:
+\code{\link[=step_measure_align_cow]{step_measure_align_cow()}},
+\code{\link[=step_measure_align_dtw]{step_measure_align_dtw()}},
+\code{\link[=step_measure_align_ptw]{step_measure_align_ptw()}},
+\code{\link[=step_measure_align_reference]{step_measure_align_reference()}}
 }
 \concept{measure-align}
