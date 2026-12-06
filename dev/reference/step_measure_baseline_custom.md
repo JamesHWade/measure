@@ -132,7 +132,7 @@ To make parameters tunable with `dials`, provide a `tunable` argument:
     )
 
 In a recipe,
-[`tune::extract_parameter_set_dials()`](https://tune.tidymodels.org/reference/reexports.html)
+[`tune::extract_parameter_set_dials()`](https://hardhat.tidymodels.org/reference/hardhat-extract.html)
 discovers this argument. Finalize it with
 [`tune::finalize_recipe()`](https://tune.tidymodels.org/reference/finalize_model.html)
 before calling

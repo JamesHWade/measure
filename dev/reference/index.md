@@ -769,6 +769,31 @@ Explicit identities and metadata for independent measurement curves
   [`read_measure_record()`](https://jameshwade.github.io/measure/dev/reference/record-bundle.md)
   : Read and write native measurement record bundles
 
+## Vocabulary Annotations
+
+Published analytical vocabulary annotations for records and results
+
+- [`measure_vocabularies()`](https://jameshwade.github.io/measure/dev/reference/measure_vocabularies.md)
+  : List supported analytical vocabularies
+- [`register_measure_vocabulary()`](https://jameshwade.github.io/measure/dev/reference/register_measure_vocabulary.md)
+  : Register an analytical vocabulary
+- [`measure_role_vocabulary_map()`](https://jameshwade.github.io/measure/dev/reference/measure_role_vocabulary_map.md)
+  : Map core sample roles to published vocabulary terms
+- [`measure_term()`](https://jameshwade.github.io/measure/dev/reference/measure_term.md)
+  [`print(`*`<measure_term>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_term.md)
+  : Construct a validated vocabulary term
+- [`is_measure_term()`](https://jameshwade.github.io/measure/dev/reference/is_measure_term.md)
+  : Test whether an object is a vocabulary term
+- [`measure_annotations()`](https://jameshwade.github.io/measure/dev/reference/measure_annotations.md)
+  [`print(`*`<measure_annotations>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_annotations.md)
+  : Retrieve or construct vocabulary annotations
+- [`is_measure_annotations()`](https://jameshwade.github.io/measure/dev/reference/is_measure_annotations.md)
+  : Test whether an object is a vocabulary annotation table
+- [`validate_measure_annotations()`](https://jameshwade.github.io/measure/dev/reference/validate_measure_annotations.md)
+  : Validate a vocabulary annotation table
+- [`measure_annotate()`](https://jameshwade.github.io/measure/dev/reference/measure_annotate.md)
+  : Annotate a measurement object with published vocabulary terms
+
 ## Acquisition Records
 
 Identity-linked raw MS scans and two-dimensional arrays

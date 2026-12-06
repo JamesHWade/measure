@@ -587,6 +587,242 @@ promise to retain the record’s units, source hashes, or source-row
 references.</p>
 </div>
 <div class="section level2">
+<h2 id="annotate-records-with-published-vocabularies">Annotate records with published vocabularies<a class="anchor" aria-label="anchor" href="#annotate-records-with-published-vocabularies"></a>
+</h2>
+<p>Record columns such as <code>axis_name</code> and
+<code>axis_unit</code> preserve caller text verbatim. When records need
+to be indexed or compared across labs and techniques, attach optional,
+explicitly declared vocabulary annotations with
+<code><a href="../reference/measure_annotate.html">measure_annotate()</a></code>. Nothing is inferred: every term records
+its vocabulary, identifier, checked release version, and declarer
+(<code>declared_by</code>).</p>
+<p>Core <code>measure</code> ships eight registered vocabularies
+(<code><a href="../reference/measure_vocabularies.html">measure_vocabularies()</a></code>): <code>chmo</code>,
+<code>qudt</code>, <code>ucum</code>, <code>afo</code>,
+<code>prov</code>, and <code>local</code> (owned by core for
+technique-neutral terms), plus <code>psi-ms</code> and
+<code>nmrcv</code> (owned by technique packs). When no published term
+matches a laboratory convention exactly, prefer an explicit
+<code>local:&lt;slug&gt;</code> term over a near match. Annotations are
+written to a dedicated sidecar
+(<code>annotations.csv</code>/<code>.tsv</code> +
+<code>annotations-manifest.dcf</code>) so unannotated bundles stay
+byte-identical and existing v1 readers continue to work. See
+<code>inst/specs/measure-vocabularies-v1.md</code> for the full
+five-point design specification.</p>
+<table class="table">
+<colgroup>
+<col width="20%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Record element</th>
+<th align="left">Annotatable <code>target_type</code>
+</th>
+<th align="left"><code>element</code></th>
+<th align="left">Checked vocabulary &amp; release</th>
+<th align="left">Example term</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Technique</td>
+<td align="left">
+<code>record</code>, <code>injection</code>,
+<code>channel</code>
+</td>
+<td align="left"><code>technique</code></td>
+<td align="left">
+<code>chmo</code> (<code>2024-06-01</code>)</td>
+<td align="left">
+<code>CHMO:0000630</code> (FTIR spectroscopy)</td>
+</tr>
+<tr class="even">
+<td align="left">Axis quantity</td>
+<td align="left">
+<code>curve</code>, <code>axis</code>
+</td>
+<td align="left">
+<code>axis_quantity_kind</code>,
+<code>quantity_kind</code>
+</td>
+<td align="left">
+<code>qudt</code> (<code>2.1.40</code>)</td>
+<td align="left"><code>quantitykind:Wavenumber</code></td>
+</tr>
+<tr class="odd">
+<td align="left">Axis unit</td>
+<td align="left">
+<code>curve</code>, <code>axis</code>
+</td>
+<td align="left">
+<code>axis_unit</code>, <code>unit</code>
+</td>
+<td align="left">
+<code>ucum</code> (<code>2.1</code>), <code>qudt</code>
+(<code>2.1.40</code>)</td>
+<td align="left">
+<code>cm-1</code>, <code>unit:PER-CentiM</code>
+</td>
+</tr>
+<tr class="even">
+<td align="left">Signal quantity</td>
+<td align="left">
+<code>curve</code>, <code>value</code>,
+<code>result</code>
+</td>
+<td align="left">
+<code>value_quantity_kind</code>,
+<code>quantity_kind</code>
+</td>
+<td align="left">
+<code>qudt</code> (<code>2.1.40</code>),
+<code>local</code> (<code>local</code>)</td>
+<td align="left">
+<code>quantitykind:Transmittance</code>,
+<code>local:endpoint-baseline-band-area</code>
+</td>
+</tr>
+<tr class="odd">
+<td align="left">Signal unit</td>
+<td align="left">
+<code>curve</code>, <code>value</code>,
+<code>result</code>
+</td>
+<td align="left">
+<code>value_unit</code>, <code>unit</code>
+</td>
+<td align="left">
+<code>ucum</code> (<code>2.1</code>)</td>
+<td align="left">
+<code>1</code>, <code>cm-1</code>
+</td>
+</tr>
+<tr class="even">
+<td align="left">Sample role</td>
+<td align="left"><code>sample</code></td>
+<td align="left"><code>sample_role</code></td>
+<td align="left">
+<code>afo</code> (<code>2024-09</code>)</td>
+<td align="left">
+<code>AFR_0001119</code> (sample role)</td>
+</tr>
+<tr class="odd">
+<td align="left">MS scan metadata</td>
+<td align="left">
+<code>scan</code>, <code>stream</code>
+</td>
+<td align="left"><code>scan_property</code></td>
+<td align="left">
+<code>psi-ms</code> (<code>4.1.150</code>)</td>
+<td align="left">
+<code>MS:1000127</code> (centroid spectrum)</td>
+</tr>
+<tr class="even">
+<td align="left">Processing step</td>
+<td align="left">
+<code>processing</code>, <code>result</code>
+</td>
+<td align="left"><code>processing_step</code></td>
+<td align="left">
+<code>prov</code> (<code>2013-04-30</code>)</td>
+<td align="left"><code>prov:Activity</code></td>
+</tr>
+</tbody>
+</table>
+<p>The example below annotates the measured FTIR spectrum
+(<code>SBO.jdx</code>), writes the annotated record to a native bundle,
+reads it back, and verifies that every declared term survives the round
+trip unchanged.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sbo_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"SBO.jdx"</span>, package <span class="op">=</span> <span class="st">"measure"</span>, mustWork <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">sbo_record</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_read_jcamp.html">measure_read_jcamp</a></span><span class="op">(</span></span>
+<span>  <span class="va">sbo_path</span>,</span>
+<span>  sample_id <span class="op">=</span> <span class="st">"sbo-original"</span>,</span>
+<span>  injection_id <span class="op">=</span> <span class="st">"ftir-2016-11-22"</span>,</span>
+<span>  channel_id <span class="op">=</span> <span class="st">"ir"</span>,</span>
+<span>  curve_id <span class="op">=</span> <span class="st">"sbo-ftir"</span>,</span>
+<span>  source_id <span class="op">=</span> <span class="st">"SBO.jdx"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">sbo_annotated</span> <span class="op">&lt;-</span> <span class="va">sbo_record</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/measure_annotate.html">measure_annotate</a></span><span class="op">(</span></span>
+<span>    target_type <span class="op">=</span> <span class="st">"record"</span>,</span>
+<span>    element <span class="op">=</span> <span class="st">"technique"</span>,</span>
+<span>    term <span class="op">=</span> <span class="fu"><a href="../reference/measure_term.html">measure_term</a></span><span class="op">(</span></span>
+<span>      <span class="st">"chmo"</span>,</span>
+<span>      <span class="st">"CHMO:0000630"</span>,</span>
+<span>      vocabulary_version <span class="op">=</span> <span class="st">"2024-06-01"</span>,</span>
+<span>      label <span class="op">=</span> <span class="st">"Fourier transform infrared spectroscopy"</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    declared_by <span class="op">=</span> <span class="st">"analyst"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/measure_annotate.html">measure_annotate</a></span><span class="op">(</span></span>
+<span>    target_type <span class="op">=</span> <span class="st">"curve"</span>,</span>
+<span>    target_id <span class="op">=</span> <span class="st">"sbo-ftir"</span>,</span>
+<span>    element <span class="op">=</span> <span class="st">"axis_quantity_kind"</span>,</span>
+<span>    term <span class="op">=</span> <span class="fu"><a href="../reference/measure_term.html">measure_term</a></span><span class="op">(</span></span>
+<span>      <span class="st">"qudt"</span>,</span>
+<span>      <span class="st">"quantitykind:Wavenumber"</span>,</span>
+<span>      vocabulary_version <span class="op">=</span> <span class="st">"2.1.40"</span>,</span>
+<span>      label <span class="op">=</span> <span class="st">"Wavenumber"</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    declared_by <span class="op">=</span> <span class="st">"analyst"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/measure_annotate.html">measure_annotate</a></span><span class="op">(</span></span>
+<span>    target_type <span class="op">=</span> <span class="st">"curve"</span>,</span>
+<span>    target_id <span class="op">=</span> <span class="st">"sbo-ftir"</span>,</span>
+<span>    element <span class="op">=</span> <span class="st">"axis_unit"</span>,</span>
+<span>    term <span class="op">=</span> <span class="fu"><a href="../reference/measure_term.html">measure_term</a></span><span class="op">(</span></span>
+<span>      <span class="st">"ucum"</span>,</span>
+<span>      <span class="st">"cm-1"</span>,</span>
+<span>      vocabulary_version <span class="op">=</span> <span class="st">"2.1"</span>,</span>
+<span>      label <span class="op">=</span> <span class="st">"reciprocal centimeter"</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    declared_by <span class="op">=</span> <span class="st">"analyst"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/measure_annotate.html">measure_annotate</a></span><span class="op">(</span></span>
+<span>    target_type <span class="op">=</span> <span class="st">"curve"</span>,</span>
+<span>    target_id <span class="op">=</span> <span class="st">"sbo-ftir"</span>,</span>
+<span>    element <span class="op">=</span> <span class="st">"value_quantity_kind"</span>,</span>
+<span>    term <span class="op">=</span> <span class="fu"><a href="../reference/measure_term.html">measure_term</a></span><span class="op">(</span></span>
+<span>      <span class="st">"qudt"</span>,</span>
+<span>      <span class="st">"quantitykind:Transmittance"</span>,</span>
+<span>      vocabulary_version <span class="op">=</span> <span class="st">"2.1.40"</span>,</span>
+<span>      label <span class="op">=</span> <span class="st">"Transmittance"</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    declared_by <span class="op">=</span> <span class="st">"analyst"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/measure_annotate.html">measure_annotate</a></span><span class="op">(</span></span>
+<span>    target_type <span class="op">=</span> <span class="st">"curve"</span>,</span>
+<span>    target_id <span class="op">=</span> <span class="st">"sbo-ftir"</span>,</span>
+<span>    element <span class="op">=</span> <span class="st">"value_unit"</span>,</span>
+<span>    term <span class="op">=</span> <span class="fu"><a href="../reference/measure_term.html">measure_term</a></span><span class="op">(</span><span class="st">"ucum"</span>, <span class="st">"1"</span>, vocabulary_version <span class="op">=</span> <span class="st">"2.1"</span>, label <span class="op">=</span> <span class="st">"unity"</span><span class="op">)</span>,</span>
+<span>    declared_by <span class="op">=</span> <span class="st">"analyst"</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="va">sbo_bundle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">guide_dir</span>, <span class="st">"sbo-annotated-bundle"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/record-bundle.html">write_measure_record</a></span><span class="op">(</span><span class="va">sbo_annotated</span>, path <span class="op">=</span> <span class="va">sbo_bundle</span>, delim <span class="op">=</span> <span class="st">","</span><span class="op">)</span></span>
+<span><span class="va">sbo_restored</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/record-bundle.html">read_measure_record</a></span><span class="op">(</span><span class="va">sbo_bundle</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">sbo_restored</span>, <span class="va">sbo_annotated</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="../reference/measure_annotations.html">measure_annotations</a></span><span class="op">(</span><span class="va">sbo_restored</span><span class="op">)</span>, <span class="fu"><a href="../reference/measure_annotations.html">measure_annotations</a></span><span class="op">(</span><span class="va">sbo_annotated</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/measure_annotations.html">measure_annotations</a></span><span class="op">(</span><span class="va">sbo_restored</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"target_type"</span>, <span class="st">"element"</span>, <span class="st">"vocabulary"</span>, <span class="st">"term_id"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; &lt;measure_annotations [5 terms]&gt;</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 4</span></span></span>
+<span><span class="co">#&gt;   target_type element             vocabulary term_id                   </span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> record      technique           chmo       CHMO:0000630              </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> curve       axis_quantity_kind  qudt       quantitykind:Wavenumber   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> curve       axis_unit           ucum       cm-1                      </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> curve       value_quantity_kind qudt       quantitykind:Transmittance</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> curve       value_unit          ucum       1</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="scope-and-limits">Scope and limits<a class="anchor" aria-label="anchor" href="#scope-and-limits"></a>
 </h2>
 <p>This interchange format covers scalar, one-dimensional curves. It

@@ -501,6 +501,131 @@ Keep the input record as the acquisition record. A recipe step returns
 derived curve data; arbitrary recipe transformations do not promise to
 retain the record’s units, source hashes, or source-row references.
 
+## Annotate records with published vocabularies
+
+Record columns such as `axis_name` and `axis_unit` preserve caller text
+verbatim. When records need to be indexed or compared across labs and
+techniques, attach optional, explicitly declared vocabulary annotations
+with
+[`measure_annotate()`](https://jameshwade.github.io/measure/dev/reference/measure_annotate.md).
+Nothing is inferred: every term records its vocabulary, identifier,
+checked release version, and declarer (`declared_by`).
+
+Core `measure` ships eight registered vocabularies
+([`measure_vocabularies()`](https://jameshwade.github.io/measure/dev/reference/measure_vocabularies.md)):
+`chmo`, `qudt`, `ucum`, `afo`, `prov`, and `local` (owned by core for
+technique-neutral terms), plus `psi-ms` and `nmrcv` (owned by technique
+packs). When no published term matches a laboratory convention exactly,
+prefer an explicit `local:<slug>` term over a near match. Annotations
+are written to a dedicated sidecar (`annotations.csv`/`.tsv` +
+`annotations-manifest.dcf`) so unannotated bundles stay byte-identical
+and existing v1 readers continue to work. See
+`inst/specs/measure-vocabularies-v1.md` for the full five-point design
+specification.
+
+| Record element | Annotatable `target_type` | `element` | Checked vocabulary & release | Example term |
+|:---|:---|:---|:---|:---|
+| Technique | `record`, `injection`, `channel` | `technique` | `chmo` (`2024-06-01`) | `CHMO:0000630` (FTIR spectroscopy) |
+| Axis quantity | `curve`, `axis` | `axis_quantity_kind`, `quantity_kind` | `qudt` (`2.1.40`) | `quantitykind:Wavenumber` |
+| Axis unit | `curve`, `axis` | `axis_unit`, `unit` | `ucum` (`2.1`), `qudt` (`2.1.40`) | `cm-1`, `unit:PER-CentiM` |
+| Signal quantity | `curve`, `value`, `result` | `value_quantity_kind`, `quantity_kind` | `qudt` (`2.1.40`), `local` (`local`) | `quantitykind:Transmittance`, `local:endpoint-baseline-band-area` |
+| Signal unit | `curve`, `value`, `result` | `value_unit`, `unit` | `ucum` (`2.1`) | `1`, `cm-1` |
+| Sample role | `sample` | `sample_role` | `afo` (`2024-09`) | `AFR_0001119` (sample role) |
+| MS scan metadata | `scan`, `stream` | `scan_property` | `psi-ms` (`4.1.150`) | `MS:1000127` (centroid spectrum) |
+| Processing step | `processing`, `result` | `processing_step` | `prov` (`2013-04-30`) | `prov:Activity` |
+
+The example below annotates the measured FTIR spectrum (`SBO.jdx`),
+writes the annotated record to a native bundle, reads it back, and
+verifies that every declared term survives the round trip unchanged.
+
+``` r
+
+sbo_path <- system.file("extdata", "SBO.jdx", package = "measure", mustWork = TRUE)
+sbo_record <- measure_read_jcamp(
+  sbo_path,
+  sample_id = "sbo-original",
+  injection_id = "ftir-2016-11-22",
+  channel_id = "ir",
+  curve_id = "sbo-ftir",
+  source_id = "SBO.jdx"
+)
+
+sbo_annotated <- sbo_record |>
+  measure_annotate(
+    target_type = "record",
+    element = "technique",
+    term = measure_term(
+      "chmo",
+      "CHMO:0000630",
+      vocabulary_version = "2024-06-01",
+      label = "Fourier transform infrared spectroscopy"
+    ),
+    declared_by = "analyst"
+  ) |>
+  measure_annotate(
+    target_type = "curve",
+    target_id = "sbo-ftir",
+    element = "axis_quantity_kind",
+    term = measure_term(
+      "qudt",
+      "quantitykind:Wavenumber",
+      vocabulary_version = "2.1.40",
+      label = "Wavenumber"
+    ),
+    declared_by = "analyst"
+  ) |>
+  measure_annotate(
+    target_type = "curve",
+    target_id = "sbo-ftir",
+    element = "axis_unit",
+    term = measure_term(
+      "ucum",
+      "cm-1",
+      vocabulary_version = "2.1",
+      label = "reciprocal centimeter"
+    ),
+    declared_by = "analyst"
+  ) |>
+  measure_annotate(
+    target_type = "curve",
+    target_id = "sbo-ftir",
+    element = "value_quantity_kind",
+    term = measure_term(
+      "qudt",
+      "quantitykind:Transmittance",
+      vocabulary_version = "2.1.40",
+      label = "Transmittance"
+    ),
+    declared_by = "analyst"
+  ) |>
+  measure_annotate(
+    target_type = "curve",
+    target_id = "sbo-ftir",
+    element = "value_unit",
+    term = measure_term("ucum", "1", vocabulary_version = "2.1", label = "unity"),
+    declared_by = "analyst"
+  )
+
+sbo_bundle <- file.path(guide_dir, "sbo-annotated-bundle")
+write_measure_record(sbo_annotated, path = sbo_bundle, delim = ",")
+sbo_restored <- read_measure_record(sbo_bundle)
+
+stopifnot(
+  identical(sbo_restored, sbo_annotated),
+  identical(measure_annotations(sbo_restored), measure_annotations(sbo_annotated))
+)
+measure_annotations(sbo_restored)[, c("target_type", "element", "vocabulary", "term_id")]
+#> <measure_annotations [5 terms]>
+#> # A tibble: 5 × 4
+#>   target_type element             vocabulary term_id                   
+#>   <chr>       <chr>               <chr>      <chr>                     
+#> 1 record      technique           chmo       CHMO:0000630              
+#> 2 curve       axis_quantity_kind  qudt       quantitykind:Wavenumber   
+#> 3 curve       axis_unit           ucum       cm-1                      
+#> 4 curve       value_quantity_kind qudt       quantitykind:Transmittance
+#> 5 curve       value_unit          ucum       1
+```
+
 ## Scope and limits
 
 This interchange format covers scalar, one-dimensional curves. It does

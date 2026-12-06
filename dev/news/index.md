@@ -2,6 +2,20 @@
 
 ## measure 0.0.1.9004
 
+- Added optional, explicitly declared published-vocabulary annotations
+  via
+  [`measure_vocabularies()`](https://jameshwade.github.io/measure/dev/reference/measure_vocabularies.md),
+  [`register_measure_vocabulary()`](https://jameshwade.github.io/measure/dev/reference/register_measure_vocabulary.md),
+  [`measure_role_vocabulary_map()`](https://jameshwade.github.io/measure/dev/reference/measure_role_vocabulary_map.md),
+  [`measure_term()`](https://jameshwade.github.io/measure/dev/reference/measure_term.md),
+  [`measure_annotations()`](https://jameshwade.github.io/measure/dev/reference/measure_annotations.md),
+  [`validate_measure_annotations()`](https://jameshwade.github.io/measure/dev/reference/validate_measure_annotations.md),
+  and
+  [`measure_annotate()`](https://jameshwade.github.io/measure/dev/reference/measure_annotate.md),
+  with integrity- checked native bundle sidecar round-trip support
+  across scalar records, nD measurements, acquisitions, and processed
+  results ([\#231](https://github.com/JamesHWade/measure/issues/231)).
+
 - Core measurement classes (`measure_tbl`, `measure_list`,
   `measure_nd_tbl`, and `measure_nd_list`) now construct via
   [`tibble::new_tibble()`](https://tibble.tidyverse.org/reference/new_tibble.html)
