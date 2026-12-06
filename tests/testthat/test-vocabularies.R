@@ -820,4 +820,29 @@ test_that("measure_list preserves custom extension attributes across subsetting"
     attr(df$sig[2:1], "sec_concentration_unit", exact = TRUE),
     "mg/mL"
   )
+
+  nd_ann <- new_measure_nd_list(list(
+    new_measure_nd_tbl(
+      location_1 = c(1, 2),
+      location_2 = c(250, 280),
+      value = c(0.1, 0.2)
+    ),
+    new_measure_nd_tbl(
+      location_1 = c(1, 2),
+      location_2 = c(250, 280),
+      value = c(0.3, 0.4)
+    )
+  )) |>
+    measure_annotate(
+      target_type = "record",
+      element = "technique",
+      term = measure_term(
+        "chmo",
+        "CHMO:0000630",
+        label = "fluorescence spectroscopy"
+      ),
+      declared_by = "analyst"
+    )
+  expect_identical(measure_annotations(nd_ann[1L]), measure_annotations(nd_ann))
+  expect_identical(measure_annotations(nd_ann[0L]), measure_annotations(nd_ann))
 })

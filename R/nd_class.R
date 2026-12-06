@@ -676,7 +676,7 @@ vec_restore.measure_nd_list <- function(x, to, ...) {
     ptype = .measure_nd_list_ptype(to),
     class = c("measure_nd_list", "measure_list")
   )
-  .measure_preserve_extra_attrs(out, to)
+  .measure_preserve_annotations(out, to)
 }
 
 #' @exportS3Method vctrs::vec_ptype2
@@ -794,14 +794,17 @@ vec_cast.list.measure_nd_list <- function(x, to, ...) {
   out <- if (missing(i)) elements[] else vctrs::vec_slice(elements, i)
 
   if (length(out) == 0L) {
-    return(vctrs::new_list_of(
-      out,
-      ptype = .measure_nd_list_ptype(x),
-      class = c("measure_nd_list", "measure_list")
+    return(.measure_preserve_annotations(
+      vctrs::new_list_of(
+        out,
+        ptype = .measure_nd_list_ptype(x),
+        class = c("measure_nd_list", "measure_list")
+      ),
+      x
     ))
   }
 
-  new_measure_nd_list(out)
+  .measure_preserve_annotations(new_measure_nd_list(out), x)
 }
 
 

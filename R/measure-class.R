@@ -425,6 +425,14 @@ obj_print_data.measure_list <- function(x, ...) {
   out
 }
 
+.measure_preserve_annotations <- function(out, source) {
+  ann <- attr(source, "measure_annotations", exact = TRUE)
+  if (!is.null(ann)) {
+    attr(out, "measure_annotations") <- ann
+  }
+  out
+}
+
 #' @exportS3Method vctrs::vec_restore
 vec_restore.measure_list <- function(x, to, ...) {
   out <- vctrs::new_list_of(
