@@ -35,6 +35,7 @@ retained as supplied."><meta property="og:image" content="https://jameshwade.git
     <li><a class="dropdown-item" href="../articles/howto-ir-band.html">Measure an Infrared Band</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Reference</h6></li>
@@ -76,7 +77,7 @@ retained as supplied.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">measure_results</span><span class="op">(</span><span class="va">data</span>, measures <span class="op">=</span> <span class="cn">NULL</span>, id_cols <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">measure_results</span><span class="op">(</span><span class="va">data</span>, measures <span class="op">=</span> <span class="cn">NULL</span>, id_cols <span class="op">=</span> <span class="cn">NULL</span>, source_record <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'measure_results'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -105,6 +106,14 @@ results. The default follows <code><a href="measure_summary_table.html">measure_
 columns. Use <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character()</a></code> to omit them.</p></dd>
 
 
+<dt id="arg-source-record">source_record<a class="anchor" aria-label="anchor" href="#arg-source-record"></a></dt>
+<dd><p>Optional originating <code>measure_record</code>, <code>measure_nd_tbl</code>,
+<code>measure_nd_list</code>, or <code>measure_acquisition</code>. When supplied, its parser
+declaration (see <code><a href="measure_parser.html">measure_parser()</a></code>), source digests, and vocabulary
+annotations are preserved in the result provenance so reported values
+trace back to the parser version and input files that produced them.</p></dd>
+
+
 <dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>A <code>measure_results</code> object.</p></dd>
 
@@ -124,9 +133,10 @@ columns. Use <code><a href="https://rdrr.io/r/base/character.html" class="extern
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An ordinary S3 list with components <code>data</code>, <code>measures</code>, and
-<code>id_cols</code>, and class <code>measure_results</code>. Subclasses can be added by
-prefixing the class vector. The original measurement objects, including
-n-dimensional declarations and value metadata, remain in <code>data</code>.</p>
+<code>id_cols</code> (plus <code>provenance</code> when <code>source_record</code> is supplied), and class
+<code>measure_results</code>. Subclasses can be added by prefixing the class vector.
+The original measurement objects, including n-dimensional declarations and
+value metadata, remain in <code>data</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

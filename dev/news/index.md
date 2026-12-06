@@ -2,6 +2,20 @@
 
 ## measure 0.0.1.9004
 
+- Added external parser declarations
+  ([`measure_parser_declaration()`](https://jameshwade.github.io/measure/dev/reference/measure_parser_declaration.md),
+  [`measure_parser()`](https://jameshwade.github.io/measure/dev/reference/measure_parser.md),
+  [`measure_set_parser()`](https://jameshwade.github.io/measure/dev/reference/measure_parser.md)),
+  structural bundle conformance checking from R and the command line
+  ([`check_measure_bundle()`](https://jameshwade.github.io/measure/dev/reference/check_measure_bundle.md),
+  [`measure_bundle_checker_script()`](https://jameshwade.github.io/measure/dev/reference/measure_bundle_checker_script.md)),
+  reference valid/invalid conformance fixtures, a Producer Guide
+  article, and `source_record` provenance propagation into
+  [`measure_results()`](https://jameshwade.github.io/measure/dev/reference/measure_results.md)
+  and
+  [`measure_report_sections()`](https://jameshwade.github.io/measure/dev/reference/measure_report_sections.md)
+  ([\#232](https://github.com/JamesHWade/measure/issues/232)).
+
 - Added optional, explicitly declared published-vocabulary annotations
   via
   [`measure_vocabularies()`](https://jameshwade.github.io/measure/dev/reference/measure_vocabularies.md),

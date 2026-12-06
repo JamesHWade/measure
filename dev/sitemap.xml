@@ -11,6 +11,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/articles/explanation-internals.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-baseline.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-data-organization.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/articles/howto-external-parsers.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ir-band.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.html</loc></url>
@@ -49,6 +50,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/bin_width.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/check_axis_consistency.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/check_for_measure.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/check_measure_bundle.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/check_measure_recipe.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/check_quality_gates.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/create_peak_model.html</loc></url>
@@ -84,6 +86,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_batch_integrals.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_batch_lineage.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_batch_results.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_bundle_check.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_calibration.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_correspondence.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_gradient_program.html</loc></url>
@@ -91,6 +94,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_method_space.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_nd_list.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_nd_tbl.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_parser_declaration.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_reaction_metrics.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_record.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/is_measure_separation_objectives.html</loc></url>
@@ -113,6 +117,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_batch_integrals.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_batch_lineage.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_bland_altman.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_bundle_checker_script.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_calibration.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_calibration_fit.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_calibration_predict.html</loc></url>
@@ -149,6 +154,8 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_trace.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ndim.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_packs.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_parser.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_parser_declaration.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_passing_bablok.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_plot_summary.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_proficiency_score.html</loc></url>
@@ -326,8 +333,10 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/subtract_rf_baseline.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/sum_peak_models.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/summary.measure_validation_report.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/tidy.measure_bundle_check.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/tidy.measure_calibration.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/tidy.measure_lod.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/tidy.measure_parser_declaration.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/tidy.measure_uncertainty_budget.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/tidy.measure_validation_report.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/tidy.recipe.html</loc></url>
@@ -341,6 +350,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/validate_measure.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/validate_measure_acquisition.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/validate_measure_annotations.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/validate_measure_parser_declaration.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/validate_measure_record.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/validate_peak_model_params.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/vctrs-methods.html</loc></url>

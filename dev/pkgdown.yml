@@ -7,6 +7,7 @@ articles:
   explanation-internals: explanation-internals.html
   articles/howto-baseline: howto-baseline.html
   articles/howto-data-organization: howto-data-organization.html
+  articles/howto-external-parsers: howto-external-parsers.html
   articles/howto-ir-band: howto-ir-band.html
   articles/howto-lc-batch: howto-lc-batch.html
   articles/howto-technique-packs: howto-technique-packs.html
@@ -17,7 +18,7 @@ articles:
   reference-validation: reference-validation.html
   articles/tutorial-bioreactor: tutorial-bioreactor.html
   articles/tutorial-getting-started: tutorial-getting-started.html
-last_built: 2026-12-06T12:32Z
+last_built: 2026-12-06T13:04Z
 urls:
   reference: https://jameshwade.github.io/measure/reference
   article: https://jameshwade.github.io/measure/articles

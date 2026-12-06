@@ -7,7 +7,7 @@ data are retained as supplied.
 ## Usage
 
 ``` r
-measure_results(data, measures = NULL, id_cols = NULL)
+measure_results(data, measures = NULL, id_cols = NULL, source_record = NULL)
 
 # S3 method for class 'measure_results'
 summary(object, ..., na.rm = TRUE)
@@ -36,6 +36,16 @@ print(x, ...)
   and keeps scalar columns. Use
   [`character()`](https://rdrr.io/r/base/character.html) to omit them.
 
+- source_record:
+
+  Optional originating `measure_record`, `measure_nd_tbl`,
+  `measure_nd_list`, or `measure_acquisition`. When supplied, its parser
+  declaration (see
+  [`measure_parser()`](https://jameshwade.github.io/measure/dev/reference/measure_parser.md)),
+  source digests, and vocabulary annotations are preserved in the result
+  provenance so reported values trace back to the parser version and
+  input files that produced them.
+
 - object:
 
   A `measure_results` object.
@@ -54,9 +64,10 @@ print(x, ...)
 
 ## Value
 
-An ordinary S3 list with components `data`, `measures`, and `id_cols`,
-and class `measure_results`. Subclasses can be added by prefixing the
-class vector. The original measurement objects, including n-dimensional
+An ordinary S3 list with components `data`, `measures`, and `id_cols`
+(plus `provenance` when `source_record` is supplied), and class
+`measure_results`. Subclasses can be added by prefixing the class
+vector. The original measurement objects, including n-dimensional
 declarations and value metadata, remain in `data`.
 
 ## Details

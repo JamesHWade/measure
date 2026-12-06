@@ -31,6 +31,7 @@
     <li><a class="dropdown-item" href="../articles/howto-ir-band.html">Measure an Infrared Band</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Reference</h6></li>
@@ -2221,6 +2222,78 @@
 
         </dt>
         <dd>Annotate a measurement object with published vocabulary terms</dd>
+      </dl></div><div class="section level2">
+      <h2 id="external-parser-conformance">External Parser Conformance<a class="anchor" aria-label="anchor" href="#external-parser-conformance"></a></h2>
+
+      <div class="section-desc"><p>Parser declarations and bundle conformance checks for external producers</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="measure_parser_declaration.html">measure_parser_declaration()</a></code> <code><a href="measure_parser_declaration.html">print(<i>&lt;measure_parser_declaration&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Declare an external parser for a native measurement bundle</dd>
+
+        <dt>
+
+          <code><a href="is_measure_parser_declaration.html">is_measure_parser_declaration()</a></code>
+
+        </dt>
+        <dd>Test whether an object is a parser declaration</dd>
+
+        <dt>
+
+          <code><a href="validate_measure_parser_declaration.html">validate_measure_parser_declaration()</a></code>
+
+        </dt>
+        <dd>Validate a parser declaration</dd>
+
+        <dt>
+
+          <code><a href="measure_parser.html">measure_parser()</a></code> <code><a href="measure_parser.html">measure_set_parser()</a></code>
+
+        </dt>
+        <dd>Retrieve or attach a parser declaration</dd>
+
+        <dt>
+
+          <code><a href="tidy.measure_parser_declaration.html">tidy(<i>&lt;measure_parser_declaration&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Tidy a parser declaration</dd>
+
+        <dt>
+
+          <code><a href="check_measure_bundle.html">check_measure_bundle()</a></code> <code><a href="check_measure_bundle.html">print(<i>&lt;measure_bundle_check&gt;</i>)</a></code> <code><a href="check_measure_bundle.html">summary(<i>&lt;measure_bundle_check&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Check a native measurement bundle for structural conformance</dd>
+
+        <dt>
+
+          <code><a href="is_measure_bundle_check.html">is_measure_bundle_check()</a></code>
+
+        </dt>
+        <dd>Test whether an object is a bundle conformance check result</dd>
+
+        <dt>
+
+          <code><a href="tidy.measure_bundle_check.html">tidy(<i>&lt;measure_bundle_check&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Tidy a bundle conformance check result</dd>
+
+        <dt>
+
+          <code><a href="measure_bundle_checker_script.html">measure_bundle_checker_script()</a></code>
+
+        </dt>
+        <dd>Locate the command-line bundle conformance script</dd>
       </dl></div><div class="section level2">
       <h2 id="acquisition-records">Acquisition Records<a class="anchor" aria-label="anchor" href="#acquisition-records"></a></h2>
 

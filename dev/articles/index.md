@@ -27,6 +27,8 @@ Task-oriented guides for solving specific problems
   diagnostics](https://jameshwade.github.io/measure/dev/articles/howto-data-organization.md):
 - [Analytical records: samples, injections, channels, and
   curves](https://jameshwade.github.io/measure/dev/articles/analytical-records.md):
+- [How-to: write an external parser for native measure
+  bundles](https://jameshwade.github.io/measure/dev/articles/howto-external-parsers.md):
 - [Retaining acquisition data and extracting MS
   traces](https://jameshwade.github.io/measure/dev/articles/acquisition-ms.md):
 - [Working with multidimensional

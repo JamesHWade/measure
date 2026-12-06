@@ -794,6 +794,33 @@ Published analytical vocabulary annotations for records and results
 - [`measure_annotate()`](https://jameshwade.github.io/measure/dev/reference/measure_annotate.md)
   : Annotate a measurement object with published vocabulary terms
 
+## External Parser Conformance
+
+Parser declarations and bundle conformance checks for external producers
+
+- [`measure_parser_declaration()`](https://jameshwade.github.io/measure/dev/reference/measure_parser_declaration.md)
+  [`print(`*`<measure_parser_declaration>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_parser_declaration.md)
+  : Declare an external parser for a native measurement bundle
+- [`is_measure_parser_declaration()`](https://jameshwade.github.io/measure/dev/reference/is_measure_parser_declaration.md)
+  : Test whether an object is a parser declaration
+- [`validate_measure_parser_declaration()`](https://jameshwade.github.io/measure/dev/reference/validate_measure_parser_declaration.md)
+  : Validate a parser declaration
+- [`measure_parser()`](https://jameshwade.github.io/measure/dev/reference/measure_parser.md)
+  [`measure_set_parser()`](https://jameshwade.github.io/measure/dev/reference/measure_parser.md)
+  : Retrieve or attach a parser declaration
+- [`tidy(`*`<measure_parser_declaration>`*`)`](https://jameshwade.github.io/measure/dev/reference/tidy.measure_parser_declaration.md)
+  : Tidy a parser declaration
+- [`check_measure_bundle()`](https://jameshwade.github.io/measure/dev/reference/check_measure_bundle.md)
+  [`print(`*`<measure_bundle_check>`*`)`](https://jameshwade.github.io/measure/dev/reference/check_measure_bundle.md)
+  [`summary(`*`<measure_bundle_check>`*`)`](https://jameshwade.github.io/measure/dev/reference/check_measure_bundle.md)
+  : Check a native measurement bundle for structural conformance
+- [`is_measure_bundle_check()`](https://jameshwade.github.io/measure/dev/reference/is_measure_bundle_check.md)
+  : Test whether an object is a bundle conformance check result
+- [`tidy(`*`<measure_bundle_check>`*`)`](https://jameshwade.github.io/measure/dev/reference/tidy.measure_bundle_check.md)
+  : Tidy a bundle conformance check result
+- [`measure_bundle_checker_script()`](https://jameshwade.github.io/measure/dev/reference/measure_bundle_checker_script.md)
+  : Locate the command-line bundle conformance script
+
 ## Acquisition Records
 
 Identity-linked raw MS scans and two-dimensional arrays
