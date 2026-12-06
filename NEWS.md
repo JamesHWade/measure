@@ -1,5 +1,12 @@
 # measure 0.0.1.9004
 
+* Extended `register_measure_step()` and `register_measure_pack()` with
+  structured applicability metadata (`measure_step_applicability()`,
+  `measure_pack_applicability()`), annotated all 100 core `step_measure_*()`
+  steps, and added `measure_applicable_steps()`, `measure_applicable_packs()`,
+  and optional `check_measure_recipe(check_applicability = TRUE)` evaluation
+  (#233).
+
 * Added external parser declarations (`measure_parser_declaration()`,
   `measure_parser()`, `measure_set_parser()`), structural bundle conformance
   checking from R and the command line (`check_measure_bundle()`,

@@ -522,12 +522,16 @@ reference:
   - has_measure_col
   - required_pkgs.recipe
 - title: Technique Pack Registry
-  desc: Registration and discovery for technique packs
+  desc: Registration, applicability metadata, and discovery for technique packs
   contents:
   - measure_packs
   - measure_steps
   - register_measure_pack
   - register_measure_step
+  - measure_step_applicability
+  - measure_pack_applicability
+  - measure_applicable_steps
+  - measure_applicable_packs
 - title: Exploration & Analysis
   desc: Interactive exploration and summary functions for prototyping
   contents:

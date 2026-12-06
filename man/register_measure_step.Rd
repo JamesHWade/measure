@@ -9,7 +9,8 @@ register_measure_step(
   pack_name,
   category = "processing",
   description = "",
-  technique = NULL
+  technique = NULL,
+  applicability = NULL
 )
 }
 \arguments{
@@ -22,6 +23,10 @@ register_measure_step(
 \item{description}{Brief description of what the step does.}
 
 \item{technique}{Technique name. If \code{NULL}, inherits from the registered pack.}
+
+\item{applicability}{Optional \code{\link[=measure_step_applicability]{measure_step_applicability()}} metadata
+describing structural inputs, required context, effect, preconditions, and
+maturity for \code{\link[=measure_applicable_steps]{measure_applicable_steps()}}.}
 }
 \value{
 Invisible \code{TRUE}.
@@ -42,10 +47,16 @@ Call \code{register_measure_step()} from your technique pack's \code{.onLoad()} 
   step_name = "step_sec_mw_averages",
   pack_name = pkgname,
   category = "calculation",
-  description = "Calculate Mn, Mw, Mz, dispersity"
+  description = "Calculate Mn, Mw, Mz, dispersity",
+  applicability = measure::measure_step_applicability(
+    data_format = "measure_list",
+    ndim = "1d",
+    effect = "calculate_mw"
+  )
 )
 }\if{html}{\out{</div>}}
 }
 \seealso{
-\code{\link[=register_measure_pack]{register_measure_pack()}}, \code{\link[=measure_steps]{measure_steps()}}
+\code{\link[=register_measure_pack]{register_measure_pack()}}, \code{\link[=measure_steps]{measure_steps()}},
+\code{\link[=measure_step_applicability]{measure_step_applicability()}}, \code{\link[=measure_applicable_steps]{measure_applicable_steps()}}
 }

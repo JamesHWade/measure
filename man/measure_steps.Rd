@@ -4,7 +4,12 @@
 \alias{measure_steps}
 \title{List Available Steps}
 \usage{
-measure_steps(packs = NULL, categories = NULL, techniques = NULL)
+measure_steps(
+  packs = NULL,
+  categories = NULL,
+  techniques = NULL,
+  include_applicability = FALSE
+)
 }
 \arguments{
 \item{packs}{Character vector of pack names to include. If \code{NULL}, includes
@@ -15,6 +20,10 @@ includes all categories.}
 
 \item{techniques}{Character vector of techniques to include. If \code{NULL},
 includes all techniques.}
+
+\item{include_applicability}{Logical. If \code{TRUE}, includes \code{effect},
+\code{maturity}, and the \code{applicability} list-column holding each step's
+\code{\link[=measure_step_applicability]{measure_step_applicability()}} metadata. Defaults to \code{FALSE}.}
 }
 \value{
 A tibble with columns:
@@ -24,6 +33,8 @@ A tibble with columns:
 \item \code{category}: Step category (e.g., "baseline", "smoothing")
 \item \code{description}: Brief description
 \item \code{technique}: Technique (e.g., "general", "SEC/GPC")
+\item \code{effect}, \code{maturity}, \code{applicability} (only when
+\code{include_applicability = TRUE}).
 }
 }
 \description{
@@ -37,10 +48,11 @@ measure_steps()
 # List only baseline correction steps
 measure_steps(categories = "baseline")
 
-# List steps from a specific technique pack
-measure_steps(techniques = "SEC/GPC")
+# List steps with applicability declarations
+measure_steps(categories = "smoothing", include_applicability = TRUE)
 
 }
 \seealso{
-\code{\link[=measure_packs]{measure_packs()}}, \code{\link[=register_measure_step]{register_measure_step()}}
+\code{\link[=measure_packs]{measure_packs()}}, \code{\link[=register_measure_step]{register_measure_step()}},
+\code{\link[=measure_applicable_steps]{measure_applicable_steps()}}
 }

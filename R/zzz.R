@@ -18,7 +18,19 @@
   register_measure_pack(
     pack_name = "measure",
     technique = "general",
-    description = "Core measurement preprocessing steps"
+    description = "Core measurement preprocessing steps",
+    applicability = measure_pack_applicability(
+      data_formats = c(
+        "tabular_wide",
+        "tabular_long",
+        "tabular_features",
+        "measure_list",
+        "measure_nd_list",
+        "acquisition"
+      ),
+      ndim = c("1d", "nd"),
+      maturity = "stable"
+    )
   )
 
   # Register all core steps

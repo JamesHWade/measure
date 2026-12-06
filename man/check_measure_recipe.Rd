@@ -4,13 +4,19 @@
 \alias{check_measure_recipe}
 \title{Check Measure Recipe Structure}
 \usage{
-check_measure_recipe(recipe, strict = TRUE)
+check_measure_recipe(recipe, strict = TRUE, check_applicability = FALSE)
 }
 \arguments{
 \item{recipe}{A recipe object to validate.}
 
 \item{strict}{Logical. If TRUE (default), returns errors as a tibble.
 If FALSE, issues cli warnings and returns the recipe invisibly.}
+
+\item{check_applicability}{Logical. If \code{TRUE}, also evaluates each
+registered \code{measure} step in \code{recipe} against its declared applicability
+metadata via \code{\link[=measure_applicable_steps]{measure_applicable_steps()}} and appends any \code{"not_applicable"}
+findings as warnings. Defaults to \code{FALSE} to preserve compact structural
+checks.}
 }
 \value{
 If \code{strict = TRUE}, returns a tibble with columns:
@@ -27,6 +33,10 @@ Checks for common issues like missing input steps, incompatible column
 types, and role conflicts.
 }
 \details{
+\code{check_measure_recipe()} validates a recipe \emph{after} it has been written. To
+discover which registered steps can be applied to a dataset \emph{before} writing
+a recipe, use \code{\link[=measure_applicable_steps]{measure_applicable_steps()}}.
+
 The following checks are performed:
 
 \strong{Errors} (will cause failures):

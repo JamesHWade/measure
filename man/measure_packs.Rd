@@ -4,7 +4,13 @@
 \alias{measure_packs}
 \title{List Registered Technique Packs}
 \usage{
-measure_packs()
+measure_packs(include_applicability = FALSE)
+}
+\arguments{
+\item{include_applicability}{Logical. If \code{TRUE}, includes the
+\code{applicability} list-column holding each pack's
+\code{\link[=measure_pack_applicability]{measure_pack_applicability()}} declaration (or \code{NULL}). Defaults to
+\code{FALSE} for compact output.}
 }
 \value{
 A tibble with columns:
@@ -13,6 +19,8 @@ A tibble with columns:
 \item \code{technique}: Technique category (e.g., "general", "SEC/GPC")
 \item \code{version}: Package version
 \item \code{description}: Brief description
+\item \code{applicability}: (only when \code{include_applicability = TRUE}) list-column
+of \code{measure_pack_applicability} objects or \code{NULL}.
 }
 }
 \description{
@@ -24,5 +32,6 @@ measure_packs()
 
 }
 \seealso{
-\code{\link[=measure_steps]{measure_steps()}}, \code{\link[=register_measure_pack]{register_measure_pack()}}
+\code{\link[=measure_steps]{measure_steps()}}, \code{\link[=register_measure_pack]{register_measure_pack()}},
+\code{\link[=measure_applicable_packs]{measure_applicable_packs()}}
 }

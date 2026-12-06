@@ -307,6 +307,16 @@ set_measure_roles <- function(
 #' @param recipe A recipe object to validate.
 #' @param strict Logical. If TRUE (default), returns errors as a tibble.
 #'   If FALSE, issues cli warnings and returns the recipe invisibly.
+#' @param check_applicability Logical. If `TRUE`, also evaluates each
+#'   registered `measure` step in `recipe` against its declared applicability
+#'   metadata via [measure_applicable_steps()] and appends any `"not_applicable"`
+#'   findings as warnings. Defaults to `FALSE` to preserve compact structural
+#'   checks.
+#'
+#' @details
+#' `check_measure_recipe()` validates a recipe *after* it has been written. To
+#' discover which registered steps can be applied to a dataset *before* writing
+#' a recipe, use [measure_applicable_steps()].
 #'
 #' @return If `strict = TRUE`, returns a tibble with columns:
 #' \describe{
@@ -352,7 +362,11 @@ set_measure_roles <- function(
 #' check_measure_recipe(bad_rec)
 #'
 #' @export
-check_measure_recipe <- function(recipe, strict = TRUE) {
+check_measure_recipe <- function(
+  recipe,
+  strict = TRUE,
+  check_applicability = FALSE
+) {
   if (!inherits(recipe, "recipe")) {
     cli::cli_abort("{.arg recipe} must be a recipe object.")
   }
@@ -475,6 +489,31 @@ check_measure_recipe <- function(recipe, strict = TRUE) {
           "Consider dimension reduction (PCA, binning, etc.)."
         )
       )
+    }
+  }
+
+  if (isTRUE(check_applicability) && length(recipe$steps) > 0L) {
+    # Evaluate each measure step instance against the recipe state just prior to it
+    for (idx in seq_along(recipe$steps)) {
+      step_name <- step_classes[[idx]]
+      if (!startsWith(step_name, "step_measure_")) {
+        next
+      }
+      prefix_rec <- recipe
+      prefix_rec$steps <- recipe$steps[seq_len(idx - 1L)]
+      hit <- .app_eval_step_instance(
+        step_obj = recipe$steps[[idx]],
+        step_name = step_name,
+        prefix_rec = prefix_rec
+      )
+      if (!is.null(hit) && identical(hit$status, "not_applicable")) {
+        issues <- add_issue(
+          issues,
+          "warning",
+          "step_not_applicable",
+          paste0(step_name, ": ", hit$reason)
+        )
+      }
     }
   }
 

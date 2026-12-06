@@ -4,7 +4,13 @@
 \alias{register_measure_pack}
 \title{Register a Technique Pack}
 \usage{
-register_measure_pack(pack_name, technique, version = NULL, description = NULL)
+register_measure_pack(
+  pack_name,
+  technique,
+  version = NULL,
+  description = NULL,
+  applicability = NULL
+)
 }
 \arguments{
 \item{pack_name}{Package name (e.g., \code{"measure.sec"}). Use \code{pkgname} from
@@ -16,6 +22,10 @@ register_measure_pack(pack_name, technique, version = NULL, description = NULL)
 installed package.}
 
 \item{description}{Brief description of the technique pack.}
+
+\item{applicability}{Optional \code{\link[=measure_pack_applicability]{measure_pack_applicability()}} declaration
+describing which data formats, dimensionalities, and roles this pack
+supports.}
 }
 \value{
 Invisible \code{TRUE}.
@@ -40,5 +50,6 @@ Call \code{register_measure_pack()} from your technique pack's \code{.onLoad()} 
 }\if{html}{\out{</div>}}
 }
 \seealso{
-\code{\link[=register_measure_step]{register_measure_step()}}, \code{\link[=measure_packs]{measure_packs()}}
+\code{\link[=register_measure_step]{register_measure_step()}}, \code{\link[=measure_packs]{measure_packs()}},
+\code{\link[=measure_pack_applicability]{measure_pack_applicability()}}
 }
