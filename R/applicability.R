@@ -951,6 +951,19 @@ summary.measure_applicability_tbl <- function(object, ...) {
     }
     has_pre_ingested <- length(m1_cols) > 0L || length(mnd_cols) > 0L
     consumed_cols <- character()
+    col_missing <- list()
+    if (is.data.frame(data$template)) {
+      for (col in m1_cols) {
+        col_missing[[col]] <- .app_inspect_measure_list(
+          data$template[[col]]
+        )$has_missing_values
+      }
+      for (col in mnd_cols) {
+        col_missing[[col]] <- .app_inspect_nd_list(
+          data$template[[col]]
+        )$has_missing_values
+      }
+    }
 
     if (!is.null(base_prof)) {
       profile$n_samples <- base_prof$n_samples
@@ -1024,12 +1037,20 @@ summary.measure_applicability_tbl <- function(object, ...) {
           ) {
             v <- data$template[[val_cols[[1L]]]]
             if (is.numeric(v)) {
-              in_missing <- c(in_missing, anyNA(v))
+              col_na <- anyNA(v)
+              in_missing <- c(in_missing, col_na)
+              col_missing[[col_out]] <- col_na
               fv <- v[!is.na(v)]
               in_pos <- c(in_pos, length(fv) > 0L && all(fv > 0))
               in_min_val <- c(in_min_val, .app_safe_min(fv))
+            } else {
+              col_missing[[col_out]] <- NA
             }
+          } else {
+            col_missing[[col_out]] <- NA
           }
+        } else {
+          col_missing[[col_out]] <- NA
         }
         if (length(m1_cols) + length(mnd_cols) == 1L) {
           profile$n_points_min <- if (length(in_pts) > 0L) {
@@ -1085,8 +1106,10 @@ summary.measure_applicability_tbl <- function(object, ...) {
         has_input_1d <- TRUE
         if (is.data.frame(data$template) && length(wide_cols) > 0L) {
           mat <- as.matrix(data$template[, wide_cols, drop = FALSE])
+          col_na <- anyNA(mat)
           in_pts <- c(in_pts, length(wide_cols))
-          in_missing <- c(in_missing, anyNA(mat))
+          in_missing <- c(in_missing, col_na)
+          col_missing[[col_out]] <- col_na
           fv <- mat[!is.na(mat)]
           in_pos <- c(in_pos, length(fv) > 0L && all(fv > 0))
           in_min_val <- c(in_min_val, .app_safe_min(fv))
@@ -1094,6 +1117,8 @@ summary.measure_applicability_tbl <- function(object, ...) {
           profile$has_missing_values <- .app_combine_bool_any_true(in_missing)
           profile$all_positive <- .app_combine_bool_all_true(in_pos)
           profile$min_value <- .app_combine_min_value(in_min_val)
+        } else {
+          col_missing[[col_out]] <- NA
         }
         next
       }
@@ -1104,6 +1129,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
         has_output <- TRUE
         m1_cols <- character()
         mnd_cols <- character()
+        col_missing <- list()
         next
       }
 
@@ -1121,8 +1147,10 @@ summary.measure_applicability_tbl <- function(object, ...) {
           var_info
         )
         if (length(target_nd) == 0L) {
+          col_missing[mnd_cols] <- NULL
           mnd_cols <- character()
         } else {
+          col_missing[intersect(mnd_cols, target_nd)] <- NULL
           mnd_cols <- setdiff(mnd_cols, target_nd)
         }
         has_extracted_features <- TRUE
@@ -1138,10 +1166,17 @@ summary.measure_applicability_tbl <- function(object, ...) {
         if (length(src_cols) == 0L) {
           src_cols <- m1_cols
         }
+        src_missing <- .app_combine_bool_any_true(vapply(
+          src_cols,
+          function(c) col_missing[[c]] %||% NA,
+          logical(1)
+        ))
         if (!isFALSE(st$remove_original)) {
           m1_cols <- setdiff(m1_cols, src_cols)
+          col_missing[src_cols] <- NULL
         }
         out_col <- st$output_col %||% ".measures"
+        col_missing[[out_col]] <- src_missing
         if (identical(st$strategy, "stack")) {
           mnd_cols <- unique(c(mnd_cols, out_col))
           if (is.null(axis_spacing)) {
@@ -1156,6 +1191,55 @@ summary.measure_applicability_tbl <- function(object, ...) {
             }
           }
         }
+        all_active <- unique(c(m1_cols, mnd_cols))
+        if (length(all_active) > 0L) {
+          profile$has_missing_values <- .app_combine_bool_any_true(vapply(
+            all_active,
+            function(c) col_missing[[c]] %||% NA,
+            logical(1)
+          ))
+        }
+        profile$all_positive <- NA
+        profile$min_value <- NA_real_
+        next
+      }
+
+      if (identical(sname, "step_measure_channel_ratio")) {
+        num <- st$numerator
+        den <- st$denominator
+        out_cols <- st$output_cols
+        if (
+          is.null(out_cols) &&
+            length(num) > 0L &&
+            length(den) > 0L &&
+            length(num) == length(den)
+        ) {
+          out_cols <- paste0(st$output_prefix %||% "ratio_", num, "_", den)
+        }
+        if (length(out_cols) > 0L && length(out_cols) == length(num)) {
+          for (idx in seq_along(out_cols)) {
+            col_missing[[out_cols[[idx]]]] <- .app_combine_bool_any_true(c(
+              col_missing[[num[[idx]]]] %||% NA,
+              col_missing[[den[[idx]]]] %||% NA
+            ))
+          }
+        }
+        if (isTRUE(st$remove_original)) {
+          removed <- unique(c(num, den))
+          m1_cols <- setdiff(m1_cols, removed)
+          col_missing[removed] <- NULL
+        }
+        if (length(out_cols) > 0L) {
+          m1_cols <- unique(c(m1_cols, out_cols))
+        }
+        all_active <- unique(c(m1_cols, mnd_cols))
+        if (length(all_active) > 0L) {
+          profile$has_missing_values <- .app_combine_bool_any_true(vapply(
+            all_active,
+            function(c) col_missing[[c]] %||% NA,
+            logical(1)
+          ))
+        }
         profile$all_positive <- NA
         profile$min_value <- NA_real_
         next
@@ -1164,6 +1248,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
       if (identical(sname, "step_measure_peaks_to_table")) {
         m1_cols <- character()
         mnd_cols <- character()
+        col_missing <- list()
         profile$has_peaks <- FALSE
         has_extracted_features <- TRUE
         next
@@ -1182,8 +1267,28 @@ summary.measure_applicability_tbl <- function(object, ...) {
       }
 
       if (identical(sname, "step_measure_impute")) {
-        if (is.null(st$max_gap) || is.infinite(st$max_gap)) {
-          profile$has_missing_values <- FALSE
+        all_m_cols <- unique(c(m1_cols, mnd_cols))
+        imputed_state <- if (is.null(st$max_gap) || is.infinite(st$max_gap)) {
+          FALSE
+        } else {
+          NA
+        }
+        target_cols <- if (is.null(st$measures)) {
+          all_m_cols
+        } else {
+          intersect(all_m_cols, st$measures)
+        }
+        for (tc in target_cols) {
+          col_missing[[tc]] <- imputed_state
+        }
+        if (length(all_m_cols) > 0L) {
+          profile$has_missing_values <- .app_combine_bool_any_true(vapply(
+            all_m_cols,
+            function(c) col_missing[[c]] %||% NA,
+            logical(1)
+          ))
+        } else if (is.null(st$measures)) {
+          profile$has_missing_values <- imputed_state
         } else {
           profile$has_missing_values <- NA
         }
@@ -1236,7 +1341,8 @@ summary.measure_applicability_tbl <- function(object, ...) {
             "step_measure_align_reference",
             "step_measure_align_dtw",
             "step_measure_align_ptw",
-            "step_measure_align_cow"
+            "step_measure_align_cow",
+            "step_measure_channel_align"
           )
       ) {
         profile$n_points_min <- NA_integer_

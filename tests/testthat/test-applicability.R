@@ -838,4 +838,78 @@ test_that("PR #237 review hardenings: metadata, recipe state propagation, roles,
     strict = TRUE
   )
   expect_false("step_not_applicable" %in% int_issues$check)
+
+  # 13. Partial imputation preserves remaining missingness in other channels
+  na_two_ch <- tibble::tibble(
+    sample_id = c("s1", "s2"),
+    a = new_measure_list(list(
+      new_measure_tbl(seq(0, 10, 2), c(1, NA, 3, 4, 5, 6)),
+      new_measure_tbl(seq(0, 10, 2), c(2, 3, 4, 5, 6, 7))
+    )),
+    b = new_measure_list(list(
+      new_measure_tbl(seq(0, 10, 2), c(1, 2, NA, 4, 5, 6)),
+      new_measure_tbl(seq(0, 10, 2), c(2, 3, 4, 5, 6, 7))
+    ))
+  )
+  rec_partial_imp <- recipes::recipe(~., data = na_two_ch) |>
+    recipes::update_role(sample_id, new_role = "id") |>
+    step_measure_impute(measures = "a")
+  res_partial_imp <- measure_applicable_steps(rec_partial_imp)
+  expect_identical(
+    res_partial_imp$status[
+      res_partial_imp$step_name == "step_measure_savitzky_golay"
+    ],
+    "not_applicable"
+  )
+  partial_issues <- check_measure_recipe(
+    rec_partial_imp |> step_measure_savitzky_golay(),
+    check_applicability = TRUE,
+    strict = TRUE
+  )
+  expect_true("step_not_applicable" %in% partial_issues$check)
+
+  # 14. Channel ratio with remove_original = TRUE reduces two channels to one
+  clean_two_ch <- tibble::tibble(
+    sample_id = c("s1", "s2"),
+    a = new_measure_list(list(
+      new_measure_tbl(seq(0, 10, 2), c(1, 2, 3, 4, 5, 6)),
+      new_measure_tbl(seq(0, 10, 2), c(2, 3, 4, 5, 6, 7))
+    )),
+    b = new_measure_list(list(
+      new_measure_tbl(seq(0.5, 10.5, 2), c(1, 2, 3, 4, 5, 6)),
+      new_measure_tbl(seq(0.5, 10.5, 2), c(2, 3, 4, 5, 6, 7))
+    ))
+  )
+  rec_ratio_rm <- recipes::recipe(~., data = clean_two_ch) |>
+    recipes::update_role(sample_id, new_role = "id") |>
+    step_measure_channel_ratio(
+      numerator = "a",
+      denominator = "b",
+      remove_original = TRUE
+    )
+  res_ratio_rm <- measure_applicable_steps(rec_ratio_rm)
+  expect_identical(
+    res_ratio_rm$status[
+      res_ratio_rm$step_name == "step_measure_channel_combine"
+    ],
+    "not_applicable"
+  )
+  ratio_issues <- check_measure_recipe(
+    rec_ratio_rm |> step_measure_channel_combine(),
+    check_applicability = TRUE,
+    strict = TRUE
+  )
+  expect_true("step_not_applicable" %in% ratio_issues$check)
+
+  # 15. Channel align invalidates regular spacing and point count
+  rec_ch_align <- recipes::recipe(~., data = clean_two_ch) |>
+    recipes::update_role(sample_id, new_role = "id") |>
+    step_measure_channel_align(method = "union")
+  res_ch_align <- measure_applicable_steps(rec_ch_align)
+  expect_identical(
+    res_ch_align$status[
+      res_ch_align$step_name == "step_measure_savitzky_golay"
+    ],
+    "cannot_be_determined"
+  )
 })
