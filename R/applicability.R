@@ -13,6 +13,7 @@
 .applicability_data_formats <- c(
   "tabular_wide",
   "tabular_long",
+  "tabular_features",
   "measure_list",
   "measure_nd_list",
   "acquisition"
@@ -33,7 +34,7 @@
   "surrogate",
   "calibration"
 )
-.applicability_columns <- c("peaks")
+.applicability_columns <- c("peaks", ".peaks")
 .applicability_maturities <- c(
   "reference_verified",
   "stable",
@@ -52,8 +53,8 @@
 #' a given dataset without ranking methods or claiming scientific superiority.
 #'
 #' @param data_format Character vector of supported input representations: any
-#'   subset of `"tabular_wide"`, `"tabular_long"`, `"measure_list"`,
-#'   `"measure_nd_list"`, `"acquisition"`.
+#'   subset of `"tabular_wide"`, `"tabular_long"`, `"tabular_features"`,
+#'   `"measure_list"`, `"measure_nd_list"`, `"acquisition"`.
 #' @param ndim Character vector of supported measurement dimensionalities:
 #'   subset of `c("1d", "nd")`.
 #' @param axis_spacing Required coordinate spacing: `"any"` or `"regular"`.
@@ -71,7 +72,7 @@
 #'   `"blank"`, `"standard"`, `"qc"`, `"reference"`, `"outcome"`, `"batch"`,
 #'   `"run_order"`, `"dilution"`, `"surrogate"`, `"calibration"`.
 #' @param required_columns Character vector of required internal column kinds
-#'   (currently subset of `"peaks"`).
+#'   (currently subset of `c("peaks", ".peaks")`).
 #' @param optional_packages Character vector of optional R packages required
 #'   at runtime (e.g., `"dtw"`, `"ptw"`, `"multiway"`, `"reticulate"`).
 #' @param effect Single non-blank string summarizing what the step adds or
@@ -217,8 +218,8 @@ measure_step_applicability <- function(
 #' technique pack supports when registered via [register_measure_pack()].
 #'
 #' @param data_formats Character vector of supported input representations from
-#'   `"tabular_wide"`, `"tabular_long"`, `"measure_list"`, `"measure_nd_list"`,
-#'   `"acquisition"`.
+#'   `"tabular_wide"`, `"tabular_long"`, `"tabular_features"`, `"measure_list"`,
+#'   `"measure_nd_list"`, `"acquisition"`.
 #' @param ndim Character vector of supported dimensionalities (`"1d"`, `"nd"`).
 #' @param required_roles Optional character vector of sample/column roles
 #'   typically required by the pack's workflows.
@@ -557,7 +558,8 @@ measure_applicable_packs <- function(
     } else if (length(decl$required_roles) > 0L) {
       role_eval <- .app_eval_roles(decl$required_roles, profile)
       statuses[[i]] <- role_eval$status
-      reasons[[i]] <- role_eval$reason
+      reasons[[i]] <- role_eval$reason %||%
+        "All declared pack applicability requirements are satisfied."
       deciders[[i]] <- if (identical(role_eval$status, "applicable")) {
         "all_declared_requirements_met"
       } else {
@@ -683,12 +685,169 @@ summary.measure_applicability_tbl <- function(object, ...) {
   unique(x)
 }
 
+.app_non_feature_numeric_cols <- c(
+  "run_order",
+  "injection_order",
+  "order",
+  "dilution",
+  "dilution_factor",
+  "location",
+  "wavenumber",
+  "wavelength",
+  "rt",
+  "retention_time",
+  "time",
+  "mz",
+  "ppm",
+  "channel"
+)
+
+.app_combine_bool_all_true <- function(vals) {
+  if (length(vals) == 0L) {
+    return(NA)
+  }
+  if (any(vapply(vals, isFALSE, logical(1)))) {
+    return(FALSE)
+  }
+  if (anyNA(vals)) {
+    return(NA)
+  }
+  TRUE
+}
+
+.app_combine_bool_any_true <- function(vals) {
+  if (length(vals) == 0L) {
+    return(NA)
+  }
+  if (any(vapply(vals, isTRUE, logical(1)))) {
+    return(TRUE)
+  }
+  if (anyNA(vals)) {
+    return(NA)
+  }
+  FALSE
+}
+
+.app_combine_spacing <- function(spacings) {
+  if (length(spacings) == 0L) {
+    return(NA_character_)
+  }
+  if (any(!is.na(spacings) & spacings == "irregular")) {
+    return("irregular")
+  }
+  if (anyNA(spacings)) {
+    return(NA_character_)
+  }
+  "regular"
+}
+
+.app_safe_min <- function(x) {
+  x <- x[!is.na(x) & is.finite(x)]
+  if (length(x) == 0L) {
+    return(NA_real_)
+  }
+  min(x)
+}
+
+.app_combine_min_value <- function(vals) {
+  vals <- vals[!is.na(vals) & is.finite(vals)]
+  if (length(vals) == 0L) {
+    return(NA_real_)
+  }
+  min(vals)
+}
+
+.app_scalar_feature_cols <- function(
+  data,
+  exclude_cols = character(),
+  id_cols = character(),
+  outcome_cols = character()
+) {
+  if (!is.data.frame(data) || ncol(data) == 0L) {
+    return(character())
+  }
+  is_num <- vapply(data, is.numeric, logical(1))
+  candidates <- names(data)[is_num]
+  skip_cols <- unique(c(
+    find_measure_cols(data),
+    find_measure_nd_cols(data),
+    exclude_cols,
+    id_cols,
+    outcome_cols
+  ))
+  candidates <- setdiff(candidates, skip_cols)
+  candidates[!(tolower(candidates) %in% .app_non_feature_numeric_cols)]
+}
+
+.app_inspect_nd_list <- function(nd_list) {
+  out <- list(
+    n_points_min = NA_integer_,
+    has_missing_values = NA,
+    all_positive = NA,
+    min_value = NA_real_
+  )
+  if (length(nd_list) == 0L) {
+    return(out)
+  }
+  out$n_points_min <- min(vapply(nd_list, nrow, integer(1)))
+  out$has_missing_values <- any(vapply(
+    nd_list,
+    function(m) anyNA(m$value),
+    logical(1)
+  ))
+  out$all_positive <- all(vapply(
+    nd_list,
+    function(m) {
+      v <- m$value[!is.na(m$value)]
+      length(v) > 0L && all(v > 0)
+    },
+    logical(1)
+  ))
+  out$min_value <- .app_combine_min_value(vapply(
+    nd_list,
+    function(m) .app_safe_min(m$value),
+    numeric(1)
+  ))
+  out
+}
+
+.app_long_group_stats <- function(data, id_cols) {
+  if (
+    length(id_cols) == 0L ||
+      !all(id_cols %in% names(data)) ||
+      nrow(data) == 0L
+  ) {
+    return(list(n_samples = NA_integer_, n_points_min = NA_integer_))
+  }
+  if (length(id_cols) == 1L) {
+    keys <- as.character(data[[id_cols[[1L]]]])
+  } else {
+    keys <- do.call(paste, c(lapply(data[id_cols], as.character), sep = "\r"))
+  }
+  counts <- tabulate(match(keys, unique(keys)))
+  list(
+    n_samples = length(counts),
+    n_points_min = as.integer(min(counts))
+  )
+}
+
+.app_eval_recipe_selector <- function(quos, template, var_info) {
+  if (is.null(quos) || length(quos) == 0L || !is.data.frame(template)) {
+    return(character())
+  }
+  tryCatch(
+    recipes::recipes_eval_select(quos, template, var_info),
+    error = function(e) character()
+  )
+}
+
 .app_inspect_data <- function(
   data,
   roles = NULL,
   axis_spacing = NULL,
   call = rlang::caller_env()
 ) {
+  explicit_roles <- !is.null(roles)
   profile <- list(
     data_formats = character(),
     ndim = NA_character_,
@@ -698,9 +857,12 @@ summary.measure_applicability_tbl <- function(object, ...) {
     n_samples = NA_integer_,
     has_missing_values = NA,
     all_positive = NA,
+    min_value = NA_real_,
     has_peaks = FALSE,
-    roles_known = !is.null(roles),
+    history_known = FALSE,
+    roles_complete = explicit_roles,
     present_roles = roles %||% character(),
+    known_absent_roles = character(),
     existing_steps = character(),
     existing_categories = character(),
     has_output_step = FALSE
@@ -708,6 +870,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
 
   # Case 1: recipes::recipe object
   if (inherits(data, "recipe")) {
+    profile$history_known <- TRUE
     var_info <- data$var_info
     step_classes <- vapply(
       data$steps,
@@ -720,73 +883,386 @@ summary.measure_applicability_tbl <- function(object, ...) {
     )
     profile$existing_steps <- step_classes
 
-    # Determine categories already present
-    reg <- .measure_registry$steps
-    profile$existing_categories <- unique(stats::na.omit(
-      reg$category[match(step_classes, reg$step_name)]
-    ))
-    has_input <- any(
-      step_classes %in% c("step_measure_input_wide", "step_measure_input_long")
-    )
-    has_output <- any(
-      step_classes %in%
-        c("step_measure_output_wide", "step_measure_output_long")
-    )
-    profile$has_output_step <- has_output
-
-    # Extract roles declared in recipe var_info + template data
-    recipe_roles <- character()
+    # Determine declared ID and outcome columns strictly from recipe metadata
+    id_cols <- character()
+    outcome_cols <- character()
+    r_vals <- character()
     if (is.data.frame(var_info) && "role" %in% names(var_info)) {
       r_vals <- unique(stats::na.omit(var_info$role))
-      recipe_roles <- intersect(r_vals, .applicability_roles)
+      if ("variable" %in% names(var_info)) {
+        id_cols <- var_info$variable[
+          !is.na(var_info$role) & var_info$role == "id"
+        ]
+        outcome_cols <- var_info$variable[
+          !is.na(var_info$role) & var_info$role == "outcome"
+        ]
+      }
     }
-    inferred_col_roles <- if (is.data.frame(data$template)) {
-      .app_detect_column_roles(data$template)
+
+    if (!explicit_roles) {
+      # Outcome comes strictly from recipe metadata, never column-name guessing
+      if ("outcome" %in% r_vals) {
+        profile$present_roles <- unique(c(profile$present_roles, "outcome"))
+      } else if (is.data.frame(var_info) && "role" %in% names(var_info)) {
+        profile$known_absent_roles <- unique(c(
+          profile$known_absent_roles,
+          "outcome"
+        ))
+      }
+
+      non_outcome_recipe_roles <- setdiff(
+        intersect(r_vals, .applicability_roles),
+        "outcome"
+      )
+      inferred_col_roles <- if (is.data.frame(data$template)) {
+        .app_detect_column_roles(data$template, include_outcome = FALSE)
+      } else {
+        character()
+      }
+      profile$present_roles <- unique(c(
+        profile$present_roles,
+        non_outcome_recipe_roles,
+        inferred_col_roles
+      ))
+    }
+
+    # Inspect base template and propagate ordered recipe step prefix
+    reg <- .measure_registry$steps
+    base_prof <- if (is.data.frame(data$template)) {
+      .app_inspect_data_frame(
+        data$template,
+        axis_spacing = axis_spacing,
+        id_cols = id_cols
+      )
+    } else {
+      NULL
+    }
+
+    m1_cols <- if (is.data.frame(data$template)) {
+      mnd_tmp <- find_measure_nd_cols(data$template)
+      setdiff(find_measure_cols(data$template), mnd_tmp)
     } else {
       character()
     }
-    profile$roles_known <- TRUE
-    profile$present_roles <- unique(c(
-      profile$present_roles,
-      recipe_roles,
-      inferred_col_roles
-    ))
+    mnd_cols <- if (is.data.frame(data$template)) {
+      find_measure_nd_cols(data$template)
+    } else {
+      character()
+    }
+    has_pre_ingested <- length(m1_cols) > 0L || length(mnd_cols) > 0L
+    consumed_cols <- character()
 
-    if (is.data.frame(data$template)) {
-      base_prof <- .app_inspect_data_frame(
-        data$template,
-        axis_spacing = axis_spacing
-      )
+    if (!is.null(base_prof)) {
       profile$n_samples <- base_prof$n_samples
       profile$n_points_min <- base_prof$n_points_min
       profile$has_missing_values <- base_prof$has_missing_values
       profile$all_positive <- base_prof$all_positive
+      profile$min_value <- base_prof$min_value
       profile$axis_spacing <- axis_spacing %||% base_prof$axis_spacing
-      profile$has_peaks <- base_prof$has_peaks ||
-        ("step_measure_peaks_detect" %in% step_classes)
+      profile$has_peaks <- base_prof$has_peaks
+    }
 
-      if (has_input && !has_output) {
-        # After an input step, data becomes measure_list (or measure_nd_list)
-        input_step <- data$steps[[which(
-          step_classes %in%
-            c("step_measure_input_wide", "step_measure_input_long")
-        )[[1L]]]]
-        is_nd_input <- inherits(input_step, "step_measure_input_long") &&
-          !is.null(input_step$location) &&
-          length(input_step$location) > 1L
-        profile$data_formats <- if (is_nd_input) {
-          "measure_nd_list"
-        } else {
-          "measure_list"
-        }
-        profile$ndim <- if (is_nd_input) "nd" else "1d"
-        profile$n_channels <- max(1L, base_prof$n_channels, na.rm = TRUE)
+    seen_categories <- if (has_pre_ingested) "io" else character()
+    has_output <- FALSE
+    has_input_1d <- FALSE
+    has_input_nd <- FALSE
+    in_pts <- integer()
+    in_missing <- logical()
+    in_pos <- logical()
+    in_min_val <- numeric()
+
+    for (k in seq_along(data$steps)) {
+      st <- data$steps[[k]]
+      sname <- step_classes[[k]]
+      reg_idx <- match(sname, reg$step_name)
+      scat <- if (!is.na(reg_idx)) reg$category[[reg_idx]] else NA_character_
+      spack <- if (!is.na(reg_idx)) reg$pack_name[[reg_idx]] else NA_character_
+      s_app <- if (!is.na(spack)) {
+        .measure_registry$step_applicability[[paste0(spack, "::", sname)]]
       } else {
-        profile$data_formats <- base_prof$data_formats
-        profile$ndim <- base_prof$ndim
-        profile$n_channels <- base_prof$n_channels
+        NULL
+      }
+      seffect <- if (!is.null(s_app)) s_app$effect else NA_character_
+      if (!is.na(scat)) {
+        seen_categories <- unique(c(seen_categories, scat))
+      }
+
+      if (identical(sname, "step_measure_input_long")) {
+        has_output <- FALSE
+        col_out <- st$col_name %||% ".measures"
+        loc_cols <- .app_eval_recipe_selector(
+          st$location,
+          data$template,
+          var_info
+        )
+        val_cols <- .app_eval_recipe_selector(st$terms, data$template, var_info)
+        consumed_cols <- unique(c(consumed_cols, loc_cols, val_cols))
+        is_nd <- if (length(loc_cols) > 0L) {
+          length(loc_cols) > 1L
+        } else {
+          !is.null(st$location) && length(st$location) > 1L
+        }
+        if (is_nd) {
+          mnd_cols <- unique(c(mnd_cols, col_out))
+          has_input_nd <- TRUE
+          if (is.null(axis_spacing)) {
+            profile$axis_spacing <- NA_character_
+          }
+        } else {
+          m1_cols <- unique(c(m1_cols, col_out))
+          has_input_1d <- TRUE
+        }
+        if (is.data.frame(data$template)) {
+          g_stats <- .app_long_group_stats(data$template, id_cols)
+          profile$n_samples <- g_stats$n_samples
+          if (!is.na(g_stats$n_points_min)) {
+            in_pts <- c(in_pts, g_stats$n_points_min)
+          }
+          if (
+            length(val_cols) > 0L && val_cols[[1L]] %in% names(data$template)
+          ) {
+            v <- data$template[[val_cols[[1L]]]]
+            if (is.numeric(v)) {
+              in_missing <- c(in_missing, anyNA(v))
+              fv <- v[!is.na(v)]
+              in_pos <- c(in_pos, length(fv) > 0L && all(fv > 0))
+              in_min_val <- c(in_min_val, .app_safe_min(fv))
+            }
+          }
+        }
+        if (length(m1_cols) + length(mnd_cols) == 1L) {
+          profile$n_points_min <- if (length(in_pts) > 0L) {
+            min(in_pts)
+          } else {
+            NA_integer_
+          }
+          profile$has_missing_values <- .app_combine_bool_any_true(in_missing)
+          profile$all_positive <- .app_combine_bool_all_true(in_pos)
+          profile$min_value <- .app_combine_min_value(in_min_val)
+        } else if (length(in_pts) > 0L || length(in_missing) > 0L) {
+          profile$n_points_min <- if (length(in_pts) > 0L) {
+            min(in_pts)
+          } else {
+            profile$n_points_min
+          }
+          if (length(in_missing) > 0L) {
+            profile$has_missing_values <- .app_combine_bool_any_true(c(
+              profile$has_missing_values,
+              in_missing
+            ))
+          }
+          if (length(in_pos) > 0L) {
+            profile$all_positive <- .app_combine_bool_all_true(c(
+              profile$all_positive,
+              in_pos
+            ))
+          }
+          if (length(in_min_val) > 0L) {
+            profile$min_value <- .app_combine_min_value(c(
+              profile$min_value,
+              in_min_val
+            ))
+          }
+        }
+        next
+      }
+
+      if (identical(sname, "step_measure_input_wide")) {
+        has_output <- FALSE
+        col_out <- st$col_name %||% ".measures"
+        wide_cols <- .app_eval_recipe_selector(
+          st$terms,
+          data$template,
+          var_info
+        )
+        if (length(wide_cols) == 0L && is.data.frame(data$template)) {
+          col_info <- measure_identify_columns(data$template)
+          wide_cols <- col_info$column[col_info$type != "other"]
+        }
+        consumed_cols <- unique(c(consumed_cols, wide_cols))
+        m1_cols <- unique(c(m1_cols, col_out))
+        has_input_1d <- TRUE
+        if (is.data.frame(data$template) && length(wide_cols) > 0L) {
+          mat <- as.matrix(data$template[, wide_cols, drop = FALSE])
+          in_pts <- c(in_pts, length(wide_cols))
+          in_missing <- c(in_missing, anyNA(mat))
+          fv <- mat[!is.na(mat)]
+          in_pos <- c(in_pos, length(fv) > 0L && all(fv > 0))
+          in_min_val <- c(in_min_val, .app_safe_min(fv))
+          profile$n_points_min <- min(in_pts)
+          profile$has_missing_values <- .app_combine_bool_any_true(in_missing)
+          profile$all_positive <- .app_combine_bool_all_true(in_pos)
+          profile$min_value <- .app_combine_min_value(in_min_val)
+        }
+        next
+      }
+
+      if (
+        sname %in% c("step_measure_output_wide", "step_measure_output_long")
+      ) {
+        has_output <- TRUE
+        m1_cols <- character()
+        mnd_cols <- character()
+        next
+      }
+
+      if (
+        sname %in%
+          c(
+            "step_measure_parafac",
+            "step_measure_tucker",
+            "step_measure_mcr_als"
+          )
+      ) {
+        target_nd <- .app_eval_recipe_selector(
+          st$terms,
+          data$template,
+          var_info
+        )
+        if (length(target_nd) == 0L) {
+          mnd_cols <- character()
+        } else {
+          mnd_cols <- setdiff(mnd_cols, target_nd)
+        }
+        next
+      }
+
+      if (identical(sname, "step_measure_impute")) {
+        if (is.null(st$max_gap) || is.infinite(st$max_gap)) {
+          profile$has_missing_values <- FALSE
+        } else {
+          profile$has_missing_values <- NA
+        }
+        next
+      }
+
+      if (
+        sname %in%
+          c("step_measure_peaks_detect", "step_sec_peaks_detect") ||
+          identical(seffect, "detect_peaks")
+      ) {
+        profile$has_peaks <- TRUE
+      }
+
+      # Transformations may alter sign/positivity
+      if (identical(sname, "step_measure_transmittance")) {
+        profile$all_positive <- TRUE
+        profile$min_value <- NA_real_
+      } else if (
+        !is.na(scat) &&
+          scat %in%
+            c(
+              "baseline",
+              "smoothing",
+              "normalization",
+              "scaling",
+              "spectral",
+              "augmentation",
+              "reference",
+              "drift",
+              "general",
+              "channel"
+            )
+      ) {
+        profile$all_positive <- NA
+        profile$min_value <- NA_real_
+      }
+
+      # Axis-modifying steps invalidate point count and/or spacing
+      if (
+        sname %in%
+          c(
+            "step_measure_trim",
+            "step_measure_exclude",
+            "step_measure_resample",
+            "step_measure_interpolate",
+            "step_measure_bin",
+            "step_measure_calibrate_x",
+            "step_measure_align_shift",
+            "step_measure_align_reference",
+            "step_measure_align_dtw",
+            "step_measure_align_ptw",
+            "step_measure_align_cow"
+          )
+      ) {
+        profile$n_points_min <- NA_integer_
+        if (
+          is.null(axis_spacing) &&
+            !(sname %in% c("step_measure_trim"))
+        ) {
+          profile$axis_spacing <- NA_character_
+        }
       }
     }
+
+    profile$existing_categories <- seen_categories
+    profile$has_output_step <- has_output
+
+    total_channels <- length(m1_cols) + length(mnd_cols)
+    scalar_feats <- if (is.data.frame(data$template)) {
+      .app_scalar_feature_cols(
+        data$template,
+        exclude_cols = consumed_cols,
+        id_cols = id_cols,
+        outcome_cols = outcome_cols
+      )
+    } else {
+      character()
+    }
+    has_decomp_features <- any(
+      step_classes %in%
+        c(
+          "step_measure_parafac",
+          "step_measure_tucker",
+          "step_measure_mcr_als",
+          "step_measure_peaks_to_table"
+        )
+    )
+
+    if (total_channels > 0L) {
+      fmts <- character()
+      if (length(mnd_cols) > 0L) {
+        fmts <- c(fmts, "measure_nd_list")
+      }
+      if (length(m1_cols) > 0L) {
+        fmts <- c(fmts, "measure_list")
+      }
+      if (length(scalar_feats) > 0L || has_decomp_features) {
+        fmts <- c(fmts, "tabular_features")
+      }
+      profile$data_formats <- unique(fmts)
+      profile$ndim <- if (length(mnd_cols) > 0L && length(m1_cols) == 0L) {
+        "nd"
+      } else if (length(m1_cols) > 0L && length(mnd_cols) == 0L) {
+        "1d"
+      } else {
+        NA_character_
+      }
+      profile$n_channels <- total_channels
+    } else if (has_output) {
+      last_out <- step_classes[
+        max(which(
+          step_classes %in%
+            c("step_measure_output_wide", "step_measure_output_long")
+        ))
+      ]
+      if (identical(last_out, "step_measure_output_wide")) {
+        profile$data_formats <- c("tabular_wide", "tabular_features")
+      } else {
+        profile$data_formats <- "tabular_long"
+      }
+      profile$ndim <- "1d"
+      profile$n_channels <- 0L
+    } else if (has_decomp_features) {
+      profile$data_formats <- "tabular_features"
+      profile$ndim <- "1d"
+      profile$n_channels <- NA_integer_
+    } else if (!is.null(base_prof)) {
+      profile$data_formats <- base_prof$data_formats
+      profile$ndim <- base_prof$ndim
+      profile$n_channels <- base_prof$n_channels
+    }
+
     return(profile)
   }
 
@@ -797,6 +1273,17 @@ summary.measure_applicability_tbl <- function(object, ...) {
     profile$ndim <- if (nrow(data$arrays) > 0L) "nd" else "1d"
     profile$n_samples <- nrow(data$record$samples)
     profile$n_channels <- nrow(data$record$channels)
+    if (nrow(data$record$curves) > 0L) {
+      m_info <- .app_inspect_measure_list(
+        data$record$curves$.measures,
+        axis_spacing = axis_spacing
+      )
+      profile$axis_spacing <- axis_spacing %||% m_info$axis_spacing
+      profile$n_points_min <- m_info$n_points_min
+      profile$has_missing_values <- m_info$has_missing_values
+      profile$all_positive <- m_info$all_positive
+      profile$min_value <- m_info$min_value
+    }
     return(profile)
   }
 
@@ -816,17 +1303,19 @@ summary.measure_applicability_tbl <- function(object, ...) {
       profile$n_points_min <- m_info$n_points_min
       profile$has_missing_values <- m_info$has_missing_values
       profile$all_positive <- m_info$all_positive
+      profile$min_value <- m_info$min_value
     }
     # Check if sample_role annotations are attached (#231 integration!)
-    ann <- measure_annotations(data)
-    if (nrow(ann) > 0L && any(ann$element == "sample_role")) {
-      role_map <- measure_role_vocabulary_map()
-      ann_roles <- ann[ann$element == "sample_role", , drop = FALSE]
-      matched <- role_map$role[match(ann_roles$term_id, role_map$term_id)]
-      matched <- intersect(stats::na.omit(matched), .applicability_roles)
-      if (length(matched) > 0L) {
-        profile$present_roles <- unique(c(profile$present_roles, matched))
-        profile$roles_known <- TRUE
+    if (!explicit_roles) {
+      ann <- measure_annotations(data)
+      if (nrow(ann) > 0L && any(ann$element == "sample_role")) {
+        role_map <- measure_role_vocabulary_map()
+        ann_roles <- ann[ann$element == "sample_role", , drop = FALSE]
+        matched <- role_map$role[match(ann_roles$term_id, role_map$term_id)]
+        matched <- intersect(stats::na.omit(matched), .applicability_roles)
+        if (length(matched) > 0L) {
+          profile$present_roles <- unique(c(profile$present_roles, matched))
+        }
       }
     }
     return(profile)
@@ -843,24 +1332,14 @@ summary.measure_applicability_tbl <- function(object, ...) {
       profile$has_missing_values <- anyNA(data$value)
       finite_vals <- data$value[!is.na(data$value)]
       profile$all_positive <- length(finite_vals) > 0L && all(finite_vals > 0)
+      profile$min_value <- .app_safe_min(finite_vals)
     } else {
       profile$n_samples <- length(data)
-      if (length(data) > 0L) {
-        profile$n_points_min <- min(vapply(data, nrow, integer(1)))
-        profile$has_missing_values <- any(vapply(
-          data,
-          function(m) anyNA(m$value),
-          logical(1)
-        ))
-        profile$all_positive <- all(vapply(
-          data,
-          function(m) {
-            v <- m$value[!is.na(m$value)]
-            length(v) > 0L && all(v > 0)
-          },
-          logical(1)
-        ))
-      }
+      nd_info <- .app_inspect_nd_list(data)
+      profile$n_points_min <- nd_info$n_points_min
+      profile$has_missing_values <- nd_info$has_missing_values
+      profile$all_positive <- nd_info$all_positive
+      profile$min_value <- nd_info$min_value
     }
     return(profile)
   }
@@ -877,6 +1356,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
     profile$n_points_min <- m_info$n_points_min
     profile$has_missing_values <- m_info$has_missing_values
     profile$all_positive <- m_info$all_positive
+    profile$min_value <- m_info$min_value
     return(profile)
   }
 
@@ -891,13 +1371,13 @@ summary.measure_applicability_tbl <- function(object, ...) {
     profile$n_samples <- df_prof$n_samples
     profile$has_missing_values <- df_prof$has_missing_values
     profile$all_positive <- df_prof$all_positive
+    profile$min_value <- df_prof$min_value
     profile$has_peaks <- df_prof$has_peaks
-    if (length(df_prof$detected_roles) > 0L) {
+    if (!explicit_roles && length(df_prof$detected_roles) > 0L) {
       profile$present_roles <- unique(c(
         profile$present_roles,
         df_prof$detected_roles
       ))
-      profile$roles_known <- TRUE
     }
     return(profile)
   }
@@ -908,11 +1388,16 @@ summary.measure_applicability_tbl <- function(object, ...) {
   )
 }
 
-.app_inspect_data_frame <- function(data, axis_spacing = NULL) {
-  m_cols <- find_measure_cols(data)
+.app_inspect_data_frame <- function(
+  data,
+  axis_spacing = NULL,
+  id_cols = NULL
+) {
   nd_cols <- find_measure_nd_cols(data)
+  m_cols <- setdiff(find_measure_cols(data), nd_cols)
   p_cols <- find_peaks_cols(data)
-  detected_roles <- .app_detect_column_roles(data)
+  detected_roles <- .app_detect_column_roles(data, include_outcome = TRUE)
+  scalar_feats <- .app_scalar_feature_cols(data, id_cols = id_cols)
 
   out <- list(
     data_formats = character(),
@@ -923,52 +1408,111 @@ summary.measure_applicability_tbl <- function(object, ...) {
     n_samples = nrow(data),
     has_missing_values = NA,
     all_positive = NA,
+    min_value = NA_real_,
     has_peaks = length(p_cols) > 0L,
+    has_scalar_features = length(scalar_feats) > 0L,
     detected_roles = detected_roles
   )
 
-  # Already contains nD measure columns
+  # Already contains nD measure column(s) — aggregate across ALL nd_cols
   if (length(nd_cols) > 0L) {
-    out$data_formats <- "measure_nd_list"
-    out$ndim <- "nd"
-    out$n_channels <- length(nd_cols)
-    first_col <- data[[nd_cols[[1L]]]]
-    if (length(first_col) > 0L) {
-      out$n_points_min <- min(vapply(first_col, nrow, integer(1)))
-      out$has_missing_values <- any(vapply(
-        first_col,
-        function(m) anyNA(m$value),
-        logical(1)
-      ))
-      out$all_positive <- all(vapply(
-        first_col,
-        function(m) {
-          v <- m$value[!is.na(m$value)]
-          length(v) > 0L && all(v > 0)
-        },
-        logical(1)
+    fmts <- "measure_nd_list"
+    if (length(m_cols) > 0L) {
+      fmts <- c(fmts, "measure_list")
+    }
+    if (length(scalar_feats) > 0L) {
+      fmts <- c(fmts, "tabular_features")
+    }
+    out$data_formats <- fmts
+    out$ndim <- if (length(m_cols) == 0L) "nd" else NA_character_
+    out$n_channels <- length(nd_cols) + length(m_cols)
+
+    nd_infos <- lapply(nd_cols, function(col) .app_inspect_nd_list(data[[col]]))
+    m_infos <- lapply(
+      m_cols,
+      function(col) {
+        .app_inspect_measure_list(data[[col]], axis_spacing = axis_spacing)
+      }
+    )
+    all_infos <- c(nd_infos, m_infos)
+    pts_vals <- vapply(all_infos, function(x) x$n_points_min, integer(1))
+    pts_vals <- pts_vals[!is.na(pts_vals)]
+    out$n_points_min <- if (length(pts_vals) > 0L) {
+      as.integer(min(pts_vals))
+    } else {
+      NA_integer_
+    }
+    out$has_missing_values <- .app_combine_bool_any_true(vapply(
+      all_infos,
+      function(x) x$has_missing_values,
+      logical(1)
+    ))
+    out$all_positive <- .app_combine_bool_all_true(vapply(
+      all_infos,
+      function(x) x$all_positive,
+      logical(1)
+    ))
+    out$min_value <- .app_combine_min_value(vapply(
+      all_infos,
+      function(x) x$min_value,
+      numeric(1)
+    ))
+    if (length(m_infos) > 0L && length(nd_infos) == 0L) {
+      out$axis_spacing <- .app_combine_spacing(vapply(
+        m_infos,
+        function(x) x$axis_spacing,
+        character(1)
       ))
     }
     return(out)
   }
 
-  # Already contains 1D measure_list column(s)
+  # Already contains 1D measure_list column(s) — aggregate across ALL m_cols
   if (length(m_cols) > 0L) {
-    out$data_formats <- "measure_list"
+    out$data_formats <- if (length(scalar_feats) > 0L) {
+      c("measure_list", "tabular_features")
+    } else {
+      "measure_list"
+    }
     out$ndim <- "1d"
     out$n_channels <- length(m_cols)
-    m_info <- .app_inspect_measure_list(
-      data[[m_cols[[1L]]]],
-      axis_spacing = axis_spacing
+    m_infos <- lapply(
+      m_cols,
+      function(col) {
+        .app_inspect_measure_list(data[[col]], axis_spacing = axis_spacing)
+      }
     )
-    out$axis_spacing <- m_info$axis_spacing
-    out$n_points_min <- m_info$n_points_min
-    out$has_missing_values <- m_info$has_missing_values
-    out$all_positive <- m_info$all_positive
+    out$axis_spacing <- .app_combine_spacing(vapply(
+      m_infos,
+      function(x) x$axis_spacing,
+      character(1)
+    ))
+    pts_vals <- vapply(m_infos, function(x) x$n_points_min, integer(1))
+    pts_vals <- pts_vals[!is.na(pts_vals)]
+    out$n_points_min <- if (length(pts_vals) > 0L) {
+      as.integer(min(pts_vals))
+    } else {
+      NA_integer_
+    }
+    out$has_missing_values <- .app_combine_bool_any_true(vapply(
+      m_infos,
+      function(x) x$has_missing_values,
+      logical(1)
+    ))
+    out$all_positive <- .app_combine_bool_all_true(vapply(
+      m_infos,
+      function(x) x$all_positive,
+      logical(1)
+    ))
+    out$min_value <- .app_combine_min_value(vapply(
+      m_infos,
+      function(x) x$min_value,
+      numeric(1)
+    ))
     return(out)
   }
 
-  # Raw tabular: reuse measure_identify_columns() to distinguish wide vs long
+  # Raw tabular: reuse measure_identify_columns() to distinguish wide vs long vs features
   col_info <- measure_identify_columns(data)
   spectral_cols <- col_info$column[col_info$type != "other"]
 
@@ -996,7 +1540,12 @@ summary.measure_applicability_tbl <- function(object, ...) {
   has_long_val <- any(lower_names %in% long_val_hints)
 
   if (length(spectral_cols) >= 2L) {
-    out$data_formats <- "tabular_wide"
+    extra_feats <- setdiff(scalar_feats, spectral_cols)
+    out$data_formats <- if (length(extra_feats) > 0L) {
+      c("tabular_wide", "tabular_features")
+    } else {
+      "tabular_wide"
+    }
     out$ndim <- "1d"
     out$n_channels <- 1L
     out$n_points_min <- length(spectral_cols)
@@ -1004,34 +1553,44 @@ summary.measure_applicability_tbl <- function(object, ...) {
     out$has_missing_values <- anyNA(mat)
     finite_vals <- mat[!is.na(mat)]
     out$all_positive <- length(finite_vals) > 0L && all(finite_vals > 0)
+    out$min_value <- .app_safe_min(finite_vals)
   } else if (has_long_loc && has_long_val) {
     out$data_formats <- "tabular_long"
     out$ndim <- "1d"
     out$n_channels <- 1L
-    # Estimate sample count from ID column if present
-    id_cols <- col_info$column[col_info$suggested_role == "id"]
-    if (length(id_cols) > 0L) {
-      out$n_samples <- length(unique(data[[id_cols[[1L]]]]))
-    }
+    out$has_scalar_features <- FALSE
+    # Only compute long-format n_samples from explicit ID/grouping declarations;
+    # otherwise leave undetermined rather than treating rows as samples.
+    g_stats <- .app_long_group_stats(data, id_cols)
+    out$n_samples <- g_stats$n_samples
+    out$n_points_min <- g_stats$n_points_min
     val_col <- names(data)[match(TRUE, lower_names %in% long_val_hints)]
     if (!is.na(val_col) && is.numeric(data[[val_col]])) {
       v <- data[[val_col]]
       out$has_missing_values <- anyNA(v)
       fv <- v[!is.na(v)]
       out$all_positive <- length(fv) > 0L && all(fv > 0)
+      out$min_value <- .app_safe_min(fv)
     }
+  } else if (length(scalar_feats) > 0L) {
+    out$data_formats <- "tabular_features"
+    out$ndim <- "1d"
+    out$n_channels <- NA_integer_
+    mat <- as.matrix(data[, scalar_feats, drop = FALSE])
+    out$has_missing_values <- anyNA(mat)
+    fv <- mat[!is.na(mat)]
+    out$all_positive <- length(fv) > 0L && all(fv > 0)
+    out$min_value <- .app_safe_min(fv)
   } else {
-    # Ambiguous plain numeric table: could be wide or long depending on mapping
     num_cols <- names(data)[vapply(data, is.numeric, logical(1))]
     if (length(num_cols) >= 3L) {
-      out$data_formats <- c("tabular_wide", "tabular_long")
-      out$ndim <- "1d"
-      out$n_channels <- 1L
+      out$data_formats <- c("tabular_wide", "tabular_long", "tabular_features")
     } else {
       out$data_formats <- "tabular_long"
-      out$ndim <- "1d"
-      out$n_channels <- 1L
+      out$n_samples <- NA_integer_
     }
+    out$ndim <- "1d"
+    out$n_channels <- 1L
   }
   out
 }
@@ -1041,7 +1600,8 @@ summary.measure_applicability_tbl <- function(object, ...) {
     axis_spacing = axis_spacing %||% NA_character_,
     n_points_min = NA_integer_,
     has_missing_values = NA,
-    all_positive = NA
+    all_positive = NA,
+    min_value = NA_real_
   )
   if (length(ml) == 0L) {
     return(out)
@@ -1059,6 +1619,11 @@ summary.measure_applicability_tbl <- function(object, ...) {
       length(v) > 0L && all(v > 0)
     },
     logical(1)
+  ))
+  out$min_value <- .app_combine_min_value(vapply(
+    ml,
+    function(m) .app_safe_min(m$value),
+    numeric(1)
   ))
   if (is.null(axis_spacing)) {
     # Reuse measure_axis_info() across members
@@ -1083,7 +1648,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
   out
 }
 
-.app_detect_column_roles <- function(data) {
+.app_detect_column_roles <- function(data, include_outcome = TRUE) {
   roles <- character()
   lower_names <- tolower(names(data))
 
@@ -1118,7 +1683,8 @@ summary.measure_applicability_tbl <- function(object, ...) {
     roles <- c(roles, "surrogate")
   }
   if (
-    any(lower_names %in% c("outcome", "y", "target", "concentration", "conc"))
+    isTRUE(include_outcome) &&
+      any(lower_names %in% c("outcome", "y", "target", "concentration", "conc"))
   ) {
     roles <- c(roles, "outcome")
   }
@@ -1127,18 +1693,29 @@ summary.measure_applicability_tbl <- function(object, ...) {
 
 .app_eval_roles <- function(required_roles, profile) {
   if (length(required_roles) == 0L) {
-    return(list(status = "applicable", reason = NULL))
+    return(list(
+      status = "applicable",
+      reason = "All required context roles are present."
+    ))
   }
   missing_roles <- setdiff(required_roles, profile$present_roles)
   if (length(missing_roles) == 0L) {
-    return(list(status = "applicable", reason = NULL))
+    return(list(
+      status = "applicable",
+      reason = "All required context roles are present."
+    ))
   }
-  if (isTRUE(profile$roles_known)) {
+  definitely_absent <- if (isTRUE(profile$roles_complete)) {
+    missing_roles
+  } else {
+    intersect(missing_roles, profile$known_absent_roles %||% character())
+  }
+  if (length(definitely_absent) > 0L) {
     return(list(
       status = "not_applicable",
       reason = paste0(
         "Requires declared context role(s) [",
-        paste(missing_roles, collapse = ", "),
+        paste(definitely_absent, collapse = ", "),
         "], which are absent from this dataset."
       )
     ))
@@ -1172,8 +1749,26 @@ summary.measure_applicability_tbl <- function(object, ...) {
   ctx <- decl$required_context
   pre <- decl$preconditions
 
-  # 1. Existing recipe conflicts (e.g., already has output step or conflicting input)
-  if (isTRUE(profile$has_output_step) && !identical(category, "io")) {
+  undetermined <- NULL
+  mark_undetermined <- function(reason, deciding_declaration) {
+    if (is.null(undetermined)) {
+      undetermined <<- list(
+        reason = reason,
+        deciding_declaration = deciding_declaration
+      )
+    }
+    invisible(NULL)
+  }
+
+  # 1. Existing recipe conflicts (e.g., already has output step or conflicting step/category)
+  if (
+    isTRUE(profile$has_output_step) &&
+      !identical(category, "io") &&
+      !any(
+        c("tabular_wide", "tabular_long", "tabular_features") %in%
+          inp$data_format
+      )
+  ) {
     return(list(
       status = "not_applicable",
       reason = "Recipe already contains an output step; processing steps must precede output.",
@@ -1197,10 +1792,12 @@ summary.measure_applicability_tbl <- function(object, ...) {
   }
 
   # 2. Data format compatibility
-  if (
-    length(profile$data_formats) > 0L &&
-      !any(profile$data_formats %in% inp$data_format)
-  ) {
+  if (length(profile$data_formats) == 0L) {
+    mark_undetermined(
+      "Input data format could not be determined.",
+      "input_structure.data_format"
+    )
+  } else if (!any(profile$data_formats %in% inp$data_format)) {
     return(list(
       status = "not_applicable",
       reason = paste0(
@@ -1215,7 +1812,18 @@ summary.measure_applicability_tbl <- function(object, ...) {
   }
 
   # 3. Dimensionality compatibility
-  if (!is.na(profile$ndim) && !(profile$ndim %in% inp$ndim)) {
+  if (is.na(profile$ndim)) {
+    if (length(inp$ndim) < length(.applicability_ndims)) {
+      mark_undetermined(
+        paste0(
+          "Step requires dimensionality in [",
+          paste(inp$ndim, collapse = ", "),
+          "], which cannot be determined from this input."
+        ),
+        "input_structure.ndim"
+      )
+    }
+  } else if (!(profile$ndim %in% inp$ndim)) {
     return(list(
       status = "not_applicable",
       reason = paste0(
@@ -1229,17 +1837,34 @@ summary.measure_applicability_tbl <- function(object, ...) {
     ))
   }
 
-  # 4. Required internal columns (e.g., peaks)
-  if ("peaks" %in% ctx$required_columns && !isTRUE(profile$has_peaks)) {
-    return(list(
-      status = "not_applicable",
-      reason = "Step requires a detected peaks column (run step_measure_peaks_detect() first).",
-      deciding_declaration = "required_context.required_columns"
-    ))
+  # 4. Required internal columns (e.g., peaks or .peaks)
+  if (any(c("peaks", ".peaks") %in% ctx$required_columns)) {
+    if (identical(profile$has_peaks, FALSE)) {
+      return(list(
+        status = "not_applicable",
+        reason = "Step requires a detected peaks column (run peak detection first).",
+        deciding_declaration = "required_context.required_columns"
+      ))
+    }
+    if (is.na(profile$has_peaks)) {
+      mark_undetermined(
+        "Step requires a detected peaks column, whose presence cannot be determined.",
+        "required_context.required_columns"
+      )
+    }
   }
 
   # 5. Minimum channels
-  if (
+  if (inp$min_channels > 1L && is.na(profile$n_channels)) {
+    mark_undetermined(
+      paste0(
+        "Step requires at least ",
+        inp$min_channels,
+        " measurement channels, which cannot be determined from this input."
+      ),
+      "input_structure.min_channels"
+    )
+  } else if (
     !is.na(profile$n_channels) &&
       profile$n_channels < inp$min_channels
   ) {
@@ -1257,7 +1882,16 @@ summary.measure_applicability_tbl <- function(object, ...) {
   }
 
   # 6. Minimum samples
-  if (
+  if (inp$min_samples > 1L && is.na(profile$n_samples)) {
+    mark_undetermined(
+      paste0(
+        "Step requires at least ",
+        inp$min_samples,
+        " samples, which cannot be determined without declared sample grouping."
+      ),
+      "input_structure.min_samples"
+    )
+  } else if (
     !is.na(profile$n_samples) &&
       profile$n_samples < inp$min_samples
   ) {
@@ -1275,7 +1909,16 @@ summary.measure_applicability_tbl <- function(object, ...) {
   }
 
   # 7. Minimum points
-  if (
+  if (inp$min_points > 1L && is.na(profile$n_points_min)) {
+    mark_undetermined(
+      paste0(
+        "Step requires at least ",
+        inp$min_points,
+        " points per measurement, which cannot be determined from this input."
+      ),
+      "input_structure.min_points"
+    )
+  } else if (
     !is.na(profile$n_points_min) &&
       profile$n_points_min < inp$min_points
   ) {
@@ -1293,29 +1936,45 @@ summary.measure_applicability_tbl <- function(object, ...) {
   }
 
   # 8. Missing values constraint
-  if (isFALSE(inp$allow_missing_values) && isTRUE(profile$has_missing_values)) {
-    return(list(
-      status = "not_applicable",
-      reason = "Step does not allow missing values (impute missing values first).",
-      deciding_declaration = "input_structure.allow_missing_values"
-    ))
+  if (isFALSE(inp$allow_missing_values)) {
+    if (isTRUE(profile$has_missing_values)) {
+      return(list(
+        status = "not_applicable",
+        reason = "Step does not allow missing values (impute missing values first).",
+        deciding_declaration = "input_structure.allow_missing_values"
+      ))
+    }
+    if (is.na(profile$has_missing_values)) {
+      mark_undetermined(
+        "Step does not allow missing values, which could not be verified for this input.",
+        "input_structure.allow_missing_values"
+      )
+    }
   }
 
   # 9. Value domain constraint
-  if (
-    inp$value_domain %in%
-      c("positive", "transmittance") &&
-      isFALSE(profile$all_positive)
-  ) {
-    return(list(
-      status = "not_applicable",
-      reason = paste0(
-        "Step requires strictly positive values (value_domain = '",
-        inp$value_domain,
-        "'), but input contains zero or negative values."
-      ),
-      deciding_declaration = "input_structure.value_domain"
-    ))
+  if (inp$value_domain %in% c("positive", "transmittance")) {
+    if (isFALSE(profile$all_positive)) {
+      return(list(
+        status = "not_applicable",
+        reason = paste0(
+          "Step requires strictly positive values (value_domain = '",
+          inp$value_domain,
+          "'), but input contains zero or negative values."
+        ),
+        deciding_declaration = "input_structure.value_domain"
+      ))
+    }
+    if (is.na(profile$all_positive)) {
+      mark_undetermined(
+        paste0(
+          "Step requires strictly positive values (value_domain = '",
+          inp$value_domain,
+          "'), which could not be verified for this input."
+        ),
+        "input_structure.value_domain"
+      )
+    }
   }
 
   # 10. Optional package availability
@@ -1340,7 +1999,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
     }
   }
 
-  # 11. Axis spacing (definitive exclusion vs cannot_be_determined)
+  # 11. Axis spacing (definite exclusion vs undetermined — check before returning undetermined)
   if (identical(inp$axis_spacing, "regular")) {
     if (identical(profile$axis_spacing, "irregular")) {
       return(list(
@@ -1350,29 +2009,173 @@ summary.measure_applicability_tbl <- function(object, ...) {
       ))
     }
     if (is.na(profile$axis_spacing)) {
-      return(list(
-        status = "cannot_be_determined",
-        reason = "Step requires an evenly spaced axis, which cannot be determined from this input without axis_spacing.",
-        deciding_declaration = "input_structure.axis_spacing"
-      ))
+      mark_undetermined(
+        "Step requires an evenly spaced axis, which cannot be determined from this input without axis_spacing.",
+        "input_structure.axis_spacing"
+      )
     }
   }
 
-  # 12. Required context roles (definitive exclusion vs cannot_be_determined)
+  # 12. Prerequisite categories (preconditions$requires_before)
+  if (length(pre$requires_before) > 0L) {
+    is_ingested <- any(
+      c("measure_list", "measure_nd_list", "acquisition") %in%
+        profile$data_formats
+    )
+    for (req_cat in pre$requires_before) {
+      if (identical(req_cat, "io")) {
+        if (!("io" %in% profile$existing_categories || is_ingested)) {
+          if (
+            isTRUE(profile$history_known) || length(profile$data_formats) > 0L
+          ) {
+            return(list(
+              status = "not_applicable",
+              reason = "Step requires measurement ingestion ('io') before running.",
+              deciding_declaration = "preconditions.requires_before"
+            ))
+          }
+          mark_undetermined(
+            "Step requires measurement ingestion ('io') before running.",
+            "preconditions.requires_before"
+          )
+        }
+      } else if (identical(req_cat, "peaks")) {
+        if (
+          !(req_cat %in%
+            profile$existing_categories ||
+            isTRUE(profile$has_peaks))
+        ) {
+          if (
+            isTRUE(profile$history_known) || identical(profile$has_peaks, FALSE)
+          ) {
+            return(list(
+              status = "not_applicable",
+              reason = "Step requires preceding 'peaks' step before running.",
+              deciding_declaration = "preconditions.requires_before"
+            ))
+          }
+          mark_undetermined(
+            "Step requires preceding 'peaks' step, which cannot be determined without recipe history.",
+            "preconditions.requires_before"
+          )
+        }
+      } else if (!(req_cat %in% profile$existing_categories)) {
+        if (isTRUE(profile$history_known)) {
+          return(list(
+            status = "not_applicable",
+            reason = paste0(
+              "Step requires preceding '",
+              req_cat,
+              "' step in recipe before running."
+            ),
+            deciding_declaration = "preconditions.requires_before"
+          ))
+        }
+        mark_undetermined(
+          paste0(
+            "Step requires preceding '",
+            req_cat,
+            "' step, which cannot be determined without recipe history."
+          ),
+          "preconditions.requires_before"
+        )
+      }
+    }
+  }
+
+  # 13. Required context roles (definite exclusion vs undetermined)
   if (length(ctx$required_roles) > 0L) {
     role_eval <- .app_eval_roles(ctx$required_roles, profile)
-    if (!identical(role_eval$status, "applicable")) {
+    if (identical(role_eval$status, "not_applicable")) {
       return(list(
-        status = role_eval$status,
+        status = "not_applicable",
         reason = role_eval$reason,
         deciding_declaration = "required_context.required_roles"
       ))
     }
+    if (identical(role_eval$status, "cannot_be_determined")) {
+      mark_undetermined(role_eval$reason, "required_context.required_roles")
+    }
+  }
+
+  if (!is.null(undetermined)) {
+    return(list(
+      status = "cannot_be_determined",
+      reason = undetermined$reason,
+      deciding_declaration = undetermined$deciding_declaration
+    ))
   }
 
   list(
     status = "applicable",
     reason = "All declared structural and context requirements are satisfied.",
     deciding_declaration = "all_declared_requirements_met"
+  )
+}
+
+.app_eval_step_instance <- function(
+  step_obj,
+  step_name,
+  prefix_rec,
+  check_packages = TRUE
+) {
+  steps <- measure_steps(include_applicability = TRUE)
+  idx <- match(step_name, steps$step_name)
+  if (is.na(idx)) {
+    return(NULL)
+  }
+  decl <- steps$applicability[[idx]]
+  cat <- steps$category[[idx]]
+  if (is.null(decl)) {
+    return(NULL)
+  }
+  profile <- .app_inspect_data(prefix_rec)
+
+  # Adjust declaration/profile for step-instance configured arguments
+  if (identical(step_name, "step_measure_subtract_blank")) {
+    if (!is.null(step_obj$blank)) {
+      decl$required_context$required_roles <- setdiff(
+        decl$required_context$required_roles,
+        "blank"
+      )
+    } else if (
+      !is.null(step_obj$blank_col) &&
+        !is.null(step_obj$blank_value) &&
+        is.data.frame(prefix_rec$template) &&
+        step_obj$blank_col %in% names(prefix_rec$template) &&
+        any(prefix_rec$template[[step_obj$blank_col]] %in% step_obj$blank_value)
+    ) {
+      profile$present_roles <- unique(c(profile$present_roles, "blank"))
+    }
+  }
+
+  if (
+    step_name %in%
+      c("step_measure_subtract_reference", "step_measure_ratio_reference") &&
+      !is.null(step_obj$reference)
+  ) {
+    decl$required_context$required_roles <- setdiff(
+      decl$required_context$required_roles,
+      "reference"
+    )
+  }
+
+  if (identical(step_name, "step_measure_log")) {
+    off <- step_obj$offset
+    if (is.numeric(off) && length(off) == 1L && is.finite(off) && off > 0) {
+      if (!is.na(profile$min_value)) {
+        profile$all_positive <- (profile$min_value + off) > 0
+      } else {
+        profile$all_positive <- NA
+      }
+    }
+  }
+
+  .app_eval_step(
+    step_name = step_name,
+    category = cat,
+    decl = decl,
+    profile = profile,
+    check_packages = check_packages
   )
 }

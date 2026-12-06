@@ -155,12 +155,22 @@ test_that("three structurally different inputs return expected applicable sets a
     "applicable"
   )
   expect_identical(
-    res_rec$status[res_rec$step_name == "step_measure_qc_bracket"],
+    res_rec$status[res_rec$step_name == "step_measure_drift_qc_loess"],
     "applicable"
   )
   expect_identical(
+    res_rec$status[res_rec$step_name == "step_measure_qc_bracket"],
+    "not_applicable"
+  )
+  expect_identical(
+    res_rec$deciding_declaration[
+      res_rec$step_name == "step_measure_qc_bracket"
+    ],
+    "input_structure.data_format"
+  )
+  expect_identical(
     res_rec$status[res_rec$step_name == "step_measure_drift_linear"],
-    "applicable"
+    "not_applicable"
   )
   expect_identical(
     res_rec$status[res_rec$step_name == "step_measure_peaks_detect"],
@@ -441,4 +451,312 @@ test_that("step registered without applicability metadata reports cannot_be_dete
   res <- measure_applicable_steps(df, packs = "legacy.pack")
   expect_identical(res$status, "cannot_be_determined")
   expect_identical(res$deciding_declaration, "applicability")
+})
+
+test_that("PR #237 review hardenings: metadata, recipe state propagation, roles, multi-col, and instance checks", {
+  # 1. Registry declaration fixes (mcr_als, parafac, output_wide, calibrate_x/y, tabular_features)
+  steps_meta <- measure_steps(packs = "measure", include_applicability = TRUE)
+  app_of <- function(nm) {
+    steps_meta$applicability[[match(nm, steps_meta$step_name)]]
+  }
+  expect_identical(
+    app_of("step_measure_output_wide")$input_structure$ndim,
+    "1d"
+  )
+  expect_identical(
+    app_of("step_measure_output_wide")$input_structure$data_format,
+    "measure_list"
+  )
+  expect_true(
+    app_of("step_measure_parafac")$input_structure$allow_missing_values
+  )
+  expect_identical(app_of("step_measure_mcr_als")$input_structure$ndim, "nd")
+  expect_identical(
+    app_of("step_measure_mcr_als")$required_context$optional_packages,
+    character()
+  )
+  expect_identical(
+    app_of("step_measure_calibrate_x")$required_context$required_roles,
+    character()
+  )
+  expect_identical(
+    app_of("step_measure_calibrate_y")$required_context$required_roles,
+    character()
+  )
+
+  # 2. Pack required_roles met supplies non-NULL reason
+  local({
+    local_measure_registry()
+    register_measure_pack(
+      "role.pack",
+      "Test",
+      version = "0.1.0",
+      applicability = measure_pack_applicability(
+        data_formats = "measure_list",
+        ndim = "1d",
+        required_roles = "blank"
+      )
+    )
+    register_measure_step(
+      "step_role_dummy",
+      "role.pack",
+      category = "processing",
+      description = "Role dummy",
+      applicability = measure_step_applicability(
+        data_format = "measure_list",
+        required_roles = "blank"
+      )
+    )
+    df <- tibble::tibble(
+      id = "S1",
+      .measures = new_measure_list(list(new_measure_tbl(1:5, c(1, 2, 3, 2, 1))))
+    )
+    pk <- measure_applicable_packs(df, roles = "blank")
+    row <- pk[pk$pack_name == "role.pack", , drop = FALSE]
+    expect_identical(row$status, "applicable")
+    expect_false(is.na(row$reason))
+    expect_true(nzchar(row$reason))
+  })
+
+  # 3. Tabular feature tables support QC bracket, drift, dilution, surrogate, std addition, batch ref
+  feat_tbl <- tibble::tibble(
+    sample_id = paste0("S", 1:6),
+    sample_type = c(
+      "qc",
+      "reference",
+      "standard",
+      "unknown",
+      "qc",
+      "reference"
+    ),
+    run_order = 1:6,
+    batch_id = rep(c("B1", "B2"), each = 3L),
+    dilution_factor = c(1, 1, 2, 5, 1, 1),
+    surrogate = c(95, 102, 98, 101, 99, 97),
+    analyte_area = c(100, 105, 110, 95, 102, 104)
+  )
+  feat_res <- measure_applicable_steps(
+    feat_tbl,
+    roles = c(
+      "qc",
+      "run_order",
+      "batch",
+      "reference",
+      "dilution",
+      "surrogate",
+      "standard"
+    )
+  )
+  for (st in c(
+    "step_measure_qc_bracket",
+    "step_measure_drift_linear",
+    "step_measure_drift_spline",
+    "step_measure_drift_qc_loess",
+    "step_measure_dilution_correct",
+    "step_measure_surrogate_recovery",
+    "step_measure_standard_addition",
+    "step_measure_batch_reference"
+  )) {
+    expect_identical(
+      feat_res$status[feat_res$step_name == st],
+      "applicable",
+      info = st
+    )
+  }
+
+  # 4. Outcome on recipes comes strictly from var_info$role == "outcome"
+  pred_named_conc <- tibble::tibble(
+    id = c("S1", "S2"),
+    concentration = c(1, 2),
+    .measures = new_measure_list(list(
+      new_measure_tbl(1:5, c(0.1, 0.2, 0.3, 0.2, 0.1)),
+      new_measure_tbl(1:5, c(0.2, 0.4, 0.6, 0.4, 0.2))
+    ))
+  )
+  rec_no_outcome <- recipes::recipe(~., data = pred_named_conc) |>
+    recipes::update_role(id, new_role = "id")
+  res_no_out <- measure_applicable_steps(rec_no_outcome)
+  expect_identical(
+    res_no_out$status[res_no_out$step_name == "step_measure_osc"],
+    "not_applicable"
+  )
+
+  # 5. nD selector with starts_with() + multi-channel accumulation + impute clears NA
+  nd_long <- tibble::tibble(
+    id = rep(c("S1", "S2"), each = 4L),
+    location_1 = rep(c(1, 1, 2, 2), times = 2L),
+    location_2 = rep(c(250, 280, 250, 280), times = 2L),
+    signal = c(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
+  )
+  rec_nd <- recipes::recipe(~., data = nd_long) |>
+    recipes::update_role(id, new_role = "id") |>
+    step_measure_input_long(
+      signal,
+      location = dplyr::vars(dplyr::starts_with("location_"))
+    )
+  res_nd_rec <- measure_applicable_steps(rec_nd, check_packages = FALSE)
+  expect_identical(
+    res_nd_rec$status[res_nd_rec$step_name == "step_measure_mcr_als"],
+    "applicable"
+  )
+
+  two_ch_long <- tibble::tibble(
+    id = rep(c("S1", "S2"), each = 5L),
+    rt = rep(1:5, times = 2L),
+    uv = rep(c(0.1, 0.2, 0.3, 0.2, 0.1), times = 2L),
+    ri = rep(c(1.0, NA_real_, 1.2, 1.1, 1.0), times = 2L)
+  )
+  rec_2ch_imp <- recipes::recipe(~., data = two_ch_long) |>
+    recipes::update_role(id, new_role = "id") |>
+    step_measure_input_long(uv, location = dplyr::vars(rt), col_name = ".uv") |>
+    step_measure_input_long(ri, location = dplyr::vars(rt), col_name = ".ri") |>
+    step_measure_impute()
+  res_2ch <- measure_applicable_steps(rec_2ch_imp, axis_spacing = "regular")
+  expect_identical(
+    res_2ch$status[res_2ch$step_name == "step_measure_channel_ratio"],
+    "applicable"
+  )
+  expect_identical(
+    res_2ch$status[res_2ch$step_name == "step_measure_savitzky_golay"],
+    "applicable"
+  )
+
+  # Decomposition removes nD column -> nD steps become not_applicable
+  rec_after_mcr <- suppressWarnings(rec_nd |> step_measure_mcr_als())
+  res_after_mcr <- measure_applicable_steps(rec_after_mcr)
+  expect_identical(
+    res_after_mcr$status[res_after_mcr$step_name == "step_measure_mcr_als"],
+    "not_applicable"
+  )
+
+  # 6. Explicit roles = character() overrides inferred roles (never merged)
+  tbl_with_blank <- tibble::tibble(
+    id = c("B1", "S1"),
+    sample_type = c("blank", "unknown"),
+    .measures = new_measure_list(list(
+      new_measure_tbl(1:5, c(0.1, 0.2, 0.3, 0.2, 0.1)),
+      new_measure_tbl(1:5, c(0.2, 0.4, 0.6, 0.4, 0.2))
+    ))
+  )
+  expect_identical(
+    measure_applicable_steps(tbl_with_blank, roles = character())$status[
+      measure_applicable_steps(tbl_with_blank, roles = character())$step_name ==
+        "step_measure_subtract_blank"
+    ],
+    "not_applicable"
+  )
+
+  # 7. Column order independence across multiple measurement columns
+  clean_col <- new_measure_list(list(new_measure_tbl(1:6, c(1, 2, 3, 2, 1, 2))))
+  bad_col <- new_measure_list(list(
+    new_measure_tbl(c(1, 1.5, 4, 8), c(1, NA_real_, 2, 1))
+  ))
+  df_ab <- tibble::tibble(id = "S1", a = clean_col, b = bad_col)
+  df_ba <- tibble::tibble(id = "S1", b = bad_col, a = clean_col)
+  res_ab <- measure_applicable_steps(df_ab, roles = character())
+  res_ba <- measure_applicable_steps(df_ba, roles = character())
+  expect_identical(res_ab$status, res_ba$status)
+  expect_identical(
+    res_ab$status[res_ab$step_name == "step_measure_savitzky_golay"],
+    "not_applicable"
+  )
+
+  # 8. Long format without ID role does not conflate row count with n_samples;
+  #    run_order alone does not declare blank absent; unknown doesn't mask definite exclusion
+  long_no_id <- tibble::tibble(
+    group = rep(c("S1", "S2"), each = 100L),
+    run_order = seq_len(200L),
+    rt = rep(1:100, times = 2L),
+    signal = stats::runif(200L, 1, 2)
+  )
+  rec_long_noid <- recipes::recipe(~., data = long_no_id) |>
+    step_measure_input_long(signal, location = dplyr::vars(rt))
+  res_noid <- measure_applicable_steps(rec_long_noid)
+  # run_order is present, blank is not inferred -> cannot_be_determined (not false not_applicable)
+  expect_identical(
+    res_noid$status[res_noid$step_name == "step_measure_subtract_blank"],
+    "cannot_be_determined"
+  )
+  # n_points_min unknown -> min_points > 1 cannot fall through to applicable
+  expect_identical(
+    res_noid$status[res_noid$step_name == "step_measure_baseline_als"],
+    "cannot_be_determined"
+  )
+  # Unknown spacing must not hide definite absence when roles = character()
+  df_no_roles <- tibble::tibble(
+    id = "S1",
+    .measures = new_measure_list(list(new_measure_tbl(
+      1:6,
+      c(1, 2, 3, 2, 1, 2)
+    )))
+  )
+  res_def <- measure_applicable_steps(
+    df_no_roles,
+    roles = character(),
+    check_packages = FALSE
+  )
+  # Definite missing-value or missing-role failure dominates even if axis_spacing were NA
+  df_one_pt <- tibble::tibble(
+    id = "S1",
+    .measures = new_measure_list(list(new_measure_tbl(1, 1)))
+  )
+  res_one <- measure_applicable_steps(df_one_pt, roles = character())
+  expect_identical(
+    res_one$status[res_one$step_name == "step_measure_savitzky_golay"],
+    "not_applicable"
+  )
+
+  # 9. preconditions$requires_before checks recipe history vs unknown on raw df
+  local({
+    local_measure_registry()
+    register_measure_pack("pre.pack", "Pre", version = "0.1.0")
+    register_measure_step(
+      "step_needs_cal",
+      "pre.pack",
+      category = "processing",
+      description = "Needs prior calibration step",
+      applicability = measure_step_applicability(
+        data_format = "measure_list",
+        requires_before = c("io", "calibration")
+      )
+    )
+    raw_ml <- tibble::tibble(
+      id = "S1",
+      .measures = new_measure_list(list(new_measure_tbl(1:5, 1:5)))
+    )
+    expect_identical(
+      measure_applicable_steps(raw_ml, packs = "pre.pack")$status,
+      "cannot_be_determined"
+    )
+    rec_no_cal <- recipes::recipe(~., data = raw_ml) |>
+      recipes::update_role(id, new_role = "id")
+    expect_identical(
+      measure_applicable_steps(rec_no_cal, packs = "pre.pack")$status,
+      "not_applicable"
+    )
+    rec_with_cal <- rec_no_cal |> step_measure_calibrate_y(response_factor = 2)
+    expect_identical(
+      measure_applicable_steps(rec_with_cal, packs = "pre.pack")$status,
+      "applicable"
+    )
+  })
+
+  # 10. check_measure_recipe(check_applicability = TRUE) respects step arguments
+  df_zero <- tibble::tibble(
+    id = c("S1", "S2"),
+    .measures = new_measure_list(list(
+      new_measure_tbl(1:5, c(0, 0.2, 0.5, 0.2, 0)),
+      new_measure_tbl(1:5, c(0.1, 0.3, 0.6, 0.3, 0.1))
+    ))
+  )
+  ok_rec <- recipes::recipe(~., data = df_zero) |>
+    recipes::update_role(id, new_role = "id") |>
+    step_measure_subtract_blank(blank = rep(0, 5)) |>
+    step_measure_log(offset = 1)
+  issues_ok <- check_measure_recipe(
+    ok_rec,
+    check_applicability = TRUE,
+    strict = TRUE
+  )
+  expect_false("step_not_applicable" %in% issues_ok$check)
 })

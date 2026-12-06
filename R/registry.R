@@ -120,8 +120,8 @@
       "Convert measure to wide output",
       std_1d(
         "export_tabular",
-        data_format = c("measure_list", "measure_nd_list"),
-        ndim = c("1d", "nd")
+        data_format = "measure_list",
+        ndim = "1d"
       )
     ),
 
@@ -560,8 +560,10 @@
       "QC bracketing",
       std_1d(
         "correct_drift",
+        data_format = "tabular_features",
         min_samples = 2L,
-        required_roles = c("qc", "run_order")
+        required_roles = c("qc", "run_order"),
+        requires_before = character()
       )
     ),
     list(
@@ -578,8 +580,10 @@
       "LOESS drift correction",
       std_1d(
         "correct_drift",
+        data_format = c("measure_list", "tabular_features"),
         min_samples = 5L,
-        required_roles = c("qc", "run_order")
+        required_roles = c("qc", "run_order"),
+        requires_before = character()
       )
     ),
     list(
@@ -588,8 +592,10 @@
       "Linear drift correction",
       std_1d(
         "correct_drift",
+        data_format = "tabular_features",
         min_samples = 3L,
-        required_roles = c("qc", "run_order")
+        required_roles = c("qc", "run_order"),
+        requires_before = character()
       )
     ),
     list(
@@ -598,8 +604,10 @@
       "Spline drift correction",
       std_1d(
         "correct_drift",
+        data_format = "tabular_features",
         min_samples = 4L,
-        required_roles = c("qc", "run_order")
+        required_roles = c("qc", "run_order"),
+        requires_before = character()
       )
     ),
 
@@ -693,7 +701,7 @@
         ndim = "nd",
         min_points = 4L,
         min_samples = 2L,
-        allow_missing_values = FALSE,
+        allow_missing_values = TRUE,
         optional_packages = "multiway"
       )
     ),
@@ -717,12 +725,11 @@
       "MCR-ALS decomposition",
       std_1d(
         "decompose_multiway",
-        data_format = c("measure_list", "measure_nd_list"),
-        ndim = c("1d", "nd"),
+        data_format = "measure_nd_list",
+        ndim = "nd",
         min_points = 4L,
         min_samples = 2L,
-        allow_missing_values = FALSE,
-        optional_packages = "mcr"
+        allow_missing_values = FALSE
       )
     ),
 
@@ -771,13 +778,13 @@
       "step_measure_calibrate_x",
       "calibration",
       "X-axis calibration",
-      std_1d("calibrate_axis", min_points = 2L, required_roles = "calibration")
+      std_1d("calibrate_axis", min_points = 2L)
     ),
     list(
       "step_measure_calibrate_y",
       "calibration",
       "Y-axis calibration",
-      std_1d("calibrate_axis", min_points = 1L, required_roles = "calibration")
+      std_1d("calibrate_axis", min_points = 1L)
     ),
 
     # Feature engineering
@@ -863,19 +870,35 @@
       "step_measure_dilution_correct",
       "correction",
       "Dilution correction",
-      std_1d("correct_matrix", required_roles = "dilution")
+      std_1d(
+        "correct_matrix",
+        data_format = "tabular_features",
+        required_roles = "dilution",
+        requires_before = character()
+      )
     ),
     list(
       "step_measure_surrogate_recovery",
       "correction",
       "Surrogate recovery",
-      std_1d("correct_matrix", required_roles = "surrogate")
+      std_1d(
+        "correct_matrix",
+        data_format = "tabular_features",
+        required_roles = "surrogate",
+        requires_before = character()
+      )
     ),
     list(
       "step_measure_standard_addition",
       "correction",
       "Standard addition",
-      std_1d("correct_matrix", min_samples = 3L, required_roles = "standard")
+      std_1d(
+        "correct_matrix",
+        data_format = "tabular_features",
+        min_samples = 3L,
+        required_roles = "standard",
+        requires_before = character()
+      )
     ),
     list(
       "step_measure_batch_reference",
@@ -883,8 +906,10 @@
       "Batch reference correction",
       std_1d(
         "correct_matrix",
+        data_format = "tabular_features",
         min_samples = 2L,
-        required_roles = c("batch", "reference")
+        required_roles = c("batch", "reference"),
+        requires_before = character()
       )
     ),
 

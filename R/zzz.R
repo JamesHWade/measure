@@ -23,6 +23,7 @@
       data_formats = c(
         "tabular_wide",
         "tabular_long",
+        "tabular_features",
         "measure_list",
         "measure_nd_list",
         "acquisition"

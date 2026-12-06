@@ -13,8 +13,8 @@ measure_pack_applicability(
 }
 \arguments{
 \item{data_formats}{Character vector of supported input representations from
-\code{"tabular_wide"}, \code{"tabular_long"}, \code{"measure_list"}, \code{"measure_nd_list"},
-\code{"acquisition"}.}
+\code{"tabular_wide"}, \code{"tabular_long"}, \code{"tabular_features"}, \code{"measure_list"},
+\code{"measure_nd_list"}, \code{"acquisition"}.}
 
 \item{ndim}{Character vector of supported dimensionalities (\code{"1d"}, \code{"nd"}).}
 

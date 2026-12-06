@@ -493,7 +493,7 @@ check_measure_recipe <- function(
   }
 
   if (isTRUE(check_applicability) && length(recipe$steps) > 0L) {
-    # Evaluate each measure step against the recipe state just prior to it
+    # Evaluate each measure step instance against the recipe state just prior to it
     for (idx in seq_along(recipe$steps)) {
       step_name <- step_classes[[idx]]
       if (!startsWith(step_name, "step_measure_")) {
@@ -501,14 +501,17 @@ check_measure_recipe <- function(
       }
       prefix_rec <- recipe
       prefix_rec$steps <- recipe$steps[seq_len(idx - 1L)]
-      app_tbl <- measure_applicable_steps(prefix_rec)
-      hit <- app_tbl[app_tbl$step_name == step_name, , drop = FALSE]
-      if (nrow(hit) == 1L && identical(hit$status[[1L]], "not_applicable")) {
+      hit <- .app_eval_step_instance(
+        step_obj = recipe$steps[[idx]],
+        step_name = step_name,
+        prefix_rec = prefix_rec
+      )
+      if (!is.null(hit) && identical(hit$status, "not_applicable")) {
         issues <- add_issue(
           issues,
           "warning",
           "step_not_applicable",
-          paste0(step_name, ": ", hit$reason[[1L]])
+          paste0(step_name, ": ", hit$reason)
         )
       }
     }

@@ -24,8 +24,8 @@ measure_step_applicability(
 }
 \arguments{
 \item{data_format}{Character vector of supported input representations: any
-subset of \code{"tabular_wide"}, \code{"tabular_long"}, \code{"measure_list"},
-\code{"measure_nd_list"}, \code{"acquisition"}.}
+subset of \code{"tabular_wide"}, \code{"tabular_long"}, \code{"tabular_features"},
+\code{"measure_list"}, \code{"measure_nd_list"}, \code{"acquisition"}.}
 
 \item{ndim}{Character vector of supported measurement dimensionalities:
 subset of \code{c("1d", "nd")}.}
@@ -52,7 +52,7 @@ tolerated without prior imputation.}
 \code{"run_order"}, \code{"dilution"}, \code{"surrogate"}, \code{"calibration"}.}
 
 \item{required_columns}{Character vector of required internal column kinds
-(currently subset of \code{"peaks"}).}
+(currently subset of \code{c("peaks", ".peaks")}).}
 
 \item{optional_packages}{Character vector of optional R packages required
 at runtime (e.g., \code{"dtw"}, \code{"ptw"}, \code{"multiway"}, \code{"reticulate"}).}
