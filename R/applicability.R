@@ -1127,6 +1127,13 @@ summary.measure_applicability_tbl <- function(object, ...) {
         next
       }
 
+      if (identical(sname, "step_measure_peaks_to_table")) {
+        m1_cols <- character()
+        mnd_cols <- character()
+        profile$has_peaks <- FALSE
+        next
+      }
+
       if (identical(sname, "step_measure_impute")) {
         if (is.null(st$max_gap) || is.infinite(st$max_gap)) {
           profile$has_missing_values <- FALSE
@@ -1252,7 +1259,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
         profile$data_formats <- "tabular_long"
       }
       profile$ndim <- "1d"
-      profile$n_channels <- 0L
+      profile$n_channels <- NA_integer_
     } else if (has_decomp_features) {
       profile$data_formats <- "tabular_features"
       profile$ndim <- "1d"
@@ -1749,10 +1756,11 @@ summary.measure_applicability_tbl <- function(object, ...) {
   ctx <- decl$required_context
   pre <- decl$preconditions
 
-  undetermined <- NULL
+  state <- new.env(parent = emptyenv())
+  state$undetermined <- NULL
   mark_undetermined <- function(reason, deciding_declaration) {
-    if (is.null(undetermined)) {
-      undetermined <<- list(
+    if (is.null(state$undetermined)) {
+      state$undetermined <- list(
         reason = reason,
         deciding_declaration = deciding_declaration
       )
@@ -2098,11 +2106,11 @@ summary.measure_applicability_tbl <- function(object, ...) {
     }
   }
 
-  if (!is.null(undetermined)) {
+  if (!is.null(state$undetermined)) {
     return(list(
       status = "cannot_be_determined",
-      reason = undetermined$reason,
-      deciding_declaration = undetermined$deciding_declaration
+      reason = state$undetermined$reason,
+      deciding_declaration = state$undetermined$deciding_declaration
     ))
   }
 

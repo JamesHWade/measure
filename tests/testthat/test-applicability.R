@@ -759,4 +759,41 @@ test_that("PR #237 review hardenings: metadata, recipe state propagation, roles,
     strict = TRUE
   )
   expect_false("step_not_applicable" %in% issues_ok$check)
+
+  # 11. step_measure_peaks_to_table clears measurement/peak state; output_wide allows scalar corrections
+  rec_p2t <- recipes::recipe(~., data = long_no_id) |>
+    step_measure_input_long(signal, location = dplyr::vars(rt)) |>
+    step_measure_peaks_detect() |>
+    step_measure_peaks_to_table()
+  res_p2t <- measure_applicable_steps(rec_p2t, check_packages = FALSE)
+  expect_identical(
+    res_p2t$status[res_p2t$step_name == "step_measure_baseline_als"],
+    "not_applicable"
+  )
+  expect_identical(
+    res_p2t$status[res_p2t$step_name == "step_measure_peaks_integrate"],
+    "not_applicable"
+  )
+
+  wide_with_dil <- tibble::tibble(
+    sample_id = c("S1", "S2"),
+    dilution_factor = c(1, 2),
+    .measures = new_measure_list(list(
+      new_measure_tbl(1:4, c(1, 2, 3, 4)),
+      new_measure_tbl(1:4, c(2, 4, 6, 8))
+    ))
+  )
+  rec_after_wide <- recipes::recipe(~., data = wide_with_dil) |>
+    recipes::update_role(sample_id, new_role = "id") |>
+    step_measure_output_wide()
+  res_after_wide <- measure_applicable_steps(
+    rec_after_wide,
+    roles = "dilution"
+  )
+  expect_identical(
+    res_after_wide$status[
+      res_after_wide$step_name == "step_measure_dilution_correct"
+    ],
+    "applicable"
+  )
 })
