@@ -912,4 +912,42 @@ test_that("PR #237 review hardenings: metadata, recipe state propagation, roles,
     ],
     "cannot_be_determined"
   )
+
+  # 16. Explicit input selectors work on generic numeric column names
+  generic_wide_issues <- check_measure_recipe(
+    recipes::recipe(~., data = data.frame(a = 1:2, b = 3:4)) |>
+      step_measure_input_wide(a, b) |>
+      step_measure_output_wide(),
+    check_applicability = TRUE,
+    strict = TRUE
+  )
+  expect_false("step_not_applicable" %in% generic_wide_issues$check)
+
+  generic_long_issues <- check_measure_recipe(
+    recipes::recipe(~., data = data.frame(x = 1:4, y = c(2, 4, 6, 8))) |>
+      step_measure_input_long(y, location = dplyr::vars(x)) |>
+      step_measure_output_long(),
+    check_applicability = TRUE,
+    strict = TRUE
+  )
+  expect_false("step_not_applicable" %in% generic_long_issues$check)
+
+  # 17. All-NA spectrum remains missing even after unbounded step_measure_impute()
+  all_na_tbl <- tibble::tibble(
+    sample_id = c("s1", "s2"),
+    .measures = new_measure_list(list(
+      new_measure_tbl(seq(0, 10, 2), rep(NA_real_, 6L)),
+      new_measure_tbl(seq(0, 10, 2), c(1, 2, 3, 4, 5, 6))
+    ))
+  )
+  rec_all_na_imp <- recipes::recipe(~., data = all_na_tbl) |>
+    recipes::update_role(sample_id, new_role = "id") |>
+    step_measure_impute()
+  res_all_na_imp <- measure_applicable_steps(rec_all_na_imp)
+  expect_identical(
+    res_all_na_imp$status[
+      res_all_na_imp$step_name == "step_measure_savitzky_golay"
+    ],
+    "not_applicable"
+  )
 })
