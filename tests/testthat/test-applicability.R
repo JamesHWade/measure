@@ -796,4 +796,46 @@ test_that("PR #237 review hardenings: metadata, recipe state propagation, roles,
     ],
     "applicable"
   )
+
+  # 12. step_measure_channel_combine(strategy = "stack") produces nD; integrals produce scalar features
+  rec_stacked <- recipes::recipe(~., data = two_ch_long) |>
+    recipes::update_role(id, new_role = "id") |>
+    step_measure_input_long(uv, location = dplyr::vars(rt), col_name = ".uv") |>
+    step_measure_input_long(ri, location = dplyr::vars(rt), col_name = ".ri") |>
+    step_measure_impute() |>
+    step_measure_channel_combine(strategy = "stack")
+  res_stacked <- measure_applicable_steps(rec_stacked)
+  expect_identical(
+    res_stacked$status[res_stacked$step_name == "step_measure_mcr_als"],
+    "applicable"
+  )
+  expect_identical(
+    res_stacked$status[res_stacked$step_name == "step_measure_baseline_als"],
+    "not_applicable"
+  )
+  expect_identical(
+    res_stacked$status[res_stacked$step_name == "step_measure_channel_ratio"],
+    "not_applicable"
+  )
+
+  rec_integrals <- recipes::recipe(~., data = wide_with_dil) |>
+    recipes::update_role(sample_id, new_role = "id") |>
+    step_measure_integrals(regions = list(peak = c(1, 4))) |>
+    step_measure_dilution_correct(dilution_col = "dilution_factor")
+  res_int <- measure_applicable_steps(
+    recipes::recipe(~., data = wide_with_dil) |>
+      recipes::update_role(sample_id, new_role = "id") |>
+      step_measure_integrals(regions = list(peak = c(1, 4))),
+    roles = "dilution"
+  )
+  expect_identical(
+    res_int$status[res_int$step_name == "step_measure_dilution_correct"],
+    "applicable"
+  )
+  int_issues <- check_measure_recipe(
+    rec_integrals,
+    check_applicability = TRUE,
+    strict = TRUE
+  )
+  expect_false("step_not_applicable" %in% int_issues$check)
 })

@@ -970,6 +970,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
     in_missing <- logical()
     in_pos <- logical()
     in_min_val <- numeric()
+    has_extracted_features <- FALSE
 
     for (k in seq_along(data$steps)) {
       st <- data$steps[[k]]
@@ -1124,6 +1125,39 @@ summary.measure_applicability_tbl <- function(object, ...) {
         } else {
           mnd_cols <- setdiff(mnd_cols, target_nd)
         }
+        has_extracted_features <- TRUE
+        next
+      }
+
+      if (identical(sname, "step_measure_channel_combine")) {
+        src_cols <- .app_eval_recipe_selector(
+          st$terms,
+          data$template,
+          var_info
+        )
+        if (length(src_cols) == 0L) {
+          src_cols <- m1_cols
+        }
+        if (!isFALSE(st$remove_original)) {
+          m1_cols <- setdiff(m1_cols, src_cols)
+        }
+        out_col <- st$output_col %||% ".measures"
+        if (identical(st$strategy, "stack")) {
+          mnd_cols <- unique(c(mnd_cols, out_col))
+          if (is.null(axis_spacing)) {
+            profile$axis_spacing <- NA_character_
+          }
+        } else {
+          m1_cols <- unique(c(m1_cols, out_col))
+          if (identical(st$strategy, "concat")) {
+            profile$n_points_min <- NA_integer_
+            if (is.null(axis_spacing)) {
+              profile$axis_spacing <- NA_character_
+            }
+          }
+        }
+        profile$all_positive <- NA
+        profile$min_value <- NA_real_
         next
       }
 
@@ -1131,6 +1165,19 @@ summary.measure_applicability_tbl <- function(object, ...) {
         m1_cols <- character()
         mnd_cols <- character()
         profile$has_peaks <- FALSE
+        has_extracted_features <- TRUE
+        next
+      }
+
+      if (
+        sname %in%
+          c(
+            "step_measure_integrals",
+            "step_measure_ratios",
+            "step_measure_moments"
+          )
+      ) {
+        has_extracted_features <- TRUE
         next
       }
 
@@ -1216,16 +1263,6 @@ summary.measure_applicability_tbl <- function(object, ...) {
     } else {
       character()
     }
-    has_decomp_features <- any(
-      step_classes %in%
-        c(
-          "step_measure_parafac",
-          "step_measure_tucker",
-          "step_measure_mcr_als",
-          "step_measure_peaks_to_table"
-        )
-    )
-
     if (total_channels > 0L) {
       fmts <- character()
       if (length(mnd_cols) > 0L) {
@@ -1234,7 +1271,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
       if (length(m1_cols) > 0L) {
         fmts <- c(fmts, "measure_list")
       }
-      if (length(scalar_feats) > 0L || has_decomp_features) {
+      if (length(scalar_feats) > 0L || has_extracted_features) {
         fmts <- c(fmts, "tabular_features")
       }
       profile$data_formats <- unique(fmts)
@@ -1260,7 +1297,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
       }
       profile$ndim <- "1d"
       profile$n_channels <- NA_integer_
-    } else if (has_decomp_features) {
+    } else if (has_extracted_features) {
       profile$data_formats <- "tabular_features"
       profile$ndim <- "1d"
       profile$n_channels <- NA_integer_
