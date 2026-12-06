@@ -97,8 +97,8 @@ rec <- recipe(concentration ~ ., data = df) |>
   step_measure_channel_align(method = "union")
 }
 \seealso{
-Other measure-channel: 
-\code{\link{step_measure_channel_combine}()},
-\code{\link{step_measure_channel_ratio}()}
+Other measure-channel:
+\code{\link[=step_measure_channel_combine]{step_measure_channel_combine()}},
+\code{\link[=step_measure_channel_ratio]{step_measure_channel_ratio()}}
 }
 \concept{measure-channel}

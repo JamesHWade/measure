@@ -306,7 +306,7 @@ vec_restore.measure_nd_tbl <- function(x, to, ...) {
       vapply(to, typeof, character(1))
     )
   if (same_schema || .is_valid_measure_nd_tbl_df(x, ndim)) {
-    tibble::new_tibble(
+    out <- tibble::new_tibble(
       x,
       nrow = nrow(x),
       class = c("measure_nd_tbl", "measure_tbl"),
@@ -315,6 +315,7 @@ vec_restore.measure_nd_tbl <- function(x, to, ...) {
       dim_units = attr(to, "dim_units", exact = TRUE),
       dim_order = attr(to, "dim_order", exact = TRUE)
     )
+    .measure_preserve_annotations(out, to)
   } else {
     tibble::new_tibble(x, nrow = nrow(x))
   }
@@ -324,7 +325,7 @@ vec_restore.measure_nd_tbl <- function(x, to, ...) {
 dplyr_reconstruct.measure_nd_tbl <- function(data, template) {
   ndim <- attr(template, "ndim", exact = TRUE)
   if (.is_valid_measure_nd_tbl_df(data, ndim)) {
-    tibble::new_tibble(
+    out <- tibble::new_tibble(
       data,
       nrow = nrow(data),
       class = c("measure_nd_tbl", "measure_tbl"),
@@ -333,6 +334,7 @@ dplyr_reconstruct.measure_nd_tbl <- function(data, template) {
       dim_units = attr(template, "dim_units", exact = TRUE),
       dim_order = attr(template, "dim_order", exact = TRUE)
     )
+    .measure_preserve_annotations(out, template)
   } else {
     tibble::new_tibble(data, nrow = nrow(data))
   }
@@ -671,11 +673,12 @@ obj_print_data.measure_nd_list <- function(x, ...) {
 
 #' @exportS3Method vctrs::vec_restore
 vec_restore.measure_nd_list <- function(x, to, ...) {
-  vctrs::new_list_of(
+  out <- vctrs::new_list_of(
     unclass(x),
     ptype = .measure_nd_list_ptype(to),
     class = c("measure_nd_list", "measure_list")
   )
+  .measure_preserve_annotations(out, to)
 }
 
 #' @exportS3Method vctrs::vec_ptype2
@@ -793,14 +796,17 @@ vec_cast.list.measure_nd_list <- function(x, to, ...) {
   out <- if (missing(i)) elements[] else vctrs::vec_slice(elements, i)
 
   if (length(out) == 0L) {
-    return(vctrs::new_list_of(
-      out,
-      ptype = .measure_nd_list_ptype(x),
-      class = c("measure_nd_list", "measure_list")
+    return(.measure_preserve_annotations(
+      vctrs::new_list_of(
+        out,
+        ptype = .measure_nd_list_ptype(x),
+        class = c("measure_nd_list", "measure_list")
+      ),
+      x
     ))
   }
 
-  new_measure_nd_list(out)
+  .measure_preserve_annotations(new_measure_nd_list(out), x)
 }
 
 

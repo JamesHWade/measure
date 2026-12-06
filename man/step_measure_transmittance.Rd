@@ -58,22 +58,22 @@ rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 \seealso{
 \code{\link[=step_measure_absorbance]{step_measure_absorbance()}} for the inverse transformation
 
-Other measure-preprocessing: 
-\code{\link{step_measure_absorbance}()},
-\code{\link{step_measure_calibrate_x}()},
-\code{\link{step_measure_calibrate_y}()},
-\code{\link{step_measure_derivative}()},
-\code{\link{step_measure_derivative_gap}()},
-\code{\link{step_measure_emsc}()},
-\code{\link{step_measure_kubelka_munk}()},
-\code{\link{step_measure_log}()},
-\code{\link{step_measure_map}()},
-\code{\link{step_measure_msc}()},
-\code{\link{step_measure_normalize_istd}()},
-\code{\link{step_measure_osc}()},
-\code{\link{step_measure_ratio_reference}()},
-\code{\link{step_measure_snv}()},
-\code{\link{step_measure_subtract_blank}()},
-\code{\link{step_measure_subtract_reference}()}
+Other measure-preprocessing:
+\code{\link[=step_measure_absorbance]{step_measure_absorbance()}},
+\code{\link[=step_measure_calibrate_x]{step_measure_calibrate_x()}},
+\code{\link[=step_measure_calibrate_y]{step_measure_calibrate_y()}},
+\code{\link[=step_measure_derivative]{step_measure_derivative()}},
+\code{\link[=step_measure_derivative_gap]{step_measure_derivative_gap()}},
+\code{\link[=step_measure_emsc]{step_measure_emsc()}},
+\code{\link[=step_measure_kubelka_munk]{step_measure_kubelka_munk()}},
+\code{\link[=step_measure_log]{step_measure_log()}},
+\code{\link[=step_measure_map]{step_measure_map()}},
+\code{\link[=step_measure_msc]{step_measure_msc()}},
+\code{\link[=step_measure_normalize_istd]{step_measure_normalize_istd()}},
+\code{\link[=step_measure_osc]{step_measure_osc()}},
+\code{\link[=step_measure_ratio_reference]{step_measure_ratio_reference()}},
+\code{\link[=step_measure_snv]{step_measure_snv()}},
+\code{\link[=step_measure_subtract_blank]{step_measure_subtract_blank()}},
+\code{\link[=step_measure_subtract_reference]{step_measure_subtract_reference()}}
 }
 \concept{measure-preprocessing}

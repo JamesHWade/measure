@@ -95,8 +95,8 @@ limits_ewma <- measure_control_limits(qc_data, "qc_value", type = "ewma")
 \seealso{
 \code{\link[=measure_control_chart]{measure_control_chart()}}, \code{\link[=measure_system_suitability]{measure_system_suitability()}}
 
-Other control-charts: 
-\code{\link{measure_control_chart}()},
-\code{\link{measure_system_suitability}()}
+Other control-charts:
+\code{\link[=measure_control_chart]{measure_control_chart()}},
+\code{\link[=measure_system_suitability]{measure_system_suitability()}}
 }
 \concept{control-charts}

@@ -182,6 +182,10 @@ print.measure_record <- function(x, ...) {
   cat("  Channels: ", nrow(x$channels), "\n", sep = "")
   cat("  Curves: ", nrow(x$curves), "\n", sep = "")
   cat("  Sources: ", nrow(x$sources), "\n", sep = "")
+  annotations <- attr(x, "measure_annotations", exact = TRUE)
+  if (!is.null(annotations) && nrow(annotations) > 0L) {
+    cat("  Annotations: ", nrow(annotations), "\n", sep = "")
+  }
   invisible(x)
 }
 
@@ -737,6 +741,7 @@ print.measure_record <- function(x, ...) {
     )
   }
 
+  .vocab_validate_attached(x)
   invisible(x)
 }
 

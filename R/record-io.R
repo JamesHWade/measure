@@ -97,6 +97,7 @@ write_measure_record <- function(x, path, delim = c(",", "\t")) {
   manifest <- .record_io_make_manifest(prepared$tables, hashes, delim)
   manifest_stage <- file.path(stage, "manifest.dcf")
   .record_io_write_manifest(manifest, manifest_stage)
+  staged_annotations <- .vocab_io_stage_sidecar(x, stage, delim)
 
   if (!.record_io_reserve_destination(destination)) {
     cli::cli_abort(
@@ -109,6 +110,7 @@ write_measure_record <- function(x, path, delim = c(",", "\t")) {
       file.path(destination, .record_io_filename(table, delim))
     )
   }
+  .vocab_io_copy_sidecar(staged_annotations, stage, destination)
   .record_io_copy_file(manifest_stage, file.path(destination, "manifest.dcf"))
   invisible(destination)
 }
@@ -144,7 +146,17 @@ read_measure_record <- function(path, max_bytes = 100 * 1024^2) {
     }
     payloads[[table]] <- .record_io_parse_payload(bytes, table, delim, manifest)
   }
-  .record_io_build_record(payloads)
+  record <- .record_io_build_record(payloads)
+  sidecar <- .vocab_io_read_sidecar(
+    directory = directory,
+    delim = delim,
+    remaining = remaining,
+    target = record
+  )
+  if (!is.null(sidecar$annotations) && nrow(sidecar$annotations) > 0L) {
+    attr(record, "measure_annotations") <- sidecar$annotations
+  }
+  record
 }
 
 .record_io_table_specs <- list(

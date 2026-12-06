@@ -83,10 +83,10 @@ bake(rec, new_data = NULL)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-Other measure-align: 
-\code{\link{step_measure_align_cow}()},
-\code{\link{step_measure_align_ptw}()},
-\code{\link{step_measure_align_reference}()},
-\code{\link{step_measure_align_shift}()}
+Other measure-align:
+\code{\link[=step_measure_align_cow]{step_measure_align_cow()}},
+\code{\link[=step_measure_align_ptw]{step_measure_align_ptw()}},
+\code{\link[=step_measure_align_reference]{step_measure_align_reference()}},
+\code{\link[=step_measure_align_shift]{step_measure_align_shift()}}
 }
 \concept{measure-align}

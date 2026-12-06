@@ -84,8 +84,8 @@ print(result)
 \seealso{
 \code{\link[=measure_accuracy]{measure_accuracy()}}, \code{\link[=measure_system_suitability]{measure_system_suitability()}}
 
-Other accuracy: 
-\code{\link{measure_accuracy}()},
-\code{\link{measure_linearity}()}
+Other accuracy:
+\code{\link[=measure_accuracy]{measure_accuracy()}},
+\code{\link[=measure_linearity]{measure_linearity()}}
 }
 \concept{accuracy}

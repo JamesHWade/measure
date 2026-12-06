@@ -110,8 +110,8 @@ To make parameters tunable with \code{dials}, provide a \code{tunable} argument:
 )
 }\if{html}{\out{</div>}}
 
-In a recipe, \code{\link[tune:reexports]{tune::extract_parameter_set_dials()}} discovers this argument.
-Finalize it with \code{\link[tune:finalize_model]{tune::finalize_recipe()}} before calling \code{\link[recipes:prep]{recipes::prep()}}.
+In a recipe, \code{\link[tune:extract_parameter_set_dials]{tune::extract_parameter_set_dials()}} discovers this argument.
+Finalize it with \code{\link[tune:finalize_recipe]{tune::finalize_recipe()}} before calling \code{\link[recipes:prep]{recipes::prep()}}.
 
 \strong{No selectors should be supplied to this step function}. The data should be
 in the internal format produced by \code{\link[=step_measure_input_wide]{step_measure_input_wide()}} or
@@ -154,24 +154,24 @@ rec2 <- recipe(water + fat + protein ~ ., data = meats_long) |>
 \code{\link[=step_measure_baseline_als]{step_measure_baseline_als()}}, \code{\link[=step_measure_baseline_poly]{step_measure_baseline_poly()}} for
 built-in baseline correction methods.
 
-Other measure-baseline: 
-\code{\link{step_measure_baseline_airpls}()},
-\code{\link{step_measure_baseline_als}()},
-\code{\link{step_measure_baseline_arpls}()},
-\code{\link{step_measure_baseline_aspls}()},
-\code{\link{step_measure_baseline_auto}()},
-\code{\link{step_measure_baseline_fastchrom}()},
-\code{\link{step_measure_baseline_gpc}()},
-\code{\link{step_measure_baseline_iarpls}()},
-\code{\link{step_measure_baseline_minima}()},
-\code{\link{step_measure_baseline_morph}()},
-\code{\link{step_measure_baseline_morphological}()},
-\code{\link{step_measure_baseline_poly}()},
-\code{\link{step_measure_baseline_py}()},
-\code{\link{step_measure_baseline_rf}()},
-\code{\link{step_measure_baseline_rolling}()},
-\code{\link{step_measure_baseline_snip}()},
-\code{\link{step_measure_baseline_tophat}()},
-\code{\link{step_measure_detrend}()}
+Other measure-baseline:
+\code{\link[=step_measure_baseline_airpls]{step_measure_baseline_airpls()}},
+\code{\link[=step_measure_baseline_als]{step_measure_baseline_als()}},
+\code{\link[=step_measure_baseline_arpls]{step_measure_baseline_arpls()}},
+\code{\link[=step_measure_baseline_aspls]{step_measure_baseline_aspls()}},
+\code{\link[=step_measure_baseline_auto]{step_measure_baseline_auto()}},
+\code{\link[=step_measure_baseline_fastchrom]{step_measure_baseline_fastchrom()}},
+\code{\link[=step_measure_baseline_gpc]{step_measure_baseline_gpc()}},
+\code{\link[=step_measure_baseline_iarpls]{step_measure_baseline_iarpls()}},
+\code{\link[=step_measure_baseline_minima]{step_measure_baseline_minima()}},
+\code{\link[=step_measure_baseline_morph]{step_measure_baseline_morph()}},
+\code{\link[=step_measure_baseline_morphological]{step_measure_baseline_morphological()}},
+\code{\link[=step_measure_baseline_poly]{step_measure_baseline_poly()}},
+\code{\link[=step_measure_baseline_py]{step_measure_baseline_py()}},
+\code{\link[=step_measure_baseline_rf]{step_measure_baseline_rf()}},
+\code{\link[=step_measure_baseline_rolling]{step_measure_baseline_rolling()}},
+\code{\link[=step_measure_baseline_snip]{step_measure_baseline_snip()}},
+\code{\link[=step_measure_baseline_tophat]{step_measure_baseline_tophat()}},
+\code{\link[=step_measure_detrend]{step_measure_detrend()}}
 }
 \concept{measure-baseline}

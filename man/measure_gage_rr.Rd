@@ -90,9 +90,9 @@ print(result)
 \seealso{
 \code{\link[=measure_repeatability]{measure_repeatability()}}, \code{\link[=measure_intermediate_precision]{measure_intermediate_precision()}}
 
-Other precision: 
-\code{\link{measure_intermediate_precision}()},
-\code{\link{measure_repeatability}()},
-\code{\link{measure_reproducibility}()}
+Other precision:
+\code{\link[=measure_intermediate_precision]{measure_intermediate_precision()}},
+\code{\link[=measure_repeatability]{measure_repeatability()}},
+\code{\link[=measure_reproducibility]{measure_reproducibility()}}
 }
 \concept{precision}

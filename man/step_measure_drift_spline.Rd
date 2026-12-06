@@ -106,9 +106,9 @@ corrected <- bake(rec, new_data = NULL)
 \code{\link[=step_measure_drift_linear]{step_measure_drift_linear()}} for linear correction,
 \code{\link[=step_measure_drift_qc_loess]{step_measure_drift_qc_loess()}} for LOESS-based correction.
 
-Other drift-correction: 
-\code{\link{step_measure_drift_linear}()},
-\code{\link{step_measure_drift_qc_loess}()},
-\code{\link{step_measure_qc_bracket}()}
+Other drift-correction:
+\code{\link[=step_measure_drift_linear]{step_measure_drift_linear()}},
+\code{\link[=step_measure_drift_qc_loess]{step_measure_drift_qc_loess()}},
+\code{\link[=step_measure_qc_bracket]{step_measure_qc_bracket()}}
 }
 \concept{drift-correction}

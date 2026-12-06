@@ -71,8 +71,8 @@ print(result)
 \seealso{
 \code{\link[=measure_linearity]{measure_linearity()}}, \code{\link[=measure_carryover]{measure_carryover()}}
 
-Other accuracy: 
-\code{\link{measure_carryover}()},
-\code{\link{measure_linearity}()}
+Other accuracy:
+\code{\link[=measure_carryover]{measure_carryover()}},
+\code{\link[=measure_linearity]{measure_linearity()}}
 }
 \concept{accuracy}

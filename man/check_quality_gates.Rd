@@ -27,10 +27,10 @@ Evaluates a deconvolution quality assessment against configurable thresholds
 to determine if the fit is acceptable.
 }
 \seealso{
-Other peak-deconvolution: 
-\code{\link{add_param_jitter}()},
-\code{\link{assess_deconv_quality}()},
-\code{\link{initialize_peak_params}()},
-\code{\link{optimize_deconvolution}()}
+Other peak-deconvolution:
+\code{\link[=add_param_jitter]{add_param_jitter()}},
+\code{\link[=assess_deconv_quality]{assess_deconv_quality()}},
+\code{\link[=initialize_peak_params]{initialize_peak_params()}},
+\code{\link[=optimize_deconvolution]{optimize_deconvolution()}}
 }
 \concept{peak-deconvolution}

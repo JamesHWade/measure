@@ -104,8 +104,8 @@ rec <- recipe(concentration ~ ., data = df) |>
   step_measure_channel_ratio(numerator = "uv", denominator = "ri")
 }
 \seealso{
-Other measure-channel: 
-\code{\link{step_measure_channel_align}()},
-\code{\link{step_measure_channel_combine}()}
+Other measure-channel:
+\code{\link[=step_measure_channel_align]{step_measure_channel_align()}},
+\code{\link[=step_measure_channel_combine]{step_measure_channel_combine()}}
 }
 \concept{measure-channel}

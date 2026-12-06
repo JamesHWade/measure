@@ -65,8 +65,8 @@ result <- measure_system_suitability(
 print(result)
 }
 \seealso{
-Other control-charts: 
-\code{\link{measure_control_chart}()},
-\code{\link{measure_control_limits}()}
+Other control-charts:
+\code{\link[=measure_control_chart]{measure_control_chart()}},
+\code{\link[=measure_control_limits]{measure_control_limits()}}
 }
 \concept{control-charts}

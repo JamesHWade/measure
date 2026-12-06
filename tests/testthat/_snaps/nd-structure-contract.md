@@ -188,3 +188,4 @@
     Condition
       Error in `.nd_validate_tbl()`:
       ! `x` must have canonical `dim_order` equal to 1 and 2.
+

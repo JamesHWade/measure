@@ -94,21 +94,19 @@ write_measure_nd <- function(x, path, delim = c(",", "\t")) {
   manifest <- .nd_io_make_manifest(prepared$tables, hashes, delim, prepared)
   manifest_stage <- file.path(stage, "manifest.dcf")
   .nd_io_write_manifest(manifest, manifest_stage)
+  staged_annotations <- .vocab_io_stage_sidecar(x, stage, delim)
 
-  staged_bytes <- sum(
-    file.info(file.path(
-      stage,
-      c(
-        "manifest.dcf",
-        vapply(
-          names(prepared$tables),
-          .nd_io_filename,
-          character(1),
-          delim = delim
-        )
-      )
-    ))$size
+  staged_files <- c(
+    "manifest.dcf",
+    vapply(
+      names(prepared$tables),
+      .nd_io_filename,
+      character(1),
+      delim = delim
+    ),
+    staged_annotations$files
   )
+  staged_bytes <- sum(file.info(file.path(stage, staged_files))$size)
   if (!is.finite(staged_bytes) || staged_bytes > .Machine$integer.max - 1) {
     cli::cli_abort("Staged nD bundle is too large to verify safely.")
   }
@@ -128,6 +126,7 @@ write_measure_nd <- function(x, path, delim = c(",", "\t")) {
       file.path(destination, .nd_io_filename(table, delim))
     )
   }
+  .vocab_io_copy_sidecar(staged_annotations, stage, destination)
   .record_io_copy_file(manifest_stage, file.path(destination, "manifest.dcf"))
   invisible(destination)
 }
@@ -172,7 +171,18 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
     )
   })
   names(tables) <- names(raw_tables)
-  .nd_io_build_object(tables, manifest)
+  obj <- .nd_io_build_object(tables, manifest)
+  sidecar <- .vocab_io_read_sidecar(
+    directory = directory,
+    delim = delim,
+    remaining = remaining,
+    target = obj,
+    call = call
+  )
+  if (!is.null(sidecar$annotations) && nrow(sidecar$annotations) > 0L) {
+    attr(obj, "measure_annotations") <- sidecar$annotations
+  }
+  obj
 }
 
 .nd_io_tbl_class <- c(
@@ -291,27 +301,34 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
   invisible(x)
 }
 
-.nd_io_validate_tbl <- function(x, arg = "x", call = rlang::caller_env()) {
+.nd_io_validate_tbl <- function(
+  x,
+  arg = "x",
+  allow_annotations = FALSE,
+  call = rlang::caller_env()
+) {
   if (!identical(class(x), .nd_io_tbl_class)) {
     cli::cli_abort(
       "{arg} must use the standard measure_nd_tbl class vector.",
       call = call
     )
   }
-  .nd_io_check_attributes(
-    x,
-    c(
-      "class",
-      "names",
-      "row.names",
-      "ndim",
-      "dim_order",
-      "dim_names",
-      "dim_units"
-    ),
-    arg,
-    call = call
+  allowed <- c(
+    "class",
+    "names",
+    "row.names",
+    "ndim",
+    "dim_order",
+    "dim_names",
+    "dim_units"
   )
+  if (isTRUE(allow_annotations)) {
+    allowed <- c(allowed, "measure_annotations")
+  }
+  .nd_io_check_attributes(x, allowed, arg, call = call)
+  if (isTRUE(allow_annotations)) {
+    .vocab_validate_attached(x, call = call)
+  }
   .nd_validate_tbl(x, arg = arg)
 
   ndim <- attr(x, "ndim", exact = TRUE)
@@ -354,7 +371,13 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
       call = call
     )
   }
-  .nd_io_check_attributes(x, c("class", "names", "ptype"), arg, call = call)
+  .nd_io_check_attributes(
+    x,
+    c("class", "names", "ptype", "measure_annotations"),
+    arg,
+    call = call
+  )
+  .vocab_validate_attached(x, call = call)
   if (!is.list(x) || is.data.frame(x) || !is.null(dim(x))) {
     cli::cli_abort(
       "{arg} must be a one-dimensional measure_nd_list.",
@@ -413,7 +436,7 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
 
 .nd_io_prepare <- function(x, call = rlang::caller_env()) {
   if (identical(class(x), .nd_io_tbl_class)) {
-    .nd_io_validate_tbl(x, call = call)
+    .nd_io_validate_tbl(x, allow_annotations = TRUE, call = call)
     descriptors <- list(list(index = 1L, object = x))
     object_type <- "tbl"
     list_names <- "absent"
@@ -1235,6 +1258,14 @@ read_measure_nd <- function(path, max_bytes = 100 * 1024^2) {
 }
 
 .nd_io_fidelity_equal <- function(x, y) {
+  if (
+    !identical(
+      attr(x, "measure_annotations", exact = TRUE),
+      attr(y, "measure_annotations", exact = TRUE)
+    )
+  ) {
+    return(FALSE)
+  }
   if (
     identical(class(x), .nd_io_tbl_class) &&
       identical(class(y), .nd_io_tbl_class)

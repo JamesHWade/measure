@@ -97,8 +97,8 @@ rec <- recipe(concentration ~ ., data = df) |>
   step_measure_channel_combine(strategy = "stack")
 }
 \seealso{
-Other measure-channel: 
-\code{\link{step_measure_channel_align}()},
-\code{\link{step_measure_channel_ratio}()}
+Other measure-channel:
+\code{\link[=step_measure_channel_align]{step_measure_channel_align()}},
+\code{\link[=step_measure_channel_ratio]{step_measure_channel_ratio()}}
 }
 \concept{measure-channel}

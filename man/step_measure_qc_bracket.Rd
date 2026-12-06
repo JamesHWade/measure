@@ -108,9 +108,9 @@ rec <- recipe(~ ., data = data) |>
 corrected <- bake(rec, new_data = NULL)
 }
 \seealso{
-Other drift-correction: 
-\code{\link{step_measure_drift_linear}()},
-\code{\link{step_measure_drift_qc_loess}()},
-\code{\link{step_measure_drift_spline}()}
+Other drift-correction:
+\code{\link[=step_measure_drift_linear]{step_measure_drift_linear()}},
+\code{\link[=step_measure_drift_qc_loess]{step_measure_drift_qc_loess()}},
+\code{\link[=step_measure_drift_spline]{step_measure_drift_spline()}}
 }
 \concept{drift-correction}

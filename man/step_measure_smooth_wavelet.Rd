@@ -94,12 +94,12 @@ bake(rec, new_data = NULL)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-Other measure-smoothing: 
-\code{\link{step_measure_despike}()},
-\code{\link{step_measure_filter_fourier}()},
-\code{\link{step_measure_savitzky_golay}()},
-\code{\link{step_measure_smooth_gaussian}()},
-\code{\link{step_measure_smooth_ma}()},
-\code{\link{step_measure_smooth_median}()}
+Other measure-smoothing:
+\code{\link[=step_measure_despike]{step_measure_despike()}},
+\code{\link[=step_measure_filter_fourier]{step_measure_filter_fourier()}},
+\code{\link[=step_measure_savitzky_golay]{step_measure_savitzky_golay()}},
+\code{\link[=step_measure_smooth_gaussian]{step_measure_smooth_gaussian()}},
+\code{\link[=step_measure_smooth_ma]{step_measure_smooth_ma()}},
+\code{\link[=step_measure_smooth_median]{step_measure_smooth_median()}}
 }
 \concept{measure-smoothing}

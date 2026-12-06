@@ -64,9 +64,9 @@ measure_intermediate_precision(data, "concentration", factors = "day")
 \seealso{
 \code{\link[=measure_repeatability]{measure_repeatability()}}, \code{\link[=measure_reproducibility]{measure_reproducibility()}}
 
-Other precision: 
-\code{\link{measure_gage_rr}()},
-\code{\link{measure_repeatability}()},
-\code{\link{measure_reproducibility}()}
+Other precision:
+\code{\link[=measure_gage_rr]{measure_gage_rr()}},
+\code{\link[=measure_repeatability]{measure_repeatability()}},
+\code{\link[=measure_reproducibility]{measure_reproducibility()}}
 }
 \concept{precision}

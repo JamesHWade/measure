@@ -69,8 +69,8 @@ bake(rec, new_data = NULL)
 \code{\link[=step_measure_trim]{step_measure_trim()}} for keeping specific ranges,
 \code{\link[=step_measure_resample]{step_measure_resample()}} for interpolating to a new grid
 
-Other region-operations: 
-\code{\link{step_measure_resample}()},
-\code{\link{step_measure_trim}()}
+Other region-operations:
+\code{\link[=step_measure_resample]{step_measure_resample()}},
+\code{\link[=step_measure_trim]{step_measure_trim()}}
 }
 \concept{region-operations}

@@ -149,6 +149,7 @@ write_measure_acquisition <- function(x, path, delim = c(",", "\t")) {
   manifest <- .acquisition_io_make_manifest(prepared, hashes, delim)
   manifest_stage <- file.path(stage, "manifest.dcf")
   .acquisition_io_write_manifest(manifest, manifest_stage)
+  staged_annotations <- .vocab_io_stage_sidecar(x, stage, delim)
 
   staged_paths <- file.path(
     stage,
@@ -159,7 +160,8 @@ write_measure_acquisition <- function(x, path, delim = c(",", "\t")) {
         .acquisition_io_filename,
         character(1),
         delim = delim
-      )
+      ),
+      staged_annotations$files
     )
   )
   staged_bytes <- sum(file.info(staged_paths)$size)
@@ -184,6 +186,7 @@ write_measure_acquisition <- function(x, path, delim = c(",", "\t")) {
       file.path(destination, .acquisition_io_filename(table, delim))
     )
   }
+  .vocab_io_copy_sidecar(staged_annotations, stage, destination)
   .record_io_copy_file(manifest_stage, file.path(destination, "manifest.dcf"))
   invisible(destination)
 }
@@ -229,7 +232,18 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
   })
   names(tables) <- names(raw_tables)
   decoded <- .acquisition_io_decode_tables(tables)
-  .acquisition_io_build_object(decoded)
+  acq <- .acquisition_io_build_object(decoded)
+  sidecar <- .vocab_io_read_sidecar(
+    directory = directory,
+    delim = delim,
+    remaining = remaining,
+    target = acq,
+    call = call
+  )
+  if (!is.null(sidecar$annotations) && nrow(sidecar$annotations) > 0L) {
+    attr(acq, "measure_annotations") <- sidecar$annotations
+  }
+  acq
 }
 
 .acquisition_io_filename <- function(table, delim) {

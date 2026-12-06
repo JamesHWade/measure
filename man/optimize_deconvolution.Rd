@@ -78,10 +78,10 @@ print(result$parameters)
 
 }
 \seealso{
-Other peak-deconvolution: 
-\code{\link{add_param_jitter}()},
-\code{\link{assess_deconv_quality}()},
-\code{\link{check_quality_gates}()},
-\code{\link{initialize_peak_params}()}
+Other peak-deconvolution:
+\code{\link[=add_param_jitter]{add_param_jitter()}},
+\code{\link[=assess_deconv_quality]{assess_deconv_quality()}},
+\code{\link[=check_quality_gates]{check_quality_gates()}},
+\code{\link[=initialize_peak_params]{initialize_peak_params()}}
 }
 \concept{peak-deconvolution}

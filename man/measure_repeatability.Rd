@@ -61,9 +61,9 @@ measure_repeatability(data, "concentration", group_col = "level")
 \seealso{
 \code{\link[=measure_intermediate_precision]{measure_intermediate_precision()}}, \code{\link[=measure_reproducibility]{measure_reproducibility()}}
 
-Other precision: 
-\code{\link{measure_gage_rr}()},
-\code{\link{measure_intermediate_precision}()},
-\code{\link{measure_reproducibility}()}
+Other precision:
+\code{\link[=measure_gage_rr]{measure_gage_rr()}},
+\code{\link[=measure_intermediate_precision]{measure_intermediate_precision()}},
+\code{\link[=measure_reproducibility]{measure_reproducibility()}}
 }
 \concept{precision}

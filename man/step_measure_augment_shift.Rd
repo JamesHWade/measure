@@ -61,8 +61,8 @@ rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 bake(rec, new_data = NULL)
 }
 \seealso{
-Other measure-augmentation: 
-\code{\link{step_measure_augment_noise}()},
-\code{\link{step_measure_augment_scale}()}
+Other measure-augmentation:
+\code{\link[=step_measure_augment_noise]{step_measure_augment_noise()}},
+\code{\link[=step_measure_augment_scale]{step_measure_augment_scale()}}
 }
 \concept{measure-augmentation}

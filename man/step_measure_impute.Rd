@@ -71,9 +71,9 @@ rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 bake(rec, new_data = NULL)
 }
 \seealso{
-Other measure-qc: 
-\code{\link{step_measure_qc_outlier}()},
-\code{\link{step_measure_qc_saturated}()},
-\code{\link{step_measure_qc_snr}()}
+Other measure-qc:
+\code{\link[=step_measure_qc_outlier]{step_measure_qc_outlier()}},
+\code{\link[=step_measure_qc_saturated]{step_measure_qc_saturated()}},
+\code{\link[=step_measure_qc_snr]{step_measure_qc_snr()}}
 }
 \concept{measure-qc}

@@ -118,9 +118,9 @@ tidy(me)
 \seealso{
 \code{\link[=step_measure_standard_addition]{step_measure_standard_addition()}}, \code{\link[=measure_accuracy]{measure_accuracy()}}
 
-Other calibration: 
-\code{\link{step_measure_dilution_correct}()},
-\code{\link{step_measure_standard_addition}()},
-\code{\link{step_measure_surrogate_recovery}()}
+Other calibration:
+\code{\link[=step_measure_dilution_correct]{step_measure_dilution_correct()}},
+\code{\link[=step_measure_standard_addition]{step_measure_standard_addition()}},
+\code{\link[=step_measure_surrogate_recovery]{step_measure_surrogate_recovery()}}
 }
 \concept{calibration}

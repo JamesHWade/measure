@@ -412,6 +412,57 @@ obj_print_data.measure_list <- function(x, ...) {
   invisible(x)
 }
 
+.measure_preserve_extra_attrs <- function(out, source) {
+  source_attrs <- attributes(source)
+  if (is.null(source_attrs)) {
+    return(out)
+  }
+  reserved <- c("class", "ptype", "names", .measure_value_metadata_attr)
+  extra <- source_attrs[setdiff(names(source_attrs), reserved)]
+  for (nm in names(extra)) {
+    attr(out, nm) <- extra[[nm]]
+  }
+  out
+}
+
+.measure_preserve_annotations <- function(out, source) {
+  ann <- attr(source, "measure_annotations", exact = TRUE)
+  if (!is.null(ann)) {
+    if (
+      inherits(out, "measure_nd_list") &&
+        length(out) == 0L &&
+        inherits(source, "measure_nd_list") &&
+        length(source) > 0L
+    ) {
+      dnames <- attr(source[[1L]], "dim_names", exact = TRUE)
+      if (!is.null(dnames) && length(dnames) > 0L) {
+        is_axis <- ann$target_type == "axis" & !is.na(ann$target_id)
+        idx <- match(ann$target_id[is_axis], dnames)
+        valid_hit <- !is.na(idx)
+        if (any(valid_hit)) {
+          ann$target_id[is_axis][valid_hit] <- paste0(
+            "axis_",
+            idx[valid_hit]
+          )
+          key <- paste(
+            ann$target_type,
+            ifelse(is.na(ann$target_id), "<NA>", ann$target_id),
+            ann$element,
+            ann$vocabulary,
+            ann$term_id,
+            sep = "\r"
+          )
+          if (anyDuplicated(key)) {
+            ann <- ann[!duplicated(key), , drop = FALSE]
+          }
+        }
+      }
+    }
+    attr(out, "measure_annotations") <- ann
+  }
+  out
+}
+
 #' @exportS3Method vctrs::vec_restore
 vec_restore.measure_list <- function(x, to, ...) {
   out <- vctrs::new_list_of(
@@ -419,6 +470,7 @@ vec_restore.measure_list <- function(x, to, ...) {
     ptype = new_measure_tbl(),
     class = "measure_list"
   )
+  out <- .measure_preserve_extra_attrs(out, to)
   .measure_attach_value_metadata(out, to)
 }
 
@@ -526,6 +578,7 @@ vec_cast.list.measure_list <- function(x, to, ...) {
 `[.measure_list` <- function(x, i, ...) {
   out <- NextMethod()
   out <- new_measure_list(out)
+  out <- .measure_preserve_extra_attrs(out, x)
   .measure_attach_value_metadata(out, x)
 }
 

@@ -1,5 +1,12 @@
 # measure 0.0.1.9004
 
+* Added optional, explicitly declared published-vocabulary annotations via
+  `measure_vocabularies()`, `register_measure_vocabulary()`,
+  `measure_role_vocabulary_map()`, `measure_term()`, `measure_annotations()`,
+  `validate_measure_annotations()`, and `measure_annotate()`, with integrity-
+  checked native bundle sidecar round-trip support across scalar records, nD
+  measurements, acquisitions, and processed results (#231).
+
 * Core measurement classes (`measure_tbl`, `measure_list`, `measure_nd_tbl`,
   and `measure_nd_list`) now construct via `tibble::new_tibble()` and implement
   `pillar::tbl_sum()`, `vctrs::vec_restore()`, `vctrs::vec_ptype2()`,

@@ -66,11 +66,11 @@ rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 result <- bake(rec, new_data = NULL)
 }
 \seealso{
-Other peak-operations: 
-\code{\link{step_measure_peaks_deconvolve}()},
-\code{\link{step_measure_peaks_detect}()},
-\code{\link{step_measure_peaks_integrate}()},
-\code{\link{step_measure_peaks_properties}()},
-\code{\link{step_measure_peaks_to_table}()}
+Other peak-operations:
+\code{\link[=step_measure_peaks_deconvolve]{step_measure_peaks_deconvolve()}},
+\code{\link[=step_measure_peaks_detect]{step_measure_peaks_detect()}},
+\code{\link[=step_measure_peaks_integrate]{step_measure_peaks_integrate()}},
+\code{\link[=step_measure_peaks_properties]{step_measure_peaks_properties()}},
+\code{\link[=step_measure_peaks_to_table]{step_measure_peaks_to_table()}}
 }
 \concept{peak-operations}

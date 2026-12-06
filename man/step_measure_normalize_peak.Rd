@@ -40,7 +40,7 @@ normalization. This parameter is tunable with \code{\link[=peak_location_max]{pe
 One of \code{"mean"} (default), \code{"max"}, or \code{"integral"}.}
 
 \item{skip}{A logical. Should the step be skipped when the recipe is baked
-by \code{\link[recipes:bake]{recipes::bake()}}? While all operations are baked when \code{\link[recipes:prep]{recipes::prep()}} is run, some
+by \code{\link[recipes:bake]{bake()}}? While all operations are baked when \code{\link[recipes:prep]{prep()}} is run, some
 operations may not be able to be conducted on new data (e.g. processing
 the outcome variable(s)). Care should be taken when using \code{skip = TRUE}
 as it may affect the computations for subsequent operations.}
@@ -96,11 +96,11 @@ bake(rec, new_data = NULL)
 \code{\link[=step_measure_normalize_max]{step_measure_normalize_max()}}, \code{\link[=step_measure_normalize_auc]{step_measure_normalize_auc()}},
 \code{\link[=peak_location_min]{peak_location_min()}}, \code{\link[=peak_location_max]{peak_location_max()}}
 
-Other measure-normalization: 
-\code{\link{step_measure_normalize_auc}()},
-\code{\link{step_measure_normalize_max}()},
-\code{\link{step_measure_normalize_range}()},
-\code{\link{step_measure_normalize_sum}()},
-\code{\link{step_measure_normalize_vector}()}
+Other measure-normalization:
+\code{\link[=step_measure_normalize_auc]{step_measure_normalize_auc()}},
+\code{\link[=step_measure_normalize_max]{step_measure_normalize_max()}},
+\code{\link[=step_measure_normalize_range]{step_measure_normalize_range()}},
+\code{\link[=step_measure_normalize_sum]{step_measure_normalize_sum()}},
+\code{\link[=step_measure_normalize_vector]{step_measure_normalize_vector()}}
 }
 \concept{measure-normalization}

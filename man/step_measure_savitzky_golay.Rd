@@ -34,15 +34,15 @@ preprocessing have been estimated.}
 \item{degree}{An integer for the polynomial degree to use for smoothing.}
 
 \item{window_side}{An integer for how many measurement points there are on
-each side of the center point. This means that \code{window_side = 1} has a
-total window width of 3 (e.g., width is \code{2 * window_side + 1}).}
+each side of the center point. This means that \code{window_side = 1} has a total
+window width of 3 (e.g., width is \code{2 * window_side + 1}).}
 
 \item{differentiation_order}{An integer for the degree of filtering (zero
 indicates no differentiation).}
 
 \item{skip}{A logical. Should the step be skipped when the
-recipe is baked by \code{\link[recipes:bake]{recipes::bake()}}? While all operations are baked
-when \code{\link[recipes:prep]{recipes::prep()}} is run, some operations may not be able to be
+recipe is baked by \code{\link[recipes:bake]{bake()}}? While all operations are baked
+when \code{\link[recipes:prep]{prep()}} is run, some operations may not be able to be
 conducted on new data (e.g. processing the outcome variable(s)).
 Care should be taken when using \code{skip = TRUE} as it may affect
 the computations for subsequent operations}
@@ -99,13 +99,13 @@ if (rlang::is_installed("prospectr")) {
 }
 }
 \seealso{
-Other measure-smoothing: 
-\code{\link{step_measure_despike}()},
-\code{\link{step_measure_filter_fourier}()},
-\code{\link{step_measure_smooth_gaussian}()},
-\code{\link{step_measure_smooth_ma}()},
-\code{\link{step_measure_smooth_median}()},
-\code{\link{step_measure_smooth_wavelet}()}
+Other measure-smoothing:
+\code{\link[=step_measure_despike]{step_measure_despike()}},
+\code{\link[=step_measure_filter_fourier]{step_measure_filter_fourier()}},
+\code{\link[=step_measure_smooth_gaussian]{step_measure_smooth_gaussian()}},
+\code{\link[=step_measure_smooth_ma]{step_measure_smooth_ma()}},
+\code{\link[=step_measure_smooth_median]{step_measure_smooth_median()}},
+\code{\link[=step_measure_smooth_wavelet]{step_measure_smooth_wavelet()}}
 }
 \concept{measure-differencing}
 \concept{measure-smoothing}

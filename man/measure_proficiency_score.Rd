@@ -107,9 +107,9 @@ print(en_result)
 \seealso{
 \code{\link[=measure_accuracy]{measure_accuracy()}}, \code{\link[=criteria_proficiency_testing]{criteria_proficiency_testing()}}
 
-Other method-comparison: 
-\code{\link{measure_bland_altman}()},
-\code{\link{measure_deming_regression}()},
-\code{\link{measure_passing_bablok}()}
+Other method-comparison:
+\code{\link[=measure_bland_altman]{measure_bland_altman()}},
+\code{\link[=measure_deming_regression]{measure_deming_regression()}},
+\code{\link[=measure_passing_bablok]{measure_passing_bablok()}}
 }
 \concept{method-comparison}

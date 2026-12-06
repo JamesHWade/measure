@@ -21,3 +21,4 @@
     Condition
       Error in `.nd_validate_tbl()`:
       ! The `ndim` attribute in `x ptype` must equal the number of location columns (3).
+

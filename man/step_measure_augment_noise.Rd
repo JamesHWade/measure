@@ -71,8 +71,8 @@ rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 bake(rec, new_data = NULL)
 }
 \seealso{
-Other measure-augmentation: 
-\code{\link{step_measure_augment_scale}()},
-\code{\link{step_measure_augment_shift}()}
+Other measure-augmentation:
+\code{\link[=step_measure_augment_scale]{step_measure_augment_scale()}},
+\code{\link[=step_measure_augment_shift]{step_measure_augment_shift()}}
 }
 \concept{measure-augmentation}
