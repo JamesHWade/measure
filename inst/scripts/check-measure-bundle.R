@@ -27,11 +27,33 @@ parse_cli_args <- function(args) {
     } else if (identical(arg, "--json")) {
       out$json <- TRUE
     } else if (startsWith(arg, "--profile=")) {
-      out$profile <- sub("^--profile=", "", arg)
+      prof <- sub("^--profile=", "", arg)
+      if (
+        !(prof %in%
+          c("auto", "measure-record", "measure-nd", "measure-acquisition"))
+      ) {
+        stop(paste0("Unsupported --profile value: ", prof), call. = FALSE)
+      }
+      out$profile <- prof
     } else if (startsWith(arg, "--max-bytes=")) {
-      val <- suppressWarnings(as.numeric(sub("^--max-bytes=", "", arg)))
-      if (is.na(val) || !is.finite(val) || val <= 0) {
-        stop("Invalid --max-bytes value.", call. = FALSE)
+      raw_val <- sub("^--max-bytes=", "", arg)
+      if (!grepl("^[0-9]+$", raw_val)) {
+        stop(
+          "Invalid --max-bytes value: must be a positive integer.",
+          call. = FALSE
+        )
+      }
+      val <- suppressWarnings(as.numeric(raw_val))
+      if (
+        is.na(val) ||
+          !is.finite(val) ||
+          val <= 0 ||
+          val > .Machine$integer.max
+      ) {
+        stop(
+          "Invalid --max-bytes value: out of supported integer range.",
+          call. = FALSE
+        )
       }
       out$max_bytes <- val
     } else if (startsWith(arg, "--")) {

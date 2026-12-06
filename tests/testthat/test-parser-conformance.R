@@ -375,4 +375,220 @@ test_that("CLI checker script exits 0 on valid bundle and 1 on invalid bundle", 
   parsed_bad <- jsonlite::fromJSON(paste(out_invalid, collapse = "\n"))
   expect_false(parsed_bad$valid)
   expect_true("payload_hash_mismatch" %in% parsed_bad$violations$rule)
+
+  # Invalid CLI flags must exit with status 2
+  suppressWarnings(
+    bad_prof <- system2(
+      rscript,
+      c(script, file.path(fixture_root, "valid-scalar"), "--profile=unknown"),
+      stdout = TRUE,
+      stderr = TRUE
+    )
+  )
+  expect_identical(attr(bad_prof, "status"), 2L)
+
+  suppressWarnings(
+    bad_mb <- system2(
+      rscript,
+      c(script, file.path(fixture_root, "valid-scalar"), "--max-bytes=1.5"),
+      stdout = TRUE,
+      stderr = TRUE
+    )
+  )
+  expect_identical(attr(bad_mb, "status"), 2L)
+})
+
+test_that("PR #236 review hardenings: budget pre-check, labels/notes, keys, -0, FK location, and independent sidecars", {
+  # 1. Missing labels and term notes roundtrip across scalar & nD bundles identically
+  rec <- measure_record(
+    samples = tibble::tibble(sample_id = "s1"),
+    injections = tibble::tibble(injection_id = "i1", sample_id = "s1"),
+    channels = tibble::tibble(channel_id = "c1"),
+    curves = tibble::tibble(
+      curve_id = "k1",
+      injection_id = "i1",
+      channel_id = "c1",
+      .measures = list(new_measure_tbl(c(1, 2, 3), c(0.1, 0.2, 0.1)))
+    )
+  )
+  unlabeled_decl <- measure_parser_declaration(
+    parser_name = "p",
+    parser_version = "1.0.0",
+    source_format = measure_term("local", "local:raw", note = "fmt note"),
+    instrument_family = measure_term("local", "local:ftir", note = "inst note"),
+    profile = "measure-record"
+  )
+  rec_p <- measure_set_parser(rec, unlabeled_decl)
+  b_dir <- file.path(withr::local_tempdir(), "unlabeled-notes")
+  write_measure_record(rec_p, b_dir, delim = ",")
+  restored <- read_measure_record(b_dir)
+  expect_identical(
+    measure_parser(restored)$source_format_term$label,
+    NA_character_
+  )
+  expect_identical(measure_parser(restored)$source_format_term$note, "fmt note")
+  expect_identical(
+    measure_parser(restored)$instrument_family_term$label,
+    NA_character_
+  )
+  expect_identical(
+    measure_parser(restored)$instrument_family_term$note,
+    "inst note"
+  )
+  expect_identical(measure_parser(restored), unlabeled_decl)
+
+  # 2. Parser table rejects non-empty scalar key or gapped/duplicate indexed keys
+  flat <- .parser_to_flat_table(unlabeled_decl)
+  bad_scalar_key <- flat
+  bad_scalar_key$key[bad_scalar_key$field == "parser_name"] <- "extra"
+  expect_error(.parser_from_flat_table(bad_scalar_key), "empty key")
+
+  gapped <- dplyr::bind_rows(
+    flat,
+    tibble::tibble(field = "assumption", key = "2", value = "gap")
+  )
+  expect_error(.parser_from_flat_table(gapped), "contiguous")
+
+  # 3. Cumulative max_bytes budget rejects oversized payload before reading
+  chk_small <- check_measure_bundle(b_dir, max_bytes = 250L)
+  expect_false(chk_small$valid)
+  expect_true("max_bytes_exceeded" %in% chk_small$violations$rule)
+
+  # 4. Orphan FK fixture identifies exact table and key (not generic bundle/NA)
+  fixture_root <- system.file("extdata", "conformance", package = "measure")
+  if (!nzchar(fixture_root)) {
+    fixture_root <- testthat::test_path(
+      "..",
+      "..",
+      "inst",
+      "extdata",
+      "conformance"
+    )
+  }
+  orphan_chk <- check_measure_bundle(file.path(
+    fixture_root,
+    "invalid-orphan-fk"
+  ))
+  fk_rows <- orphan_chk$violations[
+    orphan_chk$violations$rule == "foreign_key_violation",
+  ]
+  expect_true(nrow(fk_rows) >= 1L)
+  expect_true(all(!is.na(fk_rows$key) & fk_rows$table != "bundle"))
+
+  # Helper to recompute SHA-256 and Rows in manifest after mutating a CSV
+  update_manifest_table <- function(
+    dir,
+    table_title,
+    filename,
+    manifest_file = "manifest.dcf"
+  ) {
+    raw <- readBin(
+      file.path(dir, filename),
+      what = "raw",
+      n = file.info(file.path(dir, filename))$size
+    )
+    sha <- digest::digest(raw, algo = "sha256", serialize = FALSE)
+    lines <- strsplit(rawToChar(raw), "\n", fixed = TRUE)[[1L]]
+    nrows <- max(0L, length(lines[nzchar(lines)]) - 1L)
+    mpath <- file.path(dir, manifest_file)
+    mlines <- readLines(mpath, warn = FALSE)
+    mlines <- sub(
+      paste0("^", table_title, "-Rows:.*$"),
+      paste0(table_title, "-Rows: ", nrows),
+      mlines
+    )
+    mlines <- sub(
+      paste0("^", table_title, "-SHA256:.*$"),
+      paste0(table_title, "-SHA256: ", sha),
+      mlines
+    )
+    writeBin(charToRaw(paste0(paste(mlines, collapse = "\n"), "\n")), mpath)
+  }
+
+  # 5. Scalar negative zero in Points$location is rejected even with valid hash
+  neg_dir <- file.path(withr::local_tempdir(), "neg-zero")
+  dir.create(neg_dir)
+  for (f in list.files(b_dir, full.names = TRUE)) {
+    file.copy(f, file.path(neg_dir, basename(f)))
+  }
+  pts <- readLines(file.path(neg_dir, "points.csv"), warn = FALSE)
+  pts[[2L]] <- sub(
+    "\"k1\",\"1\",\"1\",",
+    "\"k1\",\"1\",\"-0\",",
+    pts[[2L]],
+    fixed = TRUE
+  )
+  writeBin(
+    charToRaw(paste0(paste(pts, collapse = "\n"), "\n")),
+    file.path(neg_dir, "points.csv")
+  )
+  update_manifest_table(neg_dir, "Points", "points.csv")
+  neg_chk <- check_measure_bundle(neg_dir)
+  expect_false(neg_chk$valid)
+  expect_true("negative_zero" %in% neg_chk$violations$rule)
+
+  # 6. Bad primary payload + invalid/missing sidecars report accurate flags and phase errors
+  bad_combo <- file.path(withr::local_tempdir(), "bad-combo")
+  dir.create(bad_combo)
+  for (f in list.files(b_dir, full.names = TRUE)) {
+    file.copy(f, file.path(bad_combo, basename(f)))
+  }
+  # Break primary hash AND break parser term vocabulary -> should classify under Parser, not Annotations
+  writeBin(charToRaw("corrupt\n"), file.path(bad_combo, "samples.csv"))
+  plines <- readLines(file.path(bad_combo, "parser.csv"), warn = FALSE)
+  plines <- sub(
+    "\"source_format_vocabulary\",\"\",\"local\"",
+    "\"source_format_vocabulary\",\"\",\"badvocab\"",
+    plines,
+    fixed = TRUE
+  )
+  plines <- sub(
+    "\"source_format_term_id\",\"\",\"local:raw\"",
+    "\"source_format_term_id\",\"\",\"BAD:1\"",
+    plines,
+    fixed = TRUE
+  )
+  writeBin(
+    charToRaw(paste0(paste(plines, collapse = "\n"), "\n")),
+    file.path(bad_combo, "parser.csv")
+  )
+  update_manifest_table(
+    bad_combo,
+    "Parser",
+    "parser.csv",
+    manifest_file = "parser-manifest.dcf"
+  )
+  combo_chk <- check_measure_bundle(bad_combo, require_parser = TRUE)
+  expect_false(combo_chk$valid)
+  expect_false(combo_chk$has_parser_declaration)
+  expect_true("payload_hash_mismatch" %in% combo_chk$violations$rule)
+  expect_true("invalid_parser_declaration" %in% combo_chk$violations$rule)
+  expect_false("invalid_annotations" %in% combo_chk$violations$rule)
+
+  # 7. Unsupported parser profile_version classifies as unsupported_profile_version
+  bad_ver <- file.path(withr::local_tempdir(), "bad-parser-ver")
+  dir.create(bad_ver)
+  for (f in list.files(b_dir, full.names = TRUE)) {
+    file.copy(f, file.path(bad_ver, basename(f)))
+  }
+  vlines <- readLines(file.path(bad_ver, "parser.csv"), warn = FALSE)
+  vlines <- sub(
+    "\"profile_version\",\"\",\"1\"",
+    "\"profile_version\",\"\",\"99\"",
+    vlines,
+    fixed = TRUE
+  )
+  writeBin(
+    charToRaw(paste0(paste(vlines, collapse = "\n"), "\n")),
+    file.path(bad_ver, "parser.csv")
+  )
+  update_manifest_table(
+    bad_ver,
+    "Parser",
+    "parser.csv",
+    manifest_file = "parser-manifest.dcf"
+  )
+  ver_chk <- check_measure_bundle(bad_ver)
+  expect_false(ver_chk$valid)
+  expect_true("unsupported_profile_version" %in% ver_chk$violations$rule)
 })

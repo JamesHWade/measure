@@ -56,11 +56,13 @@ endings).
 | `source_format_term_id` | Optional (0..1) | `""` | Validated term identifier (#231) |
 | `source_format_vocabulary_version` | Optional (0..1) | `""` | Checked vocabulary release (#231) |
 | `source_format_label` | Optional (0..1) | `""` | Optional preferred label |
+| `source_format_note` | Optional (0..1) | `""` | Optional clarifying term note |
 | `instrument_family` | Optional (0..1) | `""` | Instrument or software family |
 | `instrument_family_vocabulary` | Optional (0..1) | `""` | Registered vocabulary key (#231) |
 | `instrument_family_term_id` | Optional (0..1) | `""` | Validated term identifier (#231) |
 | `instrument_family_vocabulary_version` | Optional (0..1) | `""` | Checked vocabulary release (#231) |
 | `instrument_family_label` | Optional (0..1) | `""` | Optional preferred label |
+| `instrument_family_note` | Optional (0..1) | `""` | Optional clarifying term note |
 | `declared_at` | Optional (0..1) | `""` | ISO-8601 UTC timestamp |
 | `source_digest` | Optional (0..N) | `source_id` | 64-hex lowercase SHA-256 of source file |
 | `omitted_field` | Optional (0..N) | `1`, `2`, ... | Source field not carried over |

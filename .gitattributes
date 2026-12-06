@@ -20,3 +20,6 @@ tools/acquisition-interchange/input-manifest.json -text
 inst/extdata/SBO.jdx -text whitespace=cr-at-eol
 inst/extdata/lc_batch_control.csv -text
 inst/extdata/lc_batch_manifest.csv -text
+
+# Conformance bundles retain exact declared bytes and SHA-256 digests on every platform.
+inst/extdata/conformance/** -text

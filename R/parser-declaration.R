@@ -583,14 +583,15 @@ tidy.measure_parser_declaration <- function(x, ...) {
 }
 
 .parser_to_flat_table <- function(decl) {
-  fields <- character()
-  keys <- character()
-  values <- character()
+  state <- new.env(parent = emptyenv())
+  state$fields <- character()
+  state$keys <- character()
+  state$values <- character()
 
   add_row <- function(f, k, v) {
-    fields <<- c(fields, f)
-    keys <<- c(keys, k)
-    values <<- c(values, enc2utf8(v))
+    state$fields <- c(state$fields, f)
+    state$keys <- c(state$keys, k)
+    state$values <- c(state$values, enc2utf8(v))
   }
 
   add_row("parser_name", "", decl$parser_name)
@@ -608,6 +609,9 @@ tidy.measure_parser_declaration <- function(x, ...) {
     )
     if (!is.na(decl$source_format_term$label)) {
       add_row("source_format_label", "", decl$source_format_term$label)
+    }
+    if (!is.na(decl$source_format_term$note)) {
+      add_row("source_format_note", "", decl$source_format_term$note)
     }
   }
   if (!is.na(decl$instrument_family)) {
@@ -631,6 +635,9 @@ tidy.measure_parser_declaration <- function(x, ...) {
     )
     if (!is.na(decl$instrument_family_term$label)) {
       add_row("instrument_family_label", "", decl$instrument_family_term$label)
+    }
+    if (!is.na(decl$instrument_family_term$note)) {
+      add_row("instrument_family_note", "", decl$instrument_family_term$note)
     }
   }
   if (!is.na(decl$declared_at)) {
@@ -656,7 +663,7 @@ tidy.measure_parser_declaration <- function(x, ...) {
     }
   }
 
-  tibble::tibble(field = fields, key = keys, value = values)
+  tibble::tibble(field = state$fields, key = state$keys, value = state$values)
 }
 
 .parser_from_flat_table <- function(tbl, call = rlang::caller_env()) {
@@ -677,11 +684,13 @@ tidy.measure_parser_declaration <- function(x, ...) {
     "source_format_term_id",
     "source_format_vocabulary_version",
     "source_format_label",
+    "source_format_note",
     "instrument_family",
     "instrument_family_vocabulary",
     "instrument_family_term_id",
     "instrument_family_vocabulary_version",
     "instrument_family_label",
+    "instrument_family_note",
     "declared_at",
     "source_digest",
     "omitted_field",
@@ -712,6 +721,13 @@ tidy.measure_parser_declaration <- function(x, ...) {
         call = call
       )
     }
+    key_val <- tbl$key[[rows[[1L]]]]
+    if (!is.na(key_val) && nzchar(key_val)) {
+      cli::cli_abort(
+        "Parser declaration scalar field {.field {name}} must have an empty key, not {.val {key_val}}.",
+        call = call
+      )
+    }
     tbl$value[[rows[[1L]]]]
   }
 
@@ -725,6 +741,7 @@ tidy.measure_parser_declaration <- function(x, ...) {
   fmt_id <- get_scalar("source_format_term_id")
   fmt_ver <- get_scalar("source_format_vocabulary_version")
   fmt_label <- get_scalar("source_format_label")
+  fmt_note <- get_scalar("source_format_note")
   source_format <- if (
     !is.null(fmt_vocab) || !is.null(fmt_id) || !is.null(fmt_ver)
   ) {
@@ -738,9 +755,16 @@ tidy.measure_parser_declaration <- function(x, ...) {
       vocabulary = fmt_vocab,
       term_id = fmt_id,
       vocabulary_version = fmt_ver,
-      label = fmt_label %||% source_format_text
+      label = fmt_label %||% NA_character_,
+      note = fmt_note %||% NA_character_
     )
   } else {
+    if (!is.null(fmt_label) || !is.null(fmt_note)) {
+      cli::cli_abort(
+        "Parser declaration has {.field source_format_label}/{.field source_format_note} without a complete {.field source_format} term.",
+        call = call
+      )
+    }
     source_format_text
   }
 
@@ -749,6 +773,7 @@ tidy.measure_parser_declaration <- function(x, ...) {
   inst_id <- get_scalar("instrument_family_term_id")
   inst_ver <- get_scalar("instrument_family_vocabulary_version")
   inst_label <- get_scalar("instrument_family_label")
+  inst_note <- get_scalar("instrument_family_note")
   instrument_family <- if (
     !is.null(inst_vocab) || !is.null(inst_id) || !is.null(inst_ver)
   ) {
@@ -762,51 +787,81 @@ tidy.measure_parser_declaration <- function(x, ...) {
       vocabulary = inst_vocab,
       term_id = inst_id,
       vocabulary_version = inst_ver,
-      label = inst_label %||% inst_text
+      label = inst_label %||% NA_character_,
+      note = inst_note %||% NA_character_
     )
   } else {
-    inst_text
+    if (!is.null(inst_label) || !is.null(inst_note)) {
+      cli::cli_abort(
+        "Parser declaration has {.field instrument_family_label}/{.field instrument_family_note} without a complete {.field instrument_family} term.",
+        call = call
+      )
+    }
+    inst_text %||% NA_character_
   }
 
   declared_at <- get_scalar("declared_at")
 
   digest_rows <- which(tbl$field == "source_digest")
   source_digests <- if (length(digest_rows) > 0L) {
+    src_ids <- tbl$key[digest_rows]
+    if (anyNA(src_ids) || !all(nzchar(src_ids))) {
+      cli::cli_abort(
+        "Parser declaration {.field source_digest} rows must specify a non-empty key.",
+        call = call
+      )
+    }
+    if (anyDuplicated(src_ids)) {
+      cli::cli_abort(
+        "Parser declaration has duplicate {.field source_digest} key {.val {src_ids[duplicated(src_ids)][[1L]]}}.",
+        call = call
+      )
+    }
     tibble::tibble(
-      source_id = tbl$key[digest_rows],
+      source_id = src_ids,
       source_sha256 = tbl$value[digest_rows]
     )
   } else {
     NULL
   }
 
-  omitted_rows <- which(tbl$field == "omitted_field")
-  omitted_fields <- if (length(omitted_rows) > 0L) {
-    ord <- order(.record_io_parse_integer(
-      tbl$key[omitted_rows],
-      "parser omitted_field key",
+  parse_indexed_field <- function(rows, field_name) {
+    if (length(rows) == 0L) {
+      return(character())
+    }
+    idx_vals <- .record_io_parse_integer(
+      tbl$key[rows],
+      paste("parser", field_name, "key"),
       allow_missing = FALSE,
       allow_zero = FALSE,
       call = call
-    ))
-    tbl$value[omitted_rows[ord]]
-  } else {
-    character()
+    )
+    if (anyDuplicated(idx_vals)) {
+      dup <- idx_vals[duplicated(idx_vals)][[1L]]
+      cli::cli_abort(
+        "Parser declaration has duplicate {.field {field_name}} key {.val {dup}}.",
+        call = call
+      )
+    }
+    ord <- order(idx_vals)
+    sorted <- idx_vals[ord]
+    if (!identical(sorted, seq_along(sorted))) {
+      cli::cli_abort(
+        "Parser declaration {.field {field_name}} keys must be contiguous 1..{length(sorted)}.",
+        call = call
+      )
+    }
+    tbl$value[rows[ord]]
   }
 
-  assumption_rows <- which(tbl$field == "assumption")
-  assumptions <- if (length(assumption_rows) > 0L) {
-    ord <- order(.record_io_parse_integer(
-      tbl$key[assumption_rows],
-      "parser assumption key",
-      allow_missing = FALSE,
-      allow_zero = FALSE,
-      call = call
-    ))
-    tbl$value[assumption_rows[ord]]
-  } else {
-    character()
-  }
+  omitted_fields <- parse_indexed_field(
+    which(tbl$field == "omitted_field"),
+    "omitted_field"
+  )
+  assumptions <- parse_indexed_field(
+    which(tbl$field == "assumption"),
+    "assumption"
+  )
 
   measure_parser_declaration(
     parser_name = parser_name,

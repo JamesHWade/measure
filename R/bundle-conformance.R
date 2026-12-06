@@ -84,7 +84,10 @@ check_measure_bundle <- function(
   }
   max_bytes <- .record_io_max_bytes(max_bytes, call = call)
 
-  violations <- list()
+  state <- new.env(parent = emptyenv())
+  state$violations <- list()
+  state$remaining_bytes <- as.numeric(max_bytes)
+
   add_violation <- function(
     rule,
     message,
@@ -92,13 +95,62 @@ check_measure_bundle <- function(
     key = NA_character_,
     severity = "error"
   ) {
-    violations[[length(violations) + 1L]] <<- tibble::tibble(
+    state$violations[[length(state$violations) + 1L]] <- tibble::tibble(
       severity = severity,
       table = as.character(table),
       key = as.character(key),
       rule = as.character(rule),
       message = as.character(message)
     )
+  }
+
+  read_within_budget <- function(file_path, table, key) {
+    info <- fs::file_info(file_path, follow = FALSE, fail = FALSE)
+    if (!isTRUE(info$type == "file")) {
+      return(NULL)
+    }
+    size <- as.numeric(info$size)
+    if (
+      !is.finite(size) ||
+        size < 0 ||
+        size > .Machine$integer.max ||
+        size > state$remaining_bytes
+    ) {
+      add_violation(
+        rule = "max_bytes_exceeded",
+        table = table,
+        key = key,
+        message = paste0(
+          "Reading ",
+          basename(file_path),
+          " (",
+          size,
+          " bytes) exceeds max_bytes budget (",
+          state$remaining_bytes,
+          " remaining)."
+        )
+      )
+      return(NULL)
+    }
+    raw <- tryCatch(
+      .record_read_raw(
+        file_path,
+        as.integer(max(1L, ceiling(state$remaining_bytes)))
+      ),
+      error = function(e) {
+        add_violation(
+          rule = "max_bytes_exceeded",
+          table = table,
+          key = key,
+          message = conditionMessage(e)
+        )
+        NULL
+      }
+    )
+    if (!is.null(raw)) {
+      state$remaining_bytes <- state$remaining_bytes - length(raw)
+    }
+    raw
   }
 
   make_result <- function(
@@ -109,7 +161,7 @@ check_measure_bundle <- function(
     has_parser = FALSE,
     parser = NULL
   ) {
-    viol_tbl <- if (length(violations) == 0L) {
+    viol_tbl <- if (length(state$violations) == 0L) {
       tibble::tibble(
         severity = character(),
         table = character(),
@@ -118,7 +170,7 @@ check_measure_bundle <- function(
         message = character()
       )
     } else {
-      dplyr::bind_rows(violations)
+      dplyr::bind_rows(state$violations)
     }
     supported <- if (
       !is.na(detected_profile) &&
@@ -193,17 +245,10 @@ check_measure_bundle <- function(
     return(make_result(directory))
   }
 
-  manifest_raw <- tryCatch(
-    .record_read_raw(manifest_path, max_bytes),
-    error = function(e) {
-      add_violation(
-        rule = "max_bytes_exceeded",
-        table = "manifest.dcf",
-        key = "manifest.dcf",
-        message = conditionMessage(e)
-      )
-      NULL
-    }
+  manifest_raw <- read_within_budget(
+    manifest_path,
+    table = "manifest.dcf",
+    key = "manifest.dcf"
   )
   if (is.null(manifest_raw)) {
     return(make_result(directory))
@@ -306,21 +351,48 @@ check_measure_bundle <- function(
   delim <- if (identical(detected_delim_name, "csv")) "," else "\t"
 
   # 3. Profile-specific manifest, payload file, hash, header, and row checks
-  .conformance_check_payloads(
+  parsed_tables <- .conformance_check_payloads(
     directory = directory,
     profile = detected_format,
     fields = fields,
     delim = delim,
+    read_within_budget = read_within_budget,
     add_violation = add_violation
   )
 
-  # 4. If structural payload checks succeeded, run full profile reader for
-  #    semantic, key, foreign-key, numeric, annotation, and parser checks
-  has_annotations <- FALSE
-  has_parser <- FALSE
-  parsed_parser <- NULL
+  # 3b. Table/key-aware semantic & numeric token checks on parsed tables
+  .conformance_check_parsed_semantics(
+    profile = detected_format,
+    parsed_tables = parsed_tables,
+    add_violation = add_violation
+  )
 
-  if (length(violations) == 0L) {
+  # 4. Validate optional annotations and parser sidecars independently
+  ann_sidecar <- .conformance_check_annotations_sidecar(
+    directory = directory,
+    delim = delim,
+    read_within_budget = read_within_budget,
+    max_bytes = max_bytes,
+    add_violation = add_violation
+  )
+  has_annotations <- isTRUE(ann_sidecar$valid_present)
+
+  parser_sidecar <- .conformance_check_parser_sidecar(
+    directory = directory,
+    delim = delim,
+    expected_profile = detected_format,
+    expected_version = detected_version,
+    parsed_tables = parsed_tables,
+    read_within_budget = read_within_budget,
+    max_bytes = max_bytes,
+    add_violation = add_violation
+  )
+  has_parser <- isTRUE(parser_sidecar$valid_present)
+  parsed_parser <- parser_sidecar$parser
+
+  # 5. If all structural, semantic, and sidecar checks passed, run full profile
+  #    reader as final semantic gate (e.g., monotonicity, finite values, point indices)
+  if (length(state$violations) == 0L) {
     loaded <- tryCatch(
       {
         if (identical(detected_format, "measure-record")) {
@@ -332,7 +404,10 @@ check_measure_bundle <- function(
         }
       },
       error = function(e) {
-        classified <- .conformance_classify_error(conditionMessage(e))
+        classified <- .conformance_classify_error(
+          conditionMessage(e),
+          phase = "bundle"
+        )
         add_violation(
           rule = classified$rule,
           table = classified$table,
@@ -348,27 +423,21 @@ check_measure_bundle <- function(
       parsed_parser <- measure_parser(loaded)
       has_parser <- !is.null(parsed_parser)
     }
-  } else {
-    # Even when primary payloads failed, still report sidecar presence/issues
-    if (
-      .record_io_path_exists(file.path(directory, .parser_io_manifest_name))
-    ) {
-      has_parser <- TRUE
-    }
-    if (.record_io_path_exists(file.path(directory, .vocab_io_manifest_name))) {
-      has_annotations <- TRUE
-    }
   }
 
   if (isTRUE(require_parser) && !isTRUE(has_parser)) {
-    # Avoid duplicating if a parser sidecar error was already recorded
-    existing_rules <- vapply(violations, function(v) v$rule, character(1))
-    if (!any(grepl("parser", existing_rules, fixed = TRUE))) {
+    # Report missing parser unless a Parser sidecar failure was already recorded
+    existing_tables <- vapply(
+      state$violations,
+      function(v) v$table,
+      character(1)
+    )
+    if (!any(existing_tables == "Parser")) {
       add_violation(
         rule = "missing_parser_declaration",
         table = "Parser",
         key = .parser_io_manifest_name,
-        message = "Bundle does not contain a parser declaration sidecar (parser-manifest.dcf + parser.csv/tsv)."
+        message = "Bundle does not contain a valid parser declaration sidecar (parser-manifest.dcf + parser.csv/tsv)."
       )
     }
   }
@@ -570,6 +639,7 @@ tidy.measure_bundle_check <- function(x, ...) {
   profile,
   fields,
   delim,
+  read_within_budget,
   add_violation
 ) {
   expected_manifest_keys <- switch(
@@ -598,7 +668,7 @@ tidy.measure_bundle_check <- function(x, ...) {
     )
   }
   if (length(missing_keys) > 0L || length(extra_keys) > 0L) {
-    return(invisible(NULL))
+    return(list())
   }
 
   tables <- switch(
@@ -618,11 +688,12 @@ tidy.measure_bundle_check <- function(x, ...) {
         key = "Dimensions",
         message = "Dimensions must be an integer between 2 and 1024."
       )
-      return(invisible(NULL))
+      return(list())
     }
     ndim <- ndim_val
   }
 
+  parsed_tables <- list()
   for (table in tables) {
     filename <- switch(
       profile,
@@ -669,8 +740,15 @@ tidy.measure_bundle_check <- function(x, ...) {
       next
     }
 
-    size <- file.info(member_path)$size
-    bytes <- .record_read_raw(member_path, max(1L, as.integer(size)))
+    bytes <- read_within_budget(
+      member_path,
+      table = table,
+      key = filename
+    )
+    if (is.null(bytes)) {
+      next
+    }
+
     actual_sha <- digest::digest(bytes, algo = "sha256", serialize = FALSE)
     if (!identical(actual_sha, expected_sha)) {
       add_violation(
@@ -770,13 +848,389 @@ tidy.measure_bundle_check <- function(x, ...) {
         )
       )
     }
+
+    parsed_tables[[table]] <- parsed
   }
+  parsed_tables
+}
+
+.conformance_is_negative_zero_token <- function(tokens) {
+  grepl("\\A\\s*-0+(?:\\.0+)?(?:[eE][+-]?[0-9]+)?\\s*\\z", tokens, perl = TRUE)
+}
+
+.conformance_check_parsed_semantics <- function(
+  profile,
+  parsed_tables,
+  add_violation
+) {
+  if (length(parsed_tables) == 0L) {
+    return(invisible(NULL))
+  }
+
+  check_unique <- function(table, col) {
+    tbl <- parsed_tables[[table]]
+    if (is.null(tbl) || !(col %in% names(tbl)) || nrow(tbl) == 0L) {
+      return(invisible(NULL))
+    }
+    vals <- tbl[[col]]
+    dups <- unique(vals[duplicated(vals)])
+    for (d in dups) {
+      add_violation(
+        rule = "duplicate_key",
+        table = table,
+        key = d,
+        message = paste0("Duplicate ", col, " '", d, "' in ", table, ".")
+      )
+    }
+  }
+
+  check_fk <- function(
+    child_table,
+    fk_col,
+    key_col,
+    parent_table,
+    parent_col,
+    allow_empty = FALSE
+  ) {
+    child <- parsed_tables[[child_table]]
+    parent <- parsed_tables[[parent_table]]
+    if (
+      is.null(child) ||
+        is.null(parent) ||
+        !(fk_col %in% names(child)) ||
+        !(key_col %in% names(child)) ||
+        !(parent_col %in% names(parent)) ||
+        nrow(child) == 0L
+    ) {
+      return(invisible(NULL))
+    }
+    allowed <- parent[[parent_col]]
+    fk_vals <- child[[fk_col]]
+    key_vals <- child[[key_col]]
+    bad_idx <- which(
+      !(fk_vals %in% allowed) &
+        (!allow_empty | (!is.na(fk_vals) & nzchar(fk_vals)))
+    )
+    if (length(bad_idx) > 0L) {
+      seen_keys <- character()
+      for (i in bad_idx) {
+        k <- key_vals[[i]]
+        if (k %in% seen_keys) {
+          next
+        }
+        seen_keys <- c(seen_keys, k)
+        add_violation(
+          rule = "foreign_key_violation",
+          table = child_table,
+          key = k,
+          message = paste0(
+            child_table,
+            " row '",
+            k,
+            "' references missing ",
+            parent_table,
+            ".",
+            parent_col,
+            " '",
+            fk_vals[[i]],
+            "'."
+          )
+        )
+      }
+    }
+  }
+
+  check_neg_zero <- function(table, loc_cols, key_col) {
+    tbl <- parsed_tables[[table]]
+    if (is.null(tbl) || nrow(tbl) == 0L) {
+      return(invisible(NULL))
+    }
+    for (col in intersect(loc_cols, names(tbl))) {
+      bad <- which(.conformance_is_negative_zero_token(tbl[[col]]))
+      if (length(bad) > 0L) {
+        keys <- unique(tbl[[key_col]][bad])
+        for (k in keys) {
+          add_violation(
+            rule = "negative_zero",
+            table = table,
+            key = k,
+            message = paste0(
+              "Encoded negative zero in ",
+              table,
+              ".",
+              col,
+              " for key '",
+              k,
+              "' is forbidden."
+            )
+          )
+        }
+      }
+    }
+  }
+
+  if (profile %in% c("measure-record", "measure-acquisition")) {
+    check_unique("Samples", "sample_id")
+    check_unique("Injections", "injection_id")
+    check_unique("Channels", "channel_id")
+    check_unique("Sources", "source_id")
+    check_unique("Curves", "curve_id")
+
+    check_fk("Injections", "sample_id", "injection_id", "Samples", "sample_id")
+    check_fk("Curves", "injection_id", "curve_id", "Injections", "injection_id")
+    check_fk("Curves", "channel_id", "curve_id", "Channels", "channel_id")
+    check_fk(
+      "Curves",
+      "source_id",
+      "curve_id",
+      "Sources",
+      "source_id",
+      allow_empty = TRUE
+    )
+    check_fk("Points", "curve_id", "curve_id", "Curves", "curve_id")
+    check_neg_zero("Points", "location", "curve_id")
+  }
+
+  if (identical(profile, "measure-acquisition")) {
+    check_unique("Streams", "stream_id")
+    check_unique("Scans", "scan_id")
+    check_unique("Arrays", "array_id")
+
+    check_fk(
+      "Streams",
+      "injection_id",
+      "stream_id",
+      "Injections",
+      "injection_id"
+    )
+    check_fk("Streams", "channel_id", "stream_id", "Channels", "channel_id")
+    check_fk(
+      "Streams",
+      "source_id",
+      "stream_id",
+      "Sources",
+      "source_id",
+      allow_empty = TRUE
+    )
+    check_fk("Scans", "stream_id", "scan_id", "Streams", "stream_id")
+    check_fk("ScanPoints", "scan_id", "scan_id", "Scans", "scan_id")
+    check_fk("Arrays", "stream_id", "array_id", "Streams", "stream_id")
+    check_fk("ArrayAxes", "array_id", "array_id", "Arrays", "array_id")
+    check_fk("ArrayPoints", "array_id", "array_id", "Arrays", "array_id")
+    check_neg_zero("ScanPoints", "location", "scan_id")
+    pts <- parsed_tables[["ArrayPoints"]]
+    if (!is.null(pts)) {
+      check_neg_zero(
+        "ArrayPoints",
+        grepv("^location_", names(pts)),
+        "array_id"
+      )
+    }
+  }
+
+  if (identical(profile, "measure-nd")) {
+    check_unique("Members", "member_index")
+    check_fk("Axes", "member_index", "member_index", "Members", "member_index")
+    check_fk(
+      "Points",
+      "member_index",
+      "member_index",
+      "Members",
+      "member_index"
+    )
+    pts <- parsed_tables[["Points"]]
+    if (!is.null(pts)) {
+      check_neg_zero(
+        "Points",
+        grepv("^location_", names(pts)),
+        "member_index"
+      )
+    }
+  }
+
   invisible(NULL)
 }
 
-.conformance_classify_error <- function(msg) {
+.conformance_check_annotations_sidecar <- function(
+  directory,
+  delim,
+  read_within_budget,
+  max_bytes,
+  add_violation
+) {
+  manifest_path <- file.path(directory, .vocab_io_manifest_name)
+  payload_name <- .vocab_io_filename(delim)
+  payload_path <- file.path(directory, payload_name)
+  has_manifest <- .record_io_path_exists(manifest_path)
+  has_payload <- .record_io_path_exists(payload_path)
+  if (!has_manifest && !has_payload) {
+    return(list(present = FALSE, valid_present = FALSE))
+  }
+  if (has_manifest) {
+    if (
+      is.null(read_within_budget(
+        manifest_path,
+        "Annotations",
+        .vocab_io_manifest_name
+      ))
+    ) {
+      return(list(present = TRUE, valid_present = FALSE))
+    }
+  }
+  if (has_payload) {
+    if (
+      is.null(read_within_budget(payload_path, "Annotations", payload_name))
+    ) {
+      return(list(present = TRUE, valid_present = FALSE))
+    }
+  }
+  ok <- tryCatch(
+    {
+      sidecar <- .vocab_io_read_sidecar(
+        directory,
+        delim = delim,
+        remaining = max_bytes,
+        target = NULL
+      )
+      !is.null(sidecar) && nrow(sidecar$annotations) > 0L
+    },
+    error = function(e) {
+      classified <- .conformance_classify_error(
+        conditionMessage(e),
+        phase = "annotations"
+      )
+      add_violation(
+        rule = classified$rule,
+        table = classified$table,
+        key = classified$key,
+        message = conditionMessage(e)
+      )
+      NA
+    }
+  )
+  list(present = TRUE, valid_present = isTRUE(ok))
+}
+
+.conformance_check_parser_sidecar <- function(
+  directory,
+  delim,
+  expected_profile,
+  expected_version,
+  parsed_tables,
+  read_within_budget,
+  max_bytes,
+  add_violation
+) {
+  manifest_path <- file.path(directory, .parser_io_manifest_name)
+  payload_name <- .parser_io_filename(delim)
+  payload_path <- file.path(directory, payload_name)
+  has_manifest <- .record_io_path_exists(manifest_path)
+  has_payload <- .record_io_path_exists(payload_path)
+  if (!has_manifest && !has_payload) {
+    return(list(present = FALSE, valid_present = FALSE, parser = NULL))
+  }
+  if (has_manifest) {
+    if (
+      is.null(read_within_budget(
+        manifest_path,
+        "Parser",
+        .parser_io_manifest_name
+      ))
+    ) {
+      return(list(present = TRUE, valid_present = FALSE, parser = NULL))
+    }
+  }
+  if (has_payload) {
+    if (is.null(read_within_budget(payload_path, "Parser", payload_name))) {
+      return(list(present = TRUE, valid_present = FALSE, parser = NULL))
+    }
+  }
+
+  res <- tryCatch(
+    {
+      sidecar <- .parser_io_read_sidecar(
+        directory,
+        delim = delim,
+        remaining = max_bytes,
+        target = NULL
+      )
+      decl <- sidecar$parser
+      if (!identical(decl$profile, expected_profile)) {
+        cli::cli_abort(
+          "Parser declaration profile {.val {decl$profile}} does not match bundle profile {.val {expected_profile}}."
+        )
+      }
+      if (!identical(decl$profile_version, expected_version)) {
+        cli::cli_abort(
+          "Parser declaration profile_version {.val {decl$profile_version}} does not match bundle version {.val {expected_version}}."
+        )
+      }
+      if (
+        nrow(decl$source_digests) > 0L &&
+          !is.null(parsed_tables[["Sources"]])
+      ) {
+        src_tbl <- parsed_tables[["Sources"]]
+        for (i in seq_len(nrow(decl$source_digests))) {
+          sid <- decl$source_digests$source_id[[i]]
+          sha <- decl$source_digests$source_sha256[[i]]
+          idx <- match(sid, src_tbl$source_id)
+          if (!is.na(idx)) {
+            src_sha <- src_tbl$source_sha256[[idx]]
+            if (
+              !is.na(src_sha) && nzchar(src_sha) && !identical(src_sha, sha)
+            ) {
+              cli::cli_abort(
+                "Parser declaration SHA-256 for source {.val {sid}} does not match Sources table."
+              )
+            }
+          }
+        }
+      }
+      list(ok = TRUE, parser = decl)
+    },
+    error = function(e) {
+      classified <- .conformance_classify_error(
+        conditionMessage(e),
+        phase = "parser"
+      )
+      add_violation(
+        rule = classified$rule,
+        table = classified$table,
+        key = classified$key,
+        message = conditionMessage(e)
+      )
+      list(ok = FALSE, parser = NULL)
+    }
+  )
+  list(
+    present = TRUE,
+    valid_present = isTRUE(res$ok),
+    parser = res$parser
+  )
+}
+
+.conformance_classify_error <- function(msg, phase = "bundle") {
   lower <- tolower(msg)
-  if (grepl("parser declaration", lower, fixed = TRUE)) {
+  if (grepl("max_bytes", lower, fixed = TRUE)) {
+    return(list(
+      rule = "max_bytes_exceeded",
+      table = "bundle",
+      key = "max_bytes"
+    ))
+  }
+  if (
+    grepl("unsupported `profile_version`|unsupported profile_version", lower)
+  ) {
+    return(list(
+      rule = "unsupported_profile_version",
+      table = "Parser",
+      key = "profile_version"
+    ))
+  }
+  if (
+    identical(phase, "parser") ||
+      grepl("parser declaration", lower, fixed = TRUE)
+  ) {
     if (grepl("hash", lower, fixed = TRUE)) {
       return(list(
         rule = "parser_hash_mismatch",
@@ -798,7 +1252,8 @@ tidy.measure_bundle_check <- function(x, ...) {
     ))
   }
   if (
-    grepl("annotations", lower, fixed = TRUE) ||
+    identical(phase, "annotations") ||
+      grepl("annotations", lower, fixed = TRUE) ||
       grepl("unknown vocabulary", lower, fixed = TRUE) ||
       grepl("malformed identifier", lower, fixed = TRUE)
   ) {
@@ -813,13 +1268,6 @@ tidy.measure_bundle_check <- function(x, ...) {
       rule = "invalid_annotations",
       table = "Annotations",
       key = "annotations"
-    ))
-  }
-  if (grepl("max_bytes", lower, fixed = TRUE)) {
-    return(list(
-      rule = "max_bytes_exceeded",
-      table = "bundle",
-      key = "max_bytes"
     ))
   }
   if (grepl("must refer to|orphan", lower)) {
