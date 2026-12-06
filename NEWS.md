@@ -1,5 +1,12 @@
 # measure 0.0.1.9004
 
+* Added external parser declarations (`measure_parser_declaration()`,
+  `measure_parser()`, `measure_set_parser()`), structural bundle conformance
+  checking from R and the command line (`check_measure_bundle()`,
+  `measure_bundle_checker_script()`), reference valid/invalid conformance
+  fixtures, a Producer Guide article, and `source_record` provenance
+  propagation into `measure_results()` and `measure_report_sections()` (#232).
+
 * Added optional, explicitly declared published-vocabulary annotations via
   `measure_vocabularies()`, `register_measure_vocabulary()`,
   `measure_role_vocabulary_map()`, `measure_term()`, `measure_annotations()`,

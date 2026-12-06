@@ -1,0 +1,2 @@
+"row_index","scan_id","stream_id","scan_index","scan_status","retention_time","polarity","ms_level","spectrum_type","source_scan_id","location_type","value_type","point_count"
+"1","scan-1","ms-1","1","acquired","10.5","positive","1","centroid","","double","double","2"

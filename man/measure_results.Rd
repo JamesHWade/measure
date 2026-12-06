@@ -6,7 +6,7 @@
 \alias{print.measure_results}
 \title{Create a processed measurement results object}
 \usage{
-measure_results(data, measures = NULL, id_cols = NULL)
+measure_results(data, measures = NULL, id_cols = NULL, source_record = NULL)
 
 \method{summary}{measure_results}(object, ..., na.rm = TRUE)
 
@@ -23,6 +23,12 @@ data frame contains more than one measurement column.}
 results. The default follows \code{\link[=measure_summary_table]{measure_summary_table()}} and keeps scalar
 columns. Use \code{character()} to omit them.}
 
+\item{source_record}{Optional originating \code{measure_record}, \code{measure_nd_tbl},
+\code{measure_nd_list}, or \code{measure_acquisition}. When supplied, its parser
+declaration (see \code{\link[=measure_parser]{measure_parser()}}), source digests, and vocabulary
+annotations are preserved in the result provenance so reported values
+trace back to the parser version and input files that produced them.}
+
 \item{object}{A \code{measure_results} object.}
 
 \item{...}{Reserved for method extensions.}
@@ -33,9 +39,10 @@ columns. Use \code{character()} to omit them.}
 }
 \value{
 An ordinary S3 list with components \code{data}, \code{measures}, and
-\code{id_cols}, and class \code{measure_results}. Subclasses can be added by
-prefixing the class vector. The original measurement objects, including
-n-dimensional declarations and value metadata, remain in \code{data}.
+\code{id_cols} (plus \code{provenance} when \code{source_record} is supplied), and class
+\code{measure_results}. Subclasses can be added by prefixing the class vector.
+The original measurement objects, including n-dimensional declarations and
+value metadata, remain in \code{data}.
 }
 \description{
 \code{measure_results()} keeps processed measurements together with the column

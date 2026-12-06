@@ -1,0 +1,6 @@
+Format: measure-annotations
+Version: 1
+Delimiter: csv
+Annotations-Rows: 1
+Annotations-Columns: 9
+Annotations-SHA256: f6759f6f54c6aef2eba67c52b8d53ff2ea3bd8e07690bd5770b48d38f4186808

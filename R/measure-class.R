@@ -460,6 +460,10 @@ obj_print_data.measure_list <- function(x, ...) {
     }
     attr(out, "measure_annotations") <- ann
   }
+  parser_decl <- attr(source, "measure_parser", exact = TRUE)
+  if (!is.null(parser_decl)) {
+    attr(out, "measure_parser") <- parser_decl
+  }
   out
 }
 
