@@ -2,6 +2,20 @@
 
 ## measure 0.0.1.9004
 
+- Extended
+  [`register_measure_step()`](https://jameshwade.github.io/measure/dev/reference/register_measure_step.md)
+  and
+  [`register_measure_pack()`](https://jameshwade.github.io/measure/dev/reference/register_measure_pack.md)
+  with structured applicability metadata
+  ([`measure_step_applicability()`](https://jameshwade.github.io/measure/dev/reference/measure_step_applicability.md),
+  [`measure_pack_applicability()`](https://jameshwade.github.io/measure/dev/reference/measure_pack_applicability.md)),
+  annotated all 100 core `step_measure_*()` steps, and added
+  [`measure_applicable_steps()`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_steps.md),
+  [`measure_applicable_packs()`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_packs.md),
+  and optional `check_measure_recipe(check_applicability = TRUE)`
+  evaluation
+  ([\#233](https://github.com/JamesHWade/measure/issues/233)).
+
 - Added external parser declarations
   ([`measure_parser_declaration()`](https://jameshwade.github.io/measure/dev/reference/measure_parser_declaration.md),
   [`measure_parser()`](https://jameshwade.github.io/measure/dev/reference/measure_parser.md),

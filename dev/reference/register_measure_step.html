@@ -82,7 +82,8 @@ registering the pack with <code><a href="register_measure_pack.html">register_me
 <span>  <span class="va">pack_name</span>,</span>
 <span>  category <span class="op">=</span> <span class="st">"processing"</span>,</span>
 <span>  description <span class="op">=</span> <span class="st">""</span>,</span>
-<span>  technique <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  technique <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  applicability <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -109,6 +110,12 @@ registering the pack with <code><a href="register_measure_pack.html">register_me
 <dt id="arg-technique">technique<a class="anchor" aria-label="anchor" href="#arg-technique"></a></dt>
 <dd><p>Technique name. If <code>NULL</code>, inherits from the registered pack.</p></dd>
 
+
+<dt id="arg-applicability">applicability<a class="anchor" aria-label="anchor" href="#arg-applicability"></a></dt>
+<dd><p>Optional <code><a href="measure_step_applicability.html">measure_step_applicability()</a></code> metadata
+describing structural inputs, required context, effect, preconditions, and
+maturity for <code><a href="measure_applicable_steps.html">measure_applicable_steps()</a></code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -124,12 +131,18 @@ same <code>pack_name</code> and <code>step_name</code> will update rather than d
 <span>  step_name <span class="op">=</span> <span class="st">"step_sec_mw_averages"</span>,</span>
 <span>  pack_name <span class="op">=</span> <span class="va">pkgname</span>,</span>
 <span>  category <span class="op">=</span> <span class="st">"calculation"</span>,</span>
-<span>  description <span class="op">=</span> <span class="st">"Calculate Mn, Mw, Mz, dispersity"</span></span>
+<span>  description <span class="op">=</span> <span class="st">"Calculate Mn, Mw, Mz, dispersity"</span>,</span>
+<span>  applicability <span class="op">=</span> <span class="fu">measure</span><span class="fu">::</span><span class="fu"><a href="../reference/measure_step_applicability.html">measure_step_applicability</a></span><span class="op">(</span></span>
+<span>    data_format <span class="op">=</span> <span class="st">"measure_list"</span>,</span>
+<span>    ndim <span class="op">=</span> <span class="st">"1d"</span>,</span>
+<span>    effect <span class="op">=</span> <span class="st">"calculate_mw"</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre><p></p></div>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="register_measure_pack.html">register_measure_pack()</a></code>, <code><a href="measure_steps.html">measure_steps()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="register_measure_pack.html">register_measure_pack()</a></code>, <code><a href="measure_steps.html">measure_steps()</a></code>,
+<code><a href="measure_step_applicability.html">measure_step_applicability()</a></code>, <code><a href="measure_applicable_steps.html">measure_applicable_steps()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

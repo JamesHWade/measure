@@ -6,8 +6,17 @@ Returns a tibble of all registered technique packs, including the core
 ## Usage
 
 ``` r
-measure_packs()
+measure_packs(include_applicability = FALSE)
 ```
+
+## Arguments
+
+- include_applicability:
+
+  Logical. If `TRUE`, includes the `applicability` list-column holding
+  each pack's
+  [`measure_pack_applicability()`](https://jameshwade.github.io/measure/dev/reference/measure_pack_applicability.md)
+  declaration (or `NULL`). Defaults to `FALSE` for compact output.
 
 ## Value
 
@@ -21,10 +30,14 @@ A tibble with columns:
 
 - `description`: Brief description
 
+- `applicability`: (only when `include_applicability = TRUE`)
+  list-column of `measure_pack_applicability` objects or `NULL`.
+
 ## See also
 
 [`measure_steps()`](https://jameshwade.github.io/measure/dev/reference/measure_steps.md),
-[`register_measure_pack()`](https://jameshwade.github.io/measure/dev/reference/register_measure_pack.md)
+[`register_measure_pack()`](https://jameshwade.github.io/measure/dev/reference/register_measure_pack.md),
+[`measure_applicable_packs()`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_packs.md)
 
 ## Examples
 

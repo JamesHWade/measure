@@ -77,7 +77,7 @@ types, and role conflicts.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_measure_recipe</span><span class="op">(</span><span class="va">recipe</span>, strict <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_measure_recipe</span><span class="op">(</span><span class="va">recipe</span>, strict <span class="op">=</span> <span class="cn">TRUE</span>, check_applicability <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -91,6 +91,14 @@ types, and role conflicts.</p>
 <dt id="arg-strict">strict<a class="anchor" aria-label="anchor" href="#arg-strict"></a></dt>
 <dd><p>Logical. If TRUE (default), returns errors as a tibble.
 If FALSE, issues cli warnings and returns the recipe invisibly.</p></dd>
+
+
+<dt id="arg-check-applicability">check_applicability<a class="anchor" aria-label="anchor" href="#arg-check-applicability"></a></dt>
+<dd><p>Logical. If <code>TRUE</code>, also evaluates each
+registered <code>measure</code> step in <code>recipe</code> against its declared applicability
+metadata via <code><a href="measure_applicable_steps.html">measure_applicable_steps()</a></code> and appends any <code>"not_applicable"</code>
+findings as warnings. Defaults to <code>FALSE</code> to preserve compact structural
+checks.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -109,7 +117,10 @@ If FALSE, issues cli warnings and returns the recipe invisibly.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The following checks are performed:</p>
+    <p><code>check_measure_recipe()</code> validates a recipe <em>after</em> it has been written. To
+discover which registered steps can be applied to a dataset <em>before</em> writing
+a recipe, use <code><a href="measure_applicable_steps.html">measure_applicable_steps()</a></code>.</p>
+<p>The following checks are performed:</p>
 <p><strong>Errors</strong> (will cause failures):</p><ul><li><p>No input step (<code>step_measure_input_*</code>)</p></li>
 <li><p>Output step before input step</p></li>
 <li><p>Multiple input steps</p></li>

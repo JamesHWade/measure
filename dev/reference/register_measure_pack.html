@@ -74,7 +74,13 @@ should be called from the <code>.onLoad()</code> function of technique pack pack
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">register_measure_pack</span><span class="op">(</span><span class="va">pack_name</span>, <span class="va">technique</span>, version <span class="op">=</span> <span class="cn">NULL</span>, description <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">register_measure_pack</span><span class="op">(</span></span>
+<span>  <span class="va">pack_name</span>,</span>
+<span>  <span class="va">technique</span>,</span>
+<span>  version <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  applicability <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -98,6 +104,12 @@ installed package.</p></dd>
 <dt id="arg-description">description<a class="anchor" aria-label="anchor" href="#arg-description"></a></dt>
 <dd><p>Brief description of the technique pack.</p></dd>
 
+
+<dt id="arg-applicability">applicability<a class="anchor" aria-label="anchor" href="#arg-applicability"></a></dt>
+<dd><p>Optional <code><a href="measure_pack_applicability.html">measure_pack_applicability()</a></code> declaration
+describing which data formats, dimensionalities, and roles this pack
+supports.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -119,7 +131,8 @@ installed package.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="register_measure_step.html">register_measure_step()</a></code>, <code><a href="measure_packs.html">measure_packs()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="register_measure_step.html">register_measure_step()</a></code>, <code><a href="measure_packs.html">measure_packs()</a></code>,
+<code><a href="measure_pack_applicability.html">measure_pack_applicability()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

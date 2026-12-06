@@ -74,7 +74,12 @@ technique packs. Results can be filtered by pack, category, or technique.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">measure_steps</span><span class="op">(</span>packs <span class="op">=</span> <span class="cn">NULL</span>, categories <span class="op">=</span> <span class="cn">NULL</span>, techniques <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">measure_steps</span><span class="op">(</span></span>
+<span>  packs <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  categories <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  techniques <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  include_applicability <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -95,6 +100,12 @@ includes all categories.</p></dd>
 <dd><p>Character vector of techniques to include. If <code>NULL</code>,
 includes all techniques.</p></dd>
 
+
+<dt id="arg-include-applicability">include_applicability<a class="anchor" aria-label="anchor" href="#arg-include-applicability"></a></dt>
+<dd><p>Logical. If <code>TRUE</code>, includes <code>effect</code>,
+<code>maturity</code>, and the <code>applicability</code> list-column holding each step's
+<code><a href="measure_step_applicability.html">measure_step_applicability()</a></code> metadata. Defaults to <code>FALSE</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -103,17 +114,20 @@ includes all techniques.</p></dd>
 <li><p><code>category</code>: Step category (e.g., "baseline", "smoothing")</p></li>
 <li><p><code>description</code>: Brief description</p></li>
 <li><p><code>technique</code>: Technique (e.g., "general", "SEC/GPC")</p></li>
+<li><p><code>effect</code>, <code>maturity</code>, <code>applicability</code> (only when
+<code>include_applicability = TRUE</code>).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="measure_packs.html">measure_packs()</a></code>, <code><a href="register_measure_step.html">register_measure_step()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="measure_packs.html">measure_packs()</a></code>, <code><a href="register_measure_step.html">register_measure_step()</a></code>,
+<code><a href="measure_applicable_steps.html">measure_applicable_steps()</a></code></p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># List all steps</span></span></span>
 <span class="r-in"><span><span class="fu">measure_steps</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 96 × 5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 101 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    step_name                    pack_name category  description        technique</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> step_measure_input_long      measure   io        Convert long data… general  </span>
@@ -126,33 +140,44 @@ includes all techniques.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> step_measure_smooth_gaussian measure   smoothing Gaussian smoothing general  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> step_measure_smooth_wavelet  measure   smoothing Wavelet smoothing  general  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> step_measure_filter_fourier  measure   smoothing Fourier filtering  general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 86 more rows</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 91 more rows</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># List only baseline correction steps</span></span></span>
 <span class="r-in"><span><span class="fu">measure_steps</span><span class="op">(</span>categories <span class="op">=</span> <span class="st">"baseline"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 14 × 5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    step_name                     pack_name category description        technique</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> step_measure_baseline_als     measure   baseline Asymmetric Least … general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> step_measure_baseline_poly    measure   baseline Polynomial baseli… general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> step_measure_baseline_rf      measure   baseline Robust fitting ba… general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> step_measure_baseline_custom  measure   baseline Custom baseline f… general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> step_measure_baseline_py      measure   baseline Python pybaseline… general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> step_measure_baseline_rolling measure   baseline Rolling ball base… general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> step_measure_baseline_airpls  measure   baseline AirPLS baseline    general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> step_measure_baseline_snip    measure   baseline SNIP baseline      general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> step_measure_baseline_arpls   measure   baseline arPLS baseline     general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> step_measure_baseline_tophat  measure   baseline Top-hat morpholog… general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> step_measure_baseline_morph   measure   baseline Morphological bas… general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> step_measure_baseline_minima  measure   baseline Local minima base… general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span> step_measure_baseline_auto    measure   baseline Automatic baselin… general  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span> step_measure_baseline_gpc     measure   baseline GPC/SEC baseline … general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 18 × 5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    step_name                           pack_name category description  technique</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                               <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> step_measure_baseline_als           measure   baseline Asymmetric … general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> step_measure_baseline_poly          measure   baseline Polynomial … general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> step_measure_baseline_rf            measure   baseline Robust fitt… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> step_measure_baseline_custom        measure   baseline Custom base… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> step_measure_baseline_py            measure   baseline Python pyba… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> step_measure_baseline_rolling       measure   baseline Rolling bal… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> step_measure_baseline_airpls        measure   baseline AirPLS base… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> step_measure_baseline_snip          measure   baseline SNIP baseli… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> step_measure_baseline_arpls         measure   baseline arPLS basel… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> step_measure_baseline_aspls         measure   baseline asPLS basel… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> step_measure_baseline_iarpls        measure   baseline IarPLS base… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> step_measure_baseline_fastchrom     measure   baseline FastChrom c… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span> step_measure_baseline_tophat        measure   baseline Top-hat mor… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span> step_measure_baseline_morph         measure   baseline Morphologic… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">15</span> step_measure_baseline_morphological measure   baseline Morphologic… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span> step_measure_baseline_minima        measure   baseline Local minim… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">17</span> step_measure_baseline_auto          measure   baseline Automatic b… general  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">18</span> step_measure_baseline_gpc           measure   baseline GPC/SEC bas… general  </span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># List steps from a specific technique pack</span></span></span>
-<span class="r-in"><span><span class="fu">measure_steps</span><span class="op">(</span>techniques <span class="op">=</span> <span class="st">"SEC/GPC"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 0 × 5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 5 variables: step_name &lt;chr&gt;, pack_name &lt;chr&gt;, category &lt;chr&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   description &lt;chr&gt;, technique &lt;chr&gt;</span></span>
+<span class="r-in"><span><span class="co"># List steps with applicability declarations</span></span></span>
+<span class="r-in"><span><span class="fu">measure_steps</span><span class="op">(</span>categories <span class="op">=</span> <span class="st">"smoothing"</span>, include_applicability <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 8</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   step_name             pack_name category description technique effect maturity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> step_measure_savitzk… measure   smoothi… Savitzky-G… general   smoot… referen…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> step_measure_smooth_… measure   smoothi… Moving ave… general   smoot… stable  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> step_measure_smooth_… measure   smoothi… Median fil… general   smoot… stable  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> step_measure_smooth_… measure   smoothi… Gaussian s… general   smoot… stable  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> step_measure_smooth_… measure   smoothi… Wavelet sm… general   smoot… stable  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> step_measure_filter_… measure   smoothi… Fourier fi… general   smoot… stable  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 1 more variable: applicability &lt;list&gt;</span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

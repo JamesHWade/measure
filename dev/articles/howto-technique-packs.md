@@ -235,7 +235,7 @@ registered_packs
 #>   <chr>   <chr>     <chr>      <chr>                               
 #> 1 measure general   0.0.1.9004 Core measurement preprocessing steps
 registered_steps
-#> # A tibble: 96 × 5
+#> # A tibble: 101 × 5
 #>    step_name                    pack_name category  description        technique
 #>    <chr>                        <chr>     <chr>     <chr>              <chr>    
 #>  1 step_measure_input_long      measure   io        Convert long data… general  
@@ -248,7 +248,7 @@ registered_steps
 #>  8 step_measure_smooth_gaussian measure   smoothing Gaussian smoothing general  
 #>  9 step_measure_smooth_wavelet  measure   smoothing Wavelet smoothing  general  
 #> 10 step_measure_filter_fourier  measure   smoothing Fourier filtering  general  
-#> # ℹ 86 more rows
+#> # ℹ 91 more rows
 ```
 
 ## A real pack: `measure.sec`

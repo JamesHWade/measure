@@ -1112,7 +1112,7 @@ Helper functions and utilities
 
 ## Technique Pack Registry
 
-Registration and discovery for technique packs
+Registration, applicability metadata, and discovery for technique packs
 
 - [`measure_packs()`](https://jameshwade.github.io/measure/dev/reference/measure_packs.md)
   : List Registered Technique Packs
@@ -1122,6 +1122,16 @@ Registration and discovery for technique packs
   : Register a Technique Pack
 - [`register_measure_step()`](https://jameshwade.github.io/measure/dev/reference/register_measure_step.md)
   : Register a Step from a Technique Pack
+- [`measure_step_applicability()`](https://jameshwade.github.io/measure/dev/reference/measure_step_applicability.md)
+  : Declare applicability metadata for a registered step
+- [`measure_pack_applicability()`](https://jameshwade.github.io/measure/dev/reference/measure_pack_applicability.md)
+  : Declare applicability metadata for a registered technique pack
+- [`measure_applicable_steps()`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_steps.md)
+  [`print(`*`<measure_applicability_tbl>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_steps.md)
+  [`summary(`*`<measure_applicability_tbl>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_steps.md)
+  : Determine which registered steps apply to a dataset
+- [`measure_applicable_packs()`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_packs.md)
+  : Determine which registered technique packs apply to a dataset
 
 ## Exploration & Analysis
 

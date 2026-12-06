@@ -74,19 +74,33 @@ measure package."><meta property="og:image" content="https://jameshwade.github.i
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">measure_packs</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">measure_packs</span><span class="op">(</span>include_applicability <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
+
+
+<dl><dt id="arg-include-applicability">include_applicability<a class="anchor" aria-label="anchor" href="#arg-include-applicability"></a></dt>
+<dd><p>Logical. If <code>TRUE</code>, includes the
+<code>applicability</code> list-column holding each pack's
+<code><a href="measure_pack_applicability.html">measure_pack_applicability()</a></code> declaration (or <code>NULL</code>). Defaults to
+<code>FALSE</code> for compact output.</p></dd>
+
+</dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble with columns:</p><ul><li><p><code>name</code>: Package name</p></li>
 <li><p><code>technique</code>: Technique category (e.g., "general", "SEC/GPC")</p></li>
 <li><p><code>version</code>: Package version</p></li>
 <li><p><code>description</code>: Brief description</p></li>
+<li><p><code>applicability</code>: (only when <code>include_applicability = TRUE</code>) list-column
+of <code>measure_pack_applicability</code> objects or <code>NULL</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="measure_steps.html">measure_steps()</a></code>, <code><a href="register_measure_pack.html">register_measure_pack()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="measure_steps.html">measure_steps()</a></code>, <code><a href="register_measure_pack.html">register_measure_pack()</a></code>,
+<code><a href="measure_applicable_packs.html">measure_applicable_packs()</a></code></p></div>
     </div>
 
     <div class="section level2">

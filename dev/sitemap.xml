@@ -111,6 +111,8 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_acquisition.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_annotate.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_annotations.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_applicable_packs.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_applicable_steps.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_apply.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_assess.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_axis_info.html</loc></url>
@@ -153,6 +155,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_space.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_trace.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ndim.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_pack_applicability.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_packs.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_parser.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_parser_declaration.html</loc></url>
@@ -176,6 +179,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_slice.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_standardize_sample_type.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_step_applicability.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_steps.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_summarize.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_summary_table.html</loc></url>

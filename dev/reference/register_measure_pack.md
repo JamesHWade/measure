@@ -7,7 +7,13 @@ pack packages.
 ## Usage
 
 ``` r
-register_measure_pack(pack_name, technique, version = NULL, description = NULL)
+register_measure_pack(
+  pack_name,
+  technique,
+  version = NULL,
+  description = NULL,
+  applicability = NULL
+)
 ```
 
 ## Arguments
@@ -29,6 +35,13 @@ register_measure_pack(pack_name, technique, version = NULL, description = NULL)
 - description:
 
   Brief description of the technique pack.
+
+- applicability:
+
+  Optional
+  [`measure_pack_applicability()`](https://jameshwade.github.io/measure/dev/reference/measure_pack_applicability.md)
+  declaration describing which data formats, dimensionalities, and roles
+  this pack supports.
 
 ## Value
 
@@ -52,4 +65,5 @@ hook (typically in `R/zzz.R`):
 ## See also
 
 [`register_measure_step()`](https://jameshwade.github.io/measure/dev/reference/register_measure_step.md),
-[`measure_packs()`](https://jameshwade.github.io/measure/dev/reference/measure_packs.md)
+[`measure_packs()`](https://jameshwade.github.io/measure/dev/reference/measure_packs.md),
+[`measure_pack_applicability()`](https://jameshwade.github.io/measure/dev/reference/measure_pack_applicability.md)

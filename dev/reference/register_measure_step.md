@@ -13,7 +13,8 @@ register_measure_step(
   pack_name,
   category = "processing",
   description = "",
-  technique = NULL
+  technique = NULL,
+  applicability = NULL
 )
 ```
 
@@ -39,6 +40,14 @@ register_measure_step(
 
   Technique name. If `NULL`, inherits from the registered pack.
 
+- applicability:
+
+  Optional
+  [`measure_step_applicability()`](https://jameshwade.github.io/measure/dev/reference/measure_step_applicability.md)
+  metadata describing structural inputs, required context, effect,
+  preconditions, and maturity for
+  [`measure_applicable_steps()`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_steps.md).
+
 ## Value
 
 Invisible `TRUE`.
@@ -56,10 +65,17 @@ hook (typically in `R/zzz.R`):
       step_name = "step_sec_mw_averages",
       pack_name = pkgname,
       category = "calculation",
-      description = "Calculate Mn, Mw, Mz, dispersity"
+      description = "Calculate Mn, Mw, Mz, dispersity",
+      applicability = measure::measure_step_applicability(
+        data_format = "measure_list",
+        ndim = "1d",
+        effect = "calculate_mw"
+      )
     )
 
 ## See also
 
 [`register_measure_pack()`](https://jameshwade.github.io/measure/dev/reference/register_measure_pack.md),
-[`measure_steps()`](https://jameshwade.github.io/measure/dev/reference/measure_steps.md)
+[`measure_steps()`](https://jameshwade.github.io/measure/dev/reference/measure_steps.md),
+[`measure_step_applicability()`](https://jameshwade.github.io/measure/dev/reference/measure_step_applicability.md),
+[`measure_applicable_steps()`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_steps.md)

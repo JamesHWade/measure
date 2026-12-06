@@ -7,7 +7,7 @@ types, and role conflicts.
 ## Usage
 
 ``` r
-check_measure_recipe(recipe, strict = TRUE)
+check_measure_recipe(recipe, strict = TRUE, check_applicability = FALSE)
 ```
 
 ## Arguments
@@ -20,6 +20,14 @@ check_measure_recipe(recipe, strict = TRUE)
 
   Logical. If TRUE (default), returns errors as a tibble. If FALSE,
   issues cli warnings and returns the recipe invisibly.
+
+- check_applicability:
+
+  Logical. If `TRUE`, also evaluates each registered `measure` step in
+  `recipe` against its declared applicability metadata via
+  [`measure_applicable_steps()`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_steps.md)
+  and appends any `"not_applicable"` findings as warnings. Defaults to
+  `FALSE` to preserve compact structural checks.
 
 ## Value
 
@@ -41,6 +49,11 @@ If `strict = FALSE`, returns the recipe invisibly after printing
 warnings.
 
 ## Details
+
+`check_measure_recipe()` validates a recipe *after* it has been written.
+To discover which registered steps can be applied to a dataset *before*
+writing a recipe, use
+[`measure_applicable_steps()`](https://jameshwade.github.io/measure/dev/reference/measure_applicable_steps.md).
 
 The following checks are performed:
 
