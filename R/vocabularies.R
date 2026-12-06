@@ -1298,9 +1298,14 @@ print.measure_annotations <- function(x, ...) {
         nd_axes <- unique(unlist(lapply(nd_cols, function(col) {
           col_val <- data[[col]]
           if (length(col_val) > 0L) {
-            nd_allowed_axes(col_val[[1L]])
+            Reduce(intersect, lapply(col_val, nd_allowed_axes)) %||% character()
           } else {
-            character()
+            ptype <- attr(col_val, "ptype", exact = TRUE)
+            if (inherits(ptype, "measure_nd_tbl")) {
+              nd_allowed_axes(ptype)
+            } else {
+              character()
+            }
           }
         })))
         axis_ids <- unique(c(meas_cols, meas_names, nd_axes))

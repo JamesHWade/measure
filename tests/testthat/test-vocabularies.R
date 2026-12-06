@@ -883,4 +883,68 @@ test_that("measure_list preserves custom extension attributes across subsetting"
     measure_annotations(read_measure_nd(empty_dir))$target_id,
     "axis_2"
   )
+
+  # Empty subset deduplicates collisions between named axis and axis_<i> aliases
+  nd_both <- nd_named_list |>
+    measure_annotate(
+      target_type = "axis",
+      target_id = "axis_2",
+      element = "unit",
+      term = measure_term("ucum", "nm", label = "nanometer"),
+      declared_by = "analyst"
+    )
+  expect_identical(nrow(measure_annotations(nd_both)), 2L)
+  expect_identical(nrow(measure_annotations(nd_both[0L])), 1L)
+  expect_identical(measure_annotations(nd_both[0L])$target_id, "axis_2")
+})
+
+test_that("measure_results validates nD axis references across all column members", {
+  nd1 <- new_measure_nd_tbl(
+    location_1 = c(1, 2),
+    location_2 = c(250, 280),
+    value = c(0.1, 0.2),
+    dim_names = c("time", "wavelength"),
+    dim_units = c("min", "nm")
+  )
+  nd2 <- new_measure_nd_tbl(
+    location_1 = c(1, 2),
+    location_2 = c(100, 200),
+    value = c(10, 20),
+    dim_names = c("time", "mz"),
+    dim_units = c("min", "m/z")
+  )
+  res_df <- tibble::tibble(
+    sample_id = c("s1", "s2"),
+    spec = new_measure_nd_list(list(nd1, nd2))
+  )
+  res <- measure_results(res_df, measures = "spec", id_cols = "sample_id")
+
+  expect_error(
+    measure_annotate(
+      res,
+      target_type = "axis",
+      target_id = "wavelength",
+      element = "unit",
+      term = measure_term("ucum", "nm", label = "nanometer"),
+      declared_by = "analyst"
+    ),
+    "unknown axis"
+  )
+
+  res_ok <- res |>
+    measure_annotate(
+      target_type = "axis",
+      target_id = "time",
+      element = "unit",
+      term = measure_term("ucum", "min", label = "minute"),
+      declared_by = "analyst"
+    ) |>
+    measure_annotate(
+      target_type = "axis",
+      target_id = "axis_2",
+      element = "unit",
+      term = measure_term("ucum", "1", label = "second axis"),
+      declared_by = "analyst"
+    )
+  expect_identical(nrow(measure_annotations(res_ok)), 2L)
 })

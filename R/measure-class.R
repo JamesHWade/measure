@@ -444,6 +444,17 @@ obj_print_data.measure_list <- function(x, ...) {
             "axis_",
             idx[valid_hit]
           )
+          key <- paste(
+            ann$target_type,
+            ifelse(is.na(ann$target_id), "<NA>", ann$target_id),
+            ann$element,
+            ann$vocabulary,
+            ann$term_id,
+            sep = "\r"
+          )
+          if (anyDuplicated(key)) {
+            ann <- ann[!duplicated(key), , drop = FALSE]
+          }
         }
       }
     }
