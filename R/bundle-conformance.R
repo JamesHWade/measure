@@ -988,7 +988,9 @@ tidy.measure_bundle_check <- function(x, ...) {
       allow_empty = TRUE
     )
     check_fk("Points", "curve_id", "curve_id", "Curves", "curve_id")
-    check_neg_zero("Points", "location", "curve_id")
+    if (identical(profile, "measure-record")) {
+      check_neg_zero("Points", "location", "curve_id")
+    }
   }
 
   if (identical(profile, "measure-acquisition")) {
@@ -1017,15 +1019,6 @@ tidy.measure_bundle_check <- function(x, ...) {
     check_fk("Arrays", "stream_id", "array_id", "Streams", "stream_id")
     check_fk("ArrayAxes", "array_id", "array_id", "Arrays", "array_id")
     check_fk("ArrayPoints", "array_id", "array_id", "Arrays", "array_id")
-    check_neg_zero("ScanPoints", "location", "scan_id")
-    pts <- parsed_tables[["ArrayPoints"]]
-    if (!is.null(pts)) {
-      check_neg_zero(
-        "ArrayPoints",
-        grepv("^location_", names(pts)),
-        "array_id"
-      )
-    }
   }
 
   if (identical(profile, "measure-nd")) {
@@ -1038,14 +1031,6 @@ tidy.measure_bundle_check <- function(x, ...) {
       "Members",
       "member_index"
     )
-    pts <- parsed_tables[["Points"]]
-    if (!is.null(pts)) {
-      check_neg_zero(
-        "Points",
-        grepv("^location_", names(pts)),
-        "member_index"
-      )
-    }
   }
 
   invisible(NULL)

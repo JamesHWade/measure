@@ -591,4 +591,32 @@ test_that("PR #236 review hardenings: budget pre-check, labels/notes, keys, -0, 
   ver_chk <- check_measure_bundle(bad_ver)
   expect_false(ver_chk$valid)
   expect_true("unsupported_profile_version" %in% ver_chk$violations$rule)
+
+  # 8. Native measure-nd allows signed zero (-0) and nD subsetting preserves measure_parser
+  nd_signed <- new_measure_nd_list(list(
+    new_measure_nd_tbl(
+      location_1 = c(-0.0, 1.0),
+      location_2 = c(250, 280),
+      value = c(0.1, 0.2)
+    ),
+    new_measure_nd_tbl(
+      location_1 = c(0.0, 1.0),
+      location_2 = c(250, 280),
+      value = c(0.3, 0.4)
+    )
+  ))
+  nd_decl <- measure_parser_declaration(
+    parser_name = "nd-parser",
+    parser_version = "1.0.0",
+    source_format = measure_term("local", "local:nd-raw"),
+    profile = "measure-nd"
+  )
+  nd_with_parser <- measure_set_parser(nd_signed, nd_decl)
+  expect_identical(measure_parser(nd_with_parser[1L]), nd_decl)
+  expect_identical(measure_parser(nd_with_parser[0L]), nd_decl)
+
+  nd_dir <- file.path(withr::local_tempdir(), "nd-signed-zero")
+  write_measure_nd(nd_with_parser, nd_dir)
+  nd_chk <- check_measure_bundle(nd_dir, require_parser = TRUE)
+  expect_true(nd_chk$valid)
 })
