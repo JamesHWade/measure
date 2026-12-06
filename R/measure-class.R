@@ -428,6 +428,25 @@ obj_print_data.measure_list <- function(x, ...) {
 .measure_preserve_annotations <- function(out, source) {
   ann <- attr(source, "measure_annotations", exact = TRUE)
   if (!is.null(ann)) {
+    if (
+      inherits(out, "measure_nd_list") &&
+        length(out) == 0L &&
+        inherits(source, "measure_nd_list") &&
+        length(source) > 0L
+    ) {
+      dnames <- attr(source[[1L]], "dim_names", exact = TRUE)
+      if (!is.null(dnames) && length(dnames) > 0L) {
+        is_axis <- ann$target_type == "axis" & !is.na(ann$target_id)
+        idx <- match(ann$target_id[is_axis], dnames)
+        valid_hit <- !is.na(idx)
+        if (any(valid_hit)) {
+          ann$target_id[is_axis][valid_hit] <- paste0(
+            "axis_",
+            idx[valid_hit]
+          )
+        }
+      }
+    }
     attr(out, "measure_annotations") <- ann
   }
   out

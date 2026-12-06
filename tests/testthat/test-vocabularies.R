@@ -845,4 +845,42 @@ test_that("measure_list preserves custom extension attributes across subsetting"
     )
   expect_identical(measure_annotations(nd_ann[1L]), measure_annotations(nd_ann))
   expect_identical(measure_annotations(nd_ann[0L]), measure_annotations(nd_ann))
+
+  # measure_nd_tbl reconstruction preserves annotations; named axis on empty slice normalizes
+  nd_named_tbl <- new_measure_nd_tbl(
+    location_1 = c(1, 2),
+    location_2 = c(250, 280),
+    value = c(0.1, 0.2),
+    dim_names = c("time", "wavelength"),
+    dim_units = c("min", "nm")
+  ) |>
+    measure_annotate(
+      target_type = "axis",
+      target_id = "wavelength",
+      element = "unit",
+      term = measure_term("ucum", "nm", label = "nanometer"),
+      declared_by = "analyst"
+    )
+  nd_filtered <- dplyr::filter(nd_named_tbl, location_1 == 1)
+  expect_identical(
+    measure_annotations(nd_filtered),
+    measure_annotations(nd_named_tbl)
+  )
+
+  nd_named_list <- new_measure_nd_list(list(nd_named_tbl)) |>
+    measure_annotate(
+      target_type = "axis",
+      target_id = "wavelength",
+      element = "unit",
+      term = measure_term("ucum", "nm", label = "nanometer"),
+      declared_by = "analyst"
+    )
+  empty_named <- nd_named_list[0L]
+  expect_identical(measure_annotations(empty_named)$target_id, "axis_2")
+  empty_dir <- file.path(withr::local_tempdir(), "empty-nd-ann")
+  write_measure_nd(empty_named, empty_dir)
+  expect_identical(
+    measure_annotations(read_measure_nd(empty_dir))$target_id,
+    "axis_2"
+  )
 })
