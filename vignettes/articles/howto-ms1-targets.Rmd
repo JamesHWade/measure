@@ -1,0 +1,130 @@
+---
+title: "Review candidate ions from mzML"
+output: rmarkdown::html_vignette
+---
+
+Two library entries can explain the same peak. In this example, two centroids
+at m/z 100 contribute seven and three counts to the apex. Both candidates
+use those same ten counts. Adding the candidates' areas would count the
+signal twice.
+
+## Read a run and inspect the source
+
+The package includes a synthetic five-scan mzML file. Install the optional
+xml2 package to read it. Supply IDs from your experiment so the sample and
+injection remain distinct from the filename.
+
+```{r read-ms1, message=FALSE}
+library(measure)
+path <- system.file("extdata", "centroid-ms1.mzML", package = "measure")
+run <- measure_read_mzml(
+  path, sample_id = "mixture", injection_id = "inj-01",
+  channel_id = "ms", stream_id = "ms1", source_id = "export-01"
+)
+run$streams
+measure_parser(run)
+```
+
+The stream declares seconds and counts. The reader keeps the original
+spectrum IDs and numbers centroids from one across all spectra. The input
+file supplies no saturation assessment. Retain the original mzML alongside
+the native acquisition for instrument settings and processing history.
+
+## Compare a candidate with a negative control
+
+Use an inclusive window of 0.01 m/z on either side of each target.
+The five sampled times are 0, 1, 2, 4 and 5 seconds. Integrating the
+observed counts over these unequal intervals gives
+$2 + 7 + 12 + 1 = 22$ count-seconds. There is no baseline subtraction
+or extrapolation to an unobserved boundary.
+
+```{r extract-targets}
+targets <- data.frame(
+  candidate_id = c("A", "control"),
+  ion_id = c("A1", "C1"),
+  mz = c(100, 105)
+)
+review_ions <- function(targets) {
+  measure_ms_targets(
+    run, "ms1", "positive", targets, time_range = c(0, 5),
+    tolerance = 0.01, tolerance_unit = "mz", min_height = 5
+  )
+}
+result <- review_ions(targets)
+fields <- c("candidate_id", "status", "apex_time", "height", "area",
+            "saturation_unknown")
+result$summary[fields]
+stopifnot(
+  identical(result$summary$status, c("detected", "no_evidence")),
+  result$summary$area[[1]] == 22
+)
+```
+
+```{r plot-ms1, fig.width=6.8, fig.height=3.4, fig.alt="The m/z 100 trace peaks at 10 counts after two seconds. The m/z 105 control stays at zero."}
+library(ggplot2)
+ggplot(dplyr::bind_rows(result$traces),
+       aes(retention_time, value, colour = candidate_id)) +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 2.5) +
+  scale_colour_manual(values = c(A = "#006866", control = "#AD481A")) +
+  labs(x = "Time (s)", y = "Extracted signal (counts)", colour = "Candidate") +
+  theme_minimal(base_size = 12)
+```
+
+The control has no contributing ions. A missing scan would leave a gap and
+prevent an area estimate. The detected peak is evidence for a signal within
+the chosen window. Assigning a structure requires independent evidence.
+
+## Trace the ambiguity back to a scan
+
+Add a competing ion at the same target m/z. Inspect the apex scan using
+the trace's point indices. They are positions within the original spectrum,
+including both copies of m/z 100 in their original order.
+
+```{r shared-evidence}
+competing <- review_ions(rbind(
+  targets, data.frame(candidate_id = "B", ion_id = "B1", mz = 100)
+))
+competing$summary[c("candidate_id", "status", "competing_candidate_ids")]
+trace <- competing$traces[[1]]
+apex <- which.max(trace$value)
+scan <- match(trace$scan_id[apex], run$scans$scan_id)
+points <- trace$.point_indices[[apex]]
+run$scans$.measures[[scan]][points, ]
+run$scans$.source_rows[[scan]][points]
+stopifnot(
+  identical(competing$summary$status, c("ambiguous", "no_evidence", "ambiguous")),
+  identical(points, c(1L, 3L))
+)
+```
+
+To save the raw acquisition and parser declaration, pass a new directory
+to `write_measure_acquisition(run, "mixture-bundle")`. Keep the target table,
+threshold and chosen window with your analysis script so you can reproduce
+the review after `read_measure_acquisition()`.
+
+## Check a measured run
+
+The [Bioconductor msdata package](https://bioconductor.org/packages/msdata/)
+supplies a measured Bruker micrOTOF-Q UPLC example. The
+[comparison scripts and per-scan results](https://github.com/JamesHWade/measure/tree/main/tools/mzml)
+use `microtofq/MM8.mzML` from msdata 0.53.1. To repeat the extraction
+with that package installed, use the stream's minute coordinates.
+
+```{r measured-ms1, eval=FALSE}
+file <- system.file("microtofq", "MM8.mzML", package = "msdata", mustWork = TRUE)
+mm8 <- measure_read_mzml(file, "MM8", "inj", "ms", "ms1", "file")
+ion <- data.frame(candidate_id = "unknown", ion_id = "ion-1", mz = 216.092)
+measured <- measure_ms_targets(
+  mm8, "ms1", "positive", ion, c(0.94, 1.02),
+  tolerance = 0.005, tolerance_unit = "mz"
+)
+measured$summary[fields]
+```
+
+The window was chosen after inspecting the data. Its 14 scans span
+0.944767 to 1.017680 minutes. Point 187 of `scan=174` contributes
+14,936 counts at 0.978433 minutes. The raw area is 724.0986745
+count-minutes. Both ends of the window have positive signal, so this is
+a partial area. The comparison tests file interpretation and arithmetic.
+It leaves chemical identity, recovery and instrument accuracy open.
