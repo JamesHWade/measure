@@ -303,19 +303,14 @@
     return(empty)
   }
 
-  if (height < min_height) {
-    empty$status <- "below_threshold"
-    empty$evidence <- if (height > 0) {
-      "positive_xic_below_threshold"
-    } else {
-      "no_positive_point_evidence_below_threshold"
-    }
-    return(empty)
-  }
-
-  if (!is.finite(height) || height <= 0) {
+  if (height == 0) {
     empty$status <- "no_evidence"
     empty$evidence <- "no_positive_point_evidence"
+    return(empty)
+  }
+  if (height < min_height) {
+    empty$status <- "below_threshold"
+    empty$evidence <- "positive_xic_below_threshold"
     return(empty)
   }
 
@@ -337,12 +332,11 @@
   empty
 }
 
-#' Extract bounded targeted MS1 evidence
+#' Review candidate ion signals in a retention window
 #'
-#' Extract one XIC for each explicit target ion and summarize only a complete,
-#' interior, unique chromatographic maximum. This is an evidence operation, not
-#' an identity assignment: a positive XIC never establishes a chemical identity
-#' and competing candidates remain explicit in the result.
+#' Extract one ion chromatogram per target. Report a unique interior apex
+#' when the sampled trace is complete and reaches the height threshold.
+#' Candidates that share measured points remain visible for review.
 #'
 #' @param x A validated [measure_acquisition()].
 #' @param stream_id One exact MS stream identifier.
@@ -369,6 +363,10 @@
 #' selected scans whose retention times are strictly increasing. Its area is a
 #' trapezoid sum on those irregular raw sampled times; no baseline correction,
 #' interpolation, smoothing, mass prediction, or identity matching is done.
+#'
+#' A complete trace with no positive signal has status `no_evidence` even
+#' when `min_height` is positive. A positive signal below that threshold has
+#' status `below_threshold`. Both retain the observed height and area.
 #'
 #' Boundary maxima, tied maxima, missing or saturated scans, incomplete time
 #' grids, and signals below `min_height` do not receive an apex claim. Different

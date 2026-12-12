@@ -1,6 +1,10 @@
 ---
 title: "Review candidate ions from mzML"
 output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Review candidate ions from mzML}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
 Two library entries can explain the same peak. In this example, two centroids

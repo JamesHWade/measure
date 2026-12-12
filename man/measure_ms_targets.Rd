@@ -2,7 +2,7 @@
 % Please edit documentation in R/ms-targets.R
 \name{measure_ms_targets}
 \alias{measure_ms_targets}
-\title{Extract bounded targeted MS1 evidence}
+\title{Review candidate ion signals in a retention window}
 \usage{
 measure_ms_targets(
   x,
@@ -52,10 +52,9 @@ target-contextualized XIC tibbles; each has the original
 the global selectors and one XIC processing record per target.
 }
 \description{
-Extract one XIC for each explicit target ion and summarize only a complete,
-interior, unique chromatographic maximum. This is an evidence operation, not
-an identity assignment: a positive XIC never establishes a chemical identity
-and competing candidates remain explicit in the result.
+Extract one ion chromatogram per target. Report a unique interior apex
+when the sampled trace is complete and reaches the height threshold.
+Candidates that share measured points remain visible for review.
 }
 \details{
 The operation is deliberately bounded. It requires the selected MS stream to
@@ -67,6 +66,10 @@ and \code{saturation_unknown}. A target is complete only with at least three
 selected scans whose retention times are strictly increasing. Its area is a
 trapezoid sum on those irregular raw sampled times; no baseline correction,
 interpolation, smoothing, mass prediction, or identity matching is done.
+
+A complete trace with no positive signal has status \code{no_evidence} even
+when \code{min_height} is positive. A positive signal below that threshold has
+status \code{below_threshold}. Both retain the observed height and area.
 
 Boundary maxima, tied maxima, missing or saturated scans, incomplete time
 grids, and signals below \code{min_height} do not receive an apex claim. Different

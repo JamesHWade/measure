@@ -87,3 +87,4 @@
     Condition
       Error:
       ! The selected MS stream must declare canonical `m/z` coordinates.
+

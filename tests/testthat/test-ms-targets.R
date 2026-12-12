@@ -231,15 +231,19 @@ test_that("boundary, tie, threshold, incomplete, missing, and saturation are not
     ),
     "ms-1",
     "positive",
-    tibble::tibble(candidate_id = "a", ion_id = "i", mz = 100),
+    tibble::tibble(
+      candidate_id = c("weak", "absent"),
+      ion_id = "i",
+      mz = c(100, 105)
+    ),
     c(1, 3),
     tolerance = 0.1,
     tolerance_unit = "mz",
     min_height = 3
   )$summary
-  expect_identical(below$status, "below_threshold")
-  expect_true(is.na(below$apex_time))
-  expect_equal(below$area, 3)
+  expect_identical(below$status, c("below_threshold", "no_evidence"))
+  expect_identical(below$apex_time, c(NA_real_, NA_real_))
+  expect_equal(below$area, c(3, 0))
 
   incomplete <- measure_ms_targets(
     .ms_target_test_acquisition(
