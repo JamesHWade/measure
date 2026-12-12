@@ -49,11 +49,12 @@ you write a unit test, if needed).
 
 ### Code style
 
-- New code should follow the tidyverse [style
-  guide](https://style.tidyverse.org). You can use the
-  [styler](https://CRAN.R-project.org/package=styler) package to apply
-  these styles, but please don’t restyle code that has nothing to do
-  with your PR.
+- Follow the tidyverse [style guide](https://style.tidyverse.org). The
+  [R quality
+  checks](https://github.com/JamesHWade/measure/blob/main/.github/workflows/quality.yaml)
+  run `air format --check .` and `jarl check .` on every pull request.
+  Run both commands from the repository root before pushing. If Air
+  flags a file, run `air format path/to/file.R` and review the diff.
 
 - We use [roxygen2](https://cran.r-project.org/package=roxygen2), with
   [Markdown
