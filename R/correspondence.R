@@ -73,7 +73,13 @@
 #' @param min_ms_cosine Optional hard minimum MS cosine similarity in `[0, 1]`
 #'   required when both observations have MS spectra.
 #' @param mz_tol Positive finite `m/z` matching tolerance for MS cosine
-#'   similarity. Default `0.05`.
+#'   similarity. Positive finite intensities are normalized by each spectrum's
+#'   maximum, then candidate centroids within this tolerance are paired
+#'   greedily one-to-one by descending normalized-intensity product, followed
+#'   by increasing absolute `m/z` difference. Ties use centroid positions
+#'   sorted by increasing `m/z` then decreasing intensity. The spectrum whose
+#'   ordered (m/z, normalized intensity) pairs come first lexicographically
+#'   supplies the first tie-break position. Default `0.05`.
 #' @param min_similarity Minimum combined similarity in `(0, 1]` required to
 #'   propose a correspondence edge. Default `0.65`.
 #' @param ambiguity_margin Non-negative margin in `[0, 1]`. When a runner-up
@@ -229,6 +235,11 @@ measure_correspondence <- function(
     min_uv_cosine = params$min_uv_cosine,
     min_ms_cosine = params$min_ms_cosine,
     mz_tol = params$mz_tol,
+    ms_matching_policy = paste(
+      "positive finite intensities normalized by per-spectrum maximum,",
+      "greedy one-to-one pairing by descending product, then m/z difference,",
+      "then canonical centroid ordering"
+    ),
     min_similarity = params$min_similarity,
     ambiguity_margin = params$ambiguity_margin,
     cross_method_policy = params$cross_method_policy,
@@ -1186,7 +1197,32 @@ tidy.measure_correspondence <- function(
     return(NA_real_)
   }
 
-  # Greedy nearest-m/z pairing within mz_tol (deterministic order by descending product)
+  # Normalize before products and norms so finite intensity scales cannot
+  # overflow or underflow the cosine calculation.
+  int1 <- int1 / max(int1)
+  int2 <- int2 / max(int2)
+
+  # Give tied matches the same priority after permuting either spectrum.
+  ord1 <- order(mz1, -int1, method = "radix")
+  ord2 <- order(mz2, -int2, method = "radix")
+  mz1 <- mz1[ord1]
+  int1 <- int1[ord1]
+  mz2 <- mz2[ord2]
+  int2 <- int2[ord2]
+
+  # Use the same spectrum as the primary tie-breaker in either run order.
+  key1 <- as.vector(rbind(mz1, int1))
+  key2 <- as.vector(rbind(mz2, int2))
+  common <- seq_len(min(length(key1), length(key2)))
+  first <- match(TRUE, key1[common] != key2[common])
+  swap <- if (is.na(first)) {
+    length(key1) > length(key2)
+  } else {
+    key1[[first]] > key2[[first]]
+  }
+
+  # Greedy one-to-one pairing within mz_tol: descending normalized product,
+  # then closest m/z, then canonical centroid indices.
   cand_i <- integer()
   cand_j <- integer()
   cand_prod <- double()
@@ -1202,9 +1238,13 @@ tidy.measure_correspondence <- function(
     }
   }
 
-  dot <- 0
+  matched <- logical(length(cand_i))
   if (length(cand_i) > 0L) {
-    ord <- order(-cand_prod, cand_diff, cand_i, cand_j)
+    ord <- if (swap) {
+      order(-cand_prod, cand_diff, cand_j, cand_i)
+    } else {
+      order(-cand_prod, cand_diff, cand_i, cand_j)
+    }
     used1 <- rep(FALSE, length(mz1))
     used2 <- rep(FALSE, length(mz2))
     for (k in ord) {
@@ -1213,17 +1253,14 @@ tidy.measure_correspondence <- function(
       if (!used1[[ii]] && !used2[[jj]]) {
         used1[[ii]] <- TRUE
         used2[[jj]] <- TRUE
-        dot <- dot + cand_prod[[k]]
+        matched[[k]] <- TRUE
       }
     }
   }
 
-  n1 <- sqrt(sum(int1 * int1))
-  n2 <- sqrt(sum(int2 * int2))
-  if (n1 <= 0 || n2 <= 0) {
-    return(NA_real_)
-  }
-  max(0, min(1, dot / (n1 * n2)))
+  # Each rescaled spectrum contains at least one unit intensity.
+  norm <- sqrt(sum(int1 * int1) * sum(int2 * int2))
+  min(1, sum(cand_prod[matched]) / norm)
 }
 
 .score_observation_pair <- function(obs1, obs2, params) {

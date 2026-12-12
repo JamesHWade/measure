@@ -205,6 +205,100 @@ test_that("measure_correspondence enforces polarity isolation and MS cosine matc
   expect_equal(diff_edge$evidence_note, "below_min_ms_cosine")
 })
 
+test_that("MS cosine matching is stable across centroid and run order", {
+  # Each of the three possible pairs has the same product and mass error.
+  # Matching 10 to 11 first would leave 12 without a partner.
+  a <- tibble::tibble(mz = c(10, 12), intensity = 1)
+  b <- tibble::tibble(mz = c(11, 9), intensity = 1)
+  orders <- list(1:2, 2:1)
+  for (i in orders) {
+    for (j in orders) {
+      obs <- tibble::tibble(
+        run_id = c("R1", "R2"),
+        feature_id = c("A", "B"),
+        location = 5,
+        ms_spectrum = list(a[i, ], b[j, ])
+      )
+      for (runs in orders) {
+        result <- measure_correspondence(
+          obs[runs, ],
+          mz_tol = 1,
+          min_ms_cosine = 1
+        )
+        expect_equal(result$edges$ms_cosine, 1)
+        expect_identical(result$edges$edge_status, "selected_mutual")
+        expect_equal(nrow(result$tracks), 1L)
+      }
+    }
+  }
+})
+
+test_that("MS cosine hard gates reject mismatched mass and support reference matching", {
+  ms_base <- tibble::tibble(mz = c(100, 200), intensity = c(2, 1))
+  ms_large <- ms_base
+  ms_large$intensity <- ms_large$intensity * 1e200
+  ms_tiny <- ms_base[c(2, 1), , drop = FALSE]
+  ms_tiny$intensity <- ms_tiny$intensity * 1e-200
+  ms_unrelated <- tibble::tibble(
+    mz = c(300, 400),
+    intensity = c(2e200, 1e200)
+  )
+
+  obs <- tibble::tibble(
+    run_id = c("R1", "R2", "R3"),
+    feature_id = c("M1", "M2", "M3"),
+    location = c(5, 5, 5),
+    ms_spectrum = list(ms_large, ms_tiny, ms_unrelated)
+  )
+  corr <- measure_correspondence(
+    obs,
+    mz_tol = 0.05,
+    min_ms_cosine = 0.99
+  )
+
+  edges <- tidy(corr, type = "edges")
+  matched_edge <- edges[edges$feature_a == "M1" & edges$feature_b == "M2", ]
+  expect_equal(matched_edge$ms_cosine, 1, tolerance = 1e-12)
+  expect_true(matched_edge$compatible)
+  mismatched_edges <- edges[
+    edges$feature_a == "M3" | edges$feature_b == "M3",
+  ]
+  expect_equal(mismatched_edges$ms_cosine, c(0, 0))
+  expect_false(any(mismatched_edges$compatible))
+  expect_true(all(mismatched_edges$evidence_note == "below_min_ms_cosine"))
+
+  asg <- tidy(corr, type = "assignments")
+  m12_tracks <- unique(asg$track_id[asg$feature_id %in% c("M1", "M2")])
+  expect_length(m12_tracks, 1L)
+  expect_false(identical(m12_tracks, asg$track_id[asg$feature_id == "M3"]))
+
+  refs <- tibble::tibble(
+    analyte_id = "STD-MS",
+    location = 5,
+    ms_spectrum = list(ms_base[c(2, 1), , drop = FALSE])
+  )
+  corr_ref <- measure_correspondence(
+    obs[1:2, ],
+    reference_standards = refs,
+    mz_tol = 0.05,
+    min_ms_cosine = 0.99
+  )
+  ref_matches <- tidy(corr_ref, type = "reference_matches")
+  expect_true(any(ref_matches$selected))
+  expect_equal(
+    ref_matches$ms_cosine[ref_matches$selected],
+    1,
+    tolerance = 1e-12
+  )
+  expect_true(any(
+    tidy(corr_ref, type = "tracks")$reference_analyte_id == "STD-MS"
+  ))
+  expect_match(
+    corr_ref$method$ms_matching_policy,
+    "normalized.*per-spectrum maximum"
+  )
+})
+
 test_that("measure_correspondence enforces cross-method policy and predicted_location bridges", {
   # Different gradient methods without spectral or retention-model evidence -> blocked
   obs_no_bridge <- tibble::tibble(

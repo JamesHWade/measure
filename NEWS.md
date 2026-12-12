@@ -1,5 +1,10 @@
 # measure 0.0.1.9004
 
+* `measure_correspondence()` resolves tied MS matches consistently when
+  spectra or centroids change order. Rescaling intensities before matching
+  keeps very large and very small signals subject to the cosine threshold
+  (#242).
+
 * `measure_correspondence()` now checks declared methods across a track
   before matching a reference through a member whose method is unknown
   (#234).
