@@ -70,6 +70,8 @@ navbar:
         href: articles/howto-external-parsers.html
       - text: Acquisition and MS Traces
         href: articles/acquisition-ms.html
+      - text: Review Candidate Ions from mzML
+        href: articles/howto-ms1-targets.html
       - text: '---'
       - text: Reference
       - text: Preprocessing Techniques
@@ -102,6 +104,7 @@ articles:
   - analytical-records
   - articles/howto-external-parsers
   - acquisition-ms
+  - articles/howto-ms1-targets
   - multidimensional-measurements
 - title: Reference
   desc: Information-oriented technical descriptions
@@ -507,6 +510,8 @@ reference:
   - is_measure_acquisition
   - validate_measure_acquisition
   - measure_ms_trace
+  - measure_read_mzml
+  - measure_ms_targets
   - write_measure_acquisition
   - read_measure_acquisition
 - title: Utilities

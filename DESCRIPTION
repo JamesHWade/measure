@@ -64,6 +64,7 @@ Suggests:
     withr,
     workflows,
     workflowsets,
+    xml2,
     yardstick
 VignetteBuilder:
     knitr

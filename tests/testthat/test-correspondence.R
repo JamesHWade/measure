@@ -433,6 +433,99 @@ test_that("measure_correspondence matches reference standards on method-specific
   expect_identical(tidy(corr, "tracks")$reference_analyte_id, "REF-1")
 })
 
+test_that("reference matching enforces method policy across missing-method track members", {
+  obs <- tibble::tibble(
+    run_id = c("R1", "R2"),
+    feature_id = c("F1", "F1"),
+    location = c(5.0, 5.0),
+    method_id = c("method-A", NA_character_)
+  )
+  ref_b <- tibble::tibble(
+    analyte_id = "STD-B",
+    analyte_name = "method-B standard",
+    location = 5.0,
+    method_id = "method-B"
+  )
+
+  # The unspecified-method prototype must not bypass a declared incompatible
+  # method when the policy disallows cross-method reference matches.
+  corr_disallow <- measure_correspondence(
+    obs,
+    reference_standards = ref_b,
+    rt_sigma = 0.25,
+    cross_method_policy = "disallow"
+  )
+  expect_equal(nrow(tidy(corr_disallow, "reference_matches")), 0L)
+  expect_true(all(is.na(tidy(corr_disallow, "tracks")$reference_analyte_id)))
+
+  # A literal "__NA__" is a valid declared method ID, not the missing-method
+  # marker used internally by earlier implementations.
+  obs_literal_na <- obs
+  obs_literal_na$method_id <- c("__NA__", NA_character_)
+  corr_literal_na <- measure_correspondence(
+    obs_literal_na,
+    reference_standards = ref_b,
+    rt_sigma = 0.25,
+    cross_method_policy = "require_evidence"
+  )
+  expect_equal(nrow(tidy(corr_literal_na, "reference_matches")), 0L)
+
+  # The same track must also be blocked under require_evidence when the
+  # declared method has no predicted-location or spectral bridge to the
+  # standard.  The missing-method member is not evidence of compatibility.
+  corr_require <- measure_correspondence(
+    obs,
+    reference_standards = ref_b,
+    rt_sigma = 0.25,
+    cross_method_policy = "require_evidence"
+  )
+  expect_equal(nrow(tidy(corr_require, "reference_matches")), 0L)
+  expect_true(all(is.na(tidy(corr_require, "tracks")$reference_analyte_id)))
+
+  # A standard on the declared method remains valid even when another member
+  # lacks a method declaration.
+  ref_a <- tibble::tibble(
+    analyte_id = "STD-A",
+    analyte_name = "method-A standard",
+    location = 5.0,
+    method_id = "method-A"
+  )
+  corr_same_method <- measure_correspondence(
+    obs,
+    reference_standards = ref_a,
+    rt_sigma = 0.25,
+    cross_method_policy = "disallow"
+  )
+  expect_identical(
+    tidy(corr_same_method, "tracks")$reference_analyte_id,
+    "STD-A"
+  )
+
+  # Under require_evidence, a valid UV bridge from the declared method to the
+  # cross-method standard permits the match despite the missing-method member.
+  uv <- c(0.1, 0.9, 0.2)
+  obs_bridge <- obs
+  obs_bridge$uv_spectrum <- list(uv, NULL)
+  ref_b_bridge <- ref_b
+  ref_b_bridge$uv_spectrum <- list(uv)
+  corr_bridge <- measure_correspondence(
+    obs_bridge,
+    reference_standards = ref_b_bridge,
+    rt_sigma = 0.25,
+    cross_method_policy = "require_evidence"
+  )
+  ref_matches_bridge <- tidy(corr_bridge, "reference_matches")
+  expect_true(any(ref_matches_bridge$selected))
+  expect_gt(
+    ref_matches_bridge$uv_cosine[ref_matches_bridge$selected],
+    0.99
+  )
+  expect_identical(
+    tidy(corr_bridge, "tracks")$reference_analyte_id,
+    "STD-B"
+  )
+})
+
 test_that("measure_correspondence_revise rejects split run collisions and reconciles reference IDs", {
   obs <- tibble::tibble(
     run_id = c("R1", "R2", "R1"),

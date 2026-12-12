@@ -1939,11 +1939,11 @@ tidy.measure_correspondence <- function(
       NA_character_
     }
     member_methods <- obs$method_id[members]
-    method_keys <- ifelse(is.na(member_methods), "__NA__", member_methods)
-    uniq_mkeys <- unique(method_keys)
-
-    sub_protos <- lapply(uniq_mkeys, function(mk) {
-      sub_m <- members[method_keys == mk]
+    method_values <- unique(member_methods)
+    method_groups <- match(member_methods, method_values)
+    sub_protos <- lapply(seq_along(method_values), function(group_i) {
+      sub_m <- members[method_groups == group_i]
+      method_value <- method_values[[group_i]]
       sub_uv <- NULL
       for (m_i in sub_m) {
         if (!is.null(obs$uv_spectrum[[m_i]])) {
@@ -1959,17 +1959,17 @@ tidy.measure_correspondence <- function(
         }
       }
       list(
-        method_key = mk,
+        method_key = method_value,
         location = mean(obs$location[sub_m]),
         predicted_location = NA_real_,
         width = mean(obs$width[sub_m], na.rm = TRUE),
         polarity = track_pol,
-        method_id = if (identical(mk, "__NA__")) NA_character_ else mk,
+        method_id = method_value,
         uv_spectrum = sub_uv,
         ms_spectrum = sub_ms
       )
     })
-    names(sub_protos) <- uniq_mkeys
+    declared_groups <- which(!is.na(method_values))
 
     cand_rows <- list()
     for (r_i in seq_len(nrow(reference_standards))) {
@@ -1987,22 +1987,53 @@ tidy.measure_correspondence <- function(
         p_ref$rt_max_diff <- min(params$rt_max_diff, ref_tol[[r_i]])
       }
 
-      target_protos <- if (
-        !is.na(ref_method[[r_i]]) && (ref_method[[r_i]] %in% uniq_mkeys)
-      ) {
-        list(sub_protos[[ref_method[[r_i]]]])
-      } else {
-        sub_protos
-      }
-
-      best_sc <- NULL
-      for (proto in target_protos) {
-        sc <- .score_observation_pair(proto, ref_obj, p_ref)
-        if (
+      # Score each method prototype once so both policy checks and reported
+      # reference evidence use the same result.
+      proto_scores <- lapply(
+        sub_protos,
+        function(proto) .score_observation_pair(proto, ref_obj, p_ref)
+      )
+      proto_passes <- vapply(
+        proto_scores,
+        function(sc) {
           sc$compatible &&
             is.finite(sc$similarity) &&
             sc$similarity >= params$min_similarity
-        ) {
+        },
+        logical(1)
+      )
+
+      ref_group <- if (!is.na(ref_method[[r_i]])) {
+        match(ref_method[[r_i]], method_values, nomatch = 0L)
+      } else {
+        0L
+      }
+      target_idx <- seq_along(sub_protos)
+      is_method_fallback <- !is.na(ref_method[[r_i]]) && ref_group == 0L
+      if (is_method_fallback && length(declared_groups) > 0L) {
+        if (params$cross_method_policy == "disallow") {
+          next
+        }
+        if (params$cross_method_policy == "require_evidence") {
+          # Every declared method must independently bridge to a fallback
+          # standard.  Restrict the winning evidence to those declared
+          # prototypes so a better unspecified-method score cannot conceal
+          # the bridge supporting the cross-method match.
+          if (!all(proto_passes[declared_groups])) {
+            next
+          }
+          target_idx <- declared_groups
+        }
+      } else if (ref_group > 0L) {
+        # Preserve method-specific standard matching when the track contains
+        # the standard's declared method.
+        target_idx <- ref_group
+      }
+
+      best_sc <- NULL
+      for (proto_i in target_idx) {
+        if (proto_passes[[proto_i]]) {
+          sc <- proto_scores[[proto_i]]
           if (
             is.null(best_sc) ||
               sc$similarity > best_sc$similarity ||

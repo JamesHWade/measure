@@ -11,3 +11,4 @@ tests/testthat/_problems/
 
 # Local bytecode is not part of the qualification profile.
 tools/acquisition-interchange/__pycache__/
+tools/mzml/__pycache__/

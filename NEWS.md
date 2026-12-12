@@ -1,5 +1,17 @@
 # measure 0.0.1.9004
 
+* `measure_correspondence()` now checks declared methods across a track
+  before matching a reference through a member whose method is unknown
+  (#234).
+
+* `measure_ms_targets()` reports raw MS1 peak heights, areas, competing
+  candidates and source points for declared ions and retention windows
+  (#99).
+
+* `measure_read_mzml()` reads a single centroid MS1 run with the optional
+  xml2 package. Native acquisition bundles retain the source digest, parser
+  declaration, spectrum IDs and point order (#53, #85).
+
 * Extended `register_measure_step()` and `register_measure_pack()` with
   structured applicability metadata (`measure_step_applicability()`,
   `measure_pack_applicability()`), annotated all 100 core `step_measure_*()`
