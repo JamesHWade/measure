@@ -31,6 +31,8 @@ Task-oriented guides for solving specific problems
   bundles](https://jameshwade.github.io/measure/dev/articles/howto-external-parsers.md):
 - [Retaining acquisition data and extracting MS
   traces](https://jameshwade.github.io/measure/dev/articles/acquisition-ms.md):
+- [Review candidate ions from
+  mzML](https://jameshwade.github.io/measure/dev/articles/howto-ms1-targets.md):
 - [Working with multidimensional
   measurements](https://jameshwade.github.io/measure/dev/articles/multidimensional-measurements.md):
 

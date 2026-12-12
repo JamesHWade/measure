@@ -835,6 +835,10 @@ Identity-linked raw MS scans and two-dimensional arrays
   : Validate a measurement acquisition
 - [`measure_ms_trace()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_trace.md)
   : Extract a centroid total-ion or selected-ion trace
+- [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md)
+  : Import a centroid MS1 run from mzML
+- [`measure_ms_targets()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_targets.md)
+  : Review candidate ion signals in a retention window
 - [`write_measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure-acquisition-bundle.md)
   [`read_measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure-acquisition-bundle.md)
   : Read and write native measurement acquisition bundles

@@ -2,6 +2,23 @@
 
 ## measure 0.0.1.9004
 
+- [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+  now checks declared methods across a track before matching a reference
+  through a member whose method is unknown
+  ([\#234](https://github.com/JamesHWade/measure/issues/234)).
+
+- [`measure_ms_targets()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_targets.md)
+  reports raw MS1 peak heights, areas, competing candidates and source
+  points for declared ions and retention windows
+  ([\#99](https://github.com/JamesHWade/measure/issues/99)).
+
+- [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md)
+  reads a single centroid MS1 run with the optional xml2 package. Native
+  acquisition bundles retain the source digest, parser declaration,
+  spectrum IDs and point order
+  ([\#53](https://github.com/JamesHWade/measure/issues/53),
+  [\#85](https://github.com/JamesHWade/measure/issues/85)).
+
 - Extended
   [`register_measure_step()`](https://jameshwade.github.io/measure/dev/reference/register_measure_step.md)
   and

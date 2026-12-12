@@ -14,6 +14,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-external-parsers.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ir-band.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ms1-targets.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-tidymodels.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/index.html</loc></url>
@@ -153,6 +154,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_sample.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_space.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_targets.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_trace.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ndim.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_pack_applicability.html</loc></url>
@@ -167,6 +169,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_quantify_batch.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_reaction_metrics.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record_curves.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record_from_long.html</loc></url>
