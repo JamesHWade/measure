@@ -13,7 +13,8 @@ measure_ms_targets(
   ...,
   tolerance,
   tolerance_unit,
-  min_height = 0
+  min_height = 0,
+  peak_shape = FALSE
 )
 }
 \arguments{
@@ -39,6 +40,9 @@ width when \code{tolerance_unit = "mz"}, or a ppm half-width when
 \item{tolerance_unit}{Either \code{"mz"} or \code{"ppm"}.}
 
 \item{min_height}{A finite nonnegative raw-trace height threshold.}
+
+\item{peak_shape}{A single logical flag. When \code{TRUE}, add bounded raw XIC
+peak-shape diagnostics to \code{summary}.}
 }
 \value{
 A named list with \code{summary}, \code{traces}, and \code{processing} components.
@@ -48,8 +52,11 @@ reports the target window (\code{mz_lower}, \code{mz_upper}), actual sampled bou
 trapezoid \code{area}, \code{status}, \code{evidence}, competing candidate IDs,
 \code{saturation_unknown}, and \code{point_links}. \code{traces} is a named list of
 target-contextualized XIC tibbles; each has the original
-\code{\link[=measure_ms_trace]{measure_ms_trace()}} columns and processing attribute. \code{processing} records
-the global selectors and one XIC processing record per target.
+\code{\link[=measure_ms_trace]{measure_ms_trace()}} columns and processing attribute. When \code{peak_shape} is
+\code{TRUE}, \code{summary} also reports \code{apex_scan_id}, the endpoint baseline,
+prominence, the number of interior local maxima, interpolated half-height
+crossings, \code{fwhm}, and \code{shape_status}. \code{processing} records the global
+selectors and one XIC processing record per target.
 }
 \description{
 Extract one ion chromatogram per target. Report a unique interior apex
@@ -78,6 +85,23 @@ competing candidates. That flag is evidence of shared measured points only;
 it does not choose or identify a candidate. Unknown saturation assessment is
 retained in both traces and summary and is not silently converted to \code{FALSE}.
 }
+\section{Peak-shape diagnostics}{
+
+When requested, diagnostics use only finite raw XIC rows selected by
+\code{time_range}. The baseline is the larger of the first and last selected
+intensities, and prominence is the raw apex height minus that baseline.
+An interior plateau counts as one local maximum if both neighbors are lower.
+For a single peak, \code{half_height_left} and \code{half_height_right} are the nearest
+times the trace crosses the baseline plus half the prominence, using linear
+interpolation. Their difference is the full width at half maximum (\code{fwhm})
+in the stream's time unit. This leaves raw area and height unchanged.
+
+The \code{shape_status} is \code{single_peak} for a measured width or \code{multiple_peaks}
+when extra local maxima preclude a width. It is \code{unavailable} without a
+unique detected interior apex or if the crossings cannot be represented.
+Competing candidates can share the same shape and remain ambiguous.
+}
+
 \examples{
 context <- measure_record(
   samples = tibble::tibble(sample_id = "sample-1"),

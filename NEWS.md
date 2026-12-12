@@ -4,6 +4,10 @@
   before matching a reference through a member whose method is unknown
   (#234).
 
+* `measure_ms_targets(peak_shape = TRUE)` reports the apex scan, prominence
+  and interpolated width at half height for a single peak. Multiple local
+  maxima remain visible without a width estimate (#99).
+
 * `measure_ms_targets()` reports raw MS1 peak heights, areas, competing
   candidates and source points for declared ions and retention windows
   (#99).
