@@ -235,7 +235,8 @@
       )
     }
   )
-  canonical <- gsub("[\\r\\n]", "", jsonlite::base64_enc(decoded), perl = TRUE)
+  # jsonlite wraps long output. Strip only its line breaks before comparing.
+  canonical <- gsub("[\r\n]", "", jsonlite::base64_enc(decoded))
   if (!identical(canonical, encoded)) {
     cli::cli_abort(
       "mzML binaryDataArray {.field {index}} contains non-canonical base64 padding."

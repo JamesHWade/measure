@@ -17,7 +17,7 @@ test_mzml_array_node <- function(
       payload <- memCompress(payload, type = "gzip")
     }
     encoded <- jsonlite::base64_enc(payload)
-    gsub("[\\r\\n]", "", encoded, perl = TRUE)
+    gsub("[\r\n]", "", encoded)
   }
   array_xml <- function(role, values) {
     encoded <- encode(values)
@@ -91,6 +91,23 @@ test_that("mzML arrays decode uncompressed 64-bit floats by role", {
 
   expect_identical(result$location, c(500.125, 501.25))
   expect_identical(result$value, c(12.5, 0))
+})
+
+test_that("mzML base64 preserves r and n across encoder line breaks", {
+  # Fixed little-endian doubles encoded independently with Python's base64.
+  encoded <- paste0(
+    "H4XrUbgeCUCamZmZmZnxP5qZmZmZmbk/mpmZmZmZAUAA",
+    "AAAAAAASQOxRuB6F6w9AFK5H4XoUH0CuR+F6FK4FQA=="
+  )
+  payload <- .mzml_arrays_base64(encoded, 88L, 2L)
+  expect_identical(
+    readBin(payload, "double", 8L, endian = "little"),
+    c(3.14, 1.1, 0.1, 2.2, 4.5, 3.99, 7.77, 2.71)
+  )
+
+  # The same bytes with nonzero unused padding bits must still be rejected.
+  expect_identical(.mzml_arrays_base64("H4XrUbgeCUA=", 12L, 2L), payload[1:8])
+  expect_error(.mzml_arrays_base64("H4XrUbgeCUB=", 12L, 2L), "non-canonical")
 })
 
 test_that("zero-length mzML arrays are accepted", {
