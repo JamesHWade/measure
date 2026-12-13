@@ -95,7 +95,13 @@ required when both observations have UV spectra.}
 required when both observations have MS spectra.}
 
 \item{mz_tol}{Positive finite \code{m/z} matching tolerance for MS cosine
-similarity. Default \code{0.05}.}
+similarity. Positive finite intensities are normalized by each spectrum's
+maximum, then candidate centroids within this tolerance are paired
+greedily one-to-one by descending normalized-intensity product, followed
+by increasing absolute \code{m/z} difference. Ties use centroid positions
+sorted by increasing \code{m/z} then decreasing intensity. The spectrum whose
+ordered (m/z, normalized intensity) pairs come first lexicographically
+supplies the first tie-break position. Default \code{0.05}.}
 
 \item{min_similarity}{Minimum combined similarity in \verb{(0, 1]} required to
 propose a correspondence edge. Default \code{0.65}.}
