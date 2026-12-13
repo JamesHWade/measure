@@ -109,6 +109,46 @@ and prevent an area estimate. The detected peak is evidence for a signal
 within the chosen window. Assigning a structure requires independent
 evidence.
 
+## Measure a peak on the sampled time grid
+
+Request peak shape to see where the signal crosses half its height above
+the higher of the two endpoint values. Here both endpoints are zero. The
+first crossing falls between 1 and 2 seconds and the second between 2
+and 4 seconds. Interpolate each crossing in time before subtracting
+them.
+
+``` r
+
+shape <- measure_ms_targets(
+  run, "ms1", "positive", targets, c(0, 5),
+  tolerance = 0.01, tolerance_unit = "mz", peak_shape = TRUE
+)
+shape$summary[c("ion_id", "apex_scan_id", "prominence", "half_height_left",
+                "half_height_right", "fwhm", "shape_status")]
+```
+
+    ## # A tibble: 2 × 7
+    ##   ion_id apex_scan_id prominence half_height_left half_height_right  fwhm
+    ##   <chr>  <chr>             <dbl>            <dbl>             <dbl> <dbl>
+    ## 1 A1     scan=13              10             1.17              3.25  2.08
+    ## 2 C1     NA                   NA            NA                NA    NA   
+    ## # ℹ 1 more variable: shape_status <chr>
+
+``` r
+
+left <- 1 + (5 - 4) / (10 - 4)
+right <- 2 + 2 * (10 - 5) / (10 - 2)
+stopifnot(
+  isTRUE(all.equal(shape$summary$fwhm[1], right - left)),
+  is.na(shape$summary$fwhm[2])
+)
+```
+
+The resulting full width at half maximum (FWHM) is about 2.08 seconds.
+Changing the window can change the endpoint baseline and the width. The
+raw area stays on the original intensity scale. If a second local
+maximum appears, inspect the trace before interpreting the feature.
+
 ## Trace the ambiguity back to a scan
 
 Add a competing ion at the same target m/z. Inspect the apex scan using

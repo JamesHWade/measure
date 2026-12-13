@@ -87,7 +87,8 @@ Candidates that share measured points remain visible for review.</p>
 <span>  <span class="va">...</span>,</span>
 <span>  <span class="va">tolerance</span>,</span>
 <span>  <span class="va">tolerance_unit</span>,</span>
-<span>  min_height <span class="op">=</span> <span class="fl">0</span></span>
+<span>  min_height <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  peak_shape <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -135,6 +136,11 @@ width when <code>tolerance_unit = "mz"</code>, or a ppm half-width when
 <dt id="arg-min-height">min_height<a class="anchor" aria-label="anchor" href="#arg-min-height"></a></dt>
 <dd><p>A finite nonnegative raw-trace height threshold.</p></dd>
 
+
+<dt id="arg-peak-shape">peak_shape<a class="anchor" aria-label="anchor" href="#arg-peak-shape"></a></dt>
+<dd><p>A single logical flag. When <code>TRUE</code>, add bounded raw XIC
+peak-shape diagnostics to <code>summary</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -145,8 +151,11 @@ reports the target window (<code>mz_lower</code>, <code>mz_upper</code>), actual
 trapezoid <code>area</code>, <code>status</code>, <code>evidence</code>, competing candidate IDs,
 <code>saturation_unknown</code>, and <code>point_links</code>. <code>traces</code> is a named list of
 target-contextualized XIC tibbles; each has the original
-<code><a href="measure_ms_trace.html">measure_ms_trace()</a></code> columns and processing attribute. <code>processing</code> records
-the global selectors and one XIC processing record per target.</p>
+<code><a href="measure_ms_trace.html">measure_ms_trace()</a></code> columns and processing attribute. When <code>peak_shape</code> is
+<code>TRUE</code>, <code>summary</code> also reports <code>apex_scan_id</code>, the endpoint baseline,
+prominence, the number of interior local maxima, interpolated half-height
+crossings, <code>fwhm</code>, and <code>shape_status</code>. <code>processing</code> records the global
+selectors and one XIC processing record per target.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -168,6 +177,23 @@ candidates sharing one or more actual positive raw points are flagged as
 competing candidates. That flag is evidence of shared measured points only;
 it does not choose or identify a candidate. Unknown saturation assessment is
 retained in both traces and summary and is not silently converted to <code>FALSE</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="peak-shape-diagnostics">Peak-shape diagnostics<a class="anchor" aria-label="anchor" href="#peak-shape-diagnostics"></a></h2>
+
+
+<p>When requested, diagnostics use only finite raw XIC rows selected by
+<code>time_range</code>. The baseline is the larger of the first and last selected
+intensities, and prominence is the raw apex height minus that baseline.
+An interior plateau counts as one local maximum if both neighbors are lower.
+For a single peak, <code>half_height_left</code> and <code>half_height_right</code> are the nearest
+times the trace crosses the baseline plus half the prominence, using linear
+interpolation. Their difference is the full width at half maximum (<code>fwhm</code>)
+in the stream's time unit. This leaves raw area and height unchanged.</p>
+<p>The <code>shape_status</code> is <code>single_peak</code> for a measured width or <code>multiple_peaks</code>
+when extra local maxima preclude a width. It is <code>unavailable</code> without a
+unique detected interior apex or if the crossings cannot be represented.
+Competing candidates can share the same shape and remain ambiguous.</p>
     </div>
 
     <div class="section level2">

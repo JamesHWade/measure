@@ -193,12 +193,46 @@ signal within the chosen window. Assigning a structure requires
 independent evidence.</p>
 </div>
 <div class="section level2">
+<h2 id="measure-a-peak-on-the-sampled-time-grid">Measure a peak on the sampled time grid<a class="anchor" aria-label="anchor" href="#measure-a-peak-on-the-sampled-time-grid"></a>
+</h2>
+<p>Request peak shape to see where the signal crosses half its height
+above the higher of the two endpoint values. Here both endpoints are
+zero. The first crossing falls between 1 and 2 seconds and the second
+between 2 and 4 seconds. Interpolate each crossing in time before
+subtracting them.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">shape</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_ms_targets.html">measure_ms_targets</a></span><span class="op">(</span></span>
+<span>  <span class="va">run</span>, <span class="st">"ms1"</span>, <span class="st">"positive"</span>, <span class="va">targets</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span><span class="op">)</span>,</span>
+<span>  tolerance <span class="op">=</span> <span class="fl">0.01</span>, tolerance_unit <span class="op">=</span> <span class="st">"mz"</span>, peak_shape <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">shape</span><span class="op">$</span><span class="va">summary</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ion_id"</span>, <span class="st">"apex_scan_id"</span>, <span class="st">"prominence"</span>, <span class="st">"half_height_left"</span>,</span>
+<span>                <span class="st">"half_height_right"</span>, <span class="st">"fwhm"</span>, <span class="st">"shape_status"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 2 × 7</span></span></span>
+<span><span class="co">##   ion_id apex_scan_id prominence half_height_left half_height_right  fwhm</span></span>
+<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span> A1     scan=13              10             1.17              3.25  2.08</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">2</span> C1     <span style="color: #BB0000;">NA</span>                   <span style="color: #BB0000;">NA</span>            <span style="color: #BB0000;">NA</span>                <span style="color: #BB0000;">NA</span>    <span style="color: #BB0000;">NA</span>   </span></span>
+<span><span class="co">## <span style="color: #949494;"># ℹ 1 more variable: shape_status &lt;chr&gt;</span></span></span></code></pre>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">left</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">5</span> <span class="op">-</span> <span class="fl">4</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">10</span> <span class="op">-</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">right</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">+</span> <span class="fl">2</span> <span class="op">*</span> <span class="op">(</span><span class="fl">10</span> <span class="op">-</span> <span class="fl">5</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">10</span> <span class="op">-</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">shape</span><span class="op">$</span><span class="va">summary</span><span class="op">$</span><span class="va">fwhm</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">right</span> <span class="op">-</span> <span class="va">left</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">shape</span><span class="op">$</span><span class="va">summary</span><span class="op">$</span><span class="va">fwhm</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The resulting full width at half maximum (FWHM) is about 2.08
+seconds. Changing the window can change the endpoint baseline and the
+width. The raw area stays on the original intensity scale. If a second
+local maximum appears, inspect the trace before interpreting the
+feature.</p>
+</div>
+<div class="section level2">
 <h2 id="trace-the-ambiguity-back-to-a-scan">Trace the ambiguity back to a scan<a class="anchor" aria-label="anchor" href="#trace-the-ambiguity-back-to-a-scan"></a>
 </h2>
 <p>Add a competing ion at the same target m/z. Inspect the apex scan
 using the trace’s point indices. They are positions within the original
 spectrum, including both copies of m/z 100 in their original order.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">competing</span> <span class="op">&lt;-</span> <span class="fu">review_ions</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  <span class="va">targets</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>candidate_id <span class="op">=</span> <span class="st">"B"</span>, ion_id <span class="op">=</span> <span class="st">"B1"</span>, mz <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
@@ -209,7 +243,7 @@ spectrum, including both copies of m/z 100 in their original order.</p>
 <span><span class="co">## <span style="color: #BCBCBC;">1</span> A            ambiguous   <span style="color: #949494;">&lt;chr [1]&gt;</span>              </span></span>
 <span><span class="co">## <span style="color: #BCBCBC;">2</span> control      no_evidence <span style="color: #949494;">&lt;chr [0]&gt;</span>              </span></span>
 <span><span class="co">## <span style="color: #BCBCBC;">3</span> B            ambiguous   <span style="color: #949494;">&lt;chr [1]&gt;</span></span></span></code></pre>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trace</span> <span class="op">&lt;-</span> <span class="va">competing</span><span class="op">$</span><span class="va">traces</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="va">apex</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">trace</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span>
 <span><span class="va">scan</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">trace</span><span class="op">$</span><span class="va">scan_id</span><span class="op">[</span><span class="va">apex</span><span class="op">]</span>, <span class="va">run</span><span class="op">$</span><span class="va">scans</span><span class="op">$</span><span class="va">scan_id</span><span class="op">)</span></span>
@@ -220,10 +254,10 @@ spectrum, including both copies of m/z 100 in their original order.</p>
 <span><span class="co">##      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">## <span style="color: #BCBCBC;">1</span>      100     7</span></span>
 <span><span class="co">## <span style="color: #BCBCBC;">2</span>      100     3</span></span></code></pre>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">run</span><span class="op">$</span><span class="va">scans</span><span class="op">$</span><span class="va">.source_rows</span><span class="op">[[</span><span class="va">scan</span><span class="op">]</span><span class="op">]</span><span class="op">[</span><span class="va">points</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 4 6</span></span></code></pre>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">competing</span><span class="op">$</span><span class="va">summary</span><span class="op">$</span><span class="va">status</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ambiguous"</span>, <span class="st">"no_evidence"</span>, <span class="st">"ambiguous"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">points</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">3L</span><span class="op">)</span><span class="op">)</span></span>
@@ -244,7 +278,7 @@ The <a href="https://github.com/JamesHWade/measure/tree/main/tools/mzml" class="
 scripts and per-scan results</a> use <code>microtofq/MM8.mzML</code>
 from msdata 0.53.1. To repeat the extraction with that package
 installed, use the stream’s minute coordinates.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"microtofq"</span>, <span class="st">"MM8.mzML"</span>, package <span class="op">=</span> <span class="st">"msdata"</span>, mustWork <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">mm8</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_read_mzml.html">measure_read_mzml</a></span><span class="op">(</span><span class="va">file</span>, <span class="st">"MM8"</span>, <span class="st">"inj"</span>, <span class="st">"ms"</span>, <span class="st">"ms1"</span>, <span class="st">"file"</span><span class="op">)</span></span>
 <span><span class="va">ion</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>candidate_id <span class="op">=</span> <span class="st">"unknown"</span>, ion_id <span class="op">=</span> <span class="st">"ion-1"</span>, mz <span class="op">=</span> <span class="fl">216.092</span><span class="op">)</span></span>

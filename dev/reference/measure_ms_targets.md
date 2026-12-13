@@ -16,7 +16,8 @@ measure_ms_targets(
   ...,
   tolerance,
   tolerance_unit,
-  min_height = 0
+  min_height = 0,
+  peak_shape = FALSE
 )
 ```
 
@@ -64,6 +65,11 @@ measure_ms_targets(
 
   A finite nonnegative raw-trace height threshold.
 
+- peak_shape:
+
+  A single logical flag. When `TRUE`, add bounded raw XIC peak-shape
+  diagnostics to `summary`.
+
 ## Value
 
 A named list with `summary`, `traces`, and `processing` components.
@@ -74,8 +80,11 @@ bounds (`sampled_time_start`, `sampled_time_end`), `apex_time`, raw
 candidate IDs, `saturation_unknown`, and `point_links`. `traces` is a
 named list of target-contextualized XIC tibbles; each has the original
 [`measure_ms_trace()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_trace.md)
-columns and processing attribute. `processing` records the global
-selectors and one XIC processing record per target.
+columns and processing attribute. When `peak_shape` is `TRUE`, `summary`
+also reports `apex_scan_id`, the endpoint baseline, prominence, the
+number of interior local maxima, interpolated half-height crossings,
+`fwhm`, and `shape_status`. `processing` records the global selectors
+and one XIC processing record per target.
 
 ## Details
 
@@ -103,6 +112,24 @@ flagged as competing candidates. That flag is evidence of shared
 measured points only; it does not choose or identify a candidate.
 Unknown saturation assessment is retained in both traces and summary and
 is not silently converted to `FALSE`.
+
+## Peak-shape diagnostics
+
+When requested, diagnostics use only finite raw XIC rows selected by
+`time_range`. The baseline is the larger of the first and last selected
+intensities, and prominence is the raw apex height minus that baseline.
+An interior plateau counts as one local maximum if both neighbors are
+lower. For a single peak, `half_height_left` and `half_height_right` are
+the nearest times the trace crosses the baseline plus half the
+prominence, using linear interpolation. Their difference is the full
+width at half maximum (`fwhm`) in the stream's time unit. This leaves
+raw area and height unchanged.
+
+The `shape_status` is `single_peak` for a measured width or
+`multiple_peaks` when extra local maxima preclude a width. It is
+`unavailable` without a unique detected interior apex or if the
+crossings cannot be represented. Competing candidates can share the same
+shape and remain ambiguous.
 
 ## Examples
 
