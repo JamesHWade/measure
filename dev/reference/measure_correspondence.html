@@ -195,7 +195,13 @@ required when both observations have MS spectra.</p></dd>
 
 <dt id="arg-mz-tol">mz_tol<a class="anchor" aria-label="anchor" href="#arg-mz-tol"></a></dt>
 <dd><p>Positive finite <code>m/z</code> matching tolerance for MS cosine
-similarity. Default <code>0.05</code>.</p></dd>
+similarity. Positive finite intensities are normalized by each spectrum's
+maximum, then candidate centroids within this tolerance are paired
+greedily one-to-one by descending normalized-intensity product, followed
+by increasing absolute <code>m/z</code> difference. Ties use centroid positions
+sorted by increasing <code>m/z</code> then decreasing intensity. The spectrum whose
+ordered (m/z, normalized intensity) pairs come first lexicographically
+supplies the first tie-break position. Default <code>0.05</code>.</p></dd>
 
 
 <dt id="arg-min-similarity">min_similarity<a class="anchor" aria-label="anchor" href="#arg-min-similarity"></a></dt>

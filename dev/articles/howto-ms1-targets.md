@@ -149,6 +149,73 @@ Changing the window can change the endpoint baseline and the width. The
 raw area stays on the original intensity scale. If a second local
 maximum appears, inspect the trace before interpreting the feature.
 
+## Check which ions follow the peak
+
+The apex scan also contains m/z 120. Does its signal rise and fall with
+m/z 100? Use the latter as the anchor. For this example require the apex
+times to agree within one second and a cosine of at least 0.95 between
+the two traces after subtracting each endpoint baseline and clipping at
+zero.
+
+``` r
+
+panel <- rbind(
+  targets,
+  data.frame(candidate_id = "background", ion_id = "B1", mz = 120)
+)
+review <- measure_ms_coherence(
+  run, "ms1", "positive", panel, c(0, 5),
+  anchor = "A1", tolerance = 0.01, tolerance_unit = "mz",
+  max_apex_delta = 1, min_cosine = 0.95
+)
+review$summary[c("ion_id", "status", "cosine", "decision", "included")]
+```
+
+    ## # A tibble: 3 × 5
+    ##   ion_id status      cosine decision    included
+    ##   <chr>  <chr>        <dbl> <chr>       <lgl>   
+    ## 1 A1     detected         1 anchor      TRUE    
+    ## 2 C1     no_evidence     NA no_evidence FALSE   
+    ## 3 B1     tie             NA tie         FALSE
+
+``` r
+
+review$apex_scan$.measures[[1]]
+```
+
+    ## # A measure_tbl: 3 x 2
+    ##   location value
+    ##      <dbl> <dbl>
+    ## 1      100     7
+    ## 2      120     3
+    ## 3      100     3
+
+``` r
+
+review$spectrum
+```
+
+    ## # A tibble: 1 × 3
+    ##   ion_id    mz intensity
+    ##   <chr>  <dbl>     <dbl>
+    ## 1 A1       100        10
+
+``` r
+
+stopifnot(
+  identical(review$summary$included, c(TRUE, FALSE, FALSE)),
+  nrow(review$apex_scan$.measures[[1]]) == 3,
+  review$spectrum$intensity == 10
+)
+```
+
+The signal at m/z 120 stays at three counts throughout, so it has no
+unique apex. The reduced spectrum keeps only the anchor, with the two
+contributions at m/z 100 summed. It uses the declared target
+coordinates. Inspect the original scan for measured centroid positions.
+Even when two traces pass both thresholds, coelution alone cannot
+identify a compound.
+
 ## Trace the ambiguity back to a scan
 
 Add a competing ion at the same target m/z. Inspect the apex scan using
@@ -233,3 +300,42 @@ counts at 0.978433 minutes. The raw area is 724.0986745 count-minutes.
 Both ends of the window have positive signal, so this is a partial area.
 The comparison tests file interpretation and arithmetic. It leaves
 chemical identity, recovery and instrument accuracy open.
+
+### Why the apex scan alone can mislead
+
+At scan 174 the ion near m/z 191.018 reaches its maximum, just like m/z
+216.092. Compare both traces over the same 14 scans, together with a
+signal near m/z 148.066 and an empty window.
+
+``` r
+
+panel <- data.frame(
+  candidate_id = c("first", "second", "third", "control"),
+  ion_id = c("anchor", "spike", "split", "absent"),
+  mz = c(216.092, 191.018, 148.066, 2000)
+)
+comparison <- measure_ms_coherence(
+  mm8, "ms1", "positive", panel, c(0.94, 1.02),
+  anchor = "anchor", tolerance = 0.005, tolerance_unit = "mz",
+  max_apex_delta = 0.006, min_cosine = 0.9, min_prominence = 100
+)
+comparison$summary[c("ion_id", "apex_scan_id", "fwhm", "cosine", "decision")]
+```
+
+The spike spans only 0.00387 minutes at half height, compared with
+0.03734 minutes for the anchor. Its trace cosine is 0.457, well below
+the chosen 0.9 threshold. The trace at m/z 148.066 has two local maxima,
+so the comparison withholds both width and cosine. Only the anchor
+remains.
+
+For a second exploratory window, the [independent
+comparison](https://github.com/JamesHWade/measure/tree/main/tools/mzml)
+finds a pair with cosine 0.914 at scan 187. These windows illustrate the
+rule on measured signals. Neither supplies ground truth for identity.
+
+When passing reduced spectra to
+[`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+as `ms_spectrum`, keep the same target panel, units and extraction
+policy across runs. Matching uses the declared m/z coordinates, so a
+single common target can give a perfect cosine even for unrelated
+signals. Retain the original scans and excluded alternatives for review.

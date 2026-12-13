@@ -131,7 +131,14 @@ tidy(
 - mz_tol:
 
   Positive finite `m/z` matching tolerance for MS cosine similarity.
-  Default `0.05`.
+  Positive finite intensities are normalized by each spectrum's maximum,
+  then candidate centroids within this tolerance are paired greedily
+  one-to-one by descending normalized-intensity product, followed by
+  increasing absolute `m/z` difference. Ties use centroid positions
+  sorted by increasing `m/z` then decreasing intensity. The spectrum
+  whose ordered (m/z, normalized intensity) pairs come first
+  lexicographically supplies the first tie-break position. Default
+  `0.05`.
 
 - min_similarity:
 

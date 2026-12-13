@@ -3,9 +3,20 @@
 ## measure 0.0.1.9004
 
 - [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+  resolves tied MS matches consistently when spectra or centroids change
+  order. Rescaling intensities before matching keeps very large and very
+  small signals subject to the cosine threshold
+  ([\#242](https://github.com/JamesHWade/measure/issues/242)).
+
+- [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
   now checks declared methods across a track before matching a reference
   through a member whose method is unknown
   ([\#234](https://github.com/JamesHWade/measure/issues/234)).
+
+- [`measure_ms_coherence()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_coherence.md)
+  compares ion traces with a selected peak and returns the original apex
+  scan, a reduced spectrum and the evidence for including or excluding
+  each ion ([\#99](https://github.com/JamesHWade/measure/issues/99)).
 
 - `measure_ms_targets(peak_shape = TRUE)` reports the apex scan,
   prominence and interpolated width at half height for a single peak.
