@@ -2,6 +2,13 @@
 
 ## measure 0.0.1.9004
 
+- [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md)
+  can validate file structure and references against a local copy of the
+  mzML 1.1.0 schema. The parser declaration records the schema digest
+  when validation succeeds
+  ([\#87](https://github.com/JamesHWade/measure/issues/87),
+  [\#107](https://github.com/JamesHWade/measure/issues/107)).
+
 - [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
   resolves tied MS matches consistently when spectra or centroids change
   order. Rescaling intensities before matching keeps very large and very

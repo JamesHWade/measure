@@ -88,7 +88,8 @@ from the centroids or <code><a href="measure_ms_targets.html">measure_ms_targets
 <span>  <span class="va">channel_id</span>,</span>
 <span>  <span class="va">stream_id</span>,</span>
 <span>  <span class="va">source_id</span>,</span>
-<span>  max_bytes <span class="op">=</span> <span class="fl">64</span> <span class="op">*</span> <span class="fl">1024</span><span class="op">^</span><span class="fl">2</span></span>
+<span>  max_bytes <span class="op">=</span> <span class="fl">64</span> <span class="op">*</span> <span class="fl">1024</span><span class="op">^</span><span class="fl">2</span>,</span>
+<span>  schema <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -110,6 +111,13 @@ character identifiers for the sample, injection, detector, stream and file.</p><
 This in-memory reader also limits the run to ten million declared
 centroids. Neither limit bounds the memory needed for decompression.</p></dd>
 
+
+<dt id="arg-schema">schema<a class="anchor" aria-label="anchor" href="#arg-schema"></a></dt>
+<dd><p>Optional local path to the unmodified
+<a href="https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/mzML1.1.0.xsd" class="external-link">HUPO-PSI mzML 1.1.0 schema</a>.
+The SHA-256 of this file is checked before parsing. With <code>NULL</code> (the
+default), only the reader's centroid MS1 profile is checked.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -129,7 +137,10 @@ must use one polarity and time unit. Arrays use little-endian 32- or
 directly on their elements. Indexed files, profile data, mixed modes,
 chromatogram lists, parameter group references, precursor and product
 lists and other binary encodings are outside this profile. The reader
-checks this subset, without validating the complete XML schema.</p>
+checks this subset even when XML Schema validation succeeds. The schema
+checks document structure and references. It does not establish that
+controlled vocabulary terms or numerical observations are correct.
+The reader never downloads a schema or follows a document's schema URL.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

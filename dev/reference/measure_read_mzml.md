@@ -18,7 +18,8 @@ measure_read_mzml(
   channel_id,
   stream_id,
   source_id,
-  max_bytes = 64 * 1024^2
+  max_bytes = 64 * 1024^2,
+  schema = NULL
 )
 ```
 
@@ -38,6 +39,13 @@ measure_read_mzml(
   Maximum input file size in bytes. Defaults to 64 MiB. This in-memory
   reader also limits the run to ten million declared centroids. Neither
   limit bounds the memory needed for decompression.
+
+- schema:
+
+  Optional local path to the unmodified [HUPO-PSI mzML 1.1.0
+  schema](https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/mzML1.1.0.xsd).
+  The SHA-256 of this file is checked before parsing. With `NULL` (the
+  default), only the reader's centroid MS1 profile is checked.
 
 ## Value
 
@@ -60,7 +68,10 @@ must use one polarity and time unit. Arrays use little-endian 32- or
 directly on their elements. Indexed files, profile data, mixed modes,
 chromatogram lists, parameter group references, precursor and product
 lists and other binary encodings are outside this profile. The reader
-checks this subset, without validating the complete XML schema.
+checks this subset even when XML Schema validation succeeds. The schema
+checks document structure and references. It does not establish that
+controlled vocabulary terms or numerical observations are correct. The
+reader never downloads a schema or follows a document's schema URL.
 
 ## References
 
