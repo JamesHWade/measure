@@ -8,6 +8,7 @@ import csv
 import hashlib
 import json
 import math
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,26 @@ EXPECTED_SOURCE_SHA256 = (
     "6bbe5aed4aa800f9d8b46d125760f832d7f5f38ef455251dff265fc208e16ad0"
 )
 
+COHERENCE_CASES = (
+    {
+        "time_range": (0.94, 1.02),
+        "targets": (
+            ("anchor", 216.092),
+            ("spike", 191.018),
+            ("split", 148.066),
+            ("absent", 2000.0),
+        ),
+    },
+    {
+        "time_range": (1.034, 1.069),
+        "targets": (
+            ("anchor", 198.187),
+            ("companion", 126.039),
+            ("background", 144.050),
+        ),
+    },
+)
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -32,6 +53,12 @@ def parse_args() -> argparse.Namespace:
         "--negative-control",
         action="store_true",
         help="Deliberately alter one captured coordinate; expected to fail.",
+    )
+    parser.add_argument(
+        "--negative-coherence-control",
+        action="store_true",
+        dest="negative_coherence",
+        help="Deliberately alter captured coherence FWHM; expected to fail.",
     )
     return parser.parse_args()
 
@@ -69,6 +96,167 @@ def abs_relative_error(actual: float, expected: float) -> tuple[float, float]:
     return absolute, relative
 
 
+def _coherence_trace(scans, target_mz):
+    links = []
+    for scan in scans:
+        mz = np.asarray(scan["m/z array"], dtype=float)
+        mask = (mz >= target_mz - 0.005) & (mz <= target_mz + 0.005)
+        links.append(
+            {
+                "scan_id": str(scan["id"]),
+                "point_indices": (np.flatnonzero(mask) + 1).tolist(),
+                "value": math.fsum(scan["intensity array"][mask]),
+            }
+        )
+    return links
+
+
+def _coherence_expected(py_scans, case):
+    """Independently calculate shape and decisions for the two frozen panels."""
+    lo, hi = case["time_range"]
+    scans = [
+        scan
+        for scan in py_scans
+        if "positive scan" in scan
+        and int(scan["ms level"]) == 1
+        and lo <= float(scan["scanList"]["scan"][0]["scan start time"]) <= hi
+    ]
+    times = np.array(
+        [float(s["scanList"]["scan"][0]["scan start time"]) for s in scans]
+    )
+    rows, spectrum = [], []
+    for ion_id, target_mz in case["targets"]:
+        links = _coherence_trace(scans, target_mz)
+        values = np.array([link["value"] for link in links])
+        row = dict(
+            ion_id=ion_id,
+            mz=target_mz,
+            links=links,
+            saturation_unknown=any(link["point_indices"] for link in links),
+            status="no_evidence",
+            decision="no_evidence",
+            included=False,
+            shape_status="unavailable",
+            apex_scan_id=None,
+            apex_delta=None,
+            baseline=None,
+            prominence=None,
+            n_local_maxima=None,
+            half_height_left=None,
+            half_height_right=None,
+            fwhm=None,
+            cosine=None,
+        )
+        rows.append(row)
+        if not values.any():
+            continue
+
+        apex = int(values.argmax())
+        if (
+            apex in (0, len(values) - 1)
+            or np.count_nonzero(values == values[apex]) != 1
+        ):
+            raise ValueError(f"Unexpected MM8 apex at {target_mz}")
+        baseline = float(max(values[0], values[-1]))
+        prominence = float(values[apex] - baseline)
+        runs = [v for v, _ in groupby(values)]
+        maxima = sum(int(a < b > c) for a, b, c in zip(runs, runs[1:], runs[2:]))
+        profile = np.maximum(values - baseline, 0)
+        if ion_id == "anchor":
+            anchor_index, reference = apex, profile
+        row.update(
+            status="detected",
+            apex_scan_id=str(scans[apex]["id"]),
+            baseline=baseline,
+            prominence=prominence,
+            n_local_maxima=maxima,
+            apex_delta=float(abs(times[apex] - times[anchor_index])),
+        )
+        if maxima > 1:
+            row.update(shape_status="multiple_peaks", decision="multiple_peaks")
+            continue
+
+        # Interpolate each rising flank from outside the peak toward its apex.
+        half = baseline + prominence / 2
+        left = int(np.flatnonzero(values[:apex] <= half)[-1])
+        right = int(np.flatnonzero(values[apex:] <= half)[0]) + apex
+        rises = [left, left + 1]
+        falls = [right, right - 1]
+        t1 = float(np.interp(half, values[rises], times[rises]))
+        t2 = float(np.interp(half, values[falls], times[falls]))
+        cosine = np.dot(profile, reference) / (
+            np.linalg.norm(profile) * np.linalg.norm(reference)
+        )
+        row.update(
+            shape_status="single_peak",
+            half_height_left=t1,
+            half_height_right=t2,
+            fwhm=t2 - t1,
+            cosine=float(cosine),
+        )
+        if prominence < 100:
+            row["decision"] = "low_prominence"
+        elif row["apex_delta"] > 0.006:
+            row["decision"] = "apex_mismatch"
+        elif cosine < 0.9:
+            row["decision"] = "shape_mismatch"
+        else:
+            row.update(
+                decision="anchor" if ion_id == "anchor" else "included", included=True
+            )
+            spectrum.append(
+                dict(ion_id=ion_id, mz=target_mz, intensity=float(values[anchor_index]))
+            )
+    return dict(apex_scan_id=rows[0]["apex_scan_id"], summary=rows, spectrum=spectrum)
+
+
+def _compare_fields(actual, expected, path, failures):
+    """Check all fields, including explicit nulls and ordered one-based links."""
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        if actual.keys() != expected.keys():
+            failures.append(
+                f"{path}: unexpected or missing fields {actual.keys() ^ expected.keys()}"
+            )
+        for key in expected:
+            if key in actual:
+                _compare_fields(actual[key], expected[key], f"{path}.{key}", failures)
+    elif isinstance(expected, list) and isinstance(actual, list):
+        if len(actual) != len(expected):
+            failures.append(
+                f"{path}: expected {len(expected)} elements, got {len(actual)}"
+            )
+        for index, (got, want) in enumerate(zip(actual, expected)):
+            _compare_fields(got, want, f"{path}[{index}]", failures)
+    elif isinstance(expected, float):
+        # Doubles from R use round-trippable decimal strings.
+        try:
+            number = float(actual) if isinstance(actual, str) else math.nan
+        except ValueError:
+            number = math.nan
+        if not math.isclose(number, expected, rel_tol=2e-12, abs_tol=2e-12):
+            failures.append(f"{path}: expected {expected!r}, got {actual!r}")
+    elif type(actual) is not type(expected) or actual != expected:
+        failures.append(f"{path}: expected {expected!r}, got {actual!r}")
+
+
+def compare_coherence(capture, py_scans, negative_control=False):
+    if negative_control:
+        row = capture["coherence"][0]["summary"][0]
+        row["fwhm"] = str(float(row["fwhm"]) + 1)
+    expected = [_coherence_expected(py_scans, case) for case in COHERENCE_CASES]
+    failures = []
+    _compare_fields(capture.get("coherence"), expected, "coherence", failures)
+    report = [
+        {
+            "apex_scan_id": case["apex_scan_id"],
+            "decisions": {row["ion_id"]: row["decision"] for row in case["summary"]},
+            "scan_links": sum(len(row["links"]) for row in case["summary"]),
+        }
+        for case in expected
+    ]
+    return failures, {"all_checks_passed": not failures, "cases": report}
+
+
 def main() -> int:
     args = parse_args()
     capture = json.loads(args.capture.read_text(encoding="utf-8"))
@@ -102,6 +290,13 @@ def main() -> int:
 
     with mzml.read(str(args.input), use_index=False) as reader:
         py_scans = list(reader)
+
+    coherence_report = {"all_checks_passed": False, "cases": []}
+    if source_sha256 == EXPECTED_SOURCE_SHA256:
+        coherence_failures, coherence_report = compare_coherence(
+            capture, py_scans, negative_control=args.negative_coherence
+        )
+        failures.extend(coherence_failures)
 
     r_scans = capture["scans"]
     if len(r_scans) != len(py_scans):
@@ -305,6 +500,7 @@ def main() -> int:
             "apex_time": target_apex_time,
             "height": target_height,
         },
+        "coherence": coherence_report,
         "mz_array_sha256_first": value_hash(
             np.asarray(py_scans[0]["m/z array"], dtype=np.float64)
         )

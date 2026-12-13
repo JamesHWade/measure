@@ -192,3 +192,38 @@ The window was chosen after inspecting the data. Its 14 scans span
 count-minutes. Both ends of the window have positive signal, so this is
 a partial area. The comparison tests file interpretation and arithmetic.
 It leaves chemical identity, recovery and instrument accuracy open.
+
+### Why the apex scan alone can mislead
+
+At scan 174 the ion near m/z 191.018 reaches its maximum, just like
+m/z 216.092. Compare both traces over the same 14 scans, together with
+a signal near m/z 148.066 and an empty window.
+
+```{r measured-coherence, eval=FALSE}
+panel <- data.frame(
+  candidate_id = c("first", "second", "third", "control"),
+  ion_id = c("anchor", "spike", "split", "absent"),
+  mz = c(216.092, 191.018, 148.066, 2000)
+)
+comparison <- measure_ms_coherence(
+  mm8, "ms1", "positive", panel, c(0.94, 1.02),
+  anchor = "anchor", tolerance = 0.005, tolerance_unit = "mz",
+  max_apex_delta = 0.006, min_cosine = 0.9, min_prominence = 100
+)
+comparison$summary[c("ion_id", "apex_scan_id", "fwhm", "cosine", "decision")]
+```
+
+The spike spans only 0.00387 minutes at half height, compared with
+0.03734 minutes for the anchor. Its trace cosine is 0.457, well below the
+chosen 0.9 threshold. The trace at m/z 148.066 has two local maxima, so
+the comparison withholds both width and cosine. Only the anchor remains.
+
+For a second exploratory window, the [independent comparison](https://github.com/JamesHWade/measure/tree/main/tools/mzml)
+finds a pair with cosine 0.914 at scan 187. These windows illustrate the
+rule on measured signals. Neither supplies ground truth for identity.
+
+When passing reduced spectra to `measure_correspondence()` as `ms_spectrum`,
+keep the same target panel, units and extraction policy across runs. Matching
+uses the declared m/z coordinates, so a single common target can give a
+perfect cosine even for unrelated signals. Retain the original scans and
+excluded alternatives for review.

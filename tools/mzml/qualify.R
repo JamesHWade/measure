@@ -148,6 +148,69 @@ target_evidence <- list(
   saturation_unknown = target_summary$saturation_unknown[[1L]]
 )
 
+capture_coherence <- function(ions, time_range) {
+  targets <- data.frame(
+    candidate_id = names(ions),
+    ion_id = names(ions),
+    mz = unname(ions)
+  )
+  review <- measure::measure_ms_coherence(
+    run,
+    "ms1",
+    "positive",
+    targets,
+    time_range,
+    anchor = "anchor",
+    tolerance = 0.005,
+    tolerance_unit = "mz",
+    max_apex_delta = 0.006,
+    min_cosine = 0.9,
+    min_prominence = 100
+  )
+
+  fields <- c(
+    "ion_id",
+    "mz",
+    "status",
+    "shape_status",
+    "decision",
+    "included",
+    "saturation_unknown",
+    "apex_scan_id",
+    "baseline",
+    "prominence",
+    "n_local_maxima",
+    "half_height_left",
+    "half_height_right",
+    "fwhm",
+    "cosine",
+    "apex_delta"
+  )
+  encode <- function(value) {
+    if (is.double(value) && !is.na(value)) json_double(value) else value
+  }
+  summary <- lapply(seq_len(nrow(review$summary)), function(i) {
+    row <- lapply(review$summary[i, fields], encode)
+    links <- review$summary$point_links[[i]]
+    row$links <- lapply(seq_len(nrow(links)), function(j) {
+      list(
+        scan_id = links$scan_id[[j]],
+        point_indices = json_integers(links$.point_indices[[j]]),
+        value = json_double(links$value[[j]])
+      )
+    })
+    row
+  })
+  spectrum <- review$spectrum[c("ion_id", "mz", "intensity")]
+  list(
+    apex_scan_id = review$apex_scan$scan_id[[1L]],
+    summary = summary,
+    spectrum = lapply(seq_len(nrow(spectrum)), function(i) {
+      lapply(spectrum[i, ], encode)
+    })
+  )
+}
+
 capture <- list(
   input = list(
     path = input_path,
@@ -169,6 +232,16 @@ capture <- list(
   ),
   scans = scan_rows,
   target_evidence = target_evidence,
+  coherence = list(
+    capture_coherence(
+      c(anchor = 216.092, spike = 191.018, split = 148.066, absent = 2000),
+      c(0.94, 1.02)
+    ),
+    capture_coherence(
+      c(anchor = 198.187, companion = 126.039, background = 144.050),
+      c(1.034, 1.069)
+    )
+  ),
   traces = list(
     tic = trace_rows(tic),
     xic = trace_rows(xic)

@@ -58,6 +58,10 @@ if "$WORK/oracle/bin/python" tools/mzml/oracle.py \
 fi
 ```
 
+Repeat the negative control with `--negative-coherence-control` in place
+of `--negative-control` to change the first anchor width in memory. Check
+that the report identifies `coherence[0].summary[0].fwhm` as the mismatch.
+
 The R command loads the newly installed `measure` package from `LIB`; it does
 not use `devtools::load_all()`.  The Python environment contains
 `pyteomics==5.0.2`, NumPy, lxml and psims.  If the repository package has
@@ -93,3 +97,43 @@ raw trapezoid sum over their sampled times is 724.0986745 count-minutes.
 The apex at 0.978433 minutes is point 187 in scan 174, with 14,936 counts.
 The window was selected after inspection. It covers part of the peak and
 does not establish identity or validate instrument response.
+
+## Which ions follow the anchor peak?
+
+The same capture also checks two exploratory windows selected after inspecting
+MM8. For each declared target, sum raw positive MS1 counts within ±0.005 m/z.
+Use the higher endpoint as a constant baseline. A single peak must rise at
+least 100 counts above that level. Compare the sampled traces after subtracting
+their respective baselines and clipping negative differences to zero. Require
+a cosine of at least 0.9 and an absolute apex offset of at most 0.006 minutes.
+These choices illustrate the decision rule. They have no established error
+rate for this mixture.
+
+| Window (min) | Target (m/z) | Observation | Decision |
+| --- | ---: | --- | --- |
+| 0.94–1.02 | 216.092 | Anchor at scan 174, FWHM 0.037338 min | Keep |
+| | 191.018 | Same apex scan, cosine 0.4572 | Exclude |
+| | 148.066 | Two local maxima | Exclude |
+| | 2000 | No contributors | Exclude |
+| 1.034–1.069 | 198.187 | Anchor at scan 187, FWHM 0.024021 min | Keep |
+| | 126.039 | Same apex scan, cosine 0.9142 | Keep |
+| | 144.050 | Same apex scan, cosine 0.8231 | Exclude |
+
+The second reduced spectrum contains 326 and 1,295 counts at the two
+declared target coordinates. The original scan retains all its centroids.
+No compound assignments or saturation assessments are available. A passing
+comparison indicates similar sampled signals in this window. It cannot
+establish that both ions came from one molecule.
+
+The oracle compares 77 target-by-scan rows, including empty windows and
+one-based contributor indices. It recomputes endpoint levels, maxima,
+crossings, cosines and decisions from the Pyteomics arrays. The comparison
+requires exact identifiers, indices, ordering, statuses and missingness.
+The relative and absolute tolerances for numerical coherence fields are
+both `2e-12`.
+
+A separate [two-run test](../../tests/testthat/test-ms-tracking.R) uses a
+synthetic mixture with one common anchor and different companion ions.
+When the first two features swap order and the signals increase tenfold,
+the matched pairs have cosine 1 and the other pairs have cosine 0.2.
+The third feature has no match in the second run and its area stays missing.
