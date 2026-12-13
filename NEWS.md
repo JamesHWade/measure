@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* `measure_read_mzml()` can validate file structure and references against
+  a local copy of the mzML 1.1.0 schema. The parser declaration records the
+  schema digest when validation succeeds (#87, #107).
+
 * `measure_correspondence()` resolves tied MS matches consistently when
   spectra or centroids change order. Rescaling intensities before matching
   keeps very large and very small signals subject to the cosine threshold
