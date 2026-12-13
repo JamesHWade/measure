@@ -104,6 +104,39 @@ test_that("mzML rejects mixed modes, invalid declarations and malformed files", 
   )
 })
 
+test_that("mzML preserves binary64 scan times and rejects underflow", {
+  skip_if_not_installed("xml2")
+  xml <- readLines(mzml_example())
+  path <- withr::local_tempfile(fileext = ".mzML")
+  times <- function(values) {
+    rows <- grep('name="scan start time"', xml, fixed = TRUE)
+    for (i in seq_along(values)) {
+      xml[rows[i]] <- sub(
+        'value="[^"]+"',
+        paste0('value="', values[i], '"'),
+        xml[rows[i]]
+      )
+    }
+    writeLines(xml, path)
+    read_ms1(path)$scans$retention_time
+  }
+
+  # Two start times from MM8 scans 166 and 172, with 17-digit equivalents.
+  expect_identical(
+    times(c(
+      "0.93355",
+      "0.93354999999999999",
+      "0.967217",
+      "0.96721699999999999",
+      "+.5e1"
+    )),
+    c(0.93355, 0.93355, 0.967217, 0.967217, 5)
+  )
+  expect_error(times("1e-999"), "underflows to zero")
+  expect_error(times("1e999"), "finite")
+  expect_error(times("-1"), "nonnegative")
+})
+
 test_that("a negative-polarity run keeps minute coordinates and empty spectra", {
   skip_if_not_installed("xml2")
   path <- withr::local_tempfile(fileext = ".mzML")
