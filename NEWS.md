@@ -4,6 +4,11 @@
   Equivalent decimal representations preserve the same double, and nonzero
   times that underflow to zero now raise an error (#248).
 
+* `measure_write_mzml()` exports one centroid MS1 stream to a new mzML
+  file. It preserves ragged point arrays in scan order, records sample
+  and source identifiers and can check the result against the PSI schema
+  before publishing it (#107).
+
 * `measure_read_mzml()` can validate file structure and references against
   a local copy of the mzML 1.1.0 schema. The parser declaration records the
   schema digest when validation succeeds (#87, #107).
