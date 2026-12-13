@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* `measure_read_mzml()` uses the native record parser for scan start times.
+  Equivalent decimal representations preserve the same double, and nonzero
+  times that underflow to zero now raise an error (#248).
+
 * `measure_read_mzml()` can validate file structure and references against
   a local copy of the mzML 1.1.0 schema. The parser declaration records the
   schema digest when validation succeeds (#87, #107).

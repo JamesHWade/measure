@@ -276,17 +276,16 @@ measure_read_mzml <- function(
   if (
     is.na(value) ||
       !grepl(
-        "^[+]?(?:[0-9]+[.]?[0-9]*|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$",
+        "\\A[+]?(?:[0-9]+[.]?[0-9]*|[.][0-9]+)(?:[eE][+-]?[0-9]+)?\\z",
         value,
         perl = TRUE
-      ) ||
-      !is.finite(as.double(value))
+      )
   ) {
     cli::cli_abort("Expected a finite nonnegative scan start time.")
   }
   list(
     polarity = if (mode == "MS:1000130") "positive" else "negative",
-    time = as.double(value),
+    time = .record_parse_double(value, "scan start time"),
     unit = if (unit == "UO:0000031") "min" else "s",
     spectrum = .mzml_arrays(.mzml_one(node, "./m:binaryDataArrayList"), n)
   )
