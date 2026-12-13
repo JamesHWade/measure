@@ -11,6 +11,10 @@
 #' @param max_bytes Maximum input file size in bytes. Defaults to 64 MiB.
 #'   This in-memory reader also limits the run to ten million declared
 #'   centroids. Neither limit bounds the memory needed for decompression.
+#' @param schema Optional local path to the unmodified
+#'   [HUPO-PSI mzML 1.1.0 schema](https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/mzML1.1.0.xsd).
+#'   The SHA-256 of this file is checked before parsing. With `NULL` (the
+#'   default), only the reader's centroid MS1 profile is checked.
 #' @details
 #' Each spectrum must declare centroid MS1, polarity, one scan start time
 #' (seconds or minutes) and exactly two arrays (m/z and counts). The stream
@@ -19,7 +23,10 @@
 #' directly on their elements. Indexed files, profile data, mixed modes,
 #' chromatogram lists, parameter group references, precursor and product
 #' lists and other binary encodings are outside this profile. The reader
-#' checks this subset, without validating the complete XML schema.
+#' checks this subset even when XML Schema validation succeeds. The schema
+#' checks document structure and references. It does not establish that
+#' controlled vocabulary terms or numerical observations are correct.
+#' The reader never downloads a schema or follows a document's schema URL.
 #'
 #' @return A [measure_acquisition()] with the SHA-256 of the input bytes
 #'   and a [measure_parser()] declaration. Both scan identifiers retain the
@@ -40,7 +47,8 @@ measure_read_mzml <- function(
   channel_id,
   stream_id,
   source_id,
-  max_bytes = 64 * 1024^2
+  max_bytes = 64 * 1024^2,
+  schema = NULL
 ) {
   rlang::check_installed("xml2", reason = "to read mzML files")
   ids <- list(
@@ -55,7 +63,7 @@ measure_read_mzml <- function(
   }
   bytes <- .record_read_raw(path, max_bytes)
   sha <- digest::digest(bytes, algo = "sha256", serialize = FALSE)
-  parsed <- .mzml_run(bytes)
+  parsed <- .mzml_run(bytes, schema)
   record <- measure_record(
     samples = tibble::tibble(sample_id = sample_id),
     injections = tibble::tibble(
@@ -95,6 +103,9 @@ measure_read_mzml <- function(
     ),
     assumptions = c(
       paste("XML parser: xml2", utils::packageVersion("xml2")),
+      if (!is.null(schema)) {
+        paste("Validated against mzML 1.1.0 XSD, SHA-256", .mzml_schema_sha256)
+      },
       "Sample, injection, channel, stream and source IDs supplied by caller",
       "Acquired spectra in file order with one-based flattened centroid ordinals",
       "Saturation unknown"
@@ -125,7 +136,33 @@ measure_read_mzml <- function(
   as.integer(value)
 }
 
-.mzml_run <- function(bytes) {
+.mzml_schema_sha256 <- "141877fd774653617ad1c067533bc74d51e63fb9f19f78558faff50a3e14a206"
+
+.mzml_validate_schema <- function(doc, schema) {
+  # Accept only the standalone, pinned schema, before libxml sees any XSD.
+  bytes <- .record_read_raw(schema, 128 * 1024)
+  if (
+    !identical(
+      digest::digest(bytes, algo = "sha256", serialize = FALSE),
+      .mzml_schema_sha256
+    )
+  ) {
+    cli::cli_abort(
+      "{.arg schema} must match the HUPO-PSI mzML 1.1.0 XSD (SHA-256 {.val {(.mzml_schema_sha256)}})."
+    )
+  }
+  xsd <- xml2::read_xml(bytes, options = "NONET")
+  valid <- xml2::xml_validate(doc, xsd)
+  if (!isTRUE(valid)) {
+    cli::cli_abort(c(
+      "Document does not match the mzML 1.1.0 schema.",
+      "i" = "{utils::head(attr(valid, 'errors'), 1L)}"
+    ))
+  }
+  invisible(TRUE)
+}
+
+.mzml_run <- function(bytes, schema = NULL) {
   if (
     any(bytes == as.raw(0)) ||
       grepl("<!DOCTYPE", rawToChar(bytes), fixed = TRUE, useBytes = TRUE)
@@ -135,6 +172,9 @@ measure_read_mzml <- function(
     )
   }
   doc <- xml2::read_xml(bytes, options = "NONET")
+  if (!is.null(schema)) {
+    .mzml_validate_schema(doc, schema)
+  }
   root <- .mzml_one(doc, "/m:mzML")
   if (!identical(xml2::xml_attr(root, "version"), "1.1.0")) {
     cli::cli_abort("Only unindexed mzML version 1.1.0 is supported.")

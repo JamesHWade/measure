@@ -7,9 +7,40 @@ mzml_example <- function() {
   )
 }
 
-read_ms1 <- function(path) {
-  measure_read_mzml(path, "mixture", "inj", "detector", "ms1", "input")
+read_ms1 <- function(path, ...) {
+  measure_read_mzml(path, "mixture", "inj", "detector", "ms1", "input", ...)
 }
+
+test_that("the reader checks the schema digest before parsing any XSD", {
+  skip_if_not_installed("xml2")
+  path <- mzml_example()
+  expect_false(any(grepl("XSD", measure_parser(read_ms1(path))$assumptions)))
+  expect_error(read_ms1(path, schema = path), "SHA-256")
+  expect_error(
+    read_ms1(path, schema = "https://example.org/schema.xsd"),
+    "local"
+  )
+})
+
+test_that("the pinned XSD and the centroid profile check different properties", {
+  skip_if_not_installed("xml2")
+  schema <- Sys.getenv("MEASURE_MZML_XSD")
+  skip_if(!nzchar(schema), "An offline mzML 1.1.0 XSD is needed")
+  path <- mzml_example()
+  run <- read_ms1(path, schema = schema)
+  digest <- digest::digest(file = schema, algo = "sha256")
+  expect_true(any(grepl(digest, measure_parser(run)$assumptions, fixed = TRUE)))
+  expect_identical(run$scans, read_ms1(path)$scans)
+
+  xml <- readLines(path)
+  bad <- withr::local_tempfile(fileext = ".mzML")
+  writeLines(sub('softwareRef="generator"', 'softwareRef="absent"', xml), bad)
+  expect_identical(read_ms1(bad)$scans, run$scans)
+  expect_error(read_ms1(bad, schema = schema), "mzML 1.1.0 schema")
+
+  writeLines(sub("MS:1000127", "MS:1000128", xml), bad)
+  expect_error(read_ms1(bad, schema = schema), "centroid spectrum")
+})
 
 test_that("mzML centroids retain ordering and provenance through native exchange", {
   skip_if_not_installed("xml2")

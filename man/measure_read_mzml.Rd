@@ -11,7 +11,8 @@ measure_read_mzml(
   channel_id,
   stream_id,
   source_id,
-  max_bytes = 64 * 1024^2
+  max_bytes = 64 * 1024^2,
+  schema = NULL
 )
 }
 \arguments{
@@ -23,6 +24,11 @@ character identifiers for the sample, injection, detector, stream and file.}
 \item{max_bytes}{Maximum input file size in bytes. Defaults to 64 MiB.
 This in-memory reader also limits the run to ten million declared
 centroids. Neither limit bounds the memory needed for decompression.}
+
+\item{schema}{Optional local path to the unmodified
+\href{https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/mzML1.1.0.xsd}{HUPO-PSI mzML 1.1.0 schema}.
+The SHA-256 of this file is checked before parsing. With \code{NULL} (the
+default), only the reader's centroid MS1 profile is checked.}
 }
 \value{
 A \code{\link[=measure_acquisition]{measure_acquisition()}} with the SHA-256 of the input bytes
@@ -46,7 +52,10 @@ must use one polarity and time unit. Arrays use little-endian 32- or
 directly on their elements. Indexed files, profile data, mixed modes,
 chromatogram lists, parameter group references, precursor and product
 lists and other binary encodings are outside this profile. The reader
-checks this subset, without validating the complete XML schema.
+checks this subset even when XML Schema validation succeeds. The schema
+checks document structure and references. It does not establish that
+controlled vocabulary terms or numerical observations are correct.
+The reader never downloads a schema or follows a document's schema URL.
 }
 \examples{
 \dontshow{if (requireNamespace("xml2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
