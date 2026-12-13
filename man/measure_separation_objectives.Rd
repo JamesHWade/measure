@@ -19,7 +19,8 @@ measure_separation_objectives(
   max_runtime = NULL,
   runtime_reference = NULL,
   time_unit = "min",
-  objective_revision = "obj-v1"
+  objective_revision = "obj-v1",
+  require_complete = FALSE
 )
 
 \method{print}{measure_separation_objectives}(x, ...)
@@ -80,6 +81,13 @@ units. Default \code{"min"}.}
 
 \item{objective_revision}{Single non-empty string identifying the objective
 specification revision. Default \code{"obj-v1"}.}
+
+\item{require_complete}{If \code{TRUE}, require \code{expected_analytes} and at most
+one peak per declared analyte. Unassigned, extra and duplicate rows
+are errors. A missing or unusable peak (including \code{censored} or
+\code{censored_peak}) withholds all neighboring and target resolutions
+and prevents acceptance, regardless of \code{max_count_deficit}.
+By default, evaluate neighboring peaks in the observed table.}
 
 \item{x}{A \code{measure_separation_objectives} object.}
 

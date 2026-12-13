@@ -62,16 +62,39 @@
   as.double(x)
 }
 
-.ms_targets_validate_time_range <- function(time_range) {
+.ms_targets_validate_time_range <- function(time_range, field = "time_range") {
   time_range <- .ms_targets_validate_numeric(
     time_range,
-    "time_range",
+    field,
     length = 2L
   )
   if (time_range[[1L]] > time_range[[2L]]) {
-    .ms_targets_abort("`time_range` must have lower <= upper.")
+    .ms_targets_abort(paste0("`", field, "` must have lower <= upper."))
   }
   time_range
+}
+
+.ms_targets_validate_time_ranges <- function(time_ranges, n_targets) {
+  if (
+    !is.list(time_ranges) ||
+      is.data.frame(time_ranges) ||
+      length(time_ranges) != n_targets
+  ) {
+    .ms_targets_abort(
+      paste0(
+        "`time_ranges` must be a list of one closed interval per target (",
+        n_targets,
+        " total)."
+      )
+    )
+  }
+
+  lapply(seq_len(n_targets), function(i) {
+    .ms_targets_validate_time_range(
+      time_ranges[[i]],
+      field = paste0("time_ranges[[", i, "]]")
+    )
+  })
 }
 
 .ms_targets_validate_targets <- function(targets) {
@@ -515,9 +538,37 @@ measure_ms_targets <- function(
   peak_shape = FALSE
 ) {
   rlang::check_dots_empty()
+  .ms_targets_by_window(
+    x = x,
+    stream_id = stream_id,
+    polarity = polarity,
+    targets = targets,
+    time_ranges = NULL,
+    tolerance = tolerance,
+    tolerance_unit = tolerance_unit,
+    min_height = min_height,
+    peak_shape = peak_shape,
+    time_range = time_range
+  )
+}
+
+.ms_targets_by_window <- function(
+  x,
+  stream_id,
+  polarity,
+  targets,
+  time_ranges,
+  tolerance,
+  tolerance_unit,
+  min_height,
+  peak_shape = TRUE,
+  time_range = NULL
+) {
   validate_measure_acquisition(x)
   .ms_targets_validate_mz_stream(x, stream_id)
-  time_range <- .ms_targets_validate_time_range(time_range)
+  if (is.null(time_ranges)) {
+    time_range <- .ms_targets_validate_time_range(time_range)
+  }
   tolerance_info <- .ms_targets_validate_tolerance(tolerance, tolerance_unit)
   min_height <- .ms_targets_validate_numeric(
     min_height,
@@ -531,6 +582,12 @@ measure_ms_targets <- function(
     )
   }
   target_tbl <- .ms_targets_validate_targets(targets)
+  if (!is.null(time_ranges)) {
+    time_ranges <- .ms_targets_validate_time_ranges(
+      time_ranges,
+      nrow(target_tbl)
+    )
+  }
 
   summary_reserved <- c(
     "mz_lower",
@@ -598,7 +655,11 @@ measure_ms_targets <- function(
     trace_processing[[i]] <- attr(raw_trace, "processing", exact = TRUE)
     classifications[[i]] <- .ms_targets_classify(
       raw_trace,
-      time_range = time_range,
+      time_range = if (is.null(time_ranges)) {
+        time_range
+      } else {
+        time_ranges[[i]]
+      },
       min_height = min_height,
       x = x
     )
@@ -695,6 +756,11 @@ measure_ms_targets <- function(
     identity_claim = "none",
     targets = target_processing
   )
+
+  if (!is.null(time_ranges)) {
+    processing$time_range <- NULL
+    processing$target_windows <- time_ranges
+  }
   if (peak_shape) {
     processing$peak_shape <- list(
       version = 1L,

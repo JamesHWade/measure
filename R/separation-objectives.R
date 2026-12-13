@@ -51,6 +51,12 @@
 #'   analyte for target-specific separation from both left and right
 #'   neighboring peaks (including edge targets at the first or last elution
 #'   position).
+#' @param require_complete If `TRUE`, require `expected_analytes` and at most
+#'   one peak per declared analyte. Unassigned, extra and duplicate rows
+#'   are errors. A missing or unusable peak (including `censored` or
+#'   `censored_peak`) withholds all neighboring and target resolutions
+#'   and prevents acceptance, regardless of `max_count_deficit`.
+#'   By default, evaluate neighboring peaks in the observed table.
 #' @param method_program Optional [measure_gradient_program()] object supplying
 #'   explicit `gradient_runtime`, `overhead_time`, `total_instrument_time`, and
 #'   `total_solvent_volume` resource costs.
@@ -121,10 +127,12 @@ measure_separation_objectives <- function(
   max_runtime = NULL,
   runtime_reference = NULL,
   time_unit = "min",
-  objective_revision = "obj-v1"
+  objective_revision = "obj-v1",
+  require_complete = FALSE
 ) {
   width_convention <- rlang::arg_match(width_convention)
   rlang::check_data_frame(peaks)
+  rlang::check_bool(require_complete)
   rlang::check_number_decimal(min_resolution, allow_infinite = FALSE)
   if (min_resolution <= 0) {
     cli::cli_abort("{.arg min_resolution} must be positive and finite.")
@@ -155,6 +163,12 @@ measure_separation_objectives <- function(
   rlang::check_string(time_unit, allow_empty = FALSE)
   rlang::check_string(objective_revision, allow_empty = FALSE)
   rlang::check_string(target_analyte, allow_empty = FALSE, allow_null = TRUE)
+
+  if (require_complete && is.null(expected_analytes)) {
+    cli::cli_abort(
+      "{.arg expected_analytes} must be supplied when {.arg require_complete} is TRUE."
+    )
+  }
 
   if (!is.null(method_program)) {
     if (!is_measure_gradient_program(method_program)) {
@@ -202,6 +216,34 @@ measure_separation_objectives <- function(
   ord_loc <- order(audited$location, na.last = TRUE)
   audited <- audited[ord_loc, , drop = FALSE]
 
+  # A missing analyte has no known position in the elution order.
+  # Without a complete panel, even the apparent neighbors may be wrong.
+  withhold_pairs <- FALSE
+  if (require_complete) {
+    if (anyNA(audited$analyte) || !all(nzchar(trimws(audited$analyte)))) {
+      cli::cli_abort(
+        "Each peak must name an analyte when {.arg require_complete} is TRUE."
+      )
+    }
+    extra <- setdiff(audited$analyte, expected_analytes)
+    if (length(extra)) {
+      cli::cli_abort(
+        "Found undeclared analytes {.val {extra}} in {.arg peaks}."
+      )
+    }
+    duplicates <- unique(audited$analyte[duplicated(audited$analyte)])
+    if (length(duplicates)) {
+      cli::cli_abort(
+        "Found duplicate analytes {.val {duplicates}} in {.arg peaks}."
+      )
+    }
+    censored <- audited$status %in% c("censored", "censored_peak")
+    audited$valid_for_resolution[censored] <- FALSE
+    audited$exclusion_reason[censored] <- "censored"
+    withhold_pairs <- nrow(audited) != length(expected_analytes) ||
+      !all(audited$valid_for_resolution)
+  }
+
   # Detection and completeness accounting
   n_rows_total <- nrow(audited)
   valid_detected_mask <- is.finite(audited$location) &
@@ -244,8 +286,13 @@ measure_separation_objectives <- function(
   # IMPORTANT: keep unresolved/saturated/censored peaks in place so they NEVER get
   # silently skipped to create an artificially high resolution between non-adjacent peaks!
   eluting <- audited[valid_detected_mask, , drop = FALSE]
+  pair_eluting <- if (withhold_pairs) {
+    eluting[FALSE, , drop = FALSE]
+  } else {
+    eluting
+  }
   pairs_tbl <- .compute_neighbor_resolutions(
-    eluting,
+    pair_eluting,
     width_convention,
     min_resolution
   )
@@ -264,7 +311,11 @@ measure_separation_objectives <- function(
 
   # Critical resolution: undefined (NA) if < 1 pair OR if any pair is censored/unresolved!
   warn_vec <- character()
-  if (n_pairs == 0L) {
+  if (withhold_pairs) {
+    critical_resolution <- NA_real_
+    critical_pair <- NA_character_
+    warn_vec <- c(warn_vec, "resolution_withheld_require_complete")
+  } else if (n_pairs == 0L) {
     critical_resolution <- NA_real_
     critical_pair <- NA_character_
     warn_vec <- c(warn_vec, "fewer_than_two_peaks_for_critical_resolution")
@@ -351,7 +402,8 @@ measure_separation_objectives <- function(
 
   # Hierarchical BoTier-style scoring (detection-first -> separation -> runtime)
   # Tier 1 [0, 1]: completeness (penalized if unresolved/saturated peaks present)
-  detection_satisfied <- (resolved_n_expected > 0L) &&
+  detection_satisfied <- !withhold_pairs &&
+    (resolved_n_expected > 0L) &&
     (count_deficit < max_count_deficit) &&
     (n_unresolved_peaks == 0L) &&
     (n_saturated_peaks == 0L) &&
@@ -480,6 +532,7 @@ measure_separation_objectives <- function(
     runtime_reference = resolved_rt_ref,
     expected_analytes = expected_analytes,
     missing_analytes = missing_analytes,
+    require_complete = require_complete,
     target_analyte = target_analyte,
     method_revision = if (!is.null(method_program)) {
       method_program$metadata$method_revision
@@ -894,13 +947,13 @@ tidy.measure_separation_objectives <- function(
     ))
   }
 
-  if (n == 1L) {
+  if (nrow(pairs_tbl) == 0L) {
     return(list(
       target_detected = TRUE,
       left_resolution = NA_real_,
       right_resolution = NA_real_,
       target_critical_resolution = NA_real_,
-      warning = "target_analyte_has_no_neighbors"
+      warning = if (n == 1L) "target_analyte_has_no_neighbors" else NULL
     ))
   }
 

@@ -513,6 +513,7 @@ reference:
   - measure_read_mzml
   - measure_write_mzml
   - measure_ms_targets
+  - measure_ms_separation
   - measure_ms_coherence
   - write_measure_acquisition
   - read_measure_acquisition
