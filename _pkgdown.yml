@@ -511,6 +511,7 @@ reference:
   - validate_measure_acquisition
   - measure_ms_trace
   - measure_read_mzml
+  - measure_write_mzml
   - measure_ms_targets
   - measure_ms_coherence
   - write_measure_acquisition

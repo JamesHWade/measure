@@ -25,12 +25,12 @@ jobs:
           needs: check
       - name: Install the checked-out candidate
         run: R CMD INSTALL .
-      - name: Check the installed mzML reader against the pinned PSI schema
+      - name: Check the installed mzML reader and writer against the pinned PSI schema
         run: |
           export MEASURE_MZML_XSD="$RUNNER_TEMP/mzML1.1.0.xsd"
           curl --fail --location --retry 3 -o "$MEASURE_MZML_XSD" \
             https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/mzML1.1.0.xsd
-          Rscript -e 'testthat::test_file("tests/testthat/test-mzml.R", package = "measure", load_package = "installed", stop_on_failure = TRUE)'
+          Rscript -e 'testthat::test_dir("tests/testthat", filter = "^mzml", package = "measure", load_package = "installed", stop_on_failure = TRUE)'
       - name: Run the acquisition oracle unit tests
         run: python3 -m unittest discover -s tools/acquisition-interchange -p 'test_*.py'
       - name: Run the installed R and independent Python qualification
