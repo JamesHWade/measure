@@ -319,3 +319,126 @@ test_that("measure_separation_objectives prioritizes convention-specific width c
     tolerance = 1e-12
   )
 })
+
+test_that("require_complete validates the analyte universe before scoring separation", {
+  # Input order does not define elution order when the declared analyte order
+  # differs from the observed rows.
+  complete <- measure_separation_objectives(
+    tibble::tibble(
+      analyte = c("B", "A", "C"),
+      location = c(5, 3, 7),
+      width = c(0.5, 0.5, 0.5)
+    ),
+    expected_analytes = c("A", "B", "C"),
+    target_analyte = "B",
+    require_complete = TRUE
+  )
+  expect_true(summary(complete)$acceptance_pass)
+  expect_equal(tidy(complete, "pairs")$analyte_1, c("A", "B"))
+  expect_equal(summary(complete)$target_left_resolution, 4)
+  expect_equal(summary(complete)$target_right_resolution, 4)
+  expect_true(complete$method$require_complete)
+
+  missing_middle <- measure_separation_objectives(
+    tibble::tibble(
+      analyte = c("A", "C"),
+      location = c(3, 7),
+      width = c(0.5, 0.5)
+    ),
+    expected_analytes = c("A", "B", "C"),
+    target_analyte = "B",
+    require_complete = TRUE
+  )
+  expect_equal(nrow(tidy(missing_middle, "pairs")), 0L)
+  expect_true(is.na(summary(missing_middle)$critical_resolution))
+  expect_true(is.na(summary(missing_middle)$resolved_fraction))
+  expect_true(is.na(summary(missing_middle)$target_critical_resolution))
+  expect_equal(summary(missing_middle)$tier_2_separation, 0)
+  expect_equal(summary(missing_middle)$tier_3_runtime, 0)
+  expect_false(summary(missing_middle)$acceptance_pass)
+  expect_match(
+    summary(missing_middle)$warnings,
+    "resolution_withheld_require_complete"
+  )
+  expect_equal(missing_middle$method$missing_analytes, "B")
+
+  bad_width <- measure_separation_objectives(
+    tibble::tibble(
+      analyte = c("A", "B"),
+      location = c(3, 5),
+      width = c(0.5, NA_real_)
+    ),
+    expected_analytes = c("A", "B"),
+    require_complete = TRUE
+  )
+  expect_equal(nrow(tidy(bad_width, "pairs")), 0L)
+  expect_false(summary(bad_width)$acceptance_pass)
+  expect_false(bad_width$peaks$valid_for_resolution[[2]])
+
+  censored <- tibble::tibble(
+    analyte = c("A", "B"),
+    location = c(3, 5),
+    width = c(0.5, 0.5),
+    status = c("ok", "censored_peak")
+  )
+  strict_censored <- measure_separation_objectives(
+    censored,
+    expected_analytes = c("A", "B"),
+    require_complete = TRUE
+  )
+  legacy_censored <- measure_separation_objectives(
+    censored,
+    expected_analytes = c("A", "B")
+  )
+  expect_equal(nrow(tidy(strict_censored, "pairs")), 0L)
+  expect_equal(nrow(tidy(legacy_censored, "pairs")), 1L)
+
+  expect_error(
+    measure_separation_objectives(
+      censored,
+      require_complete = TRUE
+    ),
+    "expected_analytes"
+  )
+  expect_error(
+    measure_separation_objectives(
+      tibble::tibble(
+        analyte = c("A", "A"),
+        location = c(3, 5),
+        width = c(0.5, 0.5)
+      ),
+      expected_analytes = c("A", "B"),
+      require_complete = TRUE
+    ),
+    "duplicate"
+  )
+  expect_error(
+    measure_separation_objectives(
+      censored,
+      expected_analytes = c("A", "B"),
+      require_complete = 1
+    ),
+    "TRUE.*FALSE"
+  )
+})
+
+test_that("missing neighbors cannot be waived with a count tolerance", {
+  score <- function(peaks, strict = TRUE) {
+    measure_separation_objectives(
+      peaks,
+      expected_analytes = c("A", "B", "C"),
+      target_analyte = "A",
+      max_count_deficit = 2,
+      require_complete = strict
+    )
+  }
+  peaks <- data.frame(analyte = c("A", "C"), location = c(1, 3), width = 0.5)
+  expect_true(score(peaks, strict = FALSE)$summary$acceptance_pass)
+  incomplete <- score(peaks)
+  expect_equal(incomplete$summary$n_detected, 2)
+  expect_false(incomplete$summary$acceptance_pass)
+  expect_identical(incomplete$summary$target_right_resolution, NA_real_)
+  expect_identical(incomplete$summary$critical_resolution, NA_real_)
+  expect_error(score(transform(peaks, analyte = c("A", "extra"))), "undeclared")
+  expect_error(score(transform(peaks, analyte = c("A", NA))), "name an analyte")
+})
