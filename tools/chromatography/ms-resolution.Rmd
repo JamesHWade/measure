@@ -1,0 +1,174 @@
+---
+title: "Do the selected ions separate?"
+subtitle: "MM8 / Positive centroid MS1"
+output:
+  html_document:
+    self_contained: true
+    mathjax: null
+    theme: readable
+    code_folding: hide
+    highlight: textmate
+params:
+  input: null
+  observed: null
+---
+
+<style>
+.main-container {max-width: 920px !important; padding: 2em 2em 5em;}
+body {font: 17px/1.55 system-ui, sans-serif; color: #21384a; }
+h1,h2,h3,.subtitle {color: #133a46; font-family: Georgia, serif; }
+.subtitle {font: bold 14px system-ui; text-transform: uppercase; letter-spacing: .09em; color: #127063;}
+h2 {margin-top: 1.45em;}
+table {font-size: 15px; font-variant-numeric: tabular-nums;}
+code {overflow-wrap: anywhere; color: #175958;}
+</style>
+
+```{r prepare, message=FALSE}
+library(measure)
+library(ggplot2)
+expected <- "6bbe5aed4aa800f9d8b46d125760f832d7f5f38ef455251dff265fc208e16ad0"
+stopifnot(identical(digest::digest(file = params$input, algo = "sha256"), expected))
+run <- measure_read_mzml(params$input, "MM8", "inj", "ms", "ms1", "file")
+targets <- data.frame(
+  candidate_id = c("early", "late", "companion", "blank"),
+  ion_id = c("A", "B", "C", "D"),
+  mz = c(216.092, 198.187, 126.039, 2000),
+  time_min = c(0.94, 1.034, 1.034, 0.94),
+  time_max = c(1.02, 1.069, 1.069, 1.02)
+)
+panels <- list(separated = c(1, 2), coeluting = c(2, 3), absent = c(1, 4, 2))
+assess <- function(rows, threshold = 1.25) {
+  measure_ms_separation(
+    run, "ms1", "positive", targets[rows, ],
+    tolerance = 0.005, tolerance_unit = "mz",
+    min_prominence = 100, min_resolution = threshold,
+    objective_revision = "MM8-exploratory-v1"
+  )
+}
+results <- lapply(panels, assess)
+primary <- results$separated
+rs <- primary$summary$critical_resolution
+stopifnot(
+  primary$summary$acceptance_pass, !assess(panels$separated, 1.5)$summary$acceptance_pass,
+  results$coeluting$summary$critical_resolution == 0,
+  is.na(results$absent$summary$critical_resolution),
+  !results$absent$summary$acceptance_pass, nrow(results$absent$pairs) == 0,
+  identical(primary$method$source_sha256, expected)
+)
+```
+
+The peaks at **m/z 216.092 and 198.187** reach a resolution of
+**`r sprintf("%.4f", rs)`**. They pass an illustrative minimum of 1.25 and
+fail at 1.50. The measurement stays the same when the decision rule changes.
+The windows and thresholds were chosen after inspecting this run.
+
+```{r decisions}
+decision <- do.call(rbind, lapply(results, summary))
+knitr::kable(data.frame(
+  Panel = c("A + B", "B + C", "A + absent + B"),
+  Detected = paste(decision$n_detected, "of", decision$n_expected),
+  Resolution = ifelse(is.na(decision$critical_resolution), "Undefined",
+                      sprintf("%.4f", decision$critical_resolution)),
+  Rule = ifelse(decision$acceptance_pass, "Pass", "Fail"),
+  Utility = sprintf("%.3f", decision$tier_score)
+), align = "lcrcr", row.names = FALSE)
+```
+
+The second pair (198.187 and 126.039) has distinct contributing centroids
+but the same apex scan. The third panel requires a signal at m/z 2000, where there are no
+contributing points. The method withholds all pair comparisons for that
+panel. The two remaining peaks cannot earn separation credit.
+
+## How the widths were measured
+
+Each dot is the summed ion count within ±0.005 m/z of one target in one scan.
+The dashed line marks the higher endpoint of that window. The orange bar
+shows the width halfway from this baseline to the apex, using straight lines
+between consecutive samples. Each peak must rise at least 100 counts above
+its own baseline.
+
+```{r plot, fig.width=9, fig.height=4.2, fig.alt="Three measured ion traces. The first peaks at scan 174. The other two peak at scan 187 with different widths."}
+signals <- rbind(primary$evidence$summary, results$coeluting$evidence$summary[2, ])
+signals$panel <- sprintf("%s  /  m/z %.3f", signals$ion_id, signals$mz)
+samples <- do.call(rbind, Map(function(trace, label) {
+  data.frame(panel = label, time = trace$retention_time, counts = trace$value)
+}, signals$point_links, signals$panel))
+ggplot(samples, aes(time, counts)) +
+  facet_wrap(~panel, scales = "free", nrow = 1) +
+  geom_hline(data = signals, aes(yintercept = baseline), linetype = 2, colour = "#748389") +
+  geom_line(colour = "#127063", linewidth = 0.8) +
+  geom_point(colour = "#125956", size = 2) +
+  geom_segment(data = signals, inherit.aes = FALSE, linewidth = 1.7, colour = "#c55818",
+               aes(x = half_height_left, xend = half_height_right,
+                   y = baseline + prominence / 2, yend = baseline + prominence / 2)) +
+  labs(x = "Retention time (min)", y = "Extracted counts") +
+  theme_minimal(base_size = 12) +
+  theme(panel.grid.minor = element_blank(), strip.text = element_text(face = "bold"))
+```
+
+Each panel uses its own axes. The 126.039 trace starts high relative to
+its maximum. The resulting width is sensitive to the endpoint choice.
+
+```{r widths}
+knitr::kable(data.frame(
+  Ion = signals$ion_id, Apex = signals$apex_scan_id, Counts = signals$height,
+  Baseline = signals$baseline, Left = signals$half_height_left,
+  Right = signals$half_height_right, FWHM = signals$fwhm
+), digits = 6)
+```
+
+Times and widths are in minutes. For A and B, multiply the absolute apex
+time difference (`r sprintf("%.6f", diff(signals$apex_time[1:2]))`) by
+`sqrt(2 log(2))` and divide by the sum of both widths
+(`r sprintf("%.6f", sum(signals$fwhm[1:2]))`). This converts the observed
+half-height widths to Gaussian-equivalent baseline widths for the
+[IUPAC resolution formula](https://goldbook.iupac.org/terms/view/P04465).
+No peak fit or smoothing is involved.
+
+## Audit the apex counts
+
+```{r audit}
+centroids <- do.call(rbind, lapply(seq_len(nrow(signals)), function(i) {
+  trace <- signals$point_links[[i]]
+  id <- signals$apex_scan_id[i]
+  points <- trace$.point_indices[[match(id, trace$scan_id)]]
+  j <- match(id, run$scans$scan_id)
+  original <- run$scans$.measures[[j]][points, ]
+  stopifnot(sum(original$value) == signals$height[i])
+  data.frame(Ion = signals$ion_id[i], Scan = id, Point = points,
+             Source = run$scans$.source_rows[[j]][points],
+             Measured_mz = sprintf("%.6f", original$location), Counts = original$value)
+}))
+knitr::kable(centroids, digits = 6)
+```
+
+Point numbers start at one within each spectrum. Source numbers count
+centroids from the start of the complete file. Saturation was unassessed.
+These are selected ion signals. The data do not establish compound identity,
+peak purity or separation from unmeasured impurities.
+
+The utility adds detection and gated separation credit. Runtime contributes
+nothing here because the method program is unavailable. Runtime, solvent use
+and instrument occupancy remain unknown.
+
+## Reproduce the comparison
+
+Source file `microtofq/MM8.mzML` from
+[Bioconductor msdata](https://bioconductor.org/packages/msdata/) 0.53.1.
+SHA-256 <code>`r expected`</code>. Rendered using measure `r as.character(packageVersion("measure"))`.
+Expand the code to inspect the target windows and decisions. The companion
+Python check reads the original file independently.
+
+```{r export}
+observed <- do.call(rbind, lapply(names(results), function(case) {
+  result <- results[[case]]
+  signal <- result$evidence$summary
+  data.frame(
+    case = case, candidate_id = signal$candidate_id,
+    scan_id = signal$apex_scan_id, apex_time = signal$apex_time,
+    fwhm = signal$fwhm, critical_resolution = result$summary$critical_resolution,
+    acceptance_pass = result$summary$acceptance_pass
+  )
+}))
+write.csv(observed, params$observed, na = "", row.names = FALSE)
+```

@@ -1,0 +1,8 @@
+"case","candidate_id","scan_id","apex_time","fwhm","critical_resolution","acceptance_pass"
+"separated","early","scan=174",0.978433,0.0373379017601309,1.39882454347767,TRUE
+"separated","late","scan=187",1.05133,0.0240205143553931,1.39882454347767,TRUE
+"coeluting","late","scan=187",1.05133,0.0240205143553931,0,FALSE
+"coeluting","companion","scan=187",1.05133,0.0147492500000002,0,FALSE
+"absent","early","scan=174",0.978433,0.0373379017601309,,FALSE
+"absent","blank",,,,,FALSE
+"absent","late","scan=187",1.05133,0.0240205143553931,,FALSE
