@@ -1,4 +1,4 @@
-# mzML reader qualification
+# mzML reader and writer qualification
 
 This comparison checks the installed `measure::measure_read_mzml()` on
 the Bioconductor `msdata` `MM8.mzML` run.  The R producer reads the file with
@@ -67,6 +67,51 @@ not use `devtools::load_all()`.  The Python environment contains
 `pyteomics==5.0.2`, NumPy, lxml and psims.  If the repository package has
 additional local dependencies, install those before `R CMD INSTALL` in the
 usual project-specific way.
+
+## Verify an outbound file
+
+Continue in the same shell with the installed package and Python environment
+from the steps above. Use Python 3.12 and a new output directory for each run.
+The [HUPO-PSI schema](https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/mzML1.1.0.xsd)
+is pinned by SHA-256 in R and Python. Neither tool follows schema URLs
+inside the mzML file.
+
+```sh
+XSD="$WORK/mzML1.1.0.xsd"
+curl -fLsS -o "$XSD" \
+  https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/mzML1.1.0.xsd
+export R_LIBS="$LIB${R_LIBS:+:$R_LIBS}"
+for case in synthetic mm8; do
+  source=inst/extdata/centroid-ms1.mzML
+  if [ "$case" = mm8 ]; then source="$INPUT"; fi
+  output="$RUN/$case.mzML"
+  Rscript tools/mzml/export.R "$case" "$source" "$output" "$XSD"
+  "$WORK/oracle/bin/python" tools/mzml/verify_export.py --case "$case" \
+    --input "$source" --output "$output" --schema "$XSD" \
+    --report "$RUN/$case.json"
+done
+```
+
+The R script checks the complete reopened scan table, units and new file
+digest. Pyteomics 5.0.2 decodes both original and exported bytes. The
+comparison requires exact equality of the decoded arrays and binary64 start
+times, spectrum IDs and indices, scan order, polarity, MS level and units.
+The XML checks resolve the sample and conversion references and compare
+experimental IDs and the original file digest. The JSON report records the
+software versions and digests. As a control, the verifier changes the first
+m/z in memory. The altered document must still pass the schema and fail
+the numerical comparison at that scan.
+
+| Source | Spectra | Centroids | Arrays matched exactly | Control detected |
+| --- | ---: | ---: | ---: | --- |
+| Bundled example, seconds | 5 | 9 | 10 | `scan=11` |
+| MM8, minutes | 198 | 298,157 | 396 | `scan=1` |
+
+CI runs the bundled case against the installed package. MM8 is a separate
+measured check. Both sources contain acquired, positive centroid MS1 spectra.
+R tests also cover negative polarity, acquired-empty spectra and rejection
+of missing scans or known saturation. See the [field mapping](../../vignettes/acquisition-ms.Rmd#which-format-should-i-share)
+for omissions and the native alternative.
 
 ## Findings for MM8
 
