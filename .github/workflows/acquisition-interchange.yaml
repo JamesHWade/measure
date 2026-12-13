@@ -57,6 +57,19 @@ jobs:
             Rscript "$RUNNER_TEMP/qualification tools/acquisition-interchange/qualify.R" reject "$RUNNER_TEMP/acquisition interchange copied"
             python3 "$RUNNER_TEMP/qualification tools/acquisition-interchange/verify.py" "$RUNNER_TEMP/acquisition interchange copied" --rejections
           } 2>&1 | tee "$RUNNER_TEMP/acquisition-interchange-copied.log"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare the synthetic export with Pyteomics
+        run: |
+          python -m pip install "pyteomics==5.0.2" numpy lxml psims
+          input=inst/extdata/centroid-ms1.mzML
+          output="$RUNNER_TEMP/exchange.mzML"
+          schema="$RUNNER_TEMP/mzML1.1.0.xsd"
+          Rscript tools/mzml/export.R synthetic "$input" "$output" "$schema"
+          python tools/mzml/verify_export.py --case synthetic \
+            --input "$input" --output "$output" --schema "$schema" \
+            --report "$RUNNER_TEMP/mzml-export.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -66,4 +79,5 @@ jobs:
             ${{ runner.temp }}/acquisition interchange copied
             ${{ runner.temp }}/acquisition-interchange.log
             ${{ runner.temp }}/acquisition-interchange-copied.log
+            ${{ runner.temp }}/mzml-export.json
           if-no-files-found: ignore
