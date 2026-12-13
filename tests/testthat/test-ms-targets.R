@@ -593,3 +593,41 @@ test_that("peak-shape flag is strict and default labels remain compatible", {
     .target_shape(acquisition, c(1, 3), peak_shape = c(TRUE, FALSE))
   )
 })
+
+test_that("partial retention windows compete only at shared positive points", {
+  acquisition <- .ms_target_test_acquisition(
+    times = 1:6,
+    intensities = as.list(c(1, 5, 1, 1, 7, 1))
+  )
+  targets <- tibble::tibble(
+    candidate_id = c("a", "b"),
+    ion_id = "same-ion",
+    mz = 100
+  )
+  extract <- function(windows) {
+    .ms_targets_by_window(
+      acquisition,
+      "ms-1",
+      "positive",
+      targets,
+      windows,
+      tolerance = 0.1,
+      tolerance_unit = "mz",
+      min_height = 0
+    )
+  }
+
+  windows <- list(c(1, 3), c(4, 6))
+  separate <- extract(windows)
+  expect_identical(separate$summary$status, c("detected", "detected"))
+  expect_identical(separate$summary$apex_time, c(2, 5))
+  expect_identical(separate$processing$target_windows, windows)
+  expect_null(separate$processing$time_range)
+
+  overlapping <- extract(list(c(1, 4), c(3, 6)))
+  expect_identical(overlapping$summary$status, rep("ambiguous", 2))
+  expect_identical(overlapping$summary$competing_candidate_ids, list("b", "a"))
+  expect_error(extract(c(1, 3)), "time_ranges")
+  expect_error(extract(list(c(1, 3))), "time_ranges")
+  expect_error(extract(list(c(1, 3), c(6, 4))), "lower")
+})

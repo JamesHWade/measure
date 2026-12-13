@@ -13,6 +13,13 @@
   returns the original apex scan, a reduced spectrum and the evidence for
   including or excluding each ion (#99).
 
+* `measure_ms_separation()` checks neighboring MS1 signals against a
+  declared resolution threshold using measured peak widths and per-ion
+  retention windows. It keeps the contributing scans and distinguishes
+  coincident peaks from missing evidence. For peak tables, use
+  `measure_separation_objectives(require_complete = TRUE)` to withhold
+  pair comparisons when a required peak is unavailable (#93).
+
 * `measure_ms_targets(peak_shape = TRUE)` reports the apex scan, prominence
   and interpolated width at half height for a single peak. Multiple local
   maxima remain visible without a width estimate (#99).
