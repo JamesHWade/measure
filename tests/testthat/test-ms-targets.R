@@ -443,3 +443,153 @@ test_that("canonical m/z coordinates are required before extraction", {
     )
   )
 })
+
+.target_shape <- function(
+  acquisition,
+  time_range,
+  targets = NULL,
+  peak_shape = TRUE
+) {
+  if (is.null(targets)) {
+    targets <- tibble::tibble(candidate_id = "a", ion_id = "i", mz = 100)
+  }
+  measure_ms_targets(
+    acquisition,
+    "ms-1",
+    "positive",
+    targets,
+    time_range,
+    tolerance = 0.1,
+    tolerance_unit = "mz",
+    peak_shape = peak_shape
+  )
+}
+
+test_that("peak shape uses only the selected irregular grid and exact crossings", {
+  acquisition <- .ms_target_test_acquisition(
+    times = c(0, 0.2, 1.1, 2, 4, 7, 9),
+    intensities = as.list(c(20, 2, 4, 8, 5, 1, 50))
+  )
+  result <- .target_shape(acquisition, c(0.2, 7))
+  summary <- result$summary
+  expect_identical(summary$apex_scan_id, "scan-4")
+  expect_equal(summary$baseline, 2)
+  expect_equal(summary$prominence, 6)
+  expect_identical(summary$n_local_maxima, 1L)
+  expect_equal(summary$half_height_left, 1.325)
+  expect_equal(summary$half_height_right, 4)
+  expect_equal(summary$fwhm, 2.675)
+  expect_identical(summary$shape_status, "single_peak")
+  expect_identical(result$processing$peak_shape$source, "raw_selected_xic")
+  expect_identical(result$processing$peak_shape$window, "time_range_closed")
+})
+
+test_that("multiple local maxima retain diagnostics without widths", {
+  acquisition <- .ms_target_test_acquisition(
+    times = c(0, 0.7, 1.4, 2.8, 3.1, 4.9, 8),
+    intensities = list(c(1), c(4), c(4), c(2), c(8), c(5), c(1))
+  )
+  summary <- .target_shape(acquisition, c(0, 8))$summary
+  expect_identical(summary$status, "detected")
+  expect_identical(summary$apex_scan_id, "scan-5")
+  expect_equal(summary$baseline, 1)
+  expect_equal(summary$prominence, 7)
+  expect_identical(summary$n_local_maxima, 2L)
+  expect_true(is.na(summary$half_height_left))
+  expect_true(is.na(summary$half_height_right))
+  expect_true(is.na(summary$fwhm))
+  expect_identical(summary$shape_status, "multiple_peaks")
+})
+
+test_that("ambiguous candidates retain peak-shape diagnostics", {
+  acquisition <- .ms_target_test_acquisition(
+    times = c(1, 2.5, 4, 6),
+    intensities = list(c(1), c(5), c(2), c(1))
+  )
+  targets <- tibble::tibble(
+    candidate_id = c("compound-a", "compound-b"),
+    ion_id = c("ion-a", "ion-b"),
+    mz = c(100, 100)
+  )
+  result <- .target_shape(acquisition, c(1, 6), targets)
+  expect_identical(result$summary$status, c("ambiguous", "ambiguous"))
+  expect_identical(result$summary$shape_status, c("single_peak", "single_peak"))
+  expect_identical(result$summary$apex_scan_id, c("scan-2", "scan-2"))
+  expect_equal(result$summary$fwhm, c(1.75, 1.75))
+  expect_identical(
+    result$summary$point_links[[1L]]$scan_id,
+    result$traces[[1L]]$scan_id
+  )
+})
+
+test_that("unavailable traces and collapsed half-heights stay explicit", {
+  cases <- list(
+    incomplete = .ms_target_test_acquisition(1:2, list(1, 2)),
+    missing = .ms_target_test_acquisition(
+      1:3,
+      list(1, double(), 1),
+      scan_status = c("acquired", "missing", "acquired"),
+      saturated = list(FALSE, logical(), FALSE)
+    ),
+    saturated = .ms_target_test_acquisition(
+      1:3,
+      list(1, 5, 1),
+      saturated = list(FALSE, TRUE, FALSE)
+    ),
+    tie = .ms_target_test_acquisition(1:3, list(1, 5, 5)),
+    boundary_maximum = .ms_target_test_acquisition(1:3, list(1, 2, 5))
+  )
+  for (status in names(cases)) {
+    summary <- .target_shape(cases[[status]], c(1, 3))$summary
+    expect_identical(summary$status, status)
+    expect_identical(summary$shape_status, "unavailable")
+    expect_identical(summary$apex_scan_id, NA_character_)
+    expect_identical(summary$n_local_maxima, NA_integer_)
+    expect_identical(summary$fwhm, NA_real_)
+  }
+  acquisition <- .ms_target_test_acquisition(
+    1:3,
+    list(1, 1 + .Machine$double.eps, 1)
+  )
+  collapsed <- .target_shape(acquisition, c(1, 3))$summary
+  expect_identical(collapsed$status, "detected")
+  expect_identical(collapsed$shape_status, "unavailable")
+  expect_identical(collapsed$n_local_maxima, 1L)
+  expect_identical(collapsed$prominence, .Machine$double.eps)
+  expect_identical(collapsed$fwhm, NA_real_)
+})
+
+test_that("peak-shape flag is strict and default labels remain compatible", {
+  acquisition <- .ms_target_test_acquisition(
+    c(1, 2, 3),
+    list(c(1), c(3), c(1))
+  )
+  target <- tibble::tibble(
+    candidate_id = "a",
+    ion_id = "i",
+    mz = 100,
+    baseline = "label",
+    shape_status = "label"
+  )
+  result <- measure_ms_targets(
+    acquisition,
+    "ms-1",
+    "positive",
+    target,
+    c(1, 3),
+    tolerance = 0.1,
+    tolerance_unit = "mz"
+  )
+  expect_identical(result$summary$baseline, "label")
+  expect_identical(result$summary$shape_status, "label")
+  expect_null(result$processing$peak_shape)
+  expect_snapshot(error = TRUE, .target_shape(acquisition, c(1, 3), target))
+  expect_snapshot(
+    error = TRUE,
+    .target_shape(acquisition, c(1, 3), peak_shape = NA)
+  )
+  expect_snapshot(
+    error = TRUE,
+    .target_shape(acquisition, c(1, 3), peak_shape = c(TRUE, FALSE))
+  )
+})

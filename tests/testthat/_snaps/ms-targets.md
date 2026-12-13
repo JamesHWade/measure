@@ -88,3 +88,27 @@
       Error:
       ! The selected MS stream must declare canonical `m/z` coordinates.
 
+# peak-shape flag is strict and default labels remain compatible
+
+    Code
+      .target_shape(acquisition, c(1, 3), target)
+    Condition
+      Error:
+      ! Optional target labels conflict with summary columns: baseline, shape_status.
+
+---
+
+    Code
+      .target_shape(acquisition, c(1, 3), peak_shape = NA)
+    Condition
+      Error:
+      ! `peak_shape` must be a single non-missing logical value.
+
+---
+
+    Code
+      .target_shape(acquisition, c(1, 3), peak_shape = c(TRUE, FALSE))
+    Condition
+      Error:
+      ! `peak_shape` must be a single non-missing logical value.
+

@@ -332,6 +332,68 @@
   empty
 }
 
+.ms_targets_empty_shape <- function() {
+  list(
+    apex_scan_id = NA_character_,
+    baseline = NA_real_,
+    prominence = NA_real_,
+    n_local_maxima = NA_integer_,
+    half_height_left = NA_real_,
+    half_height_right = NA_real_,
+    fwhm = NA_real_,
+    shape_status = "unavailable"
+  )
+}
+
+.ms_targets_peak_shape <- function(classification) {
+  result <- .ms_targets_empty_shape()
+  if (!classification$status %in% c("detected", "ambiguous")) {
+    return(result)
+  }
+
+  # Classification guarantees a complete trace with a unique interior apex.
+  trace <- classification$point_links
+  time <- trace$retention_time
+  value <- trace$value
+  apex <- which.max(value)
+  result$apex_scan_id <- trace$scan_id[[apex]]
+  result$baseline <- max(value[c(1L, length(value))])
+  result$prominence <- classification$height - result$baseline
+
+  # Collapse plateaus before counting transitions from rising to falling.
+  slopes <- sign(diff(rle(value)$values))
+  result$n_local_maxima <- sum(diff(slopes) == -2)
+  if (result$n_local_maxima > 1L) {
+    result$shape_status <- "multiple_peaks"
+    return(result)
+  }
+
+  level <- result$baseline + result$prominence / 2
+  if (level <= result$baseline || level >= classification$height) {
+    return(result)
+  }
+
+  # Both endpoints are below the level. Interpolate from the closest samples
+  # at or below it toward the apex so exact hits retain the sampled time.
+  below <- which(value <= level)
+  outer <- c(max(below[below < apex]), min(below[below > apex]))
+  inner <- outer + c(1L, -1L)
+  fraction <- (level - value[outer]) / (value[inner] - value[outer])
+  crossing <- time[outer] + fraction * (time[inner] - time[outer])
+  width <- diff(crossing)
+  if (
+    !is.finite(width) || crossing[1] >= time[apex] || crossing[2] <= time[apex]
+  ) {
+    return(result)
+  }
+
+  result$half_height_left <- crossing[[1L]]
+  result$half_height_right <- crossing[[2L]]
+  result$fwhm <- width
+  result$shape_status <- "single_peak"
+  result
+}
+
 #' Review candidate ion signals in a retention window
 #'
 #' Extract one ion chromatogram per target. Report a unique interior apex
@@ -352,6 +414,8 @@
 #'   `tolerance_unit = "ppm"`.
 #' @param tolerance_unit Either `"mz"` or `"ppm"`.
 #' @param min_height A finite nonnegative raw-trace height threshold.
+#' @param peak_shape A single logical flag. When `TRUE`, add bounded raw XIC
+#'   peak-shape diagnostics to `summary`.
 #'
 #' @details
 #' The operation is deliberately bounded. It requires the selected MS stream to
@@ -382,8 +446,26 @@
 #'   trapezoid `area`, `status`, `evidence`, competing candidate IDs,
 #'   `saturation_unknown`, and `point_links`. `traces` is a named list of
 #'   target-contextualized XIC tibbles; each has the original
-#'   [measure_ms_trace()] columns and processing attribute. `processing` records
-#'   the global selectors and one XIC processing record per target.
+#'   [measure_ms_trace()] columns and processing attribute. When `peak_shape` is
+#'   `TRUE`, `summary` also reports `apex_scan_id`, the endpoint baseline,
+#'   prominence, the number of interior local maxima, interpolated half-height
+#'   crossings, `fwhm`, and `shape_status`. `processing` records the global
+#'   selectors and one XIC processing record per target.
+#'
+#' @section Peak-shape diagnostics:
+#' When requested, diagnostics use only finite raw XIC rows selected by
+#' `time_range`. The baseline is the larger of the first and last selected
+#' intensities, and prominence is the raw apex height minus that baseline.
+#' An interior plateau counts as one local maximum if both neighbors are lower.
+#' For a single peak, `half_height_left` and `half_height_right` are the nearest
+#' times the trace crosses the baseline plus half the prominence, using linear
+#' interpolation. Their difference is the full width at half maximum (`fwhm`)
+#' in the stream's time unit. This leaves raw area and height unchanged.
+#'
+#' The `shape_status` is `single_peak` for a measured width or `multiple_peaks`
+#' when extra local maxima preclude a width. It is `unavailable` without a
+#' unique detected interior apex or if the crossings cannot be represented.
+#' Competing candidates can share the same shape and remain ambiguous.
 #'
 #' @examples
 #' context <- measure_record(
@@ -429,7 +511,8 @@ measure_ms_targets <- function(
   ...,
   tolerance,
   tolerance_unit,
-  min_height = 0
+  min_height = 0,
+  peak_shape = FALSE
 ) {
   rlang::check_dots_empty()
   validate_measure_acquisition(x)
@@ -442,6 +525,11 @@ measure_ms_targets <- function(
     length = 1L,
     nonnegative = TRUE
   )[[1L]]
+  if (!identical(peak_shape, TRUE) && !identical(peak_shape, FALSE)) {
+    .ms_targets_abort(
+      "`peak_shape` must be a single non-missing logical value."
+    )
+  }
   target_tbl <- .ms_targets_validate_targets(targets)
 
   summary_reserved <- c(
@@ -461,6 +549,9 @@ measure_ms_targets <- function(
     "point_links",
     "trace_processing"
   )
+  if (peak_shape) {
+    summary_reserved <- c(summary_reserved, names(.ms_targets_empty_shape()))
+  }
   label_columns <- setdiff(names(target_tbl), c("candidate_id", "ion_id", "mz"))
   conflicting_labels <- intersect(label_columns, summary_reserved)
   if (length(conflicting_labels) > 0L) {
@@ -574,6 +665,10 @@ measure_ms_targets <- function(
   )
   summary$identity_claim <- rep("none", n_targets)
   summary$point_links <- lapply(classifications, `[[`, "point_links")
+  if (peak_shape) {
+    shapes <- lapply(classifications, .ms_targets_peak_shape)
+    summary <- dplyr::bind_cols(summary, dplyr::bind_rows(shapes))
+  }
 
   target_processing <- target_tbl
   target_processing$mz_lower <- summary$mz_lower
@@ -600,6 +695,19 @@ measure_ms_targets <- function(
     identity_claim = "none",
     targets = target_processing
   )
+  if (peak_shape) {
+    processing$peak_shape <- list(
+      version = 1L,
+      source = "raw_selected_xic",
+      window = "time_range_closed",
+      baseline = "max(first,last)",
+      prominence = "apex_height_minus_baseline",
+      local_maxima = "strictly_higher_than_both_neighbors_plateaus_once",
+      crossing = "nearest_piecewise_linear_at_baseline_plus_half_prominence",
+      multiple_peaks = "retain_diagnostics_without_fwhm",
+      unavailable = "collapsed_or_nonfinite_shape"
+    )
+  }
 
   list(
     summary = summary,
