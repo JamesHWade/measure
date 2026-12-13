@@ -9,6 +9,10 @@
   before matching a reference through a member whose method is unknown
   (#234).
 
+* `measure_ms_coherence()` compares ion traces with a selected peak and
+  returns the original apex scan, a reduced spectrum and the evidence for
+  including or excluding each ion (#99).
+
 * `measure_ms_targets(peak_shape = TRUE)` reports the apex scan, prominence
   and interpolated width at half height for a single peak. Multiple local
   maxima remain visible without a width estimate (#99).
