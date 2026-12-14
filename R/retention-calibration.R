@@ -1,3 +1,38 @@
+.retention_grid_log_integrals <- function(exposures, slopes) {
+  result <- matrix(
+    NA_real_,
+    nrow = length(slopes),
+    ncol = length(exposures)
+  )
+
+  for (exposure_index in seq_along(exposures)) {
+    exposure <- exposures[[exposure_index]]
+    duration <- as.numeric(exposure$duration)
+    start <- as.numeric(exposure$start)
+    end <- as.numeric(exposure$end)
+    scale <- slopes * max(c(start, end))
+    total <- numeric(length(slopes))
+    for (segment_index in seq_along(duration)) {
+      exponent <- slopes * (end[[segment_index]] - start[[segment_index]])
+      segment <- exp(
+        slopes * start[[segment_index]] - scale
+      ) *
+        duration[[segment_index]] *
+        .retention_exp_ratio(exponent)
+      if (!all(is.finite(segment)) || any(segment <= 0)) {
+        cli::cli_abort("A segment weight is outside the numerical range.")
+      }
+      total <- total + segment
+    }
+    if (!all(is.finite(total)) || any(total <= 0)) {
+      cli::cli_abort("The weighted fraction is outside the numerical range.")
+    }
+    result[, exposure_index] <- scale + log(total)
+  }
+
+  result
+}
+
 .retention_calibrate <- function(exposures, hold_up_time, slope_bounds) {
   log_t0 <- log(hold_up_time)
 
@@ -19,12 +54,16 @@
   upper <- slope_bounds[[2L]]
   span <- upper - lower
   grid <- seq(lower, upper, length.out = 1001L)
-  grid_objective <- vapply(grid, objective, numeric(1))
+  grid_log_integrals <- .retention_grid_log_integrals(exposures, grid)
+  centered <- grid_log_integrals - log_t0
+  centered <- centered - rowMeans(centered)
+  grid_objective <- rowSums(centered^2)
 
   flat_tolerance <- 1e-12 * max(1, max(abs(grid_objective)))
   if (diff(range(grid_objective)) <= flat_tolerance) {
     cli::cli_abort(
-      "The LSS slope is ambiguous: the bounded objective is effectively flat."
+      "The LSS slope is ambiguous: the bounded objective is effectively flat.",
+      class = "measure_retention_calibration_error"
     )
   }
   # Refine every sampled basin, including the first and last intervals.
@@ -51,7 +90,8 @@
     1e-6 * max(1, best[["loss"]])
   if (diff(range(minima[comparable, "slope"])) > max(1e-8, 1e-7 * span)) {
     cli::cli_abort(
-      "The LSS slope is ambiguous. Multiple minima have similar residual sums of squares."
+      "The LSS slope is ambiguous. Multiple minima have similar residual sums of squares.",
+      class = "measure_retention_calibration_error"
     )
   }
 
@@ -61,7 +101,10 @@
     best[["slope"]] - lower <= bound_tolerance ||
       upper - best[["slope"]] <= bound_tolerance
   ) {
-    cli::cli_abort("The LSS slope is bound by {.arg slope_bounds}.")
+    cli::cli_abort(
+      "The LSS slope is bound by {.arg slope_bounds}.",
+      class = "measure_retention_calibration_error"
+    )
   }
 
   best_moments <- moments(best[["slope"]])
@@ -70,20 +113,25 @@
   residuals <- centered - ln_k0
   if (!is.finite(ln_k0) || ln_k0 <= -100 || ln_k0 >= 100) {
     cli::cli_abort(
-      "The fitted {.field ln_k0} must lie strictly inside (-100, 100)."
+      "The fitted {.field ln_k0} must lie strictly inside (-100, 100).",
+      class = "measure_retention_calibration_error"
     )
   }
 
   mean_fraction <- unname(best_moments["mean_fraction", ])
   if (diff(range(mean_fraction)) < 1e-5) {
     cli::cli_abort(
-      "The LSS slope is poorly determined: weighted fractions are nearly identical."
+      "The LSS slope is poorly determined: weighted fractions are nearly identical.",
+      class = "measure_retention_calibration_error"
     )
   }
   jacobian <- cbind(ln_k0 = rep(-1, length(exposures)), slope = mean_fraction)
   condition_number <- kappa(jacobian, exact = TRUE)
   if (!is.finite(condition_number) || condition_number > 1e8) {
-    cli::cli_abort("The LSS calibration Jacobian is ill-conditioned.")
+    cli::cli_abort(
+      "The LSS calibration Jacobian is ill-conditioned.",
+      class = "measure_retention_calibration_error"
+    )
   }
 
   sigma <- sqrt(sum(residuals^2) / (length(exposures) - 2L))

@@ -119,7 +119,10 @@ measure_retention_fit <- function(
   }
   observed <- runs$status == "observed"
   if (sum(observed) < 3L) {
-    cli::cli_abort("At least three observed retention times are required.")
+    cli::cli_abort(
+      "At least three observed retention times are required.",
+      class = "measure_retention_calibration_error"
+    )
   }
   exposures <- Map(
     function(i, time) {
@@ -129,7 +132,8 @@ measure_retention_fit <- function(
           time > max(profile$time)
       ) {
         cli::cli_abort(
-          "Observed times must follow transit and fall within the analytical window."
+          "Observed times must follow transit and fall within the analytical window.",
+          class = "measure_retention_calibration_error"
         )
       }
       .retention_exposure(profile, time)
@@ -169,7 +173,8 @@ measure_retention_fit <- function(
   ]
   if (length(supported) < 2L || diff(range(supported)) < 1e-5) {
     cli::cli_abort(
-      "At least two distinct effective fractions at fitted peaks are required."
+      "At least two distinct effective fractions at fitted peaks are required.",
+      class = "measure_retention_calibration_error"
     )
   }
   fit$runs$used <- observed

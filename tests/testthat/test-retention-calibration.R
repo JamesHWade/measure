@@ -103,6 +103,60 @@ test_that("mixed-gradient LSS calibration uses the returned moments", {
   expect_equal(fit$residuals, rep(0, length(exposures)), tolerance = 1e-7)
 })
 
+test_that("the slope grid agrees with scalar exposure moments", {
+  hold_up_time <- 1.2
+  slopes <- seq(0, 100, length.out = 1001)
+  exposures <- list(
+    list(
+      duration = c(0.7, 0.4, 0.2),
+      start = c(0.1, 0.62, 0.18),
+      end = c(0.62, 0.18, 0.180000000001)
+    ),
+    list(
+      duration = c(1e-200, 0.3, 2e-200),
+      start = c(0.05, 0.3, 0.8),
+      end = c(0.2, 0.300000000001, 0.65)
+    ),
+    list(
+      duration = c(1e200, 0.5),
+      start = c(0.2, 0.75),
+      end = c(0.55, 0.25)
+    ),
+    list(
+      duration = c(0.3, 0.8, 0.4),
+      start = c(0.35, 0.55, 0.9),
+      end = c(0.35, 0.9, 0.4)
+    )
+  )
+
+  scalar <- t(vapply(
+    slopes,
+    function(slope) {
+      vapply(
+        exposures,
+        function(exposure) {
+          .retention_moment(exposure, slope)[["log_integral"]]
+        },
+        numeric(1)
+      )
+    },
+    numeric(length(exposures))
+  ))
+  grid <- .retention_grid_log_integrals(exposures, slopes)
+
+  expect_equal(grid, scalar, tolerance = 1e-10)
+
+  scalar_centered <- scalar - log(hold_up_time)
+  scalar_centered <- scalar_centered - rowMeans(scalar_centered)
+  grid_centered <- grid - log(hold_up_time)
+  grid_centered <- grid_centered - rowMeans(grid_centered)
+  expect_equal(
+    rowSums(grid_centered^2),
+    rowSums(scalar_centered^2),
+    tolerance = 1e-10
+  )
+})
+
 test_that("ambiguous and weak retention data are rejected", {
   ambiguous <- lapply(c(0.2, 0.2, 0.2), function(fraction) {
     list(duration = 1, start = fraction, end = fraction)
