@@ -575,6 +575,17 @@ objectives
   space
 - [`measure_method_extend()`](https://jameshwade.github.io/measure/dev/reference/measure_method_extend.md)
   : Extend a reproducible chromatography method design
+- [`measure_retention_method()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_method.md)
+  [`measure_retention_time()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_method.md)
+  : Predict ideal LC retention under a binary gradient
+- [`measure_retention_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
+  [`predict(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
+  [`print(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
+  [`summary(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
+  [`tidy(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
+  : Fit a linear solvent strength model to scouting runs
+- [`measure_retention_track()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_track.md)
+  : Prepare one correspondence track for retention-model fitting
 - [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
   [`print(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
   [`summary(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)

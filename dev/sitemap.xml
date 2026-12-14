@@ -15,6 +15,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ir-band.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-methods.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-retention.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ms1-targets.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-tidymodels.html</loc></url>
@@ -181,6 +182,9 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_report_sections.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_reproducibility.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_results.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_retention_method.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_retention_track.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_role_vocabulary_map.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_sample_types.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.html</loc></url>

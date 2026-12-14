@@ -21,6 +21,8 @@ Task-oriented guides for solving specific problems
   batch](https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.md):
 - [Plan and review an LC scouting
   run](https://jameshwade.github.io/measure/dev/articles/howto-lc-methods.md):
+- [Predict retention on a held-out LC
+  gradient](https://jameshwade.github.io/measure/dev/articles/howto-lc-retention.md):
 - [How-to: extend measure with a technique
   pack](https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.md):
 - [How-to: integrating with

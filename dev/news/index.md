@@ -2,6 +2,26 @@
 
 ## measure 0.0.1.9004
 
+- [`measure_retention_track()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_track.md)
+  prepares a correspondence track for retention fitting. It keeps
+  assignment revisions and withholds ambiguous or conflicting peaks from
+  estimation ([\#98](https://github.com/JamesHWade/measure/issues/98),
+  [\#100](https://github.com/JamesHWade/measure/issues/100)).
+
+- [`measure_retention_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
+  fits a linear solvent strength model to one analyte across scouting
+  runs. Inspect residuals, excluded observations and standard errors,
+  then use [`predict()`](https://rdrr.io/r/stats/predict.html) on a new
+  gradient ([\#100](https://github.com/JamesHWade/measure/issues/100)).
+
+- [`measure_retention_method()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_method.md)
+  and
+  [`measure_retention_time()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_method.md)
+  predict retention under binary LC gradients from known linear solvent
+  strength coefficients. Predictions distinguish a peak at the
+  acquisition endpoint from one outside the available window
+  ([\#100](https://github.com/JamesHWade/measure/issues/100)).
+
 - [`measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
   reports solvent use by phase and channel with
   `tidy(program, "solvent")`. It rejects ambiguous solvent names and

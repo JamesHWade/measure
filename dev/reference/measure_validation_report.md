@@ -342,7 +342,7 @@ print(report)
 #> 
 #> ── Provenance ──
 #> 
-#> Generated: 2026-12-14 03:23:23.954976
+#> Generated: 2026-12-14 11:48:10.95683
 #> R version: 4.6.2
 #> measure version: 0.0.1.9004
 #> 
