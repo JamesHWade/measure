@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* `measure_retention_track()` prepares a correspondence track for
+  retention fitting. It keeps assignment revisions and withholds
+  ambiguous or conflicting peaks from estimation (#98, #100).
+
 * `measure_retention_fit()` fits a linear solvent strength model to one
   analyte across scouting runs. Inspect residuals, excluded observations
   and standard errors, then use `predict()` on a new gradient (#100).
