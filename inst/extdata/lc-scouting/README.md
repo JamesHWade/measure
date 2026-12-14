@@ -5,7 +5,7 @@ Martin Seifrid, Dennis Fedotov, Tony C Wu, Shi Xuan Leong, Felix
 Strieth-Kalthoff and Alan Aspuru-Guzik (2026), *MoSeS Enables Autonomous
 Chromatography Operation through Programmable Analytical Expertise*, v1,
 [Zenodo 22109729](https://doi.org/10.5281/zenodo.22109729).
-The source and these two derived CSV files are licensed under
+The source and these three derived CSV files are licensed under
 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
 
 The source in `results.zip` is
@@ -32,6 +32,23 @@ The remaining rows are simulations and are excluded.
   Nonfinite times are missing. Blank fields represent unavailable values.
   The assignments are the study authors' analyses. They have not been
   independently confirmed.
+* `widths.csv` has the same keys and row order as `peaks.csv`.
+  `reported_fwhm` is the experiment JSON's per-target `fwhms` in minutes.
+  `fwhm_min` carries a width into fitting only for an observed assignment
+  with a finite, positive value. The dimensionless `source_resolution`
+  and `source_critical_resolution` preserve the per-target `peak_resolutions`
+  and run-level `critical_resolution`, respectively. Nonfinite values are blank.
+
+The study software [records fitted UV widths and calls a fitted-peak
+resolution routine](https://github.com/fsk-lab/lcbo/blob/35098fb88e19cdc0786ed416dec92aa9f833cc2f/lcbo/routines/experiment.py#L130-L175).
+For context, MoSeS 1.0.0 calculates [width on the time axis](https://gitlab.com/aspuru-guzik-group/self-driving-lab/instruments/moses/-/blob/f8aaa937591548dacf8b669657bc4d7dfb4a997a/src/moses/datatypes/peak.py#L143-162)
+and uses [asymmetry and relative height](https://gitlab.com/aspuru-guzik-group/self-driving-lab/instruments/moses/-/blob/f8aaa937591548dacf8b669657bc4d7dfb4a997a/src/moses/datatypes/peak.py#L191-225)
+when scoring [neighbors in the full peak list](https://gitlab.com/aspuru-guzik-group/self-driving-lab/instruments/moses/-/blob/f8aaa937591548dacf8b669657bc4d7dfb4a997a/src/moses/datatypes/peak.py#L880-1006).
+That implementation assigns 0.01 to shared peaks. In this archive all 41
+targets sharing a time have that value. Keep it as a source code for
+unresolved assignments. The exact software revision used for collection
+is unverified. The example calculates Gaussian resolution separately using
+only the seven targets.
 
 No chromatograms, spectra or instrument calibration records are included.
 The software example uses declared assumptions for the timing constants

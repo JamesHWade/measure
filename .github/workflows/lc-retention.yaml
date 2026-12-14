@@ -35,9 +35,14 @@ jobs:
           python -m pip install scipy
           Rscript tools/chromatography/scouting/report.R "$RUNNER_TEMP"
           python tools/chromatography/scouting/verify.py inst/extdata/lc-scouting "$RUNNER_TEMP/report.csv"
+          python tools/chromatography/scouting/verify_widths.py inst/extdata/lc-scouting "$RUNNER_TEMP"
       - uses: actions/upload-artifact@v4
         with:
           name: lc-retention
           path: |
             ${{ runner.temp }}/report.csv
+            ${{ runner.temp }}/width-report.csv
+            ${{ runner.temp }}/panel-report.csv
+            ${{ runner.temp }}/pairs.csv
+            ${{ runner.temp }}/decisions.csv
             ${{ runner.temp }}/howto-lc-retention.html
