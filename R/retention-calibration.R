@@ -20,12 +20,16 @@
         duration[[segment_index]] *
         .retention_exp_ratio(exponent)
       if (!all(is.finite(segment)) || any(segment <= 0)) {
-        cli::cli_abort("A segment weight is outside the numerical range.")
+        .retention_numerical_error(
+          "A segment weight is outside the numerical range."
+        )
       }
       total <- total + segment
     }
     if (!all(is.finite(total)) || any(total <= 0)) {
-      cli::cli_abort("The weighted fraction is outside the numerical range.")
+      .retention_numerical_error(
+        "The weighted fraction is outside the numerical range."
+      )
     }
     result[, exposure_index] <- scale + log(total)
   }

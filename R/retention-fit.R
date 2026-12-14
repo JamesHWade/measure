@@ -351,7 +351,9 @@ predict.measure_retention_fit <- function(object, newdata, ...) {
     variance <- drop(gradient %*% fit$covariance %*% gradient)
     row$std_error <- scale * sqrt(max(0, variance))
     if (!is.finite(row$std_error)) {
-      cli::cli_abort("The retention time standard error is not representable.")
+      .retention_numerical_error(
+        "The retention time standard error is not representable."
+      )
     }
     row
   })

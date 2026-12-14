@@ -1,5 +1,13 @@
 # Internal linear-solvent-strength transport calculations.
 
+.retention_numerical_error <- function(message, call = rlang::caller_env()) {
+  cli::cli_abort(
+    message,
+    class = "measure_retention_numerical_error",
+    call = call
+  )
+}
+
 .retention_exp_ratio <- function(x) {
   result <- expm1(x) / x
   result[x == 0] <- 1
@@ -41,7 +49,9 @@
 
 .retention_segment_root <- function(duration, exponent, proportion) {
   if (!is.finite(proportion) || proportion <= 0 || proportion > 1) {
-    cli::cli_abort("Cannot resolve the crossing within this gradient segment.")
+    .retention_numerical_error(
+      "Cannot resolve the crossing within this gradient segment."
+    )
   }
   relative <- if (exponent == 0) {
     proportion
@@ -56,7 +66,9 @@
       !is.finite(result) ||
       result <= 0
   ) {
-    cli::cli_abort("Cannot resolve the crossing within this gradient segment.")
+    .retention_numerical_error(
+      "Cannot resolve the crossing within this gradient segment."
+    )
   }
   result
 }
@@ -76,7 +88,9 @@
     exp(slope * exposure$start - ln_k0) *
     .retention_exp_ratio(exponent)
   if (!all(is.finite(segment_integral)) || any(segment_integral <= 0)) {
-    cli::cli_abort("A segment integral is outside the numerical range.")
+    .retention_numerical_error(
+      "A segment integral is outside the numerical range."
+    )
   }
   cumulative <- cumsum(segment_integral)
   index <- match(TRUE, cumulative >= t0)
@@ -98,7 +112,9 @@
 
   retention_time <- zeta + transit
   if (!is.finite(retention_time) || retention_time <= transit) {
-    cli::cli_abort("The adjusted retention time is below numerical precision.")
+    .retention_numerical_error(
+      "The adjusted retention time is below numerical precision."
+    )
   }
   # The crossing was bracketed inside the clipped exposure. Re-adding
   # transit can round one unit beyond the endpoint.
@@ -116,13 +132,17 @@
     exp(slope * start - scale) *
     .retention_exp_ratio(exponent)
   if (!all(is.finite(scaled)) || any(scaled <= 0)) {
-    cli::cli_abort("A segment weight is outside the numerical range.")
+    .retention_numerical_error(
+      "A segment weight is outside the numerical range."
+    )
   }
   segment_mean <- start + (end - start) * .retention_mean_ratio(exponent)
   total <- sum(scaled)
   weighted <- sum(scaled * segment_mean)
   if (!is.finite(total) || !is.finite(weighted) || total <= 0) {
-    cli::cli_abort("The weighted fraction is outside the numerical range.")
+    .retention_numerical_error(
+      "The weighted fraction is outside the numerical range."
+    )
   }
   c(log_integral = scale + log(total), mean_fraction = weighted / total)
 }

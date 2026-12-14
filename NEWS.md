@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* `measure_retention_timing()` compares hold-up and gradient delays
+  across scouting runs. It refits each target with entire groups of
+  programs left out and reports timing errors in minutes (#100).
+
 * `measure_predict_separation()` estimates resolution between adjacent
   targets on a new LC gradient. If a target does not elute, the result
   retains each prediction and withholds all pair comparisons (#93, #100).
