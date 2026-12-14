@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* `measure_retention_width_fit()` estimates a peak-width model from
+  scouting observations and predicts FWHM in minutes. The fitted plate
+  count is specific to the analyte and system (#100, #108).
+
 * `measure_retention_track()` prepares a correspondence track for
   retention fitting. It keeps assignment revisions and withholds
   ambiguous or conflicting peaks from estimation (#98, #100).

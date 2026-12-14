@@ -382,6 +382,7 @@ reference:
   - measure_method_extend
   - measure_retention_method
   - measure_retention_fit
+  - measure_retention_width_fit
   - measure_retention_track
   - measure_separation_objectives
   - is_measure_separation_objectives

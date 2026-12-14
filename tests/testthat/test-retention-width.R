@@ -1,0 +1,147 @@
+width_method <- function(id, b, end = 15, delay = 0.125) {
+  program <- measure_gradient_program(
+    data.frame(time = c(0, end), A = 1 - b, B = b),
+    flow_rate = 0.5,
+    temperature = 30,
+    detector_delay = delay,
+    method_id = id,
+    instrument_id = "LC-1",
+    column_id = "C18"
+  )
+  measure_retention_method(program, "B", "water-ACN", 0.5, 0.25)
+}
+
+width_fixture <- function() {
+  b <- c(0.2, 0.3, 0.4, 0.5)
+  t <- 0.5 * (1 + exp(4 - 8 * b))
+  observations <- data.frame(
+    run_id = paste0("r", 1:4),
+    method_id = LETTERS[1:4],
+    method_revision = "method-v1",
+    source_id = paste0("trace", 1:4),
+    analyte_id = "target",
+    feature_id = "p1",
+    assignment_revision = "review-1",
+    status = "observed",
+    time_unit = "min",
+    location = t + 0.125,
+    fwhm_min = sqrt(8 * log(2)) * t / 100 * exp(c(-0.2, 0.1, 0.2, -0.1))
+  )
+  list(
+    observations = observations,
+    methods = rev(Map(width_method, LETTERS[1:4], b))
+  )
+}
+
+test_that("a known isocratic plate count and conditional uncertainty are recovered", {
+  retention <- do.call(measure_retention_fit, width_fixture())
+  fit <- measure_retention_width_fit(retention, width_revision = "review-2")
+  expect_identical(fit$retention, retention)
+  expect_identical(summary(fit)$width_revision, "review-2")
+  expect_output(print(fit), "Widths used: 4 of 4")
+  expect_equal(tidy(fit)$estimate, 10000, tolerance = 1e-7)
+  expected_se <- sqrt(0.1 / 3) / 2
+  expect_equal(tidy(fit)$std.error, 20000 * expected_se, tolerance = 1e-7)
+  runs <- tidy(fit, "runs")
+  expect_identical(runs[names(retention$runs)], retention$runs)
+  expect_equal(
+    runs$log_width_residual,
+    c(-0.2, 0.1, 0.2, -0.1),
+    tolerance = 1e-7
+  )
+  expect_equal(runs$width_residual, runs$fwhm_min - runs$predicted_fwhm)
+  expect_identical(runs$width_status, rep("used", 4))
+
+  methods <- list(width_method("new", 0.35), width_method("early", 0.6))
+  pred <- predict(fit, methods)
+  expected <- 0.5 * (1 + exp(4 - 8 * c(0.35, 0.6))) * sqrt(8 * log(2)) / 100
+  expect_equal(pred$fwhm_min, expected, tolerance = 1e-7)
+  expect_equal(pred$fwhm_std_error, expected * expected_se, tolerance = 1e-7)
+  expect_identical(pred$width_extrapolated, c(FALSE, TRUE))
+  expect_identical(
+    pred[names(predict(retention, methods))],
+    predict(retention, methods)
+  )
+  expect_identical(pred$width_revision, rep("review-2", 2))
+
+  path <- withr::local_tempfile()
+  saveRDS(fit, path)
+  expect_identical(predict(readRDS(path), methods), pred)
+  expect_error(predict(fit, width_method("A", 0.3)), "revision")
+  expect_error(predict(fit, width_method("new", 0.3, delay = 0.5)), "timing")
+})
+
+test_that("no width or support claim is made for a censored prediction", {
+  input <- width_fixture()
+  runs <- input$observations
+  runs$fwhm_min[1] <- NA_real_
+  absent <- runs[1, ]
+  absent$run_id <- "absent"
+  absent$location <- NA_real_
+  absent$feature_id <- NA_character_
+  absent$status <- "missing"
+  retention <- measure_retention_fit(rbind(runs, absent), input$methods)
+  fit <- measure_retention_width_fit(retention)
+  expect_identical(summary(fit)$excluded, 2L)
+  expect_identical(
+    tidy(fit, "runs")$width_status[c(1, 5)],
+    c("missing_width", "unobserved")
+  )
+  same <- predict(fit, input$methods[[4]])
+  expect_true(same$width_extrapolated)
+  expect_false(same$extrapolated)
+  pred <- predict(fit, width_method("short", 0.2, end = 1))
+  expect_identical(pred$status, "not_eluted")
+  expect_identical(pred$fwhm_min, NA_real_)
+  expect_identical(pred$fwhm_std_error, NA_real_)
+  expect_identical(pred$width_extrapolated, NA)
+
+  retention$runs$fwhm_min[5] <- 0.1
+  expect_error(measure_retention_width_fit(retention), "observed")
+})
+
+test_that("width calibration excludes a measured peak modeled beyond acquisition", {
+  input <- width_fixture()
+  obs <- input$observations
+  # The fourth injection ends after the measured time but before its
+  # fitted crossing. It informs retention without supplying a model width.
+  obs$location[4] <- 0.95
+  input$methods[[1]] <- width_method("D", 0.5, end = 0.96)
+  fit <- measure_retention_width_fit(measure_retention_fit(obs, input$methods))
+  runs <- tidy(fit, "runs")
+  expect_true(runs$used[4])
+  expect_identical(runs$width_status[4], "not_eluted")
+  expect_false(runs$width_used[4])
+  expect_identical(runs$fwhm_min[4], obs$fwhm_min[4])
+  expect_identical(runs$predicted_fwhm[4], NA_real_)
+  expect_identical(runs$log_width_residual[4], NA_real_)
+})
+
+test_that("width inputs and the original retention evidence are checked", {
+  fit <- do.call(measure_retention_fit, width_fixture())
+  expect_error(measure_retention_width_fit(list()), "LSS")
+  expect_error(measure_retention_width_fit(fit, " "), "width_revision")
+  for (value in list(Inf, -1, 0, NaN, "1", as.difftime(1, units = "mins"))) {
+    bad <- fit
+    bad$runs$fwhm_min <- value
+    expect_error(measure_retention_width_fit(bad), "fwhm_min")
+  }
+  bad <- fit
+  bad$runs$fwhm_min <- NULL
+  expect_error(measure_retention_width_fit(bad), "fwhm_min")
+  bad <- fit
+  bad$runs$fwhm_min[1:2] <- NA_real_
+  expect_error(measure_retention_width_fit(bad), "three")
+  bad <- fit
+  bad$runs$method_revision[1] <- "unknown"
+  expect_error(measure_retention_width_fit(bad), "method IDs")
+  bad <- fit
+  bad$coefficients[["slope"]] <- 3
+  expect_error(measure_retention_width_fit(bad), "fitted times")
+  bad <- fit
+  bad$runs$width_used <- TRUE
+  expect_error(measure_retention_width_fit(bad), "diagnostic")
+  bad <- fit
+  bad$runs$fwhm_min <- 1e-250
+  expect_error(measure_retention_width_fit(bad), "numerical range")
+})
