@@ -92,3 +92,23 @@ and the four resource summaries. The cycle occupies 11.5 minutes, including
 The numerical tolerances are 2e-12 absolute and relative in the reported
 units. This checks the integration and unit conversions. It gives no evidence
 about the delivery accuracy of an instrument.
+
+## Check LC retention from known coefficients
+
+With the checked-out package installed, run the following from the repository
+root. Python uses only the standard library.
+
+```sh
+WORK=$(mktemp -d)
+Rscript tools/chromatography/retention-time.R "$WORK/times.json"
+python3 tools/chromatography/retention-time.py "$WORK/times.json"
+```
+
+The R capture covers 15 constructed programs and coefficient sets, including
+a flat segment, near-flat ramps, changes of direction, a late crossing after
+a reversal, an exact endpoint and right censoring. The Python reference uses
+80-digit decimal arithmetic and 100 bisections of the acquisition window.
+It checks status, time, an isolated detector shift and a negative control
+that omits the dwell hold. The time comparison allows absolute and relative
+tolerances of 2e-12 in minutes. The comparison checks transport arithmetic
+under declared inputs. It does not measure instrument delays.

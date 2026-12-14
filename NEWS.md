@@ -1,5 +1,18 @@
 # measure 0.0.1.9004
 
+* `measure_retention_track()` prepares a correspondence track for
+  retention fitting. It keeps assignment revisions and withholds
+  ambiguous or conflicting peaks from estimation (#98, #100).
+
+* `measure_retention_fit()` fits a linear solvent strength model to one
+  analyte across scouting runs. Inspect residuals, excluded observations
+  and standard errors, then use `predict()` on a new gradient (#100).
+
+* `measure_retention_method()` and `measure_retention_time()` predict
+  retention under binary LC gradients from known linear solvent strength
+  coefficients. Predictions distinguish a peak at the acquisition endpoint
+  from one outside the available window (#100).
+
 * `measure_gradient_program()` reports solvent use by phase and channel
   with `tidy(program, "solvent")`. It rejects ambiguous solvent names and
   out-of-range fractions (#92).

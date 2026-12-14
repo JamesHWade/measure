@@ -1,0 +1,351 @@
+run_id,analyte_id,status,location,feature_id,reason,reported_time
+Experiment_1,Terpyridine,observed,0.7333000000000001,peak-2,named_peak,0.7333000000000001
+Experiment_1,2-Bromo-5-chloropyridine,unresolved,,,shared_time,2.0033000000000003
+Experiment_1,4-Bromo-2-nitrobenzoic acid,observed,1.1366333333333334,peak-3,named_peak,1.1366333333333334
+Experiment_1,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,1.4499666666666666,peak-4,named_peak,1.4499666666666666
+Experiment_1,"3,6-Dimethylcarbazole",observed,10.2133,peak-6,named_peak,10.2133
+Experiment_1,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,2.0033000000000003
+Experiment_1,3-Chloro-benzo[B]thiophene-2-carboxylic acid,unresolved,,,shared_time,2.0033000000000003
+Experiment_2,Terpyridine,unresolved,,,shared_time,0.6799333333333334
+Experiment_2,2-Bromo-5-chloropyridine,unresolved,,,shared_time,0.8766
+Experiment_2,4-Bromo-2-nitrobenzoic acid,unresolved,,,shared_time,0.6799333333333334
+Experiment_2,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,unresolved,,,shared_time,0.7699333333333334
+Experiment_2,"3,6-Dimethylcarbazole",observed,1.3899333333333335,peak-5,named_peak,1.3899333333333335
+Experiment_2,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,0.8766
+Experiment_2,3-Chloro-benzo[B]thiophene-2-carboxylic acid,unresolved,,,shared_time,0.7699333333333334
+Experiment_3,Terpyridine,observed,0.7066333333333333,peak-2,named_peak,0.7066333333333333
+Experiment_3,2-Bromo-5-chloropyridine,observed,1.4833,peak-6,named_peak,1.4833
+Experiment_3,4-Bromo-2-nitrobenzoic acid,observed,0.9166333333333334,peak-3,named_peak,0.9166333333333334
+Experiment_3,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,1.0066333333333335,peak-4,named_peak,1.0066333333333335
+Experiment_3,"3,6-Dimethylcarbazole",observed,4.236633333333334,peak-7,named_peak,4.236633333333334
+Experiment_3,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,1.3433000000000002
+Experiment_3,3-Chloro-benzo[B]thiophene-2-carboxylic acid,unresolved,,,shared_time,1.3433000000000002
+Experiment_4,Terpyridine,observed,0.7866166666666667,peak-2,named_peak,0.7866166666666667
+Experiment_4,2-Bromo-5-chloropyridine,observed,2.9699500000000003,peak-5,named_peak,2.9699500000000003
+Experiment_4,4-Bromo-2-nitrobenzoic acid,observed,1.5732833333333334,peak-3,named_peak,1.5732833333333334
+Experiment_4,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,2.7132833333333335,peak-4,named_peak,2.7132833333333335
+Experiment_4,"3,6-Dimethylcarbazole",missing,,,no_finite_time,
+Experiment_4,"1,3,5-Trimethoxybenzene",observed,3.2466166666666667,peak-6,named_peak,3.2466166666666667
+Experiment_4,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,3.7332833333333335,peak-7,named_peak,3.7332833333333335
+Experiment_34,Terpyridine,observed,0.9266333333333334,peak-2,named_peak,0.9266333333333334
+Experiment_34,2-Bromo-5-chloropyridine,observed,5.906633333333334,peak-4,named_peak,5.906633333333334
+Experiment_34,4-Bromo-2-nitrobenzoic acid,observed,3.1133,peak-3,named_peak,3.1133
+Experiment_34,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,8.709966666666666,peak-6,named_peak,8.709966666666666
+Experiment_34,"3,6-Dimethylcarbazole",observed,9.729966666666668,peak-8,named_peak,9.729966666666668
+Experiment_34,"1,3,5-Trimethoxybenzene",observed,8.316633333333334,peak-5,named_peak,8.316633333333334
+Experiment_34,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,8.869966666666667,peak-7,named_peak,8.869966666666667
+Experiment_35,Terpyridine,observed,0.8266333333333333,peak-3,named_peak,0.8266333333333333
+Experiment_35,2-Bromo-5-chloropyridine,observed,3.459966666666667,peak-5,named_peak,3.459966666666667
+Experiment_35,4-Bromo-2-nitrobenzoic acid,observed,1.9299666666666668,peak-4,named_peak,1.9299666666666668
+Experiment_35,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,3.5966333333333336,peak-6,named_peak,3.5966333333333336
+Experiment_35,"3,6-Dimethylcarbazole",observed,8.986633333333334,peak-9,named_peak,8.986633333333334
+Experiment_35,"1,3,5-Trimethoxybenzene",observed,3.8733,peak-7,named_peak,3.8733
+Experiment_35,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,4.4533000000000005,peak-8,named_peak,4.4533000000000005
+Experiment_36,Terpyridine,observed,0.8199500000000001,peak-3,named_peak,0.8199500000000001
+Experiment_36,2-Bromo-5-chloropyridine,observed,3.6132833333333334,peak-5,named_peak,3.6132833333333334
+Experiment_36,4-Bromo-2-nitrobenzoic acid,observed,1.8866166666666668,peak-4,named_peak,1.8866166666666668
+Experiment_36,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,3.9766166666666667,peak-6,named_peak,3.9766166666666667
+Experiment_36,"3,6-Dimethylcarbazole",missing,,,no_finite_time,
+Experiment_36,"1,3,5-Trimethoxybenzene",observed,4.226616666666667,peak-7,named_peak,4.226616666666667
+Experiment_36,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,5.29995,peak-8,named_peak,5.29995
+Experiment_42,Terpyridine,observed,0.8932833333333334,peak-2,named_peak,0.8932833333333334
+Experiment_42,2-Bromo-5-chloropyridine,observed,4.703283333333333,peak-4,named_peak,4.703283333333333
+Experiment_42,4-Bromo-2-nitrobenzoic acid,observed,2.6399500000000002,peak-3,named_peak,2.6399500000000002
+Experiment_42,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,6.139950000000001,peak-6,named_peak,6.139950000000001
+Experiment_42,"3,6-Dimethylcarbazole",observed,8.213283333333333,peak-8,named_peak,8.213283333333333
+Experiment_42,"1,3,5-Trimethoxybenzene",observed,5.753283333333334,peak-5,named_peak,5.753283333333334
+Experiment_42,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,6.656616666666667,peak-7,named_peak,6.656616666666667
+Experiment_44,Terpyridine,observed,1.2699666666666667,peak-4,named_peak,1.2699666666666667
+Experiment_44,2-Bromo-5-chloropyridine,observed,9.1233,peak-6,named_peak,9.1233
+Experiment_44,4-Bromo-2-nitrobenzoic acid,observed,6.019966666666667,peak-5,named_peak,6.019966666666667
+Experiment_44,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,unresolved,,,shared_time,9.539966666666666
+Experiment_44,"3,6-Dimethylcarbazole",observed,10.849966666666667,peak-9,named_peak,10.849966666666667
+Experiment_44,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,9.539966666666666
+Experiment_44,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,9.689966666666667,peak-8,named_peak,9.689966666666667
+Experiment_48,Terpyridine,observed,0.9833166666666667,peak-4,named_peak,0.9833166666666667
+Experiment_48,2-Bromo-5-chloropyridine,observed,4.873316666666667,peak-6,named_peak,4.873316666666667
+Experiment_48,4-Bromo-2-nitrobenzoic acid,observed,3.17665,peak-5,named_peak,3.17665
+Experiment_48,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,unresolved,,,shared_time,5.64665
+Experiment_48,"3,6-Dimethylcarbazole",observed,9.113316666666668,peak-9,named_peak,9.113316666666668
+Experiment_48,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,5.64665
+Experiment_48,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,6.243316666666667,peak-8,named_peak,6.243316666666667
+Experiment_51,Terpyridine,observed,0.8665833333333334,peak-3,named_peak,0.8665833333333334
+Experiment_51,2-Bromo-5-chloropyridine,observed,4.369916666666667,peak-5,named_peak,4.369916666666667
+Experiment_51,4-Bromo-2-nitrobenzoic acid,observed,2.39325,peak-4,named_peak,2.39325
+Experiment_51,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,5.539916666666667,peak-7,named_peak,5.539916666666667
+Experiment_51,"3,6-Dimethylcarbazole",observed,10.326583333333334,peak-9,named_peak,10.326583333333334
+Experiment_51,"1,3,5-Trimethoxybenzene",observed,5.289916666666667,peak-6,named_peak,5.289916666666667
+Experiment_51,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,6.659916666666667,peak-8,named_peak,6.659916666666667
+Experiment_54,Terpyridine,observed,1.0599166666666666,peak-3,named_peak,1.0599166666666666
+Experiment_54,2-Bromo-5-chloropyridine,observed,6.88325,peak-5,named_peak,6.88325
+Experiment_54,4-Bromo-2-nitrobenzoic acid,observed,4.146583333333334,peak-4,named_peak,4.146583333333334
+Experiment_54,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,9.879916666666666,peak-7,named_peak,9.879916666666666
+Experiment_54,"3,6-Dimethylcarbazole",observed,12.026583333333335,peak-9,named_peak,12.026583333333335
+Experiment_54,"1,3,5-Trimethoxybenzene",observed,9.149916666666668,peak-6,named_peak,9.149916666666668
+Experiment_54,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,10.16325,peak-8,named_peak,10.16325
+Experiment_55,Terpyridine,observed,0.9633166666666667,peak-4,named_peak,0.9633166666666667
+Experiment_55,2-Bromo-5-chloropyridine,observed,4.7999833333333335,peak-6,named_peak,4.7999833333333335
+Experiment_55,4-Bromo-2-nitrobenzoic acid,observed,3.0766500000000003,peak-5,named_peak,3.0766500000000003
+Experiment_55,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,unresolved,,,shared_time,5.586650000000001
+Experiment_55,"3,6-Dimethylcarbazole",observed,9.063316666666667,peak-9,named_peak,9.063316666666667
+Experiment_55,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,5.586650000000001
+Experiment_55,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,6.123316666666667,peak-8,named_peak,6.123316666666667
+Experiment_56,Terpyridine,observed,0.9066500000000001,peak-3,named_peak,0.9066500000000001
+Experiment_56,2-Bromo-5-chloropyridine,observed,4.643316666666667,peak-5,named_peak,4.643316666666667
+Experiment_56,4-Bromo-2-nitrobenzoic acid,observed,2.7299833333333337,peak-4,named_peak,2.7299833333333337
+Experiment_56,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,5.723316666666667,peak-7,named_peak,5.723316666666667
+Experiment_56,"3,6-Dimethylcarbazole",observed,11.19665,peak-9,named_peak,11.19665
+Experiment_56,"1,3,5-Trimethoxybenzene",observed,5.5066500000000005,peak-6,named_peak,5.5066500000000005
+Experiment_56,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,6.559983333333333,peak-8,named_peak,6.559983333333333
+Experiment_57,Terpyridine,observed,1.0699333333333334,peak-2,named_peak,1.0699333333333334
+Experiment_57,2-Bromo-5-chloropyridine,observed,8.419933333333335,peak-4,named_peak,8.419933333333335
+Experiment_57,4-Bromo-2-nitrobenzoic acid,observed,4.649933333333333,peak-3,named_peak,4.649933333333333
+Experiment_57,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,11.289933333333334,peak-6,named_peak,11.289933333333334
+Experiment_57,"3,6-Dimethylcarbazole",observed,12.783266666666668,peak-8,named_peak,12.783266666666668
+Experiment_57,"1,3,5-Trimethoxybenzene",observed,11.0266,peak-5,named_peak,11.0266
+Experiment_57,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,11.486600000000001,peak-7,named_peak,11.486600000000001
+Experiment_61,Terpyridine,observed,0.8799833333333333,peak-3,named_peak,0.8799833333333333
+Experiment_61,2-Bromo-5-chloropyridine,observed,4.5933166666666665,peak-5,named_peak,4.5933166666666665
+Experiment_61,4-Bromo-2-nitrobenzoic acid,observed,2.5299833333333335,peak-4,named_peak,2.5299833333333335
+Experiment_61,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,6.053316666666667,peak-7,named_peak,6.053316666666667
+Experiment_61,"3,6-Dimethylcarbazole",observed,11.859983333333334,peak-9,named_peak,11.859983333333334
+Experiment_61,"1,3,5-Trimethoxybenzene",observed,5.643316666666667,peak-6,named_peak,5.643316666666667
+Experiment_61,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,7.17665,peak-8,named_peak,7.17665
+Experiment_63,Terpyridine,observed,0.8232666666666667,peak-3,named_peak,0.8232666666666667
+Experiment_63,2-Bromo-5-chloropyridine,observed,3.6366,peak-5,named_peak,3.6366
+Experiment_63,4-Bromo-2-nitrobenzoic acid,observed,1.9299333333333335,peak-4,named_peak,1.9299333333333335
+Experiment_63,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,3.9966000000000004,peak-6,named_peak,3.9966000000000004
+Experiment_63,"3,6-Dimethylcarbazole",observed,11.963266666666668,peak-9,named_peak,11.963266666666668
+Experiment_63,"1,3,5-Trimethoxybenzene",observed,4.2232666666666665,peak-7,named_peak,4.2232666666666665
+Experiment_63,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,5.173266666666667,peak-8,named_peak,5.173266666666667
+Experiment_79,Terpyridine,observed,1.0899666666666668,peak-4,named_peak,1.0899666666666668
+Experiment_79,2-Bromo-5-chloropyridine,observed,5.6833,peak-6,named_peak,5.6833
+Experiment_79,4-Bromo-2-nitrobenzoic acid,observed,3.8233,peak-5,named_peak,3.8233
+Experiment_79,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,6.816633333333334,peak-8,named_peak,6.816633333333334
+Experiment_79,"3,6-Dimethylcarbazole",observed,9.636633333333334,peak-10,named_peak,9.636633333333334
+Experiment_79,"1,3,5-Trimethoxybenzene",observed,6.6033,peak-7,named_peak,6.6033
+Experiment_79,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,7.259966666666667,peak-9,named_peak,7.259966666666667
+Experiment_81,Terpyridine,observed,0.9632833333333334,peak-4,named_peak,0.9632833333333334
+Experiment_81,2-Bromo-5-chloropyridine,observed,5.586616666666667,peak-6,named_peak,5.586616666666667
+Experiment_81,4-Bromo-2-nitrobenzoic acid,observed,3.3066166666666668,peak-5,named_peak,3.3066166666666668
+Experiment_81,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,7.823283333333333,peak-8,named_peak,7.823283333333333
+Experiment_81,"3,6-Dimethylcarbazole",observed,11.636616666666667,peak-10,named_peak,11.636616666666667
+Experiment_81,"1,3,5-Trimethoxybenzene",observed,6.996616666666667,peak-7,named_peak,6.996616666666667
+Experiment_81,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,8.71995,peak-9,named_peak,8.71995
+Experiment_83,Terpyridine,observed,0.9966333333333334,peak-4,named_peak,0.9966333333333334
+Experiment_83,2-Bromo-5-chloropyridine,observed,6.109966666666667,peak-6,named_peak,6.109966666666667
+Experiment_83,4-Bromo-2-nitrobenzoic acid,observed,3.6066333333333334,peak-5,named_peak,3.6066333333333334
+Experiment_83,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,9.279966666666667,peak-8,named_peak,9.279966666666667
+Experiment_83,"3,6-Dimethylcarbazole",observed,11.413300000000001,peak-10,named_peak,11.413300000000001
+Experiment_83,"1,3,5-Trimethoxybenzene",observed,7.919966666666667,peak-7,named_peak,7.919966666666667
+Experiment_83,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,10.076633333333334,peak-9,named_peak,10.076633333333334
+Experiment_84,Terpyridine,observed,0.8899833333333333,peak-2,named_peak,0.8899833333333333
+Experiment_84,2-Bromo-5-chloropyridine,observed,4.853316666666667,peak-4,named_peak,4.853316666666667
+Experiment_84,4-Bromo-2-nitrobenzoic acid,observed,2.64665,peak-3,named_peak,2.64665
+Experiment_84,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,6.86665,peak-6,named_peak,6.86665
+Experiment_84,"3,6-Dimethylcarbazole",observed,10.403316666666667,peak-8,named_peak,10.403316666666667
+Experiment_84,"1,3,5-Trimethoxybenzene",observed,6.123316666666667,peak-5,named_peak,6.123316666666667
+Experiment_84,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,8.093316666666666,peak-7,named_peak,8.093316666666666
+Experiment_88,Terpyridine,observed,0.85665,peak-3,named_peak,0.85665
+Experiment_88,2-Bromo-5-chloropyridine,observed,4.283316666666667,peak-5,named_peak,4.283316666666667
+Experiment_88,4-Bromo-2-nitrobenzoic acid,observed,2.2666500000000003,peak-4,named_peak,2.2666500000000003
+Experiment_88,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,unresolved,,,shared_time,5.563316666666667
+Experiment_88,"3,6-Dimethylcarbazole",observed,9.69665,peak-8,named_peak,9.69665
+Experiment_88,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,5.563316666666667
+Experiment_88,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,6.933316666666667,peak-7,named_peak,6.933316666666667
+Experiment_92,Terpyridine,observed,0.8966333333333334,peak-2,named_peak,0.8966333333333334
+Experiment_92,2-Bromo-5-chloropyridine,observed,4.296633333333333,peak-4,named_peak,4.296633333333333
+Experiment_92,4-Bromo-2-nitrobenzoic acid,observed,2.6033,peak-3,named_peak,2.6033
+Experiment_92,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,unresolved,,,shared_time,4.9133000000000004
+Experiment_92,"3,6-Dimethylcarbazole",observed,8.2133,peak-7,named_peak,8.2133
+Experiment_92,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,4.9133000000000004
+Experiment_92,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,5.5333000000000006,peak-6,named_peak,5.5333000000000006
+Experiment_100,Terpyridine,observed,0.8832666666666668,peak-2,named_peak,0.8832666666666668
+Experiment_100,2-Bromo-5-chloropyridine,observed,4.5766,peak-4,named_peak,4.5766
+Experiment_100,4-Bromo-2-nitrobenzoic acid,observed,2.5299333333333336,peak-3,named_peak,2.5299333333333336
+Experiment_100,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,5.9866,peak-6,named_peak,5.9866
+Experiment_100,"3,6-Dimethylcarbazole",observed,9.833266666666667,peak-8,named_peak,9.833266666666667
+Experiment_100,"1,3,5-Trimethoxybenzene",observed,5.599933333333333,peak-5,named_peak,5.599933333333333
+Experiment_100,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,7.086600000000001,peak-7,named_peak,7.086600000000001
+Experiment_112,Terpyridine,observed,0.9032833333333333,peak-2,named_peak,0.9032833333333333
+Experiment_112,2-Bromo-5-chloropyridine,observed,5.353283333333334,peak-4,named_peak,5.353283333333334
+Experiment_112,4-Bromo-2-nitrobenzoic acid,observed,2.83995,peak-3,named_peak,2.83995
+Experiment_112,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,9.113283333333333,peak-6,named_peak,9.113283333333333
+Experiment_112,"3,6-Dimethylcarbazole",observed,10.783283333333333,peak-8,named_peak,10.783283333333333
+Experiment_112,"1,3,5-Trimethoxybenzene",observed,7.206616666666667,peak-5,named_peak,7.206616666666667
+Experiment_112,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,9.593283333333334,peak-7,named_peak,9.593283333333334
+Experiment_113,Terpyridine,observed,0.8899833333333333,peak-3,named_peak,0.8899833333333333
+Experiment_113,2-Bromo-5-chloropyridine,observed,4.819983333333334,peak-5,named_peak,4.819983333333334
+Experiment_113,4-Bromo-2-nitrobenzoic acid,observed,2.6299833333333336,peak-4,named_peak,2.6299833333333336
+Experiment_113,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,6.753316666666667,peak-7,named_peak,6.753316666666667
+Experiment_113,"3,6-Dimethylcarbazole",observed,15.153316666666667,peak-9,named_peak,15.153316666666667
+Experiment_113,"1,3,5-Trimethoxybenzene",observed,6.05665,peak-6,named_peak,6.05665
+Experiment_113,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,7.969983333333333,peak-8,named_peak,7.969983333333333
+Experiment_116,Terpyridine,observed,0.8133166666666667,peak-2,named_peak,0.8133166666666667
+Experiment_116,2-Bromo-5-chloropyridine,observed,3.50665,peak-4,named_peak,3.50665
+Experiment_116,4-Bromo-2-nitrobenzoic acid,observed,1.8333166666666667,peak-3,named_peak,1.8333166666666667
+Experiment_116,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,3.73665,peak-5,named_peak,3.73665
+Experiment_116,"3,6-Dimethylcarbazole",observed,10.239983333333333,peak-8,named_peak,10.239983333333333
+Experiment_116,"1,3,5-Trimethoxybenzene",observed,4.05665,peak-6,named_peak,4.05665
+Experiment_116,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,5.013316666666667,peak-7,named_peak,5.013316666666667
+Experiment_117,Terpyridine,observed,0.9433,peak-3,named_peak,0.9433
+Experiment_117,2-Bromo-5-chloropyridine,observed,5.396633333333334,peak-5,named_peak,5.396633333333334
+Experiment_117,4-Bromo-2-nitrobenzoic acid,observed,3.1333,peak-4,named_peak,3.1333
+Experiment_117,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,7.563300000000001,peak-7,named_peak,7.563300000000001
+Experiment_117,"3,6-Dimethylcarbazole",observed,9.7933,peak-9,named_peak,9.7933
+Experiment_117,"1,3,5-Trimethoxybenzene",observed,6.759966666666667,peak-6,named_peak,6.759966666666667
+Experiment_117,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,8.513300000000001,peak-8,named_peak,8.513300000000001
+Experiment_120,Terpyridine,observed,1.0599666666666667,peak-3,named_peak,1.0599666666666667
+Experiment_120,2-Bromo-5-chloropyridine,observed,5.976633333333334,peak-5,named_peak,5.976633333333334
+Experiment_120,4-Bromo-2-nitrobenzoic acid,observed,3.8466333333333336,peak-4,named_peak,3.8466333333333336
+Experiment_120,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,7.7433000000000005,peak-7,named_peak,7.7433000000000005
+Experiment_120,"3,6-Dimethylcarbazole",observed,10.036633333333334,peak-9,named_peak,10.036633333333334
+Experiment_120,"1,3,5-Trimethoxybenzene",observed,7.233300000000001,peak-6,named_peak,7.233300000000001
+Experiment_120,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,8.173300000000001,peak-8,named_peak,8.173300000000001
+Experiment_123,Terpyridine,observed,0.8966000000000001,peak-3,named_peak,0.8966000000000001
+Experiment_123,2-Bromo-5-chloropyridine,observed,5.063266666666667,peak-5,named_peak,5.063266666666667
+Experiment_123,4-Bromo-2-nitrobenzoic acid,observed,2.7266,peak-4,named_peak,2.7266
+Experiment_123,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,7.6966,peak-7,named_peak,7.6966
+Experiment_123,"3,6-Dimethylcarbazole",observed,9.6366,peak-9,named_peak,9.6366
+Experiment_123,"1,3,5-Trimethoxybenzene",observed,6.563266666666667,peak-6,named_peak,6.563266666666667
+Experiment_123,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,8.939933333333334,peak-8,named_peak,8.939933333333334
+Experiment_124,Terpyridine,observed,1.82665,peak-4,named_peak,1.82665
+Experiment_124,2-Bromo-5-chloropyridine,observed,4.533316666666667,peak-6,named_peak,4.533316666666667
+Experiment_124,4-Bromo-2-nitrobenzoic acid,observed,3.2799833333333335,peak-5,named_peak,3.2799833333333335
+Experiment_124,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,4.719983333333333,peak-7,named_peak,4.719983333333333
+Experiment_124,"3,6-Dimethylcarbazole",observed,9.773316666666668,peak-10,named_peak,9.773316666666668
+Experiment_124,"1,3,5-Trimethoxybenzene",observed,4.916650000000001,peak-8,named_peak,4.916650000000001
+Experiment_124,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,5.293316666666667,peak-9,named_peak,5.293316666666667
+Experiment_128,Terpyridine,observed,0.9765833333333334,peak-4,named_peak,0.9765833333333334
+Experiment_128,2-Bromo-5-chloropyridine,observed,6.016583333333334,peak-6,named_peak,6.016583333333334
+Experiment_128,4-Bromo-2-nitrobenzoic acid,observed,3.4632500000000004,peak-5,named_peak,3.4632500000000004
+Experiment_128,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,9.486583333333334,peak-8,named_peak,9.486583333333334
+Experiment_128,"3,6-Dimethylcarbazole",observed,10.72325,peak-10,named_peak,10.72325
+Experiment_128,"1,3,5-Trimethoxybenzene",observed,7.913250000000001,peak-7,named_peak,7.913250000000001
+Experiment_128,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,10.036583333333335,peak-9,named_peak,10.036583333333335
+Experiment_131,Terpyridine,observed,0.7333166666666667,peak-2,named_peak,0.7333166666666667
+Experiment_131,2-Bromo-5-chloropyridine,unresolved,,,shared_time,2.00665
+Experiment_131,4-Bromo-2-nitrobenzoic acid,observed,1.1366500000000002,peak-3,named_peak,1.1366500000000002
+Experiment_131,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,1.4533166666666668,peak-4,named_peak,1.4533166666666668
+Experiment_131,"3,6-Dimethylcarbazole",observed,10.233316666666667,peak-6,named_peak,10.233316666666667
+Experiment_131,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,2.00665
+Experiment_131,3-Chloro-benzo[B]thiophene-2-carboxylic acid,unresolved,,,shared_time,2.00665
+Experiment_132,Terpyridine,observed,0.7332833333333334,peak-2,named_peak,0.7332833333333334
+Experiment_132,2-Bromo-5-chloropyridine,unresolved,,,shared_time,2.0032833333333335
+Experiment_132,4-Bromo-2-nitrobenzoic acid,observed,1.1366166666666668,peak-3,named_peak,1.1366166666666668
+Experiment_132,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,1.44995,peak-4,named_peak,1.44995
+Experiment_132,"3,6-Dimethylcarbazole",observed,10.22995,peak-6,named_peak,10.22995
+Experiment_132,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,2.0032833333333335
+Experiment_132,3-Chloro-benzo[B]thiophene-2-carboxylic acid,unresolved,,,shared_time,2.0032833333333335
+Experiment_133,Terpyridine,observed,0.7332500000000001,peak-2,named_peak,0.7332500000000001
+Experiment_133,2-Bromo-5-chloropyridine,unresolved,,,shared_time,2.0065833333333334
+Experiment_133,4-Bromo-2-nitrobenzoic acid,observed,1.1365833333333333,peak-3,named_peak,1.1365833333333333
+Experiment_133,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,1.4532500000000002,peak-4,named_peak,1.4532500000000002
+Experiment_133,"3,6-Dimethylcarbazole",observed,10.23325,peak-6,named_peak,10.23325
+Experiment_133,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,2.0065833333333334
+Experiment_133,3-Chloro-benzo[B]thiophene-2-carboxylic acid,unresolved,,,shared_time,2.0065833333333334
+Experiment_134,Terpyridine,observed,0.8966166666666667,peak-2,named_peak,0.8966166666666667
+Experiment_134,2-Bromo-5-chloropyridine,observed,5.083283333333333,peak-4,named_peak,5.083283333333333
+Experiment_134,4-Bromo-2-nitrobenzoic acid,observed,2.7132833333333335,peak-3,named_peak,2.7132833333333335
+Experiment_134,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,7.94995,peak-6,named_peak,7.94995
+Experiment_134,"3,6-Dimethylcarbazole",observed,9.493283333333334,peak-8,named_peak,9.493283333333334
+Experiment_134,"1,3,5-Trimethoxybenzene",observed,6.646616666666667,peak-5,named_peak,6.646616666666667
+Experiment_134,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,8.64995,peak-7,named_peak,8.64995
+Experiment_136,Terpyridine,unresolved,,,shared_time,0.6332666666666666
+Experiment_136,2-Bromo-5-chloropyridine,unresolved,,,shared_time,0.7932666666666667
+Experiment_136,4-Bromo-2-nitrobenzoic acid,unresolved,,,shared_time,0.6899333333333334
+Experiment_136,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,unresolved,,,shared_time,0.6332666666666666
+Experiment_136,"3,6-Dimethylcarbazole",observed,1.0899333333333334,peak-5,named_peak,1.0899333333333334
+Experiment_136,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,0.7932666666666667
+Experiment_136,3-Chloro-benzo[B]thiophene-2-carboxylic acid,unresolved,,,shared_time,0.6899333333333334
+Experiment_145,Terpyridine,observed,0.9233,peak-3,named_peak,0.9233
+Experiment_145,2-Bromo-5-chloropyridine,observed,5.069966666666667,peak-5,named_peak,5.069966666666667
+Experiment_145,4-Bromo-2-nitrobenzoic acid,observed,2.919966666666667,peak-4,named_peak,2.919966666666667
+Experiment_145,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,6.836633333333333,peak-7,named_peak,6.836633333333333
+Experiment_145,"3,6-Dimethylcarbazole",observed,12.609966666666667,peak-9,named_peak,12.609966666666667
+Experiment_145,"1,3,5-Trimethoxybenzene",observed,6.249966666666667,peak-6,named_peak,6.249966666666667
+Experiment_145,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,7.789966666666667,peak-8,named_peak,7.789966666666667
+Experiment_147,Terpyridine,observed,1.1332666666666666,peak-4,named_peak,1.1332666666666666
+Experiment_147,2-Bromo-5-chloropyridine,observed,7.256600000000001,peak-6,named_peak,7.256600000000001
+Experiment_147,4-Bromo-2-nitrobenzoic acid,observed,4.5566,peak-5,named_peak,4.5566
+Experiment_147,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,11.249933333333335,peak-8,named_peak,11.249933333333335
+Experiment_147,"3,6-Dimethylcarbazole",observed,13.079933333333335,peak-10,named_peak,13.079933333333335
+Experiment_147,"1,3,5-Trimethoxybenzene",observed,9.5266,peak-7,named_peak,9.5266
+Experiment_147,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,12.053266666666667,peak-9,named_peak,12.053266666666667
+Experiment_148,Terpyridine,observed,1.1532833333333334,peak-4,named_peak,1.1532833333333334
+Experiment_148,2-Bromo-5-chloropyridine,observed,6.653283333333333,peak-6,named_peak,6.653283333333333
+Experiment_148,4-Bromo-2-nitrobenzoic acid,observed,4.386616666666667,peak-5,named_peak,4.386616666666667
+Experiment_148,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,8.93995,peak-8,named_peak,8.93995
+Experiment_148,"3,6-Dimethylcarbazole",missing,,,no_finite_time,
+Experiment_148,"1,3,5-Trimethoxybenzene",observed,8.15995,peak-7,named_peak,8.15995
+Experiment_148,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,9.643283333333335,peak-9,named_peak,9.643283333333335
+Experiment_151,Terpyridine,observed,0.9232666666666667,peak-2,named_peak,0.9232666666666667
+Experiment_151,2-Bromo-5-chloropyridine,observed,5.233266666666667,peak-4,named_peak,5.233266666666667
+Experiment_151,4-Bromo-2-nitrobenzoic acid,observed,2.9632666666666667,peak-3,named_peak,2.9632666666666667
+Experiment_151,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,7.439933333333333,peak-6,named_peak,7.439933333333333
+Experiment_151,"3,6-Dimethylcarbazole",observed,8.9166,peak-8,named_peak,8.9166
+Experiment_151,"1,3,5-Trimethoxybenzene",observed,6.593266666666667,peak-5,named_peak,6.593266666666667
+Experiment_151,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,8.209933333333334,peak-7,named_peak,8.209933333333334
+Experiment_170,Terpyridine,observed,0.8666333333333334,peak-3,named_peak,0.8666333333333334
+Experiment_170,2-Bromo-5-chloropyridine,observed,4.689966666666667,peak-5,named_peak,4.689966666666667
+Experiment_170,4-Bromo-2-nitrobenzoic acid,observed,2.439966666666667,peak-4,named_peak,2.439966666666667
+Experiment_170,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,6.929966666666667,peak-7,named_peak,6.929966666666667
+Experiment_170,"3,6-Dimethylcarbazole",observed,8.7833,peak-9,named_peak,8.7833
+Experiment_170,"1,3,5-Trimethoxybenzene",observed,6.0766333333333336,peak-6,named_peak,6.0766333333333336
+Experiment_170,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,7.409966666666667,peak-8,named_peak,7.409966666666667
+Experiment_174,Terpyridine,observed,0.8499833333333334,peak-2,named_peak,0.8499833333333334
+Experiment_174,2-Bromo-5-chloropyridine,observed,4.223316666666667,peak-4,named_peak,4.223316666666667
+Experiment_174,4-Bromo-2-nitrobenzoic acid,observed,2.1999833333333334,peak-3,named_peak,2.1999833333333334
+Experiment_174,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,missing,,,no_finite_time,
+Experiment_174,"3,6-Dimethylcarbazole",observed,8.753316666666667,peak-6,named_peak,8.753316666666667
+Experiment_174,"1,3,5-Trimethoxybenzene",missing,,,no_finite_time,
+Experiment_174,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,7.069983333333334,peak-5,named_peak,7.069983333333334
+Experiment_183,Terpyridine,observed,0.7333000000000001,peak-2,named_peak,0.7333000000000001
+Experiment_183,2-Bromo-5-chloropyridine,unresolved,,,shared_time,2.0033000000000003
+Experiment_183,4-Bromo-2-nitrobenzoic acid,observed,1.1333,peak-3,named_peak,1.1333
+Experiment_183,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,1.4499666666666666,peak-4,named_peak,1.4499666666666666
+Experiment_183,"3,6-Dimethylcarbazole",observed,10.2233,peak-6,named_peak,10.2233
+Experiment_183,"1,3,5-Trimethoxybenzene",unresolved,,,shared_time,2.0033000000000003
+Experiment_183,3-Chloro-benzo[B]thiophene-2-carboxylic acid,unresolved,,,shared_time,2.0033000000000003
+Experiment_184,Terpyridine,observed,0.9833166666666667,peak-4,named_peak,0.9833166666666667
+Experiment_184,2-Bromo-5-chloropyridine,observed,6.059983333333333,peak-6,named_peak,6.059983333333333
+Experiment_184,4-Bromo-2-nitrobenzoic acid,observed,3.50665,peak-5,named_peak,3.50665
+Experiment_184,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,9.50665,peak-8,named_peak,9.50665
+Experiment_184,"3,6-Dimethylcarbazole",observed,12.949983333333334,peak-10,named_peak,12.949983333333334
+Experiment_184,"1,3,5-Trimethoxybenzene",observed,7.953316666666667,peak-7,named_peak,7.953316666666667
+Experiment_184,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,10.513316666666666,peak-9,named_peak,10.513316666666666
+Experiment_187,Terpyridine,observed,0.82665,peak-3,named_peak,0.82665
+Experiment_187,2-Bromo-5-chloropyridine,observed,3.5966500000000003,peak-5,named_peak,3.5966500000000003
+Experiment_187,4-Bromo-2-nitrobenzoic acid,observed,1.93665,peak-4,named_peak,1.93665
+Experiment_187,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,3.883316666666667,peak-6,named_peak,3.883316666666667
+Experiment_187,"3,6-Dimethylcarbazole",observed,7.93665,peak-9,named_peak,7.93665
+Experiment_187,"1,3,5-Trimethoxybenzene",observed,4.129983333333334,peak-7,named_peak,4.129983333333334
+Experiment_187,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,4.939983333333333,peak-8,named_peak,4.939983333333333
+Experiment_188,Terpyridine,observed,0.9133,peak-3,named_peak,0.9133
+Experiment_188,2-Bromo-5-chloropyridine,observed,4.9733,peak-5,named_peak,4.9733
+Experiment_188,4-Bromo-2-nitrobenzoic acid,observed,2.829966666666667,peak-4,named_peak,2.829966666666667
+Experiment_188,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,6.7133,peak-7,named_peak,6.7133
+Experiment_188,"3,6-Dimethylcarbazole",observed,10.939966666666667,peak-9,named_peak,10.939966666666667
+Experiment_188,"1,3,5-Trimethoxybenzene",observed,6.1433,peak-6,named_peak,6.1433
+Experiment_188,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,7.669966666666667,peak-8,named_peak,7.669966666666667
+Experiment_193,Terpyridine,observed,0.7966166666666668,peak-2,named_peak,0.7966166666666668
+Experiment_193,2-Bromo-5-chloropyridine,unresolved,,,shared_time,3.1599500000000003
+Experiment_193,4-Bromo-2-nitrobenzoic acid,observed,1.65995,peak-3,named_peak,1.65995
+Experiment_193,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,unresolved,,,shared_time,3.1599500000000003
+Experiment_193,"3,6-Dimethylcarbazole",observed,7.826616666666667,peak-7,named_peak,7.826616666666667
+Experiment_193,"1,3,5-Trimethoxybenzene",observed,3.51995,peak-5,named_peak,3.51995
+Experiment_193,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,4.146616666666667,peak-6,named_peak,4.146616666666667
+Experiment_195,Terpyridine,observed,1.0866333333333333,peak-4,named_peak,1.0866333333333333
+Experiment_195,2-Bromo-5-chloropyridine,observed,5.966633333333333,peak-6,named_peak,5.966633333333333
+Experiment_195,4-Bromo-2-nitrobenzoic acid,observed,3.9366333333333334,peak-5,named_peak,3.9366333333333334
+Experiment_195,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,7.539966666666667,peak-8,named_peak,7.539966666666667
+Experiment_195,"3,6-Dimethylcarbazole",observed,12.589966666666667,peak-10,named_peak,12.589966666666667
+Experiment_195,"1,3,5-Trimethoxybenzene",observed,7.1033,peak-7,named_peak,7.1033
+Experiment_195,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,8.206633333333334,peak-9,named_peak,8.206633333333334
+Experiment_196,Terpyridine,observed,1.22325,peak-4,named_peak,1.22325
+Experiment_196,2-Bromo-5-chloropyridine,observed,6.71325,peak-6,named_peak,6.71325
+Experiment_196,4-Bromo-2-nitrobenzoic acid,observed,4.566583333333334,peak-5,named_peak,4.566583333333334
+Experiment_196,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,observed,8.683250000000001,peak-8,named_peak,8.683250000000001
+Experiment_196,"3,6-Dimethylcarbazole",observed,11.226583333333334,peak-10,named_peak,11.226583333333334
+Experiment_196,"1,3,5-Trimethoxybenzene",observed,8.079916666666668,peak-7,named_peak,8.079916666666668
+Experiment_196,3-Chloro-benzo[B]thiophene-2-carboxylic acid,observed,9.329916666666668,peak-9,named_peak,9.329916666666668

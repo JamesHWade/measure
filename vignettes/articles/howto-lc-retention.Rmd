@@ -1,0 +1,207 @@
+---
+title: "Predict retention on a held-out LC gradient"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Predict retention on a held-out LC gradient}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+How much does a fitted retention model miss when the next injection uses a
+different gradient? Here we replay the seven-compound mixture in the
+[MoSeS study by Haddadnia et al.](https://doi.org/10.5281/zenodo.22109729).
+We use only the authors' instrument analyses. We do not use the campaign's
+simulated observations, refit peak shapes or confirm chemical identities.
+
+```{r setup, message=FALSE}
+library(measure)
+library(dplyr)
+library(ggplot2)
+
+folder <- system.file("extdata", "lc-scouting", package = "measure", mustWork = TRUE)
+knots <- read.csv(file.path(folder, "methods.csv"))
+peaks <- read.csv(file.path(folder, "peaks.csv"), na.strings = "")
+runs <- distinct(knots, run_id, method_id, split)
+count(runs, split)
+```
+
+## Separate new programs from repeat injections
+
+Fit the first 30 distinct programs in campaign order. Reserve the next 16
+distinct programs for evaluation. Four later injections repeated an earlier
+schedule exactly. Keep those in a separate group even though their method
+IDs changed. This is a retrospective split of an adaptive campaign.
+
+The source sometimes reports the same peak time for multiple targets. For
+example, three targets in the first injection share one time. The table
+preserves their reported time but withholds the observation from fitting.
+For an observed peak we require a unique time and one matching named
+annotation whose integration interval contains it. A nonfinite source time
+becomes missing. It cannot show by itself that a peak eluted after the run.
+
+```{r assignments}
+peaks |>
+  filter(run_id == "Experiment_1") |>
+  select(analyte_id, reported_time, status, feature_id) |>
+  knitr::kable(digits = 3)
+
+observations <- peaks |>
+  left_join(runs, by = "run_id", relationship = "many-to-one") |>
+  mutate(
+    method_revision = "zenodo-v1", assignment_revision = "named-window-v1",
+    time_unit = "min", source_id = paste0("zenodo:22109729/Sample7C/", run_id)
+  )
+count(observations, split, reason)
+```
+
+## Declare what the clock means
+
+The methods use water and acetonitrile, both with 0.1% formic acid, at
+0.4 mL/min. The archive rounds the water fraction to five decimals. We keep
+the recorded acetonitrile fraction B and set A to its complement. The
+original water fraction remains in `reported_A` for comparison.
+
+We use **0.65 minutes** as a working column hold-up time. Multiplying the
+[study simulator's length and effective area](https://github.com/fsk-lab/lcbo/blob/35098fb88e19cdc0786ed416dec92aa9f833cc2f/scripts/configs/simulator_config.json)
+gives 0.26 mL. Dividing by flow gives the assumed time. This is an estimate
+from a model configuration. The campaign tables do not independently
+establish hold-up, inlet delay, detector transit or column temperature.
+We assume one unchanged system and unknown constant temperature, and use
+the supplied gradient directly with zero additional delays. Replace those
+assumptions with measured values for your own system.
+
+```{r programs}
+make_method <- function(x) {
+  program <- measure_gradient_program(
+    data.frame(time = x$time, A = 1 - x$B, B = x$B, flow_rate = x$flow_rate),
+    instrument_id = "Sample7C-system", column_id = "Sample7C-column",
+    method_id = x$method_id[1], method_revision = "zenodo-v1"
+  )
+  measure_retention_method(
+    program, "B", "water-ACN-0.1%FA", hold_up_time = 0.65, dwell_time = 0,
+    assume_constant_temperature = TRUE
+  )
+}
+methods <- lapply(split(knots, knots$run_id), make_method)
+```
+
+## Inspect one fit
+
+The linear solvent strength model assumes that log retention factor falls
+linearly with the fraction of B. Fit each target separately. Only rows with
+an observed time enter the objective. The run table keeps the other rows so
+you can see exactly what was left out.
+
+```{r fit}
+fit_target <- function(data) {
+  training <- filter(data, split == "train")
+  measure_retention_fit(training, methods[training$run_id], fit_revision = "first-30")
+}
+targets <- split(observations, observations$analyte_id)
+fits <- lapply(targets, fit_target)
+fit <- fits[["3,6-Dimethylcarbazole"]]
+tidy(fit)
+summary(fit)
+tidy(fit, "runs") |>
+  select(run_id, status, used, location, predicted, residual) |>
+  head(8) |>
+  knitr::kable(digits = 3)
+```
+
+A positive residual means that the measured peak arrived later than
+predicted. The model minimizes log transport residuals, so the time errors
+need separate inspection. To evaluate a new program, pass only its method
+to `predict()`. The reported standard error reflects coefficient uncertainty
+under the fitted model. It does not include run-to-run variation or the
+uncertainty in the timing assumptions.
+
+```{r predict}
+predict(fit, methods[["Experiment_124"]]) |>
+  select(status, retention_time, std_error, extrapolated, temperature_assumed)
+```
+
+## Count every held-out target
+
+A model can put an observed peak beyond the acquisition window. Count that
+as a missed prediction. Keep it separate from a run with no usable measured
+time. Compute errors in minutes only where both times are available.
+
+For a simple comparison, predict each target's median observed training
+time on every gradient. This uses the same peak assignments and ignores
+the new solvent program. Compare both methods on the same rows.
+
+```{r evaluate}
+compare <- function(fit, data) {
+  training <- tidy(fit, "runs")
+  reference <- median(training$location[training$used])
+  predicted <- predict(fit, methods[data$run_id]) |>
+    select(method_id, fit_revision, model, ln_k0, slope, prediction_status = status,
+           predicted = retention_time, std_error, extrapolated)
+  left_join(data, predicted, by = "method_id", relationship = "one-to-one") |>
+    mutate(residual = location - predicted, training_median = reference)
+}
+report <- bind_rows(Map(compare, fits, targets))
+held <- filter(report, split == "holdout")
+paired <- filter(held, !is.na(residual)) |>
+  mutate(reference_error = abs(location - training_median))
+scores <- held |>
+  group_by(analyte_id) |>
+  summarise(
+    observed = sum(status == "observed"),
+    compared = sum(!is.na(residual)),
+    missed = sum(status == "observed" & is.na(predicted)),
+    MAE = mean(abs(residual), na.rm = TRUE),
+    median_rule_MAE = mean(abs(location - training_median)[!is.na(residual)]),
+    bias = mean(residual, na.rm = TRUE)
+  )
+stopifnot(nrow(held) == 112, sum(scores$observed) == 101)
+knitr::kable(scores, digits = 3)
+```
+
+Across the `r nrow(paired)` comparable peaks, the gradient model had a
+mean absolute error of **`r round(mean(abs(paired$residual)), 2)` minutes**
+against **`r round(mean(paired$reference_error), 2)` minutes** for the
+training median. The gradient model was closer on
+`r sum(abs(paired$residual) < paired$reference_error)` peaks. Eight
+assignments were unresolved and three times were missing.
+
+The largest error was a peak of 3-Chloro-benzo[B]thiophene-2-carboxylic acid
+arriving **3.31 minutes late** in experiment 147. The same analyte arrived
+2.28 minutes early in experiment 193, even though its effective solvent
+fraction was inside the training range.
+
+```{r residuals, fig.width=8, fig.height=4.6, fig.alt="Signed errors for measured peaks on new LC gradients, grouped by analyte. A vertical line marks zero error."}
+ggplot(filter(held, !is.na(residual)), aes(residual, reorder(analyte_id, residual))) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_point(
+    aes(shape = extrapolated, colour = extrapolated), size = 2, alpha = 0.85,
+    position = position_jitter(width = 0, height = 0.19, seed = 100)
+  ) +
+  scale_colour_manual(
+    "Effective fraction", values = c("#00665e", "#b24614"),
+    labels = c("Within training range", "Outside training range")
+  ) +
+  scale_shape_discrete(
+    "Effective fraction", labels = c("Within training range", "Outside training range")
+  ) +
+  scale_y_discrete(labels = \(x) vapply(x, function(label) {
+    paste(strwrap(label, 28), collapse = "\n")
+  }, character(1))) +
+  labs(x = "Measured minus predicted time (min)", y = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+The support flag compares the effective solvent fraction at the predicted
+peak with the range at the training peaks. A new gradient shape can still
+give a poor prediction inside that range. For this reason, review held-out
+time errors and missed peaks before choosing a search window.
+
+## Reproduce the comparison
+
+The two derived tables are distributed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The
+[extraction and verification scripts](https://github.com/JamesHWade/measure/tree/main/tools/chromatography/scouting)
+document the source files, transformations and an independent numerical
+check. The comparison tests this one mixture and these assumptions. It
+does not qualify an instrument or reproduce the study's optimizer.

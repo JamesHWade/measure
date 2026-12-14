@@ -66,6 +66,8 @@ navbar:
         href: articles/howto-lc-batch.html
       - text: Plan and Review LC Methods
         href: articles/howto-lc-methods.html
+      - text: Predict LC Retention
+        href: articles/howto-lc-retention.html
       - text: Analytical Records
         href: articles/analytical-records.html
       - text: External Parser Producer Guide
@@ -101,6 +103,7 @@ articles:
   - articles/howto-ir-band
   - articles/howto-lc-batch
   - articles/howto-lc-methods
+  - articles/howto-lc-retention
   - articles/howto-technique-packs
   - articles/howto-tidymodels
   - articles/howto-data-organization
@@ -377,6 +380,9 @@ reference:
   - measure_method_feasibility
   - measure_method_sample
   - measure_method_extend
+  - measure_retention_method
+  - measure_retention_fit
+  - measure_retention_track
   - measure_separation_objectives
   - is_measure_separation_objectives
 - title: Precision & Accuracy
