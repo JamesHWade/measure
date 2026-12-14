@@ -26,3 +26,18 @@ jobs:
           R CMD INSTALL .
           Rscript tools/chromatography/retention-time.R "$RUNNER_TEMP/times.json"
           python3 tools/chromatography/retention-time.py "$RUNNER_TEMP/times.json"
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refit the measured campaign and compare held-out predictions
+        run: |
+          python -m pip install scipy
+          Rscript tools/chromatography/scouting/report.R "$RUNNER_TEMP"
+          python tools/chromatography/scouting/verify.py inst/extdata/lc-scouting "$RUNNER_TEMP/report.csv"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lc-retention
+          path: |
+            ${{ runner.temp }}/report.csv
+            ${{ runner.temp }}/howto-lc-retention.html
