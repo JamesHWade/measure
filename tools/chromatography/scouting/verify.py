@@ -109,7 +109,7 @@ def integral(
     return total
 
 
-def fit(rows, by_run):
+def fit(rows, by_run, hold_up_time=T0):
     observed = [
         row for row in rows if row["split"] == "train" and row["status"] == "observed"
     ]
@@ -121,8 +121,10 @@ def fit(rows, by_run):
         values = []
         for row in observed:
             _, _, times, fractions = by_run[row["run_id"]]
-            z = number(row["location"]) - T0
-            values.append(math.log(integral(times, fractions, z, slope) / T0) - ln_k0)
+            z = number(row["location"]) - hold_up_time
+            values.append(
+                math.log(integral(times, fractions, z, slope) / hold_up_time) - ln_k0
+            )
         return np.asarray(values)
 
     start = residual(np.array([0.0, 5.0])).mean()
@@ -146,11 +148,12 @@ def fit(rows, by_run):
     support = []
     for row in observed:
         _, _, times, fractions = by_run[row["run_id"]]
-        z = number(row["location"]) - T0
+        z = number(row["location"]) - hold_up_time
         denominator = integral(times, fractions, z, slope)
         support.append(integral(times, fractions, z, slope, True) / denominator)
     return {
         "ln_k0": lnk,
+        "hold_up_time": hold_up_time,
         "slope": slope,
         "training_median": np.median([number(r["location"]) for r in observed]),
         "covariance": covariance,
@@ -161,8 +164,8 @@ def fit(rows, by_run):
 def predict(method: Method, model):
     _, _, times, fractions = method
     lnk, slope = float(model["ln_k0"]), float(model["slope"])
-    limit = times[-1] - T0
-    target = T0 * math.exp(lnk)
+    limit = times[-1] - model["hold_up_time"]
+    target = model["hold_up_time"] * math.exp(lnk)
     if limit <= 0 or integral(times, fractions, limit, slope) < target:
         return {
             "prediction_status": "not_eluted",
@@ -187,7 +190,7 @@ def predict(method: Method, model):
     lo, hi = model["support"]
     return {
         "prediction_status": "eluted",
-        "predicted": root + T0,
+        "predicted": root + model["hold_up_time"],
         "std_error": std_error,
         "extrapolated": bool(effective < lo - 1e-12 or effective > hi + 1e-12),
     }

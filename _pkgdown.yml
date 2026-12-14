@@ -68,6 +68,8 @@ navbar:
         href: articles/howto-lc-methods.html
       - text: Predict LC Retention and Separation
         href: articles/howto-lc-retention.html
+      - text: Diagnose LC Retention Time Errors
+        href: articles/howto-lc-timing.html
       - text: Analytical Records
         href: articles/analytical-records.html
       - text: External Parser Producer Guide
@@ -104,6 +106,7 @@ articles:
   - articles/howto-lc-batch
   - articles/howto-lc-methods
   - articles/howto-lc-retention
+  - articles/howto-lc-timing
   - articles/howto-technique-packs
   - articles/howto-tidymodels
   - articles/howto-data-organization

@@ -17,6 +17,11 @@ from verify import T0, boolean, fit, methods, number, predict, read_rows
 # Fit differences matter most for small gaps divided by narrow widths.
 ABS_TOL = {
     "predicted_time": 1e-5,
+    "predicted": 1e-5,
+    "ln_k0": 1e-5,
+    "slope": 1e-5,
+    "residual": 1e-5,
+    "mae": 1e-5,
     "rt_1": 1e-5,
     "rt_2": 1e-5,
     "predicted_fwhm": 1e-6,
@@ -83,7 +88,7 @@ def observations(folder, gradients):
 
 def nominal_width(method, model, time):
     # Integrate directly, splitting the quadrature at internal gradient knots.
-    end = time - T0
+    end = time - model["hold_up_time"]
 
     def k(t):
         phi = np.interp(t, method.time, method.fraction)
@@ -95,11 +100,11 @@ def nominal_width(method, model, time):
 
     knots = [t for t in method.time if 0 < t < end]
     area = quad(integrand, 0, end, points=knots, epsabs=1e-11, epsrel=1e-11)[0]
-    return math.sqrt(8 * math.log(2) * T0 * area) * k(end)
+    return math.sqrt(8 * math.log(2) * model["hold_up_time"] * area) * k(end)
 
 
-def fit_widths(rows, gradients):
-    model = fit(list(rows.values()), gradients)
+def fit_widths(rows, gradients, hold_up_time=T0):
+    model = fit(list(rows.values()), gradients, hold_up_time)
     scales, widths = [], []
     for run, row in rows.items():
         row["location"] = number(row["location"])
@@ -134,6 +139,7 @@ def fit_widths(rows, gradients):
             width_extrapolated=not (low * (1 - 1e-10) <= scale <= high * (1 + 1e-10)),
             median_fwhm=median,
         )
+    return model
 
 
 def adjacent(rows, time, width):

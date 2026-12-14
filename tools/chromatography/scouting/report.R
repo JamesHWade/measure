@@ -1,22 +1,26 @@
-# Execute the published guide once and export exactly what it scored.
+# Execute each published guide once and export exactly what it scored.
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot(length(args) == 1L, dir.exists(args[[1]]))
 out <- normalizePath(args[[1]])
-analysis <- new.env()
-rmarkdown::render(
-  "vignettes/articles/howto-lc-retention.Rmd",
-  output_format = rmarkdown::html_document(
-    self_contained = TRUE,
-    mathjax = NULL,
-    theme = "flatly",
-    code_folding = "hide",
-    toc = TRUE,
-    toc_float = TRUE
-  ),
-  output_dir = out,
-  envir = analysis,
-  quiet = TRUE
-)
+render_guide <- function(file) {
+  analysis <- new.env(parent = globalenv())
+  rmarkdown::render(
+    file.path("vignettes/articles", file),
+    output_format = rmarkdown::html_document(
+      self_contained = TRUE,
+      mathjax = NULL,
+      theme = "flatly",
+      code_folding = "hide",
+      toc = TRUE,
+      toc_float = TRUE
+    ),
+    output_dir = out,
+    envir = analysis,
+    quiet = TRUE
+  )
+  analysis
+}
+analysis <- render_guide("howto-lc-retention.Rmd")
 report <- analysis$report
 widths <- analysis$width_report
 panels <- analysis$panel_report
@@ -49,3 +53,23 @@ write_report(pairs, "pairs.csv")
 write_report(decisions, "decisions.csv")
 print(analysis$scores, width = Inf)
 print(analysis$width_scores)
+
+timing <- render_guide("howto-lc-timing.Rmd")
+stopifnot(
+  nrow(timing$scores) == 48L,
+  nrow(timing$folds) == 48L * 30L * 7L,
+  nrow(timing$transfer) == 10L * 20L * 7L,
+  nrow(timing$panels) == 10L * 20L,
+  all(timing$folds$run_id %in% report$run_id[report$split == "train"]),
+  !any(timing$transfer$run_id %in% timing$folds$run_id),
+  !anyDuplicated(timing$folds[c("candidate_id", keys)]),
+  !anyDuplicated(timing$transfer[c("candidate_id", keys)]),
+  !anyDuplicated(timing$panels[c("candidate_id", "run_id")])
+)
+write_report(timing$scores, "timing-grid.csv")
+write_report(timing$folds, "timing-folds.csv")
+write_report(timing$transfer, "timing-transfer.csv")
+write_report(timing$panels, "timing-panels.csv")
+print(timing$chosen)
+print(timing$transfer_scores)
+print(timing$panel_scores)
