@@ -1174,39 +1174,95 @@ regridded to scan order or an MS m/z axis.</p>
 </table>
 </div>
 <div class="section level2">
-<h2 id="capabilities-and-limits">Capabilities and limits<a class="anchor" aria-label="anchor" href="#capabilities-and-limits"></a>
+<h2 id="which-format-should-i-share">Which format should I share?<a class="anchor" aria-label="anchor" href="#which-format-should-i-share"></a>
 </h2>
+<p>This guide reads synthetic CSV with an explicit column map. The
+combined acquisition includes missing scans, saturation flags and a
+separate array. Use the native bundle to share all three. For an
+acquired centroid stream with unknown saturation, an mzML file can also
+serve an external reader.</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Format</th>
+<th align="left">Import</th>
+<th align="left">Export</th>
+<th align="left">Evidence</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Native measure-acquisition v1</td>
+<td align="left"><code><a href="../reference/measure-acquisition-bundle.html">read_measure_acquisition()</a></code></td>
+<td align="left"><code><a href="../reference/measure-acquisition-bundle.html">write_measure_acquisition()</a></code></td>
+<td align="left">Native round trip and <a href="https://github.com/JamesHWade/measure/tree/main/tools/acquisition-interchange" class="external-link">independent
+Python checks</a> of the tables and traces</td>
+</tr>
+<tr class="even">
+<td align="left">Unindexed mzML 1.1.0, centroid MS1</td>
+<td align="left"><code><a href="../reference/measure_read_mzml.html">measure_read_mzml()</a></code></td>
+<td align="left"><code><a href="../reference/measure_write_mzml.html">measure_write_mzml()</a></code></td>
+<td align="left">Reopened in R and <a href="https://github.com/JamesHWade/measure/tree/main/tools/mzml" class="external-link">compared
+in Pyteomics</a> on a synthetic run and MM8</td>
+</tr>
+<tr class="odd">
+<td align="left">Vendor files and mzXML</td>
+<td align="left">Outside this profile</td>
+<td align="left">Outside this profile</td>
+<td align="left">No reader comparison</td>
+</tr>
+</tbody>
+</table>
+<p>The mzML path selects one stream in one polarity. Inputs may use
+binary32 or binary64, with or without zlib compression. Outputs use
+uncompressed binary64. Supplying the pinned local XSD checks document
+structure. Independent decoding checks the numerical content.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
 <col width="50%">
 </colgroup>
 <thead><tr class="header">
-<th align="left">Capability</th>
-<th align="left">This slice</th>
+<th align="left">Field</th>
+<th align="left">What reaches the mzML recipient</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">Input in this guide</td>
-<td align="left">A synthetic CSV read by the caller with an explicit
-column map; there is no package CSV, vendor, mzML, or mzXML acquisition
-reader.</td>
+<td align="left">Scan IDs, times and polarity</td>
+<td align="left">Spectrum IDs in scan-index order, start times in
+seconds or minutes, polarity and MS level</td>
 </tr>
 <tr class="even">
-<td align="left">Native acquisition storage</td>
-<td align="left">The write/read functions round-trip the fixed
-measure-acquisition version 1 profile.</td>
+<td align="left">Ragged spectra</td>
+<td align="left">All m/z and count values in point order, including
+repeated m/z and acquired-empty spectra</td>
 </tr>
 <tr class="odd">
-<td align="left">Python validation</td>
-<td align="left">An independent project decoder can check the native
-tables and hand-calculated traces; this is a qualification path, not a
-package Python importer.</td>
+<td align="left">Missing data and saturation</td>
+<td align="left">Missing scans or points and known saturation flags
+prevent export. Unknown saturation stays unknown.</td>
 </tr>
 <tr class="even">
-<td align="left">External readers</td>
-<td align="left">No named external-reader interoperability is
-implemented here.</td>
+<td align="left">Experimental identity</td>
+<td align="left">Sample ID as the sample name. Injection, channel,
+stream and available source IDs, digest and source scan IDs as user
+parameters. Supply experimental IDs again on import.</td>
+</tr>
+<tr class="odd">
+<td align="left">Processing</td>
+<td align="left">The conversion step and measure version. Keep the
+original file for method, instrument and earlier processing
+details.</td>
+</tr>
+<tr class="even">
+<td align="left">Point links and other streams</td>
+<td align="left">The reader assigns point ordinals and a digest for the
+exchanged file. Original row references, other streams, arrays and
+annotations stay with the native bundle.</td>
 </tr>
 </tbody>
 </table>
@@ -1219,9 +1275,9 @@ example are temporary teaching artifacts, removed after rendering.</p>
 <p>The scan-per-spectrum model is consistent with distinctions in the <a href="https://github.com/HUPO-PSI/psi-ms-CV/blob/master/psi-ms.obo" class="external-link">PSI-MS
 controlled vocabulary</a> and with the per-spectrum metadata and peak
 vectors in the <a href="https://bioconductor.org/packages/3.23/bioc/manuals/Spectra/man/Spectra.pdf" class="external-link">Spectra
-package manual</a>. Those are data-model precedents only; this vignette
-does not claim PSI validation, Spectra interoperability, or an mzML
-reader.</p>
+package manual</a>. The comparison above covers the selected mzML
+profile. Spectra interoperability and full PSI semantic validation
+remain outside its scope.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

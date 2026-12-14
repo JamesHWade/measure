@@ -22,7 +22,8 @@ measure_separation_objectives(
   max_runtime = NULL,
   runtime_reference = NULL,
   time_unit = "min",
-  objective_revision = "obj-v1"
+  objective_revision = "obj-v1",
+  require_complete = FALSE
 )
 
 # S3 method for class 'measure_separation_objectives'
@@ -112,6 +113,15 @@ tidy(x, type = c("summary", "pairs", "peaks", "resources"), ...)
 
   Single non-empty string identifying the objective specification
   revision. Default `"obj-v1"`.
+
+- require_complete:
+
+  If `TRUE`, require `expected_analytes` and at most one peak per
+  declared analyte. Unassigned, extra and duplicate rows are errors. A
+  missing or unusable peak (including `censored` or `censored_peak`)
+  withholds all neighboring and target resolutions and prevents
+  acceptance, regardless of `max_count_deficit`. By default, evaluate
+  neighboring peaks in the observed table.
 
 - x:
 

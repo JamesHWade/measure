@@ -38,12 +38,12 @@ print(report)
 #> Title: Test Report
 #> Method: HPLC Assay
 #> Analyst: J. Smith
-#> Date: 2026-12-13
+#> Date: 2026-12-14
 #> 
 #> 
 #> ── Provenance ──
 #> 
-#> Generated: 2026-12-13 23:48:21.994875
+#> Generated: 2026-12-14 00:45:26.487626
 #> R version: 4.6.2
 #> measure version: 0.0.1.9004
 #> 

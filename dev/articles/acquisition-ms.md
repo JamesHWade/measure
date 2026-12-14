@@ -881,14 +881,33 @@ knitr::kable(array_table, digits = 3)
 |                15 |             1.50 |           235 |     NA | FALSE     |
 |                16 |             3.00 |           320 |   0.69 | TRUE      |
 
-## Capabilities and limits
+## Which format should I share?
 
-| Capability | This slice |
+This guide reads synthetic CSV with an explicit column map. The combined
+acquisition includes missing scans, saturation flags and a separate
+array. Use the native bundle to share all three. For an acquired
+centroid stream with unknown saturation, an mzML file can also serve an
+external reader.
+
+| Format | Import | Export | Evidence |
+|:---|:---|:---|:---|
+| Native measure-acquisition v1 | [`read_measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure-acquisition-bundle.md) | [`write_measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure-acquisition-bundle.md) | Native round trip and [independent Python checks](https://github.com/JamesHWade/measure/tree/main/tools/acquisition-interchange) of the tables and traces |
+| Unindexed mzML 1.1.0, centroid MS1 | [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md) | [`measure_write_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_write_mzml.md) | Reopened in R and [compared in Pyteomics](https://github.com/JamesHWade/measure/tree/main/tools/mzml) on a synthetic run and MM8 |
+| Vendor files and mzXML | Outside this profile | Outside this profile | No reader comparison |
+
+The mzML path selects one stream in one polarity. Inputs may use
+binary32 or binary64, with or without zlib compression. Outputs use
+uncompressed binary64. Supplying the pinned local XSD checks document
+structure. Independent decoding checks the numerical content.
+
+| Field | What reaches the mzML recipient |
 |:---|:---|
-| Input in this guide | A synthetic CSV read by the caller with an explicit column map; there is no package CSV, vendor, mzML, or mzXML acquisition reader. |
-| Native acquisition storage | The write/read functions round-trip the fixed measure-acquisition version 1 profile. |
-| Python validation | An independent project decoder can check the native tables and hand-calculated traces; this is a qualification path, not a package Python importer. |
-| External readers | No named external-reader interoperability is implemented here. |
+| Scan IDs, times and polarity | Spectrum IDs in scan-index order, start times in seconds or minutes, polarity and MS level |
+| Ragged spectra | All m/z and count values in point order, including repeated m/z and acquired-empty spectra |
+| Missing data and saturation | Missing scans or points and known saturation flags prevent export. Unknown saturation stays unknown. |
+| Experimental identity | Sample ID as the sample name. Injection, channel, stream and available source IDs, digest and source scan IDs as user parameters. Supply experimental IDs again on import. |
+| Processing | The conversion step and measure version. Keep the original file for method, instrument and earlier processing details. |
+| Point links and other streams | The reader assigns point ordinals and a digest for the exchanged file. Original row references, other streams, arrays and annotations stay with the native bundle. |
 
 This API retains scan metadata, ragged raw spectra, explicit missingness
 and saturation states, arrays, and derivation links. It does not infer
@@ -903,5 +922,6 @@ vocabulary](https://github.com/HUPO-PSI/psi-ms-CV/blob/master/psi-ms.obo)
 and with the per-spectrum metadata and peak vectors in the [Spectra
 package
 manual](https://bioconductor.org/packages/3.23/bioc/manuals/Spectra/man/Spectra.pdf).
-Those are data-model precedents only; this vignette does not claim PSI
-validation, Spectra interoperability, or an mzML reader.
+The comparison above covers the selected mzML profile. Spectra
+interoperability and full PSI semantic validation remain outside its
+scope.

@@ -3,6 +3,19 @@
 ## measure 0.0.1.9004
 
 - [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md)
+  uses the native record parser for scan start times. Equivalent decimal
+  representations preserve the same double, and nonzero times that
+  underflow to zero now raise an error
+  ([\#248](https://github.com/JamesHWade/measure/issues/248)).
+
+- [`measure_write_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_write_mzml.md)
+  exports one centroid MS1 stream to a new mzML file. It preserves
+  ragged point arrays in scan order, records sample and source
+  identifiers and can check the result against the PSI schema before
+  publishing it
+  ([\#107](https://github.com/JamesHWade/measure/issues/107)).
+
+- [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md)
   can validate file structure and references against a local copy of the
   mzML 1.1.0 schema. The parser declaration records the schema digest
   when validation succeeds
@@ -24,6 +37,15 @@
   compares ion traces with a selected peak and returns the original apex
   scan, a reduced spectrum and the evidence for including or excluding
   each ion ([\#99](https://github.com/JamesHWade/measure/issues/99)).
+
+- [`measure_ms_separation()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_separation.md)
+  checks neighboring MS1 signals against a declared resolution threshold
+  using measured peak widths and per-ion retention windows. It keeps the
+  contributing scans and distinguishes coincident peaks from missing
+  evidence. For peak tables, use
+  `measure_separation_objectives(require_complete = TRUE)` to withhold
+  pair comparisons when a required peak is unavailable
+  ([\#93](https://github.com/JamesHWade/measure/issues/93)).
 
 - `measure_ms_targets(peak_shape = TRUE)` reports the apex scan,
   prominence and interpolated width at half height for a single peak.

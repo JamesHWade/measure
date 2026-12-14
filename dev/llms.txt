@@ -1069,8 +1069,12 @@ Identity-linked raw MS scans and two-dimensional arrays
   : Extract a centroid total-ion or selected-ion trace
 - [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md)
   : Import a centroid MS1 run from mzML
+- [`measure_write_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_write_mzml.md)
+  : Write a centroid MS1 stream to mzML
 - [`measure_ms_targets()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_targets.md)
   : Review candidate ion signals in a retention window
+- [`measure_ms_separation()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_separation.md)
+  : Evaluate chromatographic separation of targeted MS1 signals
 - [`measure_ms_coherence()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_coherence.md)
   : Compare targeted MS1 ion traces with a chosen peak
 - [`write_measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure-acquisition-bundle.md)

@@ -47,6 +47,42 @@ input file supplies no saturation assessment. Retain the original mzML
 alongside the native acquisition for instrument settings and processing
 history.
 
+## Share one centroid stream
+
+To send the MS1 spectra to another reader, select the stream explicitly.
+The writer needs a new filename. It stores both arrays as uncompressed
+64-bit floats, so even a small source file can expand. Pass the same
+local `schema` path to both functions to check XML structure as well.
+
+``` r
+
+exchange <- tempfile(fileext = ".mzML")
+measure_write_mzml(run, exchange, "ms1")
+copy <- measure_read_mzml(
+  exchange, sample_id = "mixture", injection_id = "inj-01",
+  channel_id = "ms", stream_id = "ms1", source_id = "shared-copy"
+)
+stopifnot(identical(copy$scans, run$scans))
+copy$record$sources
+```
+
+    ## # A tibble: 1 × 3
+    ##   source_id   source_name           source_sha256                               
+    ##   <chr>       <chr>                 <chr>                                       
+    ## 1 shared-copy file365640fa5ba7.mzML e6d2b7cd376e81686680d49b49900244933ac9232dc…
+
+``` r
+
+unlink(exchange)
+```
+
+The copy has a new file digest. Its point numbers refer to centroids in
+that file. Keep a native bundle with
+[`write_measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure-acquisition-bundle.md)
+for other detector streams, annotations and original source links.
+Missing scans and known saturation flags prevent this export because
+this profile cannot represent them faithfully.
+
 ## Compare a candidate with a negative control
 
 Use an inclusive window of 0.01 m/z on either side of each target. The

@@ -96,7 +96,8 @@ instrument/solvent resource costs as distinct results.</p>
 <span>  max_runtime <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  runtime_reference <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  time_unit <span class="op">=</span> <span class="st">"min"</span>,</span>
-<span>  objective_revision <span class="op">=</span> <span class="st">"obj-v1"</span></span>
+<span>  objective_revision <span class="op">=</span> <span class="st">"obj-v1"</span>,</span>
+<span>  require_complete <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'measure_separation_objectives'</span></span>
@@ -185,6 +186,15 @@ units. Default <code>"min"</code>.</p></dd>
 <dt id="arg-objective-revision">objective_revision<a class="anchor" aria-label="anchor" href="#arg-objective-revision"></a></dt>
 <dd><p>Single non-empty string identifying the objective
 specification revision. Default <code>"obj-v1"</code>.</p></dd>
+
+
+<dt id="arg-require-complete">require_complete<a class="anchor" aria-label="anchor" href="#arg-require-complete"></a></dt>
+<dd><p>If <code>TRUE</code>, require <code>expected_analytes</code> and at most
+one peak per declared analyte. Unassigned, extra and duplicate rows
+are errors. A missing or unusable peak (including <code>censored</code> or
+<code>censored_peak</code>) withholds all neighboring and target resolutions
+and prevents acceptance, regardless of <code>max_count_deficit</code>.
+By default, evaluate neighboring peaks in the observed table.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
