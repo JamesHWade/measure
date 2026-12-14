@@ -1,14 +1,15 @@
 ---
-title: "Predict retention on a held-out LC gradient"
+title: "Predict LC retention, peak width and separation"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Predict retention on a held-out LC gradient}
+  %\VignetteIndexEntry{Predict LC retention, peak width and separation}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 How much does a fitted retention model miss when the next injection uses a
-different gradient? Here we replay the seven-compound mixture in the
+different gradient? Can it tell us which two peaks will be hardest to
+separate? Here we replay the seven-compound mixture in the
 [MoSeS study by Haddadnia et al.](https://doi.org/10.5281/zenodo.22109729).
 We use only the authors' instrument analyses. We do not use the campaign's
 simulated observations, refit peak shapes or confirm chemical identities.
@@ -21,6 +22,9 @@ library(ggplot2)
 folder <- system.file("extdata", "lc-scouting", package = "measure", mustWork = TRUE)
 knots <- read.csv(file.path(folder, "methods.csv"))
 peaks <- read.csv(file.path(folder, "peaks.csv"), na.strings = "")
+widths <- read.csv(file.path(folder, "widths.csv"), na.strings = "")
+keys <- c("run_id", "analyte_id", "feature_id")
+stopifnot(identical(peaks[keys], widths[keys]))
 runs <- distinct(knots, run_id, method_id, split)
 count(runs, split)
 ```
@@ -94,7 +98,9 @@ you can see exactly what was left out.
 
 ```{r fit}
 fit_target <- function(data) {
-  training <- filter(data, split == "train")
+  training <- data |>
+    filter(split == "train") |>
+    left_join(select(widths, all_of(keys), fwhm_min), by = keys, relationship = "one-to-one")
   measure_retention_fit(training, methods[training$run_id], fit_revision = "first-30")
 }
 targets <- split(observations, observations$analyte_id)
@@ -197,9 +203,213 @@ peak with the range at the training peaks. A new gradient shape can still
 give a poor prediction inside that range. For this reason, review held-out
 time errors and missed peaks before choosing a search window.
 
+## Can we predict how wide the peaks will be?
+
+A steep change in solvent can compress a peak. Fit one effective plate
+count per target to scale the width predicted from the gradient. This
+assumes Gaussian peaks, constant efficiency and the same clock as the
+retention fit. The fitted count absorbs effects such as detector broadening.
+It is specific to this system.
+
+The archive reports fitted full widths at half maximum (FWHM) in minutes.
+A shared peak may have a reported width even when the individual targets
+cannot be distinguished. Keep that value for inspection and withhold it
+from calibration. For comparison, also predict the median training width
+of each target on every gradient.
+
+```{r widths}
+width_fits <- lapply(fits, measure_retention_width_fit, width_revision = "first-30-fwhm")
+width_training <- bind_rows(lapply(width_fits, tidy, type = "runs"))
+baselines <- width_training |>
+  filter(width_used) |>
+  summarise(median_fwhm = median(fwhm_min), .by = analyte_id)
+count(width_training, width_status)
+
+project <- function(method) {
+  measure_predict_separation(width_fits, method, names(fits), min_resolution = 1.5)
+}
+predictions <- lapply(methods, project)
+modeled <- bind_rows(lapply(predictions, `[[`, "peaks"), .id = "run_id") |>
+  select(run_id, analyte_id, predicted_time = retention_time,
+         predicted_fwhm = fwhm_min, fwhm_std_error, effective_plates,
+         width_extrapolated, width_revision, width_model)
+width_report <- report |>
+  select(all_of(keys), split, method_id, method_revision, assignment_revision,
+         fit_revision, status, location, prediction_status, extrapolated) |>
+  left_join(widths, by = keys, relationship = "one-to-one") |>
+  left_join(modeled, by = c("run_id", "analyte_id"), relationship = "one-to-one") |>
+  left_join(baselines, by = "analyte_id", relationship = "many-to-one")
+width_errors <- width_report |>
+  filter(split == "holdout", !is.na(fwhm_min), !is.na(predicted_fwhm)) |>
+  mutate(model_s = 60 * abs(fwhm_min - predicted_fwhm),
+         median_s = 60 * abs(fwhm_min - median_fwhm))
+width_scores <- width_errors |>
+  summarise(n = n(), MAE_s = mean(model_s), median_rule_MAE_s = mean(median_s),
+            .by = analyte_id)
+knitr::kable(width_scores, digits = 2)
+```
+
+Across the `r nrow(width_errors)` comparable peaks, mean absolute width
+error fell from **`r round(mean(width_errors$median_s), 2)` seconds** for
+the median to **`r round(mean(width_errors$model_s), 2)` seconds** for the
+model. The model was closer on
+`r sum(width_errors$model_s < width_errors$median_s)` peaks.
+The width standard errors reflect only uncertainty in the fitted width
+multiplier. They leave out timing errors and variation in a new injection.
+
+## Which two targets are hardest to separate?
+
+Sort the seven predicted peaks in elution order. For each neighboring
+pair, divide the time gap by the sum of their FWHMs and multiply by
+`sqrt(2 * log(2))`. The smallest value is the critical resolution. Apply
+the same calculation separately to observed peaks. A missing target can
+change which peaks are neighbors, so we withhold the whole set of pairs
+whenever a target time or width is unavailable.
+
+```{r resolution}
+score_observed <- function(x) {
+  peaks <- transmute(x, peak_id = feature_id, analyte = analyte_id,
+                     location, fwhm = fwhm_min, status)
+  measure_separation_objectives(
+    peaks, width_convention = "fwhm", expected_analytes = names(fits),
+    require_complete = TRUE, min_resolution = 1.5,
+    method_program = methods[[x$run_id[1]]]$program
+  )
+}
+by_run <- split(width_report, width_report$run_id)
+observed <- lapply(by_run, score_observed)
+adjacent <- function(results) {
+  bind_rows(lapply(results, `[[`, "pairs"), .id = "run_id") |>
+    select(run_id, analyte_1, analyte_2, rt_1, rt_2, width_1, width_2, resolution)
+}
+pairs <- bind_rows(
+  observed = adjacent(observed), predicted = adjacent(predictions), .id = "evidence"
+)
+critical <- function(results) {
+  vapply(results, function(x) x$summary$critical_resolution, numeric(1))[runs$run_id]
+}
+resources <- bind_rows(lapply(observed, `[[`, "resources"), .id = "run_id")
+panel_report <- runs |>
+  mutate(
+    source_critical_resolution = widths$source_critical_resolution[match(run_id, widths$run_id)],
+    observed_critical_resolution = critical(observed),
+    predicted_critical_resolution = critical(predictions),
+    observed_meets_threshold = observed_critical_resolution >= 1.5,
+    predicted_meets_threshold = predicted_critical_resolution >= 1.5
+  ) |>
+  left_join(select(resources, run_id, runtime_min = gradient_runtime,
+                   solvent_ml = total_solvent_volume), by = "run_id", relationship = "one-to-one")
+held_panels <- filter(panel_report, split == "holdout")
+compared <- filter(held_panels, !is.na(observed_meets_threshold), !is.na(predicted_meets_threshold))
+count(held_panels, observed_meets_threshold, predicted_meets_threshold) |>
+  knitr::kable()
+```
+
+Only **`r nrow(compared)` of `r nrow(held_panels)`** new gradients had
+seven usable assignments. The model underestimated critical resolution
+in every one. At an illustrative cutoff of 1.5, it flagged four gradients
+that cleared the observed target-only cutoff. Just one complete gradient
+fell below the cutoff. Two more predictions cleared 1.5 where the observed
+panel was incomplete. We cannot tell whether those targets separated.
+
+```{r critical, fig.width=7, fig.height=4.6, fig.alt="All twelve predicted minimum resolutions fall below the corresponding observed values. Four estimates fall below 1.5 when the observation exceeds it."}
+ggplot(compared, aes(y = reorder(sub("Experiment_", "", run_id), observed_critical_resolution))) +
+  geom_vline(xintercept = 1.5, linetype = "dashed", colour = "grey45") +
+  geom_segment(aes(x = predicted_critical_resolution, xend = observed_critical_resolution),
+               colour = "grey75", linewidth = 0.8) +
+  geom_point(aes(x = predicted_critical_resolution, colour = "Predicted"), size = 2.8) +
+  geom_point(aes(x = observed_critical_resolution, colour = "Observed"), size = 2.8, shape = 17) +
+  scale_colour_manual(NULL, values = c(Observed = "#00665e", Predicted = "#b24614")) +
+  labs(x = "Critical resolution among seven targets", y = "Experiment") +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top", panel.grid.major.y = element_blank())
+```
+
+## Does the error come from timing or width?
+
+Replace one predicted quantity at a time with the observed value, then
+sort the peaks again. Keep each width attached to its target. These are
+retrospective diagnostics. The width predictions still use the original
+model crossing, even when we replace the peak time for scoring.
+
+```{r substitutions}
+eligible <- filter(panel_report, !is.na(observed_meets_threshold), !is.na(predicted_meets_threshold))
+substitute_peaks <- function(time, width) {
+  critical(lapply(by_run[eligible$run_id], function(x) {
+    x$location <- x[[time]]
+    x$fwhm_min <- x[[width]]
+    score_observed(x)
+  }))
+}
+panel_report <- mutate(
+  panel_report,
+  observed_time_predicted_width = substitute_peaks("location", "predicted_fwhm"),
+  predicted_time_observed_width = substitute_peaks("predicted_time", "fwhm_min"),
+  predicted_time_median_width = substitute_peaks("predicted_time", "median_fwhm")
+)
+errors <- panel_report |>
+  filter(run_id %in% compared$run_id) |>
+  summarise(across(
+    c(predicted_critical_resolution, predicted_time_median_width,
+      predicted_time_observed_width, observed_time_predicted_width),
+    \(x) mean(abs(x - observed_critical_resolution))
+  ))
+tibble(
+  Time = c("Predicted", "Predicted", "Predicted", "Observed"),
+  Width = c("Predicted", "Training median", "Observed", "Predicted"),
+  MAE = unlist(errors, use.names = FALSE)
+) |> knitr::kable(digits = 2)
+```
+
+Replacing the times reduced the error much more than replacing the
+widths. Improving width error alone did little for critical resolution
+compared with the median-width rule.
+
+For each run with both sets of pairs, compare the two targets at the
+minimum, allowing either order. Check elution order separately.
+
+```{r neighbors}
+closest <- function(x) {
+  i <- which.min(x$resolution)
+  c(x$analyte_1[i], x$analyte_2[i])
+}
+order_checks <- lapply(compared$run_id, function(id) {
+  obs <- observed[[id]]$pairs
+  pred <- predictions[[id]]$pairs
+  tibble(
+    run_id = id,
+    same_pair = setequal(closest(obs), closest(pred)),
+    same_order = identical(obs$analyte_1, pred$analyte_1)
+  )
+}) |> bind_rows()
+pairs |>
+  filter(run_id == "Experiment_187") |>
+  slice_min(resolution, by = evidence) |>
+  select(evidence, analyte_1, analyte_2, rt_1, rt_2, resolution) |>
+  knitr::kable(digits = 2)
+```
+
+The model identified the critical pair on **`r sum(order_checks$same_pair)`
+of `r nrow(order_checks)`** gradients. It got the full elution order right
+on `r sum(order_checks$same_order)`. In experiment 187, the MIDA ester
+eluted before trimethoxybenzene. The model picked that pair but reversed
+their order.
+
+## What the comparison leaves out
+
+The archive's own critical resolution answers a different question.
+It uses the study's fitted-peak analysis. Our calculation assumes Gaussian
+peaks and ignores any unassigned neighbors. Across all 32 complete
+injections, the two calculations fall on different sides of 1.5 in
+11 cases. The reported values remain in the export for comparison.
+Runtime and solvent volume cover the recorded gradient only. Additional
+overhead and instrument constraints are unknown. Use this replay to
+identify targets for investigation before ranking methods or accepting
+a separation.
+
 ## Reproduce the comparison
 
-The two derived tables are distributed under
+The three derived tables are distributed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The
 [extraction and verification scripts](https://github.com/JamesHWade/measure/tree/main/tools/chromatography/scouting)
 document the source files, transformations and an independent numerical

@@ -37,6 +37,24 @@ def write(path, fields, rows):
         writer.writerows(rows)
 
 
+def finite(value):
+    return value if math.isfinite(value) else None
+
+
+def check_experiment(run, record, detail):
+    for key in ("gradient", "fidelity_level", "critical_resolution"):
+        if record[key] != detail[key]:
+            raise ValueError(f"{run}: inconsistent {key}")
+    # Both files use JSON NaN for unavailable measurements.
+    for key in ("retention_times", "fwhms", "peak_resolutions"):
+        left, right = record[key], detail[key]
+        if len(left) != len(TARGETS) or len(right) != len(TARGETS):
+            raise ValueError(f"{run}: unexpected {key} length")
+        for a, b in zip(left, right, strict=True):
+            if a != b and not (math.isnan(a) and math.isnan(b)):
+                raise ValueError(f"{run}: inconsistent {key}")
+
+
 def assignments(run, times, payload):
     table = list(csv.DictReader(io.StringIO(payload.decode("utf-8"))))
     for name, time in zip(TARGETS, times, strict=True):
@@ -78,7 +96,7 @@ def extract(archive, output):
             "Expected the original MoSeS v1 results.zip from Zenodo 22109729"
         )
 
-    methods, peaks, seen = [], [], set()
+    methods, peaks, widths, seen = [], [], [], set()
     with zipfile.ZipFile(archive) as source:
         campaign = json.loads(source.read(f"{ROOT}/campaign_summary.json"))
         for i, record in enumerate(campaign["experiments"], 1):
@@ -91,10 +109,7 @@ def extract(archive, output):
             detail = json.loads(
                 source.read(analysis.removesuffix("analysis.csv") + "experiment.json")
             )
-            for key in ("gradient", "retention_times", "fidelity_level"):
-                if record[key] != detail[key]:
-                    raise ValueError(f"{run}: inconsistent {key}")
-
+            check_experiment(run, record, detail)
             gradient = record["gradient"]
             table = gradient["gradient_table"]
             if (
@@ -112,11 +127,28 @@ def extract(archive, output):
                 if abs(a + b - 1) > 5e-6 or flow != 0.4:
                     raise ValueError(f"{run}: unexpected composition or flow")
                 methods.append((run, gradient["name"], split, time, b, flow, a))
-            peaks.extend(
-                assignments(run, record["retention_times"], source.read(analysis))
+            assigned = list(
+                assignments(run, detail["retention_times"], source.read(analysis))
             )
+            peaks.extend(assigned)
+            for assignment, fwhm, resolution in zip(
+                assigned, detail["fwhms"], detail["peak_resolutions"], strict=True
+            ):
+                _, target, status, _, feature, _, _ = assignment
+                reported = finite(fwhm)
+                widths.append(
+                    (
+                        run,
+                        target,
+                        feature,
+                        reported,
+                        reported if status == "observed" and fwhm > 0 else None,
+                        finite(resolution),
+                        finite(detail["critical_resolution"]),
+                    )
+                )
 
-    if (len(seen), len(methods), len(peaks)) != (46, 200, 350):
+    if (len(seen), len(methods), len(peaks), len(widths)) != (46, 200, 350, 350):
         raise ValueError("Expected 46 distinct programs and 50 seven-target runs")
     output.mkdir(parents=True, exist_ok=True)
     write(
@@ -128,6 +160,12 @@ def extract(archive, output):
         output / "peaks.csv",
         "run_id analyte_id status location feature_id reason reported_time",
         peaks,
+    )
+    write(
+        output / "widths.csv",
+        "run_id analyte_id feature_id reported_fwhm fwhm_min "
+        "source_resolution source_critical_resolution",
+        widths,
     )
 
 

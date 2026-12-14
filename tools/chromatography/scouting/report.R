@@ -18,15 +18,26 @@ rmarkdown::render(
   quiet = TRUE
 )
 report <- analysis$report
+widths <- analysis$width_report
+panels <- analysis$panel_report
+pairs <- analysis$pairs
+keys <- c("run_id", "analyte_id")
 stopifnot(
   nrow(report) == 350L,
-  !anyDuplicated(report[c("run_id", "analyte_id")]),
-  identical(sort(unique(report$split)), c("holdout", "repeat", "train"))
+  !anyDuplicated(report[keys]),
+  identical(sort(unique(report$split)), c("holdout", "repeat", "train")),
+  identical(report[keys], widths[keys]),
+  identical(report$predicted, widths$predicted_time),
+  nrow(panels) == 50L,
+  !anyDuplicated(panels$run_id),
+  !anyDuplicated(pairs[c("run_id", "evidence", "analyte_1", "analyte_2")])
 )
-utils::write.csv(
-  report,
-  file.path(out, "report.csv"),
-  row.names = FALSE,
-  na = ""
-)
+write_report <- function(data, file) {
+  utils::write.csv(data, file.path(out, file), row.names = FALSE, na = "")
+}
+write_report(report, "report.csv")
+write_report(widths, "width-report.csv")
+write_report(panels, "panel-report.csv")
+write_report(pairs, "pairs.csv")
 print(analysis$scores, width = Inf)
+print(analysis$width_scores)
