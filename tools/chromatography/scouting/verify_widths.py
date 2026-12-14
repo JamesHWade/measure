@@ -158,8 +158,40 @@ def critical(pairs):
     return min((x["resolution"] for x in pairs.values()), default=math.nan)
 
 
+def objective(rows, observed, runtime):
+    detected = sum(row["status"] == "observed" for row in rows)
+    unresolved = sum(row["status"] == "unresolved" for row in rows)
+    resolution = critical(observed)
+    # A shared peak penalizes detection, and an incomplete panel earns
+    # neither separation nor runtime credit. Only this UV fixture is scored.
+    detection = detected / 7 * (0.9 if unresolved else 1)
+    separation = min(1, resolution / 1.5) if observed else 0
+    speed = max(0, 1 - runtime / 15) if resolution >= 1.5 else 0
+    if unresolved:
+        status = "fail_unresolved_peaks"
+    elif detected < 7:
+        status = "fail_incomplete_detection"
+    elif resolution < 1.5:
+        status = "fail_insufficient_resolution"
+    elif runtime > 12:
+        status = "fail_runtime_exceeded"
+    else:
+        status = "pass"
+    return {
+        "n_detected": detected,
+        "n_unresolved": unresolved,
+        "n_resolved_pairs": sum(x["resolution"] >= 1.5 for x in observed.values()),
+        "tier_1_detection": detection,
+        "tier_2_separation": separation,
+        "tier_3_runtime": speed,
+        "tier_score": detection + separation + speed,
+        "acceptance_pass": status == "pass",
+        "status": status,
+    }
+
+
 def panels(gradients, targets):
-    results, pairs = {}, {}
+    results, pairs, decisions = {}, {}, {}
     for run, method in gradients.items():
         rows = [target[run] for target in targets.values()]
         observed = adjacent(rows, "location", "fwhm_min")
@@ -192,7 +224,26 @@ def panels(gradients, targets):
             if observed
             else math.nan,
         }
-    return results, pairs
+        decisions[(run,)] = {
+            **objective(rows, observed, method.time[-1]),
+            "source_id": f"zenodo:22109729/Sample7C/{run}",
+            "method_id": method.method_id,
+            "split": method.split,
+            "method_revision": "zenodo-v1",
+            "assignment_revision": "named-window-v1",
+            "objective_revision": "seven-target-uv-v1",
+            "width_convention": "fwhm",
+            "min_resolution": 1.5,
+            "max_runtime_min": 12,
+            "runtime_reference_min": 15,
+            "gradient_runtime": method.time[-1],
+            "total_solvent_volume": 0.4 * method.time[-1],
+            "method_feasible": None,
+            "warnings": "" if observed else "resolution_withheld_require_complete",
+            "n_pairs": len(observed),
+            "critical_resolution": critical(observed),
+        }
+    return results, pairs, decisions
 
 
 def compare(path, expected, *keys):
@@ -233,9 +284,10 @@ def main(data, output):
         for target, rows in targets.items()
         for run, row in rows.items()
     }
-    results, pairs = panels(gradients, targets)
+    results, pairs, decisions = panels(gradients, targets)
     compare(output / "width-report.csv", widths, "run_id", "analyte_id")
     compare(output / "panel-report.csv", results, "run_id")
+    compare(output / "decisions.csv", decisions, "run_id")
     compare(output / "pairs.csv", pairs, "run_id", "evidence", "analyte_1", "analyte_2")
 
 

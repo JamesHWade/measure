@@ -22,7 +22,7 @@ python3 -m venv "$WORK/oracle"
 ```
 
 Open `$WORK/howto-lc-retention.html` to inspect the split, assumptions and
-errors. In CI the `lc-retention` artifact includes the guide and four
+errors. In CI the `lc-retention` artifact includes the guide and five
 tables exported from the same render.
 
 | File | Rows | Contents |
@@ -31,12 +31,27 @@ tables exported from the same render.
 | `width-report.csv` | 350 | Reported and usable widths, predicted FWHM, uncertainty, support and training median |
 | `panel-report.csv` | 50 | Critical resolutions, threshold comparisons, substitutions and gradient costs |
 | `pairs.csv` | 492 | Six ordered adjacent pairs for each of 32 complete observed and 50 predicted panels |
+| `decisions.csv` | 50 | Measured review criteria, evidence counts, score components, warnings and decision for each injection |
 
 The two Gaussian calculations use the same seven targets. The archive's
 resolution is a separate source field. Pair identities can change with
 the elution order, so join pairs by run and analytes before comparing.
 An incomplete panel has no pairs. Its blank observed critical resolution
 is an unknown outcome, even when the archive reports a value.
+
+### Review the measured objective
+
+Join `decisions.csv` to `width-report.csv` by `run_id` to recover the seven
+UV assignments, feature IDs and individual widths. The illustrative
+`seven-target-uv-v1` rule requires seven observed targets, a minimum
+Gaussian resolution of 1.5 and at most 12 minutes of gradient time. For
+the separate utility score, runtime credit declines to zero at 15 minutes.
+The score cannot override a failed requirement. The archive does not
+establish instrument feasibility or extra wash and equilibration costs.
+The exported durations and solvent volumes cover the recorded gradient
+in minutes and mL at 0.4 mL/min.
+
+### Independent checks
 
 The Python check reconstructs the split from the gradient profiles and
 fits both coefficients together by nonlinear least squares. It uses

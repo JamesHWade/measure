@@ -267,17 +267,20 @@ change which peaks are neighbors, so we withhold the whole set of pairs
 whenever a target time or width is unavailable.
 
 ```{r resolution}
-score_observed <- function(x) {
+score_panel <- function(x, ...) {
   peaks <- transmute(x, peak_id = feature_id, analyte = analyte_id,
                      location, fwhm = fwhm_min, status)
   measure_separation_objectives(
     peaks, width_convention = "fwhm", expected_analytes = names(fits),
     require_complete = TRUE, min_resolution = 1.5,
-    method_program = methods[[x$run_id[1]]]$program
+    method_program = methods[[x$run_id[1]]]$program, ...
   )
 }
 by_run <- split(width_report, width_report$run_id)
-observed <- lapply(by_run, score_observed)
+observed <- lapply(
+  by_run, score_panel, objective_revision = "seven-target-uv-v1",
+  max_runtime = 12, runtime_reference = 15
+)
 adjacent <- function(results) {
   bind_rows(lapply(results, `[[`, "pairs"), .id = "run_id") |>
     select(run_id, analyte_1, analyte_2, rt_1, rt_2, width_1, width_2, resolution)
@@ -338,7 +341,7 @@ substitute_peaks <- function(time, width) {
   critical(lapply(by_run[eligible$run_id], function(x) {
     x$location <- x[[time]]
     x$fwhm_min <- x[[width]]
-    score_observed(x)
+    score_panel(x)
   }))
 }
 panel_report <- mutate(
@@ -394,6 +397,58 @@ of `r nrow(order_checks)`** gradients. It got the full elution order right
 on `r sum(order_checks$same_order)`. In experiment 187, the MIDA ester
 eluted before trimethoxybenzene. The model picked that pair but reversed
 their order.
+
+## Can a high score still miss a hard limit?
+
+For this example, require seven usable assignments, a minimum resolution
+of 1.5 and a gradient no longer than 12 minutes. These are illustrative
+review criteria. Apply them only to the observed UV peaks.
+
+The score in `measure_separation_objectives()` rewards detection first.
+A complete panel earns up to one more point for separation. Once the
+peaks clear the resolution threshold, shorter runs earn up to one
+additional point. We use 15 minutes as the scale for that preference.
+It gives some credit to a 14-minute run even though the run misses the
+12-minute limit.
+
+```{r decisions}
+review <- function(result) {
+  settings <- result$method
+  result$summary |>
+    select(n_detected, n_unresolved, n_pairs, n_resolved_pairs, critical_resolution,
+           gradient_runtime, total_solvent_volume, tier_1_detection, tier_2_separation,
+           tier_3_runtime, tier_score, acceptance_pass, status, method_feasible, warnings) |>
+    mutate(
+      method_revision = settings$method_revision,
+      objective_revision = settings$objective_revision,
+      width_convention = settings$width_convention,
+      min_resolution = settings$min_resolution,
+      max_runtime_min = settings$max_runtime,
+      runtime_reference_min = settings$runtime_reference
+    )
+}
+decisions <- observations |>
+  distinct(run_id, split, source_id, method_id, assignment_revision) |>
+  left_join(bind_rows(lapply(observed, review), .id = "run_id"),
+            by = "run_id", relationship = "one-to-one")
+decisions |>
+  filter(run_id %in% paste0("Experiment_", c(136, 145, 148, 151, 187))) |>
+  transmute(Run = sub("Experiment_", "", run_id), Targets = n_detected,
+            Rs = critical_resolution, Minutes = gradient_runtime,
+            Score = tier_score, Decision = status) |>
+  knitr::kable(digits = 2)
+```
+
+Experiment 145 scored above two but took too long. Experiment 187 was
+fast enough but fell below the resolution cutoff. In experiments 136
+and 148 the assignments were unresolved or missing. That prevents
+acceptance and leaves the resolution unknown. Experiment 151 cleared
+all three requirements.
+
+Only **`r sum(decisions$acceptance_pass[decisions$split == "holdout"])`
+of 16** held-out injections met this rule. The result covers the named
+targets and the analytical gradient. No instrument limits were supplied,
+so `method_feasible` stays unknown even on passing rows.
 
 ## What the comparison leaves out
 
