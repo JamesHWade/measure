@@ -24,7 +24,9 @@ measure_ms_separation(
   method_program = NULL,
   max_runtime = NULL,
   runtime_reference = NULL,
-  objective_revision = "ms-separation-v1"
+  objective_revision = "ms-separation-v1",
+  method_space = NULL,
+  intended_program = NULL
 )
 ```
 
@@ -99,6 +101,23 @@ measure_ms_separation(
 - objective_revision:
 
   Identifier for the rules used to assess this panel.
+
+- method_space:
+
+  Optional
+  [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
+  for the reported `method_program`. Any violation prevents acceptance.
+  Peak measurements, the tier score and the analytical `max_runtime`
+  rule remain independent of these limits. Use the space to bound total
+  instrument time or volume.
+
+- intended_program:
+
+  Optional
+  [`measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
+  planned for this run. Supply the reported `method_program` in the same
+  time and volume units for comparison. Only the reported program drives
+  acceptance. Both are declarations supplied by the caller.
 
 ## Value
 

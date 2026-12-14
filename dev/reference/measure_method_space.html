@@ -38,6 +38,7 @@ segment duration exceeding maximum runtime) are rejected upfront."><meta propert
     <li><a class="dropdown-item" href="../articles/multidimensional-measurements.html">Multidimensional Measurements</a></li>
     <li><a class="dropdown-item" href="../articles/howto-ir-band.html">Measure an Infrared Band</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
     <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
@@ -70,7 +71,7 @@ segment duration exceeding maximum runtime) are rejected upfront."><meta propert
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Define a bounded chromatography method search space</h1>
-      <small class="dont-index">Source: <a href="https://github.com/JamesHWade/measure/blob/main/R/chromatography-method.R" class="external-link"><code>R/chromatography-method.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/JamesHWade/measure/blob/main/R/method-space.R" class="external-link"><code>R/method-space.R</code></a></small>
       <div class="d-none name"><code>measure_method_space.Rd</code></div>
     </div>
 
@@ -100,7 +101,9 @@ segment duration exceeding maximum runtime) are rejected upfront.</p>
 <span>  time_unit <span class="op">=</span> <span class="st">"min"</span>,</span>
 <span>  flow_unit <span class="op">=</span> <span class="st">"mL/min"</span>,</span>
 <span>  temp_unit <span class="op">=</span> <span class="st">"C"</span>,</span>
-<span>  space_revision <span class="op">=</span> <span class="st">"space-v1"</span></span>
+<span>  space_revision <span class="op">=</span> <span class="st">"space-v1"</span>,</span>
+<span>  max_instrument_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  max_solvent_volume <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'measure_method_space'</span></span>
@@ -179,6 +182,16 @@ column temperature (in <code>temp_unit</code>).</p></dd>
 <dt id="arg-space-revision">space_revision<a class="anchor" aria-label="anchor" href="#arg-space-revision"></a></dt>
 <dd><p>Non-empty string identifying the search-space revision.
 Default <code>"space-v1"</code>.</p></dd>
+
+
+<dt id="arg-max-instrument-time">max_instrument_time<a class="anchor" aria-label="anchor" href="#arg-max-instrument-time"></a></dt>
+<dd><p>Optional finite non-negative ceiling on total
+instrument occupancy time (in <code>time_unit</code>). Detector delay is excluded.</p></dd>
+
+
+<dt id="arg-max-solvent-volume">max_solvent_volume<a class="anchor" aria-label="anchor" href="#arg-max-solvent-volume"></a></dt>
+<dd><p>Optional finite non-negative ceiling on total
+solvent volume (in the volume numerator of <code>flow_unit</code>).</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>

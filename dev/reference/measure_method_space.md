@@ -26,7 +26,9 @@ measure_method_space(
   time_unit = "min",
   flow_unit = "mL/min",
   temp_unit = "C",
-  space_revision = "space-v1"
+  space_revision = "space-v1",
+  max_instrument_time = NULL,
+  max_solvent_volume = NULL
 )
 
 # S3 method for class 'measure_method_space'
@@ -104,6 +106,16 @@ print(x, ...)
 
   Non-empty string identifying the search-space revision. Default
   `"space-v1"`.
+
+- max_instrument_time:
+
+  Optional finite non-negative ceiling on total instrument occupancy
+  time (in `time_unit`). Detector delay is excluded.
+
+- max_solvent_volume:
+
+  Optional finite non-negative ceiling on total solvent volume (in the
+  volume numerator of `flow_unit`).
 
 - x:
 

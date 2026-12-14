@@ -2,6 +2,29 @@
 
 ## measure 0.0.1.9004
 
+- [`measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
+  reports solvent use by phase and channel with
+  `tidy(program, "solvent")`. It rejects ambiguous solvent names and
+  out-of-range fractions
+  ([\#92](https://github.com/JamesHWade/measure/issues/92)).
+
+- [`measure_method_extend()`](https://jameshwade.github.io/measure/dev/reference/measure_method_extend.md)
+  adds candidates to a saved, seeded scouting design and verifies that
+  the earlier programs replay exactly
+  ([\#92](https://github.com/JamesHWade/measure/issues/92)).
+
+- [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
+  can limit total instrument time and solvent volume across analysis,
+  flushing and equilibration
+  ([\#92](https://github.com/JamesHWade/measure/issues/92)).
+
+- [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
+  and
+  [`measure_ms_separation()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_separation.md)
+  compare planned and reported resource use and can require a feasible
+  method for acceptance. Both check peak times against the reported run
+  ([\#93](https://github.com/JamesHWade/measure/issues/93)).
+
 - [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md)
   uses the native record parser for scan start times. Equivalent decimal
   representations preserve the same double, and nonzero times that

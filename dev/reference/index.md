@@ -573,6 +573,8 @@ objectives
   [`tidy(`*`<measure_method_design>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md)
   : Reproducibly sample feasible chromatography methods from a search
   space
+- [`measure_method_extend()`](https://jameshwade.github.io/measure/dev/reference/measure_method_extend.md)
+  : Extend a reproducible chromatography method design
 - [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
   [`print(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
   [`summary(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)

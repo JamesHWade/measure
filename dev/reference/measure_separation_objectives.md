@@ -23,7 +23,9 @@ measure_separation_objectives(
   runtime_reference = NULL,
   time_unit = "min",
   objective_revision = "obj-v1",
-  require_complete = FALSE
+  require_complete = FALSE,
+  method_space = NULL,
+  intended_program = NULL
 )
 
 # S3 method for class 'measure_separation_objectives'
@@ -33,7 +35,7 @@ print(x, ...)
 summary(object, ...)
 
 # S3 method for class 'measure_separation_objectives'
-tidy(x, type = c("summary", "pairs", "peaks", "resources"), ...)
+tidy(x, type = c("summary", "pairs", "peaks", "resources", "comparison"), ...)
 ```
 
 ## Arguments
@@ -79,6 +81,8 @@ tidy(x, type = c("summary", "pairs", "peaks", "resources"), ...)
   [`measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
   object supplying explicit `gradient_runtime`, `overhead_time`,
   `total_instrument_time`, and `total_solvent_volume` resource costs.
+  Finite peak locations must be within the analytical run, measured from
+  program start.
 
 - min_resolution:
 
@@ -123,6 +127,23 @@ tidy(x, type = c("summary", "pairs", "peaks", "resources"), ...)
   acceptance, regardless of `max_count_deficit`. By default, evaluate
   neighboring peaks in the observed table.
 
+- method_space:
+
+  Optional
+  [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
+  for the reported `method_program`. Any violation prevents acceptance.
+  Peak measurements, the tier score and the analytical `max_runtime`
+  rule remain independent of these limits. Use the space to bound total
+  instrument time or volume.
+
+- intended_program:
+
+  Optional
+  [`measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
+  planned for this run. Supply the reported `method_program` in the same
+  time and volume units for comparison. Only the reported program drives
+  acceptance. Both are declarations supplied by the caller.
+
 - x:
 
   A `measure_separation_objectives` object.
@@ -137,8 +158,8 @@ tidy(x, type = c("summary", "pairs", "peaks", "resources"), ...)
 
 - type:
 
-  Table to return: `"summary"` (default), `"pairs"`, `"peaks"`, or
-  `"resources"`.
+  Table to return: `"summary"` (default), `"pairs"`, `"peaks"`,
+  `"resources"` or `"comparison"`.
 
 ## Value
 
@@ -159,10 +180,18 @@ A `measure_separation_objectives` S3 object with components:
 
 - `resources`: Distinct resource-cost tibble (`gradient_runtime`,
   `overhead_time`, `total_instrument_time`, `total_solvent_volume`,
-  `last_peak_rt`, `time_unit`, `flow_unit`).
+  `last_peak_rt`, `time_unit`, `flow_unit`, `volume_unit`).
+
+- `feasibility`:
+  [`measure_method_feasibility()`](https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.md)
+  result if a space was supplied, otherwise `NULL`. The summary reports
+  `method_feasible` as `NA` when no space was supplied.
+
+- `comparison`: Intended and reported costs, with differences calculated
+  as reported minus intended, or `NULL` if no plan was supplied.
 
 - `method`: Named list of thresholds, `width_convention`, units,
-  provenance, and revisions.
+  provenance, revisions, `program`, `intended_program` and `space`.
 
 ## Details
 

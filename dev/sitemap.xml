@@ -14,6 +14,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-external-parsers.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ir-band.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-methods.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ms1-targets.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-tidymodels.html</loc></url>
@@ -151,6 +152,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_map.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_map_safely.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_matrix_effect.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_extend.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_sample.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_space.html</loc></url>

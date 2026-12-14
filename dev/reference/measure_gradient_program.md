@@ -39,7 +39,7 @@ measure_gradient_program(
 print(x, ...)
 
 # S3 method for class 'measure_gradient_program'
-tidy(x, type = c("schedule", "overheads", "resources"), ...)
+tidy(x, type = c("schedule", "overheads", "resources", "solvent"), ...)
 ```
 
 ## Arguments
@@ -69,7 +69,8 @@ tidy(x, type = c("schedule", "overheads", "resources"), ...)
 
   Optional character vector naming the solvent fraction columns in
   `program`. Defaults to all columns except `time`, `duration`, and
-  `flow_rate`.
+  `flow_rate`. Names must be unique. The fields `knot_id`, `phase`,
+  `time`, `duration` and `flow_rate` are reserved.
 
 - time_unit:
 
@@ -175,8 +176,10 @@ tidy(x, type = c("schedule", "overheads", "resources"), ...)
 
 - type:
 
-  Table to return: `"schedule"` (default), `"overheads"`, or
-  `"resources"`.
+  Table to return. Choose `"schedule"` (default), `"overheads"`,
+  `"resources"` or `"solvent"`. The solvent table has one row for each
+  phase and solvent, including unused phases. Phase duration repeats
+  across solvents. Sum volumes across rows and count each duration once.
 
 ## Value
 
@@ -202,7 +205,9 @@ A `measure_gradient_program` S3 object with components:
 Analytical gradient runtime, pre/post flush and equilibration overheads,
 detector delay, total instrument occupancy time, and exact piecewise
 solvent consumption per solvent channel are computed and stored
-separately.
+separately. Use `tidy(program, type = "solvent")` to audit each phase.
+Volumes use the numerator of `flow_unit`. Detector delay describes a
+timing offset and adds neither occupancy nor solvent consumption.
 
 ## See also
 
@@ -229,5 +234,17 @@ grad
 #> <measure_gradient_program>
 #>   Kind: piecewise_linear (revision: method-v1)
 #>   Timeline: analytical = 12 min, overheads = 5 min, total = 17 min
-#>   Solvent use: total = 8.5 (A=5.075, B=3.425)
+#>   Solvent use: total = 8.5 mL (A=5.075, B=3.425)
+tidy(grad, type = "solvent")
+#> # A tibble: 8 × 6
+#>   phase         solvent volume volume_unit duration time_unit
+#>   <chr>         <chr>    <dbl> <chr>          <dbl> <chr>    
+#> 1 pre_flush     A        0     mL                 0 min      
+#> 2 pre_flush     B        0     mL                 0 min      
+#> 3 analysis      A        3.45  mL                12 min      
+#> 4 analysis      B        2.55  mL                12 min      
+#> 5 post_flush    A        0.2   mL                 2 min      
+#> 6 post_flush    B        0.8   mL                 2 min      
+#> 7 equilibration A        1.42  mL                 3 min      
+#> 8 equilibration B        0.075 mL                 3 min      
 ```

@@ -805,6 +805,8 @@ objectives
   [`tidy(`*`<measure_method_design>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md)
   : Reproducibly sample feasible chromatography methods from a search
   space
+- [`measure_method_extend()`](https://jameshwade.github.io/measure/dev/reference/measure_method_extend.md)
+  : Extend a reproducible chromatography method design
 - [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
   [`print(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
   [`summary(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
@@ -1267,6 +1269,8 @@ Task-oriented guides for solving specific problems
   band](https://jameshwade.github.io/measure/dev/articles/howto-ir-band.md):
 - [How-to: quantify an externally calibrated scalar chromatography
   batch](https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.md):
+- [Plan and review an LC scouting
+  run](https://jameshwade.github.io/measure/dev/articles/howto-lc-methods.md):
 - [How-to: extend measure with a technique
   pack](https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.md):
 - [How-to: integrating with

@@ -5,7 +5,10 @@ Generates `n` distinct, feasibility-verified
 candidates from a
 [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
 using either `"random_gradient"` or `"isocratic_scouting"`
-initialization, retaining seed and RNG provenance.
+initialization, retaining seed and RNG provenance. Sampling uses
+constant flow throughout the cycle. Occupancy and solvent limits narrow
+the runtime and flow draws before the full feasibility check. The
+resulting draws need not be uniform over the space.
 
 ## Usage
 
@@ -16,7 +19,7 @@ measure_method_sample(
   strategy = c("random_gradient", "isocratic_scouting"),
   seed = NULL,
   method_id_prefix = "M",
-  max_attempts = max(200L, 50L * n)
+  max_attempts = max(200, 50 * n)
 )
 
 # S3 method for class 'measure_method_design'
@@ -52,7 +55,7 @@ tidy(x, ...)
 - max_attempts:
 
   Maximum candidate draws before erroring if the space is too tightly
-  constrained. Default `max(200L, 50L * n)`.
+  constrained. Default `max(200, 50 * n)`.
 
 - x:
 
@@ -70,13 +73,17 @@ A list with class `measure_method_design` containing:
 
 - `summary`: Tibble summarizing each candidate's `method_id`,
   `n_segments`, `analytical_runtime`, `total_instrument_time`,
-  `total_solvent_volume`, `flow_rate`, `temperature`, `column_id`,
-  `is_isocratic`, and `feasible`.
+  `total_solvent_volume`, `flow_rate`, declared units, `temperature`,
+  `column_id`, `is_isocratic`, and `feasible`.
+
+- `space`: The `measure_method_space` used for sampling.
 
 - `provenance`: Named list recording `strategy`, `seed`, `rng_kind`,
-  `space_revision`, and `n_attempts`.
+  `rng_kind_components`, `space_revision`, `method_id_prefix`, and
+  `n_attempts`.
 
 ## See also
 
+[`measure_method_extend()`](https://jameshwade.github.io/measure/dev/reference/measure_method_extend.md),
 [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md),
 [`measure_method_feasibility()`](https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.md)

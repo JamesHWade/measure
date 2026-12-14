@@ -36,6 +36,7 @@ multi-solvent programs without imposing monotonic composition rules."><meta prop
     <li><a class="dropdown-item" href="../articles/multidimensional-measurements.html">Multidimensional Measurements</a></li>
     <li><a class="dropdown-item" href="../articles/howto-ir-band.html">Measure an Infrared Band</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
     <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
@@ -112,7 +113,7 @@ multi-solvent programs without imposing monotonic composition rules.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'measure_gradient_program'</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">x</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"schedule"</span>, <span class="st">"overheads"</span>, <span class="st">"resources"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">x</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"schedule"</span>, <span class="st">"overheads"</span>, <span class="st">"resources"</span>, <span class="st">"solvent"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -140,7 +141,8 @@ and summing to <code>1</code> per row within <code>sum_tol</code>.</p></li>
 <dt id="arg-solvent-cols">solvent_cols<a class="anchor" aria-label="anchor" href="#arg-solvent-cols"></a></dt>
 <dd><p>Optional character vector naming the solvent fraction
 columns in <code>program</code>. Defaults to all columns except <code>time</code>, <code>duration</code>,
-and <code>flow_rate</code>.</p></dd>
+and <code>flow_rate</code>. Names must be unique. The fields <code>knot_id</code>, <code>phase</code>,
+<code>time</code>, <code>duration</code> and <code>flow_rate</code> are reserved.</p></dd>
 
 
 <dt id="arg-time-unit">time_unit<a class="anchor" aria-label="anchor" href="#arg-time-unit"></a></dt>
@@ -251,8 +253,10 @@ Default <code>1e-6</code>.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Table to return: <code>"schedule"</code> (default), <code>"overheads"</code>, or
-<code>"resources"</code>.</p></dd>
+<dd><p>Table to return. Choose <code>"schedule"</code> (default), <code>"overheads"</code>,
+<code>"resources"</code> or <code>"solvent"</code>. The solvent table has one row for each
+phase and solvent, including unused phases. Phase duration repeats
+across solvents. Sum volumes across rows and count each duration once.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -273,7 +277,10 @@ Default <code>1e-6</code>.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Analytical gradient runtime, pre/post flush and equilibration overheads,
 detector delay, total instrument occupancy time, and exact piecewise solvent
-consumption per solvent channel are computed and stored separately.</p>
+consumption per solvent channel are computed and stored separately.
+Use <code>tidy(program, type = "solvent")</code> to audit each phase. Volumes use
+the numerator of <code>flow_unit</code>. Detector delay describes a timing offset
+and adds neither occupancy nor solvent consumption.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -298,7 +305,19 @@ consumption per solvent channel are computed and stored separately.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;measure_gradient_program&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Kind: piecewise_linear (revision: method-v1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Timeline: analytical = 12 min, overheads = 5 min, total = 17 min</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Solvent use: total = 8.5 (A=5.075, B=3.425)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Solvent use: total = 8.5 mL (A=5.075, B=3.425)</span>
+<span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">grad</span>, type <span class="op">=</span> <span class="st">"solvent"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 8 × 6</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   phase         solvent volume volume_unit duration time_unit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> pre_flush     A        0     mL                 0 min      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> pre_flush     B        0     mL                 0 min      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> analysis      A        3.45  mL                12 min      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> analysis      B        2.55  mL                12 min      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> post_flush    A        0.2   mL                 2 min      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> post_flush    B        0.8   mL                 2 min      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">7</span> equilibration A        1.42  mL                 3 min      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">8</span> equilibration B        0.075 mL                 3 min      </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

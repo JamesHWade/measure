@@ -38,6 +38,7 @@ not establish compound identity or separation from unmeasured impurities."><meta
     <li><a class="dropdown-item" href="../articles/multidimensional-measurements.html">Multidimensional Measurements</a></li>
     <li><a class="dropdown-item" href="../articles/howto-ir-band.html">Measure an Infrared Band</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
     <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
@@ -98,7 +99,9 @@ not establish compound identity or separation from unmeasured impurities.</p>
 <span>  method_program <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_runtime <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  runtime_reference <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  objective_revision <span class="op">=</span> <span class="st">"ms-separation-v1"</span></span>
+<span>  objective_revision <span class="op">=</span> <span class="st">"ms-separation-v1"</span>,</span>
+<span>  method_space <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  intended_program <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -169,6 +172,20 @@ A run's last detected peak alone cannot establish its duration.</p></dd>
 
 <dt id="arg-objective-revision">objective_revision<a class="anchor" aria-label="anchor" href="#arg-objective-revision"></a></dt>
 <dd><p>Identifier for the rules used to assess this panel.</p></dd>
+
+
+<dt id="arg-method-space">method_space<a class="anchor" aria-label="anchor" href="#arg-method-space"></a></dt>
+<dd><p>Optional <code><a href="measure_method_space.html">measure_method_space()</a></code> for the reported
+<code>method_program</code>. Any violation prevents acceptance. Peak measurements,
+the tier score and the analytical <code>max_runtime</code> rule remain independent
+of these limits. Use the space to bound total instrument time or volume.</p></dd>
+
+
+<dt id="arg-intended-program">intended_program<a class="anchor" aria-label="anchor" href="#arg-intended-program"></a></dt>
+<dd><p>Optional <code><a href="measure_gradient_program.html">measure_gradient_program()</a></code> planned for
+this run. Supply the reported <code>method_program</code> in the same time and
+volume units for comparison. Only the reported program drives acceptance.
+Both are declarations supplied by the caller.</p></dd>
 
 </dl></div>
     <div class="section level2">
