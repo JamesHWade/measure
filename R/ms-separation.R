@@ -79,7 +79,9 @@ measure_ms_separation <- function(
   method_program = NULL,
   max_runtime = NULL,
   runtime_reference = NULL,
-  objective_revision = "ms-separation-v1"
+  objective_revision = "ms-separation-v1",
+  method_space = NULL,
+  intended_program = NULL
 ) {
   rlang::check_dots_empty()
   targets <- .ms_targets_validate_targets(targets)
@@ -151,20 +153,14 @@ measure_ms_separation <- function(
     expected_analytes = targets$candidate_id,
     require_complete = TRUE,
     method_program = method_program,
+    method_space = method_space,
+    intended_program = intended_program,
     min_resolution = min_resolution,
     max_runtime = max_runtime,
     runtime_reference = runtime_reference,
     time_unit = source$time_unit,
     objective_revision = objective_revision
   )
-  if (!is.null(method_program)) {
-    observed <- signals$apex_time[is.finite(signals$apex_time)]
-    if (any(observed < 0 | observed > result$resources$gradient_runtime)) {
-      cli::cli_abort(
-        "Measured apex times must fall within the analytical runtime of {.arg method_program}."
-      )
-    }
-  }
   idx <- match(result$peaks$peak_id, signals$candidate_id)
   result$peaks$target_row <- idx
   result$peaks$ion_id <- signals$ion_id[idx]
@@ -174,7 +170,6 @@ measure_ms_separation <- function(
   result$peaks$saturation_unknown <- signals$saturation_unknown[idx]
   result$summary$saturation_unknown <- any(signals$saturation_unknown)
   result$method$min_prominence <- min_prominence
-  result$method$program <- method_program
   result$evidence <- evidence
   result
 }

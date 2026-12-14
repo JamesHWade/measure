@@ -20,14 +20,16 @@ measure_separation_objectives(
   runtime_reference = NULL,
   time_unit = "min",
   objective_revision = "obj-v1",
-  require_complete = FALSE
+  require_complete = FALSE,
+  method_space = NULL,
+  intended_program = NULL
 )
 
 \method{print}{measure_separation_objectives}(x, ...)
 
 \method{summary}{measure_separation_objectives}(object, ...)
 
-\method{tidy}{measure_separation_objectives}(x, type = c("summary", "pairs", "peaks", "resources"), ...)
+\method{tidy}{measure_separation_objectives}(x, type = c("summary", "pairs", "peaks", "resources", "comparison"), ...)
 }
 \arguments{
 \item{peaks}{A data frame of detected peaks with required \code{location} column
@@ -58,7 +60,8 @@ position).}
 
 \item{method_program}{Optional \code{\link[=measure_gradient_program]{measure_gradient_program()}} object supplying
 explicit \code{gradient_runtime}, \code{overhead_time}, \code{total_instrument_time}, and
-\code{total_solvent_volume} resource costs.}
+\code{total_solvent_volume} resource costs. Finite peak locations must be
+within the analytical run, measured from program start.}
 
 \item{min_resolution}{Configurable critical-resolution acceptance threshold
 (method choice, not universal truth). Default \code{1.5}.}
@@ -89,6 +92,16 @@ are errors. A missing or unusable peak (including \code{censored} or
 and prevents acceptance, regardless of \code{max_count_deficit}.
 By default, evaluate neighboring peaks in the observed table.}
 
+\item{method_space}{Optional \code{\link[=measure_method_space]{measure_method_space()}} for the reported
+\code{method_program}. Any violation prevents acceptance. Peak measurements,
+the tier score and the analytical \code{max_runtime} rule remain independent
+of these limits. Use the space to bound total instrument time or volume.}
+
+\item{intended_program}{Optional \code{\link[=measure_gradient_program]{measure_gradient_program()}} planned for
+this run. Supply the reported \code{method_program} in the same time and
+volume units for comparison. Only the reported program drives acceptance.
+Both are declarations supplied by the caller.}
+
 \item{x}{A \code{measure_separation_objectives} object.}
 
 \item{...}{Additional arguments (unused).}
@@ -96,7 +109,7 @@ By default, evaluate neighboring peaks in the observed table.}
 \item{object}{A \code{measure_separation_objectives} object.}
 
 \item{type}{Table to return: \code{"summary"} (default), \code{"pairs"}, \code{"peaks"},
-or \code{"resources"}.}
+\code{"resources"} or \code{"comparison"}.}
 }
 \value{
 A \code{measure_separation_objectives} S3 object with components:
@@ -112,9 +125,14 @@ and \code{pair_status}.
 \code{valid_for_resolution}, and \code{exclusion_reason}.
 \item \code{resources}: Distinct resource-cost tibble (\code{gradient_runtime},
 \code{overhead_time}, \code{total_instrument_time}, \code{total_solvent_volume},
-\code{last_peak_rt}, \code{time_unit}, \code{flow_unit}).
+\code{last_peak_rt}, \code{time_unit}, \code{flow_unit}, \code{volume_unit}).
+\item \code{feasibility}: \code{\link[=measure_method_feasibility]{measure_method_feasibility()}} result if a space was
+supplied, otherwise \code{NULL}. The summary reports \code{method_feasible} as
+\code{NA} when no space was supplied.
+\item \code{comparison}: Intended and reported costs, with differences calculated
+as reported minus intended, or \code{NULL} if no plan was supplied.
 \item \code{method}: Named list of thresholds, \code{width_convention}, units,
-provenance, and revisions.
+provenance, revisions, \code{program}, \code{intended_program} and \code{space}.
 }
 }
 \description{
