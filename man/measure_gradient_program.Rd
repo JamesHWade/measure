@@ -35,7 +35,7 @@ measure_gradient_program(
 
 \method{print}{measure_gradient_program}(x, ...)
 
-\method{tidy}{measure_gradient_program}(x, type = c("schedule", "overheads", "resources"), ...)
+\method{tidy}{measure_gradient_program}(x, type = c("schedule", "overheads", "resources", "solvent"), ...)
 }
 \arguments{
 \item{program}{A data frame specifying the analytical gradient table with:
@@ -56,7 +56,8 @@ and summing to \code{1} per row within \code{sum_tol}.
 
 \item{solvent_cols}{Optional character vector naming the solvent fraction
 columns in \code{program}. Defaults to all columns except \code{time}, \code{duration},
-and \code{flow_rate}.}
+and \code{flow_rate}. Names must be unique. The fields \code{knot_id}, \code{phase},
+\code{time}, \code{duration} and \code{flow_rate} are reserved.}
 
 \item{time_unit}{Single non-empty string declaring time units. Default \code{"min"}.}
 
@@ -119,8 +120,10 @@ Default \code{1e-6}.}
 
 \item{...}{Additional arguments (unused).}
 
-\item{type}{Table to return: \code{"schedule"} (default), \code{"overheads"}, or
-\code{"resources"}.}
+\item{type}{Table to return. Choose \code{"schedule"} (default), \code{"overheads"},
+\code{"resources"} or \code{"solvent"}. The solvent table has one row for each
+phase and solvent, including unused phases. Phase duration repeats
+across solvents. Sum volumes across rows and count each duration once.}
 }
 \value{
 A \code{measure_gradient_program} S3 object with components:
@@ -148,6 +151,9 @@ multi-solvent programs without imposing monotonic composition rules.
 Analytical gradient runtime, pre/post flush and equilibration overheads,
 detector delay, total instrument occupancy time, and exact piecewise solvent
 consumption per solvent channel are computed and stored separately.
+Use \code{tidy(program, type = "solvent")} to audit each phase. Volumes use
+the numerator of \code{flow_unit}. Detector delay describes a timing offset
+and adds neither occupancy nor solvent consumption.
 }
 \examples{
 grad <- measure_gradient_program(
@@ -161,6 +167,7 @@ grad <- measure_gradient_program(
   equilibration_time = 3
 )
 grad
+tidy(grad, type = "solvent")
 
 }
 \seealso{

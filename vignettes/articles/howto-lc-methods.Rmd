@@ -1,0 +1,108 @@
+---
+title: "Plan and review an LC scouting run"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Plan and review an LC scouting run}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+A lab has ten minutes of instrument time and 6 mL of mobile phase per
+injection. Can a method that separates both peaks still exceed the budget?
+This example uses simulated liquid chromatography (LC) programs and peaks.
+The analyst supplies both the planned and reported programs.
+
+```{r setup, message=FALSE}
+library(measure)
+```
+
+## Reserve time for the whole cycle
+
+Allow four to eight minutes for analysis. A one-minute wash and a minute
+of equilibration leave at most eight minutes for the gradient. The detector
+delay is a timing offset and consumes no additional solvent.
+
+```{r budget}
+space <- measure_method_space(
+  solvent_bounds = list(A = c(0.1, 0.9), B = c(0.1, 0.9)),
+  runtime_bounds = c(4, 8),
+  segment_duration_bounds = c(1, 8),
+  n_segments = c(1, 3),
+  flow_bounds = c(0.5, 0.8),
+  overheads = list(
+    post_flush_time = 1, equilibration_time = 1, detector_delay = 0.1
+  ),
+  max_instrument_time = 10,
+  max_solvent_volume = 6,
+  time_unit = "min",
+  flow_unit = "mL/min",
+  space_revision = "scout-01"
+)
+```
+
+## Continue a saved design
+
+Start with two methods, save the design, then add a third. Save the whole
+object so the sampling choices and earlier candidates stay together.
+The same seed and settings produce the same three methods in a single call.
+
+```{r extend}
+first <- measure_method_sample(space, n = 2, seed = 92)
+path <- tempfile(fileext = ".rds")
+saveRDS(first, path)
+design <- measure_method_extend(readRDS(path), n = 1)
+stopifnot(identical(design$programs, measure_method_sample(space, 3, seed = 92)$programs))
+tidy(design)
+```
+
+## Review a longer wash
+
+Use the first candidate. Suppose the operator reports a four-minute
+extension to its wash. Rebuild the program from the analytical schedule and
+the reported phase timings. The schedule alone omits the overheads.
+
+```{r reported}
+plan <- design$programs[[1]]
+reported <- measure_gradient_program(
+  as_gradient_times(plan),
+  post_flush_time = 5,
+  equilibration_time = 1,
+  detector_delay = 0.1,
+  method_id = plan$metadata$method_id,
+  method_revision = "extended-wash"
+)
+tidy(reported, type = "solvent")
+```
+
+The solvent table repeats each duration once per solvent. Sum the volumes
+across rows. For elapsed time, use `tidy(reported, type = "resources")`.
+
+## Keep the separation result and review the decision
+
+These simulated peaks elute one minute apart and have baseline widths of
+0.4 minutes each. Their resolution is 2.5. The analytical run is unchanged,
+so the score for the peaks and analytical runtime stays the same.
+
+```{r review}
+peaks <- data.frame(analyte = c("early", "late"), location = c(1, 2), width = 0.4)
+review <- measure_separation_objectives(
+  peaks,
+  expected_analytes = c("early", "late"),
+  require_complete = TRUE,
+  method_program = reported,
+  intended_program = plan,
+  method_space = space,
+  min_resolution = 1.5,
+  runtime_reference = 8
+)
+tidy(review, "comparison")
+tidy(review$feasibility)
+review$summary[c("critical_resolution", "method_feasible", "acceptance_pass", "status")]
+stopifnot(review$summary$critical_resolution == 2.5, !review$summary$acceptance_pass)
+```
+
+A positive difference means the reported method used more than planned.
+Review the failed constraints before choosing the next injection. The same
+arguments work with `measure_ms_separation()` for a panel of MS1 ions.
+These calculations use declared flow and composition. Verifying how much
+solvent a pump actually delivered requires independent measurements.

@@ -18,7 +18,9 @@ measure_ms_separation(
   method_program = NULL,
   max_runtime = NULL,
   runtime_reference = NULL,
-  objective_revision = "ms-separation-v1"
+  objective_revision = "ms-separation-v1",
+  method_space = NULL,
+  intended_program = NULL
 )
 }
 \arguments{
@@ -60,6 +62,16 @@ scale in the stream's time unit. Both require a declared \code{method_program}.
 A run's last detected peak alone cannot establish its duration.}
 
 \item{objective_revision}{Identifier for the rules used to assess this panel.}
+
+\item{method_space}{Optional \code{\link[=measure_method_space]{measure_method_space()}} for the reported
+\code{method_program}. Any violation prevents acceptance. Peak measurements,
+the tier score and the analytical \code{max_runtime} rule remain independent
+of these limits. Use the space to bound total instrument time or volume.}
+
+\item{intended_program}{Optional \code{\link[=measure_gradient_program]{measure_gradient_program()}} planned for
+this run. Supply the reported \code{method_program} in the same time and
+volume units for comparison. Only the reported program drives acceptance.
+Both are declarations supplied by the caller.}
 }
 \value{
 A \code{\link[=measure_separation_objectives]{measure_separation_objectives()}} result with the full target

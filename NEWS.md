@@ -1,5 +1,19 @@
 # measure 0.0.1.9004
 
+* `measure_gradient_program()` reports solvent use by phase and channel
+  with `tidy(program, "solvent")`. It rejects ambiguous solvent names and
+  out-of-range fractions (#92).
+
+* `measure_method_extend()` adds candidates to a saved, seeded scouting
+  design and verifies that the earlier programs replay exactly (#92).
+
+* `measure_method_space()` can limit total instrument time and solvent
+  volume across analysis, flushing and equilibration (#92).
+
+* `measure_separation_objectives()` and `measure_ms_separation()` compare
+  planned and reported resource use and can require a feasible method for
+  acceptance. Both check peak times against the reported run (#93).
+
 * `measure_read_mzml()` uses the native record parser for scan start times.
   Equivalent decimal representations preserve the same double, and nonzero
   times that underflow to zero now raise an error (#248).

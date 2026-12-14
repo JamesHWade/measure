@@ -1,13 +1,3 @@
-# ==============================================================================
-# Chromatography Method Programs, Search Spaces & Feasibility Evaluation (#92)
-#
-# Represents isocratic and general piecewise-linear gradient programs in
-# equivalent absolute-time and segment-duration forms, tracks pre/post/equilibration
-# overheads and exact piecewise solvent consumption separately from analytical
-# gradient runtime, validates programs against bounded method spaces with full
-# violation diagnostics, and reproducibly samples feasible initial designs.
-# ==============================================================================
-
 #' Define an isocratic or piecewise-linear chromatography gradient program
 #'
 #' `measure_gradient_program()` constructs a validated chromatography method
@@ -18,6 +8,9 @@
 #' Analytical gradient runtime, pre/post flush and equilibration overheads,
 #' detector delay, total instrument occupancy time, and exact piecewise solvent
 #' consumption per solvent channel are computed and stored separately.
+#' Use `tidy(program, type = "solvent")` to audit each phase. Volumes use
+#' the numerator of `flow_unit`. Detector delay describes a timing offset
+#' and adds neither occupancy nor solvent consumption.
 #'
 #' @param program A data frame specifying the analytical gradient table with:
 #'   - Either a `time` column (absolute times starting at `0`, strictly
@@ -33,7 +26,8 @@
 #'   `program` does not include a `flow_rate` column. Default `1.0`.
 #' @param solvent_cols Optional character vector naming the solvent fraction
 #'   columns in `program`. Defaults to all columns except `time`, `duration`,
-#'   and `flow_rate`.
+#'   and `flow_rate`. Names must be unique. The fields `knot_id`, `phase`,
+#'   `time`, `duration` and `flow_rate` are reserved.
 #' @param time_unit Single non-empty string declaring time units. Default `"min"`.
 #' @param flow_unit Single non-empty string declaring flow-rate units. Default
 #'   `"mL/min"`.
@@ -100,6 +94,7 @@
 #'   equilibration_time = 3
 #' )
 #' grad
+#' tidy(grad, type = "solvent")
 #'
 #' @export
 measure_gradient_program <- function(
@@ -129,6 +124,9 @@ measure_gradient_program <- function(
   sum_tol = 1e-6
 ) {
   rlang::check_data_frame(program)
+  if (anyDuplicated(names(program))) {
+    cli::cli_abort("{.arg program} must have unique column names.")
+  }
   if (nrow(program) < 2L) {
     cli::cli_abort(
       "{.arg program} must contain at least 2 rows (start and end points)."
@@ -152,6 +150,10 @@ measure_gradient_program <- function(
   rlang::check_string(flow_unit, allow_empty = FALSE)
   rlang::check_string(temp_unit, allow_empty = FALSE)
   rlang::check_string(method_revision, allow_empty = FALSE)
+  rlang::check_string(method_id, allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(column_id, allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(instrument_id, allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(detector_id, allow_null = TRUE, allow_empty = FALSE)
   rlang::check_bool(allow_step)
   rlang::check_number_decimal(sum_tol, min = 0, allow_infinite = FALSE)
   rlang::check_number_decimal(
@@ -184,7 +186,7 @@ measure_gradient_program <- function(
   if (has_time) {
     representation <- "time"
     times <- program$time
-    if (!is.numeric(times) || !all(is.finite(times))) {
+    if (!is.numeric(times) || !is.null(dim(times)) || !all(is.finite(times))) {
       cli::cli_abort("{.field program$time} must contain finite numbers.")
     }
     times <- as.numeric(times)
@@ -198,7 +200,11 @@ measure_gradient_program <- function(
   } else {
     representation <- "duration"
     durations <- program$duration
-    if (!is.numeric(durations) || !all(is.finite(durations))) {
+    if (
+      !is.numeric(durations) ||
+        !is.null(dim(durations)) ||
+        !all(is.finite(durations))
+    ) {
       cli::cli_abort("{.field program$duration} must contain finite numbers.")
     }
     durations <- as.numeric(durations)
@@ -209,6 +215,11 @@ measure_gradient_program <- function(
     }
     durations[[1L]] <- 0
     times <- cumsum(durations)
+    if (!all(is.finite(times)) || any(diff(times) == 0 & durations[-1L] > 0)) {
+      cli::cli_abort(
+        "Cumulative times must be finite and preserve positive durations."
+      )
+    }
   }
 
   seg_durs <- durations[-1L]
@@ -230,7 +241,12 @@ measure_gradient_program <- function(
   # Resolve flow rate per knot
   if ("flow_rate" %in% names(program)) {
     flows <- program$flow_rate
-    if (!is.numeric(flows) || !all(is.finite(flows)) || any(flows <= 0)) {
+    if (
+      !is.numeric(flows) ||
+        !is.null(dim(flows)) ||
+        !all(is.finite(flows)) ||
+        any(flows <= 0)
+    ) {
       cli::cli_abort(
         "{.field program$flow_rate} must contain finite positive numbers."
       )
@@ -259,6 +275,7 @@ measure_gradient_program <- function(
       "{.arg solvent_cols} must name at least one solvent fraction column."
     )
   }
+  .check_solvent_names(solvent_cols)
   missing_solv <- setdiff(solvent_cols, names(program))
   if (length(missing_solv) > 0L) {
     cli::cli_abort(
@@ -270,12 +287,12 @@ measure_gradient_program <- function(
   colnames(solv_mat) <- solvent_cols
   for (j in seq_along(solvent_cols)) {
     col_j <- program[[solvent_cols[[j]]]]
-    if (!is.numeric(col_j) || !all(is.finite(col_j))) {
+    if (!is.numeric(col_j) || !is.null(dim(col_j)) || !all(is.finite(col_j))) {
       cli::cli_abort(
         "Solvent column {.field {solvent_cols[[j]]}} must contain finite numbers."
       )
     }
-    if (any(col_j < -sum_tol) || any(col_j > 1 + sum_tol)) {
+    if (any(col_j < 0) || any(col_j > 1)) {
       cli::cli_abort(
         "Solvent fractions in {.field {solvent_cols[[j]]}} must lie in [0, 1]."
       )
@@ -399,26 +416,25 @@ measure_gradient_program <- function(
     }
   }
 
-  overhead_solvent <- stats::setNames(
-    rep(0, length(solvent_cols)),
-    solvent_cols
-  )
-  for (p_i in seq_len(nrow(overheads_tbl))) {
-    dt <- overheads_tbl$duration[[p_i]]
-    fl <- overheads_tbl$flow_rate[[p_i]]
-    if (dt > 0) {
-      dt_flow <- dt * time_to_flow_scale
-      for (nm in solvent_cols) {
-        overhead_solvent[[nm]] <- overhead_solvent[[nm]] +
-          dt_flow * fl * overheads_tbl[[nm]][[p_i]]
-      }
-    }
-  }
+  overhead_solvent <- colSums(.overhead_volumes(
+    overheads_tbl,
+    solvent_cols,
+    time_to_flow_scale
+  ))
 
   total_solvent <- analytical_solvent + overhead_solvent
   analytical_runtime <- max(times)
   overhead_time <- sum(overheads_tbl$duration)
   total_instrument_time <- analytical_runtime + overhead_time
+  if (
+    !is.finite(total_instrument_time) ||
+      !is.finite(sum(total_solvent)) ||
+      sum(total_solvent) <= 0
+  ) {
+    cli::cli_abort(
+      "Total instrument time and solvent volume must be positive and finite."
+    )
+  }
 
   is_isocratic <- all(vapply(
     solvent_cols,
@@ -444,6 +460,7 @@ measure_gradient_program <- function(
     solvent_cols = solvent_cols,
     time_unit = time_unit,
     flow_unit = flow_unit,
+    volume_unit = unit_conv$volume_unit,
     temperature = if (!is.null(temperature)) as.numeric(temperature) else NULL,
     temp_unit = temp_unit,
     column_id = column_id,
@@ -553,6 +570,8 @@ print.measure_gradient_program <- function(x, ...) {
   cat(
     "  Solvent use: total = ",
     format(r$total_solvent_volume, digits = 5),
+    " ",
+    .gradient_volume_unit(x),
     " (",
     paste(solv_parts, collapse = ", "),
     ")\n",
@@ -565,16 +584,21 @@ print.measure_gradient_program <- function(x, ...) {
 }
 
 #' @rdname measure_gradient_program
-#' @param type Table to return: `"schedule"` (default), `"overheads"`, or
-#'   `"resources"`.
+#' @param type Table to return. Choose `"schedule"` (default), `"overheads"`,
+#'   `"resources"` or `"solvent"`. The solvent table has one row for each
+#'   phase and solvent, including unused phases. Phase duration repeats
+#'   across solvents. Sum volumes across rows and count each duration once.
 #' @importFrom generics tidy
 #' @export
 tidy.measure_gradient_program <- function(
   x,
-  type = c("schedule", "overheads", "resources"),
+  type = c("schedule", "overheads", "resources", "solvent"),
   ...
 ) {
   type <- rlang::arg_match(type)
+  if (type == "solvent") {
+    return(.gradient_solvent_table(x))
+  }
   if (type == "resources") {
     r <- x$resources
     return(tibble::tibble(
@@ -586,7 +610,8 @@ tidy.measure_gradient_program <- function(
       max_gradient_slope = r$max_gradient_slope,
       is_isocratic = r$is_isocratic,
       time_unit = x$metadata$time_unit,
-      flow_unit = x$metadata$flow_unit
+      flow_unit = x$metadata$flow_unit,
+      volume_unit = .gradient_volume_unit(x)
     ))
   }
   x[[type]]
@@ -640,965 +665,48 @@ autoplot.measure_gradient_program <- function(object, ...) {
     ggplot2::theme_minimal(base_size = 11)
 }
 
-# ==============================================================================
-# Bounded Method Search Space, Feasibility & Reproducible Initial Design
-# ==============================================================================
-
-#' Define a bounded chromatography method search space
-#'
-#' `measure_method_space()` declares feasible bounds on gradient runtime,
-#' segment counts and durations, solvent compositions, flow rate, temperature,
-#' optional gradient slope, and categorical instrument/column/detector options.
-#' Impossible spaces (for example, incompatible solvent-sum bounds or minimum
-#' segment duration exceeding maximum runtime) are rejected upfront.
-#'
-#' @param solvent_bounds Named list of length-2 numeric vectors `c(min, max)`
-#'   in `[0, 1]` for each solvent channel (at least 2 solvents).
-#' @param runtime_bounds Length-2 positive numeric vector `c(min, max)` for
-#'   analytical gradient runtime (in `time_unit`).
-#' @param segment_duration_bounds Length-2 positive numeric vector `c(min, max)`
-#'   for individual segment durations.
-#' @param n_segments Integer scalar or length-2 integer vector `c(min, max)` of
-#'   allowed analytical segments (`>= 1`). Default `c(1L, 4L)`.
-#' @param flow_bounds Length-2 positive numeric vector `c(min, max)` for flow
-#'   rate (in `flow_unit`). Default `c(0.1, 2.0)`.
-#' @param temperature_bounds Optional length-2 numeric vector `c(min, max)` for
-#'   column temperature (in `temp_unit`).
-#' @param max_gradient_slope Optional positive numeric ceiling on `|dc/dt|`
-#'   (solvent fraction per `time_unit`).
-#' @param columns Optional character vector of allowed `column_id` values.
-#' @param detectors Optional character vector of allowed `detector_id` values.
-#' @param instruments Optional character vector of allowed `instrument_id` values.
-#' @param overheads Named list of default overhead timings
-#'   (`pre_flush_time`, `post_flush_time`, `equilibration_time`,
-#'   `detector_delay`) applied when sampling candidates.
-#' @param time_unit Time unit declaration. Default `"min"`.
-#' @param flow_unit Flow-rate unit declaration. Default `"mL/min"`.
-#' @param temp_unit Temperature unit declaration. Default `"C"`.
-#' @param space_revision Non-empty string identifying the search-space revision.
-#'   Default `"space-v1"`.
-#'
-#' @return A `measure_method_space` S3 object.
-#'
-#' @seealso [measure_gradient_program()], [measure_method_feasibility()],
-#'   [measure_method_sample()]
-#'
-#' @examples
-#' space <- measure_method_space(
-#'   solvent_bounds = list(A = c(0.1, 0.95), B = c(0.05, 0.9)),
-#'   runtime_bounds = c(5, 20),
-#'   segment_duration_bounds = c(1, 15),
-#'   n_segments = c(1L, 3L),
-#'   flow_bounds = c(0.3, 1.0),
-#'   max_gradient_slope = 0.25
-#' )
-#' space
-#'
-#' @export
-measure_method_space <- function(
-  solvent_bounds,
-  runtime_bounds,
-  segment_duration_bounds,
-  n_segments = c(1L, 4L),
-  flow_bounds = c(0.1, 2.0),
-  temperature_bounds = NULL,
-  max_gradient_slope = NULL,
-  columns = NULL,
-  detectors = NULL,
-  instruments = NULL,
-  overheads = list(
-    pre_flush_time = 0,
-    post_flush_time = 0,
-    equilibration_time = 0,
-    detector_delay = 0
-  ),
-  time_unit = "min",
-  flow_unit = "mL/min",
-  temp_unit = "C",
-  space_revision = "space-v1"
-) {
-  if (!is.list(solvent_bounds) || length(solvent_bounds) < 2L) {
-    cli::cli_abort(
-      "{.arg solvent_bounds} must be a named list of at least 2 solvents."
-    )
-  }
-  s_names <- names(solvent_bounds)
+.check_solvent_names <- function(x, call = rlang::caller_env()) {
   if (
-    is.null(s_names) ||
-      anyNA(s_names) ||
-      !all(nzchar(trimws(s_names))) ||
-      anyDuplicated(s_names)
-  ) {
-    cli::cli_abort("{.arg solvent_bounds} must have unique, non-empty names.")
-  }
-
-  lo_sum <- 0
-  hi_sum <- 0
-  clean_solv <- list()
-  for (nm in s_names) {
-    b <- .check_bounds_pair(solvent_bounds[[nm]], paste0("solvent_bounds$", nm))
-    if (b[[1L]] < 0 || b[[2L]] > 1) {
-      cli::cli_abort(
-        "Solvent bounds for {.val {nm}} must lie within [0, 1]."
-      )
-    }
-    lo_sum <- lo_sum + b[[1L]]
-    hi_sum <- hi_sum + b[[2L]]
-    clean_solv[[nm]] <- b
-  }
-  if (lo_sum > 1 + 1e-9 || hi_sum < 1 - 1e-9) {
-    cli::cli_abort(
-      c(
-        "Impossible solvent space: solvent fraction bounds cannot sum to 1.",
-        "x" = "Sum of lower bounds = {format(lo_sum, digits = 5)}; sum of upper bounds = {format(hi_sum, digits = 5)}."
-      )
-    )
-  }
-
-  rt_b <- .check_bounds_pair(
-    runtime_bounds,
-    "runtime_bounds",
-    strict_pos = TRUE
-  )
-  seg_b <- .check_bounds_pair(
-    segment_duration_bounds,
-    "segment_duration_bounds",
-    strict_pos = TRUE
-  )
-  fl_b <- .check_bounds_pair(flow_bounds, "flow_bounds", strict_pos = TRUE)
-
-  if (!is.numeric(n_segments) || !all(is.finite(n_segments))) {
-    cli::cli_abort("{.arg n_segments} must be finite positive integer(s).")
-  }
-  if (length(n_segments) == 1L) {
-    n_seg_b <- c(as.integer(n_segments), as.integer(n_segments))
-  } else if (length(n_segments) == 2L) {
-    n_seg_b <- as.integer(n_segments)
-  } else {
-    cli::cli_abort("{.arg n_segments} must have length 1 or 2.")
-  }
-  if (n_seg_b[[1L]] < 1L || n_seg_b[[1L]] > n_seg_b[[2L]]) {
-    cli::cli_abort(
-      "{.arg n_segments} must satisfy 1 <= min <= max."
-    )
-  }
-
-  # Verify at least one allowed integer segment count has an overlapping runtime interval
-  cand_k <- seq.int(n_seg_b[[1L]], n_seg_b[[2L]])
-  feasible_k <- cand_k[
-    cand_k * seg_b[[1L]] <= rt_b[[2L]] + 1e-12 &
-      cand_k * seg_b[[2L]] >= rt_b[[1L]] - 1e-12
-  ]
-  if (length(feasible_k) == 0L) {
-    cli::cli_abort(
-      "Impossible runtime space: no allowed integer segment count in [{n_seg_b[[1L]]}, {n_seg_b[[2L]]}] can achieve runtime [{rt_b[[1L]]}, {rt_b[[2L]]}] with segment durations [{seg_b[[1L]]}, {seg_b[[2L]]}]."
-    )
-  }
-
-  temp_b <- if (!is.null(temperature_bounds)) {
-    .check_bounds_pair(temperature_bounds, "temperature_bounds")
-  } else {
-    NULL
-  }
-
-  rlang::check_number_decimal(
-    max_gradient_slope,
-    allow_null = TRUE,
-    allow_infinite = FALSE
-  )
-  if (!is.null(max_gradient_slope) && max_gradient_slope <= 0) {
-    cli::cli_abort("{.arg max_gradient_slope} must be positive and finite.")
-  }
-
-  check_cat <- function(val, arg_nm) {
-    if (is.null(val)) {
-      return(NULL)
-    }
-    if (
-      !is.character(val) ||
-        length(val) == 0L ||
-        anyNA(val) ||
-        !all(nzchar(trimws(val)))
-    ) {
-      cli::cli_abort(
-        "{.arg {arg_nm}} must be non-empty character strings or NULL."
-      )
-    }
-    unique(val)
-  }
-
-  overheads_norm <- list(
-    pre_flush_time = as.numeric(overheads$pre_flush_time %||% 0),
-    post_flush_time = as.numeric(overheads$post_flush_time %||% 0),
-    equilibration_time = as.numeric(overheads$equilibration_time %||% 0),
-    detector_delay = as.numeric(overheads$detector_delay %||% 0)
-  )
-  if (
-    !all(is.finite(unlist(overheads_norm))) || any(unlist(overheads_norm) < 0)
+    anyDuplicated(x) ||
+      any(x %in% c("time", "duration", "flow_rate", "phase", "knot_id"))
   ) {
     cli::cli_abort(
-      "{.arg overheads} durations must be finite non-negative numbers."
-    )
-  }
-
-  rlang::check_string(time_unit, allow_empty = FALSE)
-  rlang::check_string(flow_unit, allow_empty = FALSE)
-  rlang::check_string(temp_unit, allow_empty = FALSE)
-  rlang::check_string(space_revision, allow_empty = FALSE)
-  .resolve_time_to_flow_scale(time_unit, flow_unit)
-
-  structure(
-    list(
-      solvent_bounds = clean_solv,
-      runtime_bounds = rt_b,
-      segment_duration_bounds = seg_b,
-      n_segments = n_seg_b,
-      flow_bounds = fl_b,
-      temperature_bounds = temp_b,
-      max_gradient_slope = max_gradient_slope,
-      columns = check_cat(columns, "columns"),
-      detectors = check_cat(detectors, "detectors"),
-      instruments = check_cat(instruments, "instruments"),
-      overheads = overheads_norm,
-      time_unit = time_unit,
-      flow_unit = flow_unit,
-      temp_unit = temp_unit,
-      space_revision = space_revision
-    ),
-    class = c("measure_method_space", "list")
-  )
-}
-
-#' Test whether an object is a chromatography method search space
-#'
-#' @param x Object to test.
-#'
-#' @return `TRUE` if `x` inherits from `measure_method_space`; otherwise `FALSE`.
-#'
-#' @export
-is_measure_method_space <- function(x) {
-  inherits(x, "measure_method_space")
-}
-
-#' @rdname measure_method_space
-#' @param x A `measure_method_space` object.
-#' @param ... Additional arguments (unused).
-#' @export
-print.measure_method_space <- function(x, ...) {
-  cat("<measure_method_space>\n")
-  cat("  Revision: ", x$space_revision, "\n", sep = "")
-  cat(
-    "  Runtime: [",
-    x$runtime_bounds[1],
-    ", ",
-    x$runtime_bounds[2],
-    "] ",
-    x$time_unit,
-    " (segments: ",
-    x$n_segments[1],
-    "..",
-    x$n_segments[2],
-    ", seg duration: [",
-    x$segment_duration_bounds[1],
-    ", ",
-    x$segment_duration_bounds[2],
-    "] ",
-    x$time_unit,
-    ")\n",
-    sep = ""
-  )
-  cat(
-    "  Flow: [",
-    x$flow_bounds[1],
-    ", ",
-    x$flow_bounds[2],
-    "] ",
-    x$flow_unit,
-    "\n",
-    sep = ""
-  )
-  solv_str <- vapply(
-    names(x$solvent_bounds),
-    function(nm) {
-      b <- x$solvent_bounds[[nm]]
-      sprintf("%s=[%g,%g]", nm, b[1], b[2])
-    },
-    character(1)
-  )
-  cat("  Solvents: ", paste(solv_str, collapse = ", "), "\n", sep = "")
-  if (!is.null(x$max_gradient_slope)) {
-    cat(
-      "  Max slope: ",
-      x$max_gradient_slope,
-      " fraction/",
-      x$time_unit,
-      "\n",
-      sep = ""
-    )
-  }
-  invisible(x)
-}
-
-#' Evaluate feasibility of a gradient program against a method search space
-#'
-#' Checks units, solvent channels, segment count and durations, total analytical
-#' runtime, solvent fraction bounds, flow rate, optional temperature and
-#' gradient-slope limits, and categorical column/detector/instrument
-#' compatibility. Returns every violated constraint with units and bounds
-#' without mutating the program.
-#'
-#' @param program A `measure_gradient_program` object.
-#' @param space A `measure_method_space` object.
-#' @param tol Numerical boundary tolerance. Default `1e-9`.
-#'
-#' @return A `measure_method_feasibility` S3 object with `feasible` (logical),
-#'   `n_violations` (integer), and `violations` (tibble with `constraint`,
-#'   `observed`, `limit`, `unit`, `message`).
-#'
-#' @seealso [measure_gradient_program()], [measure_method_space()],
-#'   [measure_method_sample()]
-#' @export
-measure_method_feasibility <- function(program, space, tol = 1e-9) {
-  if (!is_measure_gradient_program(program)) {
-    cli::cli_abort(
-      "{.arg program} must be a {.cls measure_gradient_program} object."
-    )
-  }
-  if (!is_measure_method_space(space)) {
-    cli::cli_abort(
-      "{.arg space} must be a {.cls measure_method_space} object."
-    )
-  }
-
-  viols_env <- new.env(parent = emptyenv())
-  viols_env$items <- list()
-  record_v <- function(constraint, observed, limit, unit, msg) {
-    n_v <- length(viols_env$items) + 1L
-    viols_env$items[[n_v]] <- tibble::tibble(
-      constraint = constraint,
-      observed = as.character(observed),
-      limit = as.character(limit),
-      unit = as.character(unit),
-      message = msg
-    )
-  }
-
-  m <- program$metadata
-  r <- program$resources
-  sched <- program$schedule
-
-  # Unit checks
-  if (!identical(m$time_unit, space$time_unit)) {
-    record_v(
-      "time_unit",
-      m$time_unit,
-      space$time_unit,
-      "unit",
-      sprintf(
-        "Time unit %s does not match space unit %s.",
-        m$time_unit,
-        space$time_unit
-      )
-    )
-  }
-  if (!identical(m$flow_unit, space$flow_unit)) {
-    record_v(
-      "flow_unit",
-      m$flow_unit,
-      space$flow_unit,
-      "unit",
-      sprintf(
-        "Flow unit %s does not match space unit %s.",
-        m$flow_unit,
-        space$flow_unit
-      )
-    )
-  }
-
-  # Solvent channel compatibility
-  space_solvs <- names(space$solvent_bounds)
-  if (!setequal(m$solvent_cols, space_solvs)) {
-    record_v(
-      "solvent_channels",
-      paste(m$solvent_cols, collapse = ","),
-      paste(space_solvs, collapse = ","),
-      "channel",
-      "Program solvent channels do not match method space solvent_bounds."
-    )
-  }
-
-  # Segment count
-  n_seg <- nrow(sched) - 1L
-  if (n_seg < space$n_segments[[1L]] || n_seg > space$n_segments[[2L]]) {
-    record_v(
-      "n_segments",
-      n_seg,
-      sprintf("[%d, %d]", space$n_segments[[1L]], space$n_segments[[2L]]),
-      "segments",
-      sprintf(
-        "Program has %d segment(s), outside [%d, %d].",
-        n_seg,
-        space$n_segments[[1L]],
-        space$n_segments[[2L]]
-      )
-    )
-  }
-
-  # Analytical runtime
-  if (
-    r$analytical_runtime < space$runtime_bounds[[1L]] - tol ||
-      r$analytical_runtime > space$runtime_bounds[[2L]] + tol
-  ) {
-    record_v(
-      "analytical_runtime",
-      format(r$analytical_runtime, digits = 6),
-      sprintf(
-        "[%g, %g]",
-        space$runtime_bounds[[1L]],
-        space$runtime_bounds[[2L]]
-      ),
-      space$time_unit,
-      sprintf(
-        "Analytical runtime %g %s is outside [%g, %g] %s.",
-        r$analytical_runtime,
-        space$time_unit,
-        space$runtime_bounds[[1L]],
-        space$runtime_bounds[[2L]],
-        space$time_unit
-      )
-    )
-  }
-
-  # Segment durations
-  seg_durs <- sched$duration[-1L]
-  if (
-    any(seg_durs < space$segment_duration_bounds[[1L]] - tol) ||
-      any(seg_durs > space$segment_duration_bounds[[2L]] + tol)
-  ) {
-    bad_min <- min(seg_durs)
-    bad_max <- max(seg_durs)
-    record_v(
-      "segment_duration",
-      sprintf("[%g, %g]", bad_min, bad_max),
-      sprintf(
-        "[%g, %g]",
-        space$segment_duration_bounds[[1L]],
-        space$segment_duration_bounds[[2L]]
-      ),
-      space$time_unit,
-      sprintf(
-        "Segment durations [%g, %g] %s violate bounds [%g, %g] %s.",
-        bad_min,
-        bad_max,
-        space$time_unit,
-        space$segment_duration_bounds[[1L]],
-        space$segment_duration_bounds[[2L]],
-        space$time_unit
-      )
-    )
-  }
-
-  # Flow bounds (analytical schedule plus any active overhead phases)
-  active_ov <- program$overheads$duration > 0
-  all_flows <- c(sched$flow_rate, program$overheads$flow_rate[active_ov])
-  if (
-    any(all_flows < space$flow_bounds[[1L]] - tol) ||
-      any(all_flows > space$flow_bounds[[2L]] + tol)
-  ) {
-    record_v(
-      "flow_rate",
-      sprintf("[%g, %g]", min(all_flows), max(all_flows)),
-      sprintf("[%g, %g]", space$flow_bounds[[1L]], space$flow_bounds[[2L]]),
-      space$flow_unit,
-      sprintf(
-        "Flow rate [%g, %g] %s violates bounds [%g, %g] %s.",
-        min(all_flows),
-        max(all_flows),
-        space$flow_unit,
-        space$flow_bounds[[1L]],
-        space$flow_bounds[[2L]],
-        space$flow_unit
-      )
-    )
-  }
-
-  # Solvent fraction bounds (analytical schedule plus any active overhead phases)
-  common_solvs <- intersect(m$solvent_cols, space_solvs)
-  for (nm in common_solvs) {
-    vals <- c(sched[[nm]], program$overheads[[nm]][active_ov])
-    b <- space$solvent_bounds[[nm]]
-    if (any(vals < b[[1L]] - tol) || any(vals > b[[2L]] + tol)) {
-      record_v(
-        paste0("solvent_", nm),
-        sprintf("[%g, %g]", min(vals), max(vals)),
-        sprintf("[%g, %g]", b[[1L]], b[[2L]]),
-        "fraction",
-        sprintf(
-          "Solvent %s fractions [%g, %g] violate bounds [%g, %g].",
-          nm,
-          min(vals),
-          max(vals),
-          b[[1L]],
-          b[[2L]]
-        )
-      )
-    }
-  }
-
-  # Gradient slope bound
-  if (
-    !is.null(space$max_gradient_slope) &&
-      r$max_gradient_slope > space$max_gradient_slope + tol
-  ) {
-    record_v(
-      "max_gradient_slope",
-      format(r$max_gradient_slope, digits = 5),
-      sprintf("<= %g", space$max_gradient_slope),
-      paste0("fraction/", space$time_unit),
-      sprintf(
-        "Max gradient slope %g exceeds limit %g fraction/%s.",
-        r$max_gradient_slope,
-        space$max_gradient_slope,
-        space$time_unit
-      )
-    )
-  }
-
-  # Temperature bounds
-  if (!is.null(space$temperature_bounds)) {
-    if (is.null(m$temperature)) {
-      record_v(
-        "temperature",
-        "NA",
-        sprintf(
-          "[%g, %g]",
-          space$temperature_bounds[[1L]],
-          space$temperature_bounds[[2L]]
-        ),
-        space$temp_unit,
-        "Program temperature is required by method space."
-      )
-    } else if (!identical(m$temp_unit, space$temp_unit)) {
-      record_v(
-        "temp_unit",
-        m$temp_unit,
-        space$temp_unit,
-        "unit",
-        sprintf(
-          "Temperature unit %s does not match space unit %s.",
-          m$temp_unit,
-          space$temp_unit
-        )
-      )
-    } else if (
-      m$temperature < space$temperature_bounds[[1L]] - tol ||
-        m$temperature > space$temperature_bounds[[2L]] + tol
-    ) {
-      record_v(
-        "temperature",
-        m$temperature,
-        sprintf(
-          "[%g, %g]",
-          space$temperature_bounds[[1L]],
-          space$temperature_bounds[[2L]]
-        ),
-        space$temp_unit,
-        sprintf(
-          "Temperature %g %s is outside [%g, %g] %s.",
-          m$temperature,
-          space$temp_unit,
-          space$temperature_bounds[[1L]],
-          space$temperature_bounds[[2L]],
-          space$temp_unit
-        )
-      )
-    }
-  }
-
-  # Categorical instrument/column/detector compatibility
-  if (!is.null(space$columns)) {
-    if (is.null(m$column_id) || !(m$column_id %in% space$columns)) {
-      record_v(
-        "column_id",
-        m$column_id %||% "NA",
-        paste(space$columns, collapse = ", "),
-        "categorical",
-        "Program column_id is missing or not permitted by method space."
-      )
-    }
-  }
-  if (!is.null(space$detectors)) {
-    if (is.null(m$detector_id) || !(m$detector_id %in% space$detectors)) {
-      record_v(
-        "detector_id",
-        m$detector_id %||% "NA",
-        paste(space$detectors, collapse = ", "),
-        "categorical",
-        "Program detector_id is missing or not permitted by method space."
-      )
-    }
-  }
-  if (!is.null(space$instruments)) {
-    if (is.null(m$instrument_id) || !(m$instrument_id %in% space$instruments)) {
-      record_v(
-        "instrument_id",
-        m$instrument_id %||% "NA",
-        paste(space$instruments, collapse = ", "),
-        "categorical",
-        "Program instrument_id is missing or not permitted by method space."
-      )
-    }
-  }
-
-  violations_tbl <- if (length(viols_env$items) > 0L) {
-    purrr::list_rbind(viols_env$items)
-  } else {
-    tibble::tibble(
-      constraint = character(),
-      observed = character(),
-      limit = character(),
-      unit = character(),
-      message = character()
-    )
-  }
-
-  structure(
-    list(
-      feasible = nrow(violations_tbl) == 0L,
-      n_violations = nrow(violations_tbl),
-      violations = violations_tbl
-    ),
-    class = c("measure_method_feasibility", "list")
-  )
-}
-
-#' @rdname measure_method_feasibility
-#' @param x A `measure_method_feasibility` object.
-#' @param ... Additional arguments (unused).
-#' @export
-print.measure_method_feasibility <- function(x, ...) {
-  cat("<measure_method_feasibility>\n")
-  if (isTRUE(x$feasible)) {
-    cat("  Status: FEASIBLE (0 violations)\n")
-  } else {
-    cat("  Status: INFEASIBLE (", x$n_violations, " violation(s))\n", sep = "")
-    for (i in seq_len(nrow(x$violations))) {
-      cat("  - ", x$violations$message[[i]], "\n", sep = "")
-    }
-  }
-  invisible(x)
-}
-
-#' @rdname measure_method_feasibility
-#' @importFrom generics tidy
-#' @export
-tidy.measure_method_feasibility <- function(x, ...) {
-  x$violations
-}
-
-#' Reproducibly sample feasible chromatography methods from a search space
-#'
-#' Generates `n` distinct, feasibility-verified [measure_gradient_program()]
-#' candidates from a [measure_method_space()] using either `"random_gradient"`
-#' or `"isocratic_scouting"` initialization, retaining seed and RNG provenance.
-#'
-#' @param space A `measure_method_space` object.
-#' @param n Positive integer number of feasible programs to generate.
-#' @param strategy Sampling strategy: `"random_gradient"` (default) or
-#'   `"isocratic_scouting"`.
-#' @param seed Optional integer seed for deterministic reproducibility.
-#' @param method_id_prefix Prefix for generated `method_id` strings. Default
-#'   `"M"`.
-#' @param max_attempts Maximum candidate draws before erroring if the space is
-#'   too tightly constrained. Default `max(200L, 50L * n)`.
-#'
-#' @return A list with class `measure_method_design` containing:
-#'   - `programs`: List of `n` feasible `measure_gradient_program` objects.
-#'   - `summary`: Tibble summarizing each candidate's `method_id`,
-#'     `n_segments`, `analytical_runtime`, `total_instrument_time`,
-#'     `total_solvent_volume`, `flow_rate`, `temperature`, `column_id`,
-#'     `is_isocratic`, and `feasible`.
-#'   - `provenance`: Named list recording `strategy`, `seed`, `rng_kind`,
-#'     `space_revision`, and `n_attempts`.
-#'
-#' @seealso [measure_method_space()], [measure_method_feasibility()]
-#' @export
-measure_method_sample <- function(
-  space,
-  n,
-  strategy = c("random_gradient", "isocratic_scouting"),
-  seed = NULL,
-  method_id_prefix = "M",
-  max_attempts = max(200L, 50L * n)
-) {
-  if (!is_measure_method_space(space)) {
-    cli::cli_abort(
-      "{.arg space} must be a {.cls measure_method_space} object."
-    )
-  }
-  rlang::check_number_whole(n, min = 1)
-  n <- as.integer(n)
-  strategy <- rlang::arg_match(strategy)
-  rlang::check_string(method_id_prefix, allow_empty = FALSE)
-  rlang::check_number_whole(max_attempts, min = as.numeric(n))
-  max_attempts <- as.integer(max_attempts)
-
-  run_sampler <- function() {
-    programs <- vector("list", n)
-    seen_sigs <- character()
-    n_found <- 0L
-    attempts <- 0L
-
-    solv_names <- names(space$solvent_bounds)
-    # Candidate feasible segment counts
-    valid_k <- seq.int(space$n_segments[[1L]], space$n_segments[[2L]])
-    valid_k <- valid_k[
-      valid_k * space$segment_duration_bounds[[1L]] <=
-        space$runtime_bounds[[2L]] + 1e-12 &
-        valid_k * space$segment_duration_bounds[[2L]] >=
-          space$runtime_bounds[[1L]] - 1e-12
-    ]
-
-    while (n_found < n && attempts < max_attempts) {
-      attempts <- attempts + 1L
-      k <- if (strategy == "isocratic_scouting") {
-        valid_k[[1L]]
-      } else if (length(valid_k) == 1L) {
-        valid_k[[1L]]
-      } else {
-        sample(valid_k, 1L)
-      }
-
-      # Sample feasible segment durations summing inside runtime_bounds
-      lo_rt <- max(
-        space$runtime_bounds[[1L]],
-        k * space$segment_duration_bounds[[1L]]
-      )
-      hi_rt <- min(
-        space$runtime_bounds[[2L]],
-        k * space$segment_duration_bounds[[2L]]
-      )
-      target_rt <- if (lo_rt == hi_rt) {
-        lo_rt
-      } else {
-        stats::runif(1L, lo_rt, hi_rt)
-      }
-      seg_durs <- .sample_bounded_sum(
-        k = k,
-        total = target_rt,
-        lo = space$segment_duration_bounds[[1L]],
-        hi = space$segment_duration_bounds[[2L]]
-      )
-      if (is.null(seg_durs)) {
-        next
-      }
-
-      # Sample feasible solvent compositions at each knot
-      n_knots <- k + 1L
-      comp_mat <- matrix(0, nrow = n_knots, ncol = length(solv_names))
-      colnames(comp_mat) <- solv_names
-
-      if (strategy == "isocratic_scouting") {
-        c0 <- .sample_simplex_bounded(space$solvent_bounds)
-        if (is.null(c0)) {
-          next
-        }
-        for (r_i in seq_len(n_knots)) {
-          comp_mat[r_i, ] <- c0
-        }
-      } else {
-        ok_knots <- TRUE
-        for (r_i in seq_len(n_knots)) {
-          cr <- .sample_simplex_bounded(space$solvent_bounds)
-          if (is.null(cr)) {
-            ok_knots <- FALSE
-            break
-          }
-          comp_mat[r_i, ] <- cr
-        }
-        if (!ok_knots) {
-          next
-        }
-      }
-
-      fl <- if (space$flow_bounds[[1L]] == space$flow_bounds[[2L]]) {
-        space$flow_bounds[[1L]]
-      } else {
-        stats::runif(1L, space$flow_bounds[[1L]], space$flow_bounds[[2L]])
-      }
-      temp <- if (!is.null(space$temperature_bounds)) {
-        if (space$temperature_bounds[[1L]] == space$temperature_bounds[[2L]]) {
-          space$temperature_bounds[[1L]]
-        } else {
-          stats::runif(
-            1L,
-            space$temperature_bounds[[1L]],
-            space$temperature_bounds[[2L]]
-          )
-        }
-      } else {
-        NULL
-      }
-      col_id <- if (!is.null(space$columns)) sample(space$columns, 1L) else NULL
-      det_id <- if (!is.null(space$detectors)) {
-        sample(space$detectors, 1L)
-      } else {
-        NULL
-      }
-      inst_id <- if (!is.null(space$instruments)) {
-        sample(space$instruments, 1L)
-      } else {
-        NULL
-      }
-
-      prog_df <- tibble::tibble(duration = c(0, seg_durs))
-      for (nm in solv_names) {
-        prog_df[[nm]] <- comp_mat[, nm]
-      }
-
-      cand <- measure_gradient_program(
-        program = prog_df,
-        flow_rate = fl,
-        solvent_cols = solv_names,
-        time_unit = space$time_unit,
-        flow_unit = space$flow_unit,
-        temperature = temp,
-        temp_unit = space$temp_unit,
-        pre_flush_time = space$overheads$pre_flush_time,
-        post_flush_time = space$overheads$post_flush_time,
-        equilibration_time = space$overheads$equilibration_time,
-        detector_delay = space$overheads$detector_delay,
-        column_id = col_id,
-        detector_id = det_id,
-        instrument_id = inst_id,
-        method_id = sprintf("%s-%03d", method_id_prefix, n_found + 1L),
-        method_revision = paste0(space$space_revision, "-init")
-      )
-
-      feas <- measure_method_feasibility(cand, space)
-      if (!isTRUE(feas$feasible)) {
-        next
-      }
-
-      sig <- rlang::hash(list(
-        schedule = cand$schedule,
-        temperature = cand$metadata$temperature,
-        column_id = cand$metadata$column_id,
-        detector_id = cand$metadata$detector_id,
-        instrument_id = cand$metadata$instrument_id
-      ))
-      if (sig %in% seen_sigs) {
-        next
-      }
-
-      n_found <- n_found + 1L
-      seen_sigs <- c(seen_sigs, sig)
-      programs[[n_found]] <- cand
-    }
-
-    if (n_found < n) {
-      cli::cli_abort(
-        "Could only sample {n_found} of {n} distinct feasible programs within {max_attempts} attempts."
-      )
-    }
-
-    list(programs = programs, attempts = attempts)
-  }
-
-  rng_kind <- paste(RNGkind(), collapse = "/")
-  sampled <- if (!is.null(seed)) {
-    withr::with_seed(as.integer(seed), run_sampler())
-  } else {
-    run_sampler()
-  }
-
-  summary_tbl <- purrr::list_rbind(lapply(sampled$programs, function(p) {
-    tibble::tibble(
-      method_id = p$metadata$method_id,
-      n_segments = nrow(p$schedule) - 1L,
-      analytical_runtime = p$resources$analytical_runtime,
-      overhead_time = p$resources$overhead_time,
-      total_instrument_time = p$resources$total_instrument_time,
-      total_solvent_volume = p$resources$total_solvent_volume,
-      flow_rate = p$schedule$flow_rate[[1L]],
-      temperature = p$metadata$temperature %||% NA_real_,
-      column_id = p$metadata$column_id %||% NA_character_,
-      is_isocratic = p$resources$is_isocratic,
-      feasible = TRUE
-    )
-  }))
-
-  structure(
-    list(
-      programs = sampled$programs,
-      summary = summary_tbl,
-      provenance = list(
-        strategy = strategy,
-        seed = if (!is.null(seed)) as.integer(seed) else NULL,
-        rng_kind = rng_kind,
-        space_revision = space$space_revision,
-        n_attempts = sampled$attempts
-      )
-    ),
-    class = c("measure_method_design", "list")
-  )
-}
-
-#' @rdname measure_method_sample
-#' @param x A `measure_method_design` object.
-#' @param ... Additional arguments (unused).
-#' @export
-print.measure_method_design <- function(x, ...) {
-  p <- x$provenance
-  cat("<measure_method_design>\n")
-  cat(
-    "  Strategy: ",
-    p$strategy,
-    " (n = ",
-    length(x$programs),
-    ", attempts = ",
-    p$n_attempts,
-    ", seed = ",
-    p$seed %||% "NULL",
-    ")\n",
-    sep = ""
-  )
-  cat("  Space revision: ", p$space_revision, "\n", sep = "")
-  invisible(x)
-}
-
-#' @rdname measure_method_sample
-#' @importFrom generics tidy
-#' @export
-tidy.measure_method_design <- function(x, ...) {
-  x$summary
-}
-
-# ==============================================================================
-# Internal helpers
-# ==============================================================================
-
-.check_bounds_pair <- function(
-  x,
-  arg_name,
-  strict_pos = FALSE,
-  call = rlang::caller_env()
-) {
-  if (
-    !is.numeric(x) || length(x) != 2L || !all(is.finite(x)) || x[[1L]] > x[[2L]]
-  ) {
-    cli::cli_abort(
-      "{.arg {arg_name}} must be a length-2 finite numeric vector with {.code min <= max}.",
+      "Solvent names must be unique and cannot use reserved schedule or phase fields.",
       call = call
     )
   }
-  if (strict_pos && x[[1L]] <= 0) {
-    cli::cli_abort(
-      "{.arg {arg_name}} bounds must be strictly positive.",
-      call = call
-    )
-  }
-  as.numeric(x)
+}
+
+.gradient_volume_unit <- function(x) {
+  m <- x$metadata
+  m$volume_unit %||%
+    .resolve_time_to_flow_scale(m$time_unit, m$flow_unit)$volume_unit
+}
+
+.overhead_volumes <- function(overheads, solvents, scale) {
+  volume <- overheads$duration * scale * overheads$flow_rate
+  as.matrix(overheads[solvents]) * volume
+}
+
+.gradient_solvent_table <- function(x) {
+  m <- x$metadata
+  units <- .resolve_time_to_flow_scale(m$time_unit, m$flow_unit)
+  overhead <- .overhead_volumes(x$overheads, m$solvent_cols, units$scale)
+  volumes <- rbind(overhead, x$resources$analytical_solvent)
+  rownames(volumes) <- c(x$overheads$phase, "analysis")
+  phases <- c("pre_flush", "analysis", "post_flush", "equilibration")
+  durations <- c(x$overheads$duration, x$resources$analytical_runtime)
+  tibble::tibble(
+    phase = rep(phases, each = ncol(volumes)),
+    solvent = rep(m$solvent_cols, times = length(phases)),
+    volume = as.vector(t(volumes[phases, , drop = FALSE])),
+    volume_unit = units$volume_unit,
+    duration = rep(
+      durations[match(phases, rownames(volumes))],
+      each = ncol(volumes)
+    ),
+    time_unit = m$time_unit
+  )
 }
 
 .validate_overhead_composition <- function(
@@ -1615,6 +723,7 @@ tidy.measure_method_design <- function(x, ...) {
   if (
     !is.numeric(comp) ||
       is.null(names(comp)) ||
+      anyDuplicated(names(comp)) ||
       !setequal(names(comp), solvent_cols) ||
       !all(is.finite(comp))
   ) {
@@ -1626,8 +735,8 @@ tidy.measure_method_design <- function(x, ...) {
   comp <- as.numeric(comp[solvent_cols])
   names(comp) <- solvent_cols
   if (
-    any(comp < -sum_tol) ||
-      any(comp > 1 + sum_tol) ||
+    any(comp < 0) ||
+      any(comp > 1) ||
       abs(sum(comp) - 1) > sum_tol
   ) {
     cli::cli_abort(
@@ -1655,59 +764,6 @@ tidy.measure_method_design <- function(x, ...) {
     )
   }
   as.numeric(fl)
-}
-
-.sample_bounded_sum <- function(k, total, lo, hi) {
-  if (k == 1L) {
-    if (total < lo - 1e-12 || total > hi + 1e-12) {
-      return(NULL)
-    }
-    return(total)
-  }
-  out <- numeric(k)
-  rem <- total
-  for (i in seq_len(k - 1L)) {
-    rem_k <- k - i
-    cur_lo <- max(lo, rem - rem_k * hi)
-    cur_hi <- min(hi, rem - rem_k * lo)
-    if (cur_lo > cur_hi + 1e-12) {
-      return(NULL)
-    }
-    val <- if (cur_lo >= cur_hi) cur_lo else stats::runif(1L, cur_lo, cur_hi)
-    out[[i]] <- val
-    rem <- rem - val
-  }
-  if (rem < lo - 1e-9 || rem > hi + 1e-9) {
-    return(NULL)
-  }
-  out[[k]] <- max(lo, min(hi, rem))
-  out
-}
-
-.sample_simplex_bounded <- function(solvent_bounds) {
-  k <- length(solvent_bounds)
-  los <- vapply(solvent_bounds, `[[`, double(1), 1L)
-  his <- vapply(solvent_bounds, `[[`, double(1), 2L)
-  out <- numeric(k)
-  rem <- 1.0
-  for (i in seq_len(k - 1L)) {
-    tail_lo <- sum(los[(i + 1L):k])
-    tail_hi <- sum(his[(i + 1L):k])
-    cur_lo <- max(los[[i]], rem - tail_hi)
-    cur_hi <- min(his[[i]], rem - tail_lo)
-    if (cur_lo > cur_hi + 1e-12) {
-      return(NULL)
-    }
-    val <- if (cur_lo >= cur_hi) cur_lo else stats::runif(1L, cur_lo, cur_hi)
-    out[[i]] <- val
-    rem <- rem - val
-  }
-  if (rem < los[[k]] - 1e-9 || rem > his[[k]] + 1e-9) {
-    return(NULL)
-  }
-  out[[k]] <- max(los[[k]], min(his[[k]], rem))
-  names(out) <- names(solvent_bounds)
-  out
 }
 
 .resolve_time_to_flow_scale <- function(

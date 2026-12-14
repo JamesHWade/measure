@@ -238,3 +238,29 @@ test_that("separation requires explicit candidates, windows, units and cutoffs",
   expect_error(.separation_review(min_prominence = -1), "min_prominence")
   expect_error(.separation_review(min_resolution = 0), "min_resolution")
 })
+
+test_that("MS1 evidence survives a failed occupancy limit", {
+  gradient <- data.frame(time = c(0, 10), A = c(0.8, 0.2), B = c(0.2, 0.8))
+  plan <- measure_gradient_program(gradient, time_unit = "s")
+  program <- measure_gradient_program(
+    gradient,
+    time_unit = "s",
+    post_flush_time = 2
+  )
+  space <- measure_method_space(
+    list(A = c(0, 1), B = c(0, 1)),
+    c(5, 10),
+    c(5, 10),
+    time_unit = "s",
+    max_instrument_time = 11
+  )
+  review <- .separation_review(
+    method_program = program,
+    intended_program = plan,
+    method_space = space
+  )
+  expect_identical(review$summary$status, "fail_method_infeasible")
+  expect_identical(review$peaks$apex_scan_id, c("s3", "s7"))
+  expect_identical(review$evidence, .separation_review()$evidence)
+  expect_equal(review$comparison$difference, c(0, 2, 2, 2 / 60))
+})

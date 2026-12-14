@@ -442,3 +442,76 @@ test_that("missing neighbors cannot be waived with a count tolerance", {
   expect_error(score(transform(peaks, analyte = c("A", "extra"))), "undeclared")
   expect_error(score(transform(peaks, analyte = c("A", NA))), "name an analyte")
 })
+
+test_that("only the reported method controls resource acceptance", {
+  peaks <- data.frame(location = c(1, 3), width = 0.5)
+  gradient <- data.frame(time = c(0, 4), A = c(1, 0), B = c(0, 1))
+  plan <- measure_gradient_program(gradient, method_id = "planned")
+  reported <- measure_gradient_program(
+    gradient,
+    post_flush_time = 2,
+    post_flush_flow = 0.5,
+    method_id = "reported"
+  )
+  space <- measure_method_space(
+    list(A = c(0, 1), B = c(0, 1)),
+    c(3, 5),
+    c(3, 5),
+    max_instrument_time = 5,
+    max_solvent_volume = 4.5
+  )
+  assess <- function(program, intended, limits = space) {
+    measure_separation_objectives(
+      peaks,
+      method_program = program,
+      intended_program = intended,
+      method_space = limits,
+      runtime_reference = 8
+    )
+  }
+  review <- assess(reported, plan)
+  expect_identical(review$method$program, reported)
+  expect_identical(review$method$intended_program, plan)
+  expect_identical(review$method$space, space)
+  expect_identical(review$summary$status, "fail_method_infeasible")
+  expect_false(review$summary$acceptance_pass)
+  expect_false(review$summary$method_feasible)
+  expect_equal(review$feasibility$n_violations, 2)
+  expect_identical(review$resources$volume_unit, "mL")
+  comparison <- tidy(review, "comparison")
+  expect_equal(comparison$difference, c(0, 2, 2, 1))
+  expect_identical(comparison$unit, c("min", "min", "min", "mL"))
+  reversed <- assess(plan, reported)
+  expect_equal(reversed$comparison$difference, -comparison$difference)
+  expect_true(reversed$summary$acceptance_pass)
+  expect_identical(review$summary$tier_score, reversed$summary$tier_score)
+  unchecked <- assess(reported, NULL, NULL)
+  expect_true(unchecked$summary$acceptance_pass)
+  expect_identical(unchecked$summary$method_feasible, NA)
+  expect_null(unchecked$comparison)
+  expect_null(unchecked$feasibility)
+})
+
+test_that("comparing resources requires compatible reported evidence", {
+  gradient <- data.frame(time = 0:1, A = 1)
+  peaks <- data.frame(location = c(0, 1), width = 0.2)
+  plan <- measure_gradient_program(gradient)
+  different <- measure_gradient_program(gradient, flow_unit = "uL/min")
+  expect_snapshot(
+    error = TRUE,
+    measure_separation_objectives(peaks, intended_program = plan)
+  )
+  expect_snapshot(
+    error = TRUE,
+    measure_separation_objectives(
+      peaks,
+      method_program = different,
+      intended_program = plan
+    )
+  )
+  peaks$location[2] <- 2
+  expect_snapshot(
+    error = TRUE,
+    measure_separation_objectives(peaks, method_program = plan)
+  )
+})

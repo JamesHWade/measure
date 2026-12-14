@@ -39,7 +39,8 @@ Imports:
     tibble,
     tidyr,
     tidyselect,
-    vctrs
+    vctrs,
+    withr (>= 3.0.0)
 Suggests:
     covr,
     dtw,
@@ -61,7 +62,6 @@ Suggests:
     tidyverse,
     tune,
     wavethresh,
-    withr,
     workflows,
     workflowsets,
     xml2,

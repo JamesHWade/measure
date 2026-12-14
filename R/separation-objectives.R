@@ -59,7 +59,16 @@
 #'   By default, evaluate neighboring peaks in the observed table.
 #' @param method_program Optional [measure_gradient_program()] object supplying
 #'   explicit `gradient_runtime`, `overhead_time`, `total_instrument_time`, and
-#'   `total_solvent_volume` resource costs.
+#'   `total_solvent_volume` resource costs. Finite peak locations must be
+#'   within the analytical run, measured from program start.
+#' @param method_space Optional [measure_method_space()] for the reported
+#'   `method_program`. Any violation prevents acceptance. Peak measurements,
+#'   the tier score and the analytical `max_runtime` rule remain independent
+#'   of these limits. Use the space to bound total instrument time or volume.
+#' @param intended_program Optional [measure_gradient_program()] planned for
+#'   this run. Supply the reported `method_program` in the same time and
+#'   volume units for comparison. Only the reported program drives acceptance.
+#'   Both are declarations supplied by the caller.
 #' @param min_resolution Configurable critical-resolution acceptance threshold
 #'   (method choice, not universal truth). Default `1.5`.
 #' @param max_count_deficit Configurable peak count deficit tolerance
@@ -89,9 +98,14 @@
 #'     `valid_for_resolution`, and `exclusion_reason`.
 #'   - `resources`: Distinct resource-cost tibble (`gradient_runtime`,
 #'     `overhead_time`, `total_instrument_time`, `total_solvent_volume`,
-#'     `last_peak_rt`, `time_unit`, `flow_unit`).
+#'     `last_peak_rt`, `time_unit`, `flow_unit`, `volume_unit`).
+#'   - `feasibility`: [measure_method_feasibility()] result if a space was
+#'     supplied, otherwise `NULL`. The summary reports `method_feasible` as
+#'     `NA` when no space was supplied.
+#'   - `comparison`: Intended and reported costs, with differences calculated
+#'     as reported minus intended, or `NULL` if no plan was supplied.
 #'   - `method`: Named list of thresholds, `width_convention`, units,
-#'     provenance, and revisions.
+#'     provenance, revisions, `program`, `intended_program` and `space`.
 #'
 #' @seealso [measure_gradient_program()], [measure_method_space()],
 #'   [measure_correspondence()], [measure_quantify_batch()]
@@ -128,7 +142,9 @@ measure_separation_objectives <- function(
   runtime_reference = NULL,
   time_unit = "min",
   objective_revision = "obj-v1",
-  require_complete = FALSE
+  require_complete = FALSE,
+  method_space = NULL,
+  intended_program = NULL
 ) {
   width_convention <- rlang::arg_match(width_convention)
   rlang::check_data_frame(peaks)
@@ -170,6 +186,14 @@ measure_separation_objectives <- function(
     )
   }
 
+  if (
+    is.null(method_program) &&
+      (!is.null(method_space) || !is.null(intended_program))
+  ) {
+    cli::cli_abort(
+      "Supply {.arg method_program} to check method limits or compare with a plan."
+    )
+  }
   if (!is.null(method_program)) {
     if (!is_measure_gradient_program(method_program)) {
       cli::cli_abort(
@@ -181,6 +205,12 @@ measure_separation_objectives <- function(
         "Time unit mismatch: {.arg time_unit} ({.val {time_unit}}) differs from {.field method_program$metadata$time_unit} ({.val {method_program$metadata$time_unit}})."
       )
     }
+  }
+  feasibility <- if (!is.null(method_space)) {
+    measure_method_feasibility(method_program, method_space)
+  }
+  comparison <- if (!is.null(intended_program)) {
+    .compare_method_costs(intended_program, method_program)
   }
 
   if (!is.null(expected_analytes)) {
@@ -211,6 +241,16 @@ measure_separation_objectives <- function(
 
   # Normalize and audit peak table
   audited <- .audit_objective_peaks(peaks, width_convention)
+  if (!is.null(method_program)) {
+    observed <- audited$location[is.finite(audited$location)]
+    if (
+      any(observed < 0 | observed > method_program$resources$analytical_runtime)
+    ) {
+      cli::cli_abort(
+        "Measured apex times must fall within the analytical runtime of {.arg method_program}."
+      )
+    }
+  }
 
   # Order rows by elution location (NA last)
   ord_loc <- order(audited$location, na.last = TRUE)
@@ -354,30 +394,16 @@ measure_separation_objectives <- function(
   } else {
     NA_real_
   }
-  gradient_runtime <- if (!is.null(method_program)) {
-    method_program$resources$analytical_runtime
-  } else {
-    NA_real_
-  }
-  overhead_time <- if (!is.null(method_program)) {
-    method_program$resources$overhead_time
-  } else {
-    NA_real_
-  }
-  total_instrument_time <- if (!is.null(method_program)) {
-    method_program$resources$total_instrument_time
-  } else {
-    NA_real_
-  }
-  total_solvent_volume <- if (!is.null(method_program)) {
-    method_program$resources$total_solvent_volume
-  } else {
-    NA_real_
-  }
-  flow_unit <- if (!is.null(method_program)) {
-    method_program$metadata$flow_unit
-  } else {
+  costs <- method_program$resources
+  gradient_runtime <- costs$analytical_runtime %||% NA_real_
+  overhead_time <- costs$overhead_time %||% NA_real_
+  total_instrument_time <- costs$total_instrument_time %||% NA_real_
+  total_solvent_volume <- costs$total_solvent_volume %||% NA_real_
+  flow_unit <- method_program$metadata$flow_unit %||% NA_character_
+  volume_unit <- if (is.null(method_program)) {
     NA_character_
+  } else {
+    .gradient_volume_unit(method_program)
   }
 
   effective_runtime <- if (is.finite(gradient_runtime)) {
@@ -455,7 +481,8 @@ measure_separation_objectives <- function(
   tier_score <- tier_1 + tier_2 + tier_3
   acceptance_pass <- isTRUE(detection_satisfied) &&
     isTRUE(sep_satisfied) &&
-    isTRUE(runtime_satisfied)
+    isTRUE(runtime_satisfied) &&
+    (is.null(feasibility) || isTRUE(feasibility$feasible))
 
   status <- if (acceptance_pass) {
     "pass"
@@ -475,8 +502,10 @@ measure_separation_objectives <- function(
     "fail_undefined_resolution"
   } else if (!sep_satisfied) {
     "fail_insufficient_resolution"
-  } else {
+  } else if (!runtime_satisfied) {
     "fail_runtime_exceeded"
+  } else {
+    "fail_method_infeasible"
   }
 
   summary_tbl <- tibble::tibble(
@@ -499,6 +528,7 @@ measure_separation_objectives <- function(
     gradient_runtime = gradient_runtime,
     total_instrument_time = total_instrument_time,
     total_solvent_volume = total_solvent_volume,
+    method_feasible = feasibility$feasible %||% NA,
     acceptance_pass = acceptance_pass,
     tier_1_detection = tier_1,
     tier_2_separation = tier_2,
@@ -519,7 +549,8 @@ measure_separation_objectives <- function(
     total_instrument_time = total_instrument_time,
     total_solvent_volume = total_solvent_volume,
     time_unit = time_unit,
-    flow_unit = flow_unit
+    flow_unit = flow_unit,
+    volume_unit = volume_unit
   )
 
   method_info <- list(
@@ -534,11 +565,10 @@ measure_separation_objectives <- function(
     missing_analytes = missing_analytes,
     require_complete = require_complete,
     target_analyte = target_analyte,
-    method_revision = if (!is.null(method_program)) {
-      method_program$metadata$method_revision
-    } else {
-      NULL
-    },
+    method_revision = method_program$metadata$method_revision,
+    program = method_program,
+    intended_program = intended_program,
+    space = method_space,
     source_sha256 = unique(audited$source_sha256[!is.na(audited$source_sha256)])
   )
 
@@ -548,9 +578,48 @@ measure_separation_objectives <- function(
       pairs = pairs_tbl,
       peaks = audited,
       resources = resources_tbl,
+      feasibility = feasibility,
+      comparison = comparison,
       method = method_info
     ),
     class = c("measure_separation_objectives", "list")
+  )
+}
+
+.compare_method_costs <- function(
+  intended,
+  reported,
+  call = rlang::caller_env()
+) {
+  if (!is_measure_gradient_program(intended)) {
+    cli::cli_abort(
+      "{.arg intended_program} must be a {.cls measure_gradient_program} object.",
+      call = call
+    )
+  }
+  time <- reported$metadata$time_unit
+  volume <- .gradient_volume_unit(reported)
+  if (
+    !identical(time, intended$metadata$time_unit) ||
+      !identical(volume, .gradient_volume_unit(intended))
+  ) {
+    cli::cli_abort(
+      "Use the same time and volume units for {.arg intended_program} and {.arg method_program}.",
+      call = call
+    )
+  }
+  fields <- c(
+    "analytical_runtime",
+    "overhead_time",
+    "total_instrument_time",
+    "total_solvent_volume"
+  )
+  tibble::tibble(
+    resource = fields,
+    unit = c(time, time, time, volume),
+    intended = unlist(intended$resources[fields], use.names = FALSE),
+    reported = unlist(reported$resources[fields], use.names = FALSE),
+    difference = reported - intended
   )
 }
 
@@ -640,6 +709,8 @@ print.measure_separation_objectives <- function(x, ...) {
       m$time_unit,
       ", solvent = ",
       format(s$total_solvent_volume, digits = 5),
+      " ",
+      x$resources$volume_unit,
       "\n",
       sep = ""
     )
@@ -656,12 +727,12 @@ summary.measure_separation_objectives <- function(object, ...) {
 
 #' @rdname measure_separation_objectives
 #' @param type Table to return: `"summary"` (default), `"pairs"`, `"peaks"`,
-#'   or `"resources"`.
+#'   `"resources"` or `"comparison"`.
 #' @importFrom generics tidy
 #' @export
 tidy.measure_separation_objectives <- function(
   x,
-  type = c("summary", "pairs", "peaks", "resources"),
+  type = c("summary", "pairs", "peaks", "resources", "comparison"),
   ...
 ) {
   type <- rlang::arg_match(type)
