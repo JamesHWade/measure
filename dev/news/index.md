@@ -2,6 +2,19 @@
 
 ## measure 0.0.1.9004
 
+- [`measure_predict_separation()`](https://jameshwade.github.io/measure/dev/reference/measure_predict_separation.md)
+  estimates resolution between adjacent targets on a new LC gradient. If
+  a target does not elute, the result retains each prediction and
+  withholds all pair comparisons
+  ([\#93](https://github.com/JamesHWade/measure/issues/93),
+  [\#100](https://github.com/JamesHWade/measure/issues/100)).
+
+- [`measure_retention_width_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
+  estimates a peak-width model from scouting observations and predicts
+  FWHM in minutes. The fitted plate count is specific to the analyte and
+  system ([\#100](https://github.com/JamesHWade/measure/issues/100),
+  [\#108](https://github.com/JamesHWade/measure/issues/108)).
+
 - [`measure_retention_track()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_track.md)
   prepares a correspondence track for retention fitting. It keeps
   assignment revisions and withholds ambiguous or conflicting peaks from
