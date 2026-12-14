@@ -35,6 +35,10 @@
 #' @param temp_unit Temperature unit declaration. Default `"C"`.
 #' @param space_revision Non-empty string identifying the search-space revision.
 #'   Default `"space-v1"`.
+#' @param max_instrument_time Optional finite non-negative ceiling on total
+#'   instrument occupancy time (in `time_unit`). Detector delay is excluded.
+#' @param max_solvent_volume Optional finite non-negative ceiling on total
+#'   solvent volume (in the volume numerator of `flow_unit`).
 #'
 #' @return A `measure_method_space` S3 object.
 #'
@@ -73,7 +77,9 @@ measure_method_space <- function(
   time_unit = "min",
   flow_unit = "mL/min",
   temp_unit = "C",
-  space_revision = "space-v1"
+  space_revision = "space-v1",
+  max_instrument_time = NULL,
+  max_solvent_volume = NULL
 ) {
   if (!is.list(solvent_bounds) || length(solvent_bounds) < 2L) {
     cli::cli_abort(
@@ -89,6 +95,7 @@ measure_method_space <- function(
   ) {
     cli::cli_abort("{.arg solvent_bounds} must have unique, non-empty names.")
   }
+  .check_solvent_names(s_names)
 
   lo_sum <- 0
   hi_sum <- 0
@@ -125,15 +132,20 @@ measure_method_space <- function(
   )
   fl_b <- .check_bounds_pair(flow_bounds, "flow_bounds", strict_pos = TRUE)
 
-  if (!is.numeric(n_segments) || !all(is.finite(n_segments))) {
+  if (
+    !is.numeric(n_segments) ||
+      !(length(n_segments) %in% c(1L, 2L)) ||
+      !all(is.finite(n_segments)) ||
+      any(n_segments < 1) ||
+      any(n_segments != floor(n_segments)) ||
+      any(n_segments > .Machine$integer.max)
+  ) {
     cli::cli_abort("{.arg n_segments} must be finite positive integer(s).")
   }
   if (length(n_segments) == 1L) {
     n_seg_b <- c(as.integer(n_segments), as.integer(n_segments))
   } else if (length(n_segments) == 2L) {
     n_seg_b <- as.integer(n_segments)
-  } else {
-    cli::cli_abort("{.arg n_segments} must have length 1 or 2.")
   }
   if (n_seg_b[[1L]] < 1L || n_seg_b[[1L]] > n_seg_b[[2L]]) {
     cli::cli_abort(
@@ -152,6 +164,10 @@ measure_method_space <- function(
       "Impossible runtime space: no allowed integer segment count in [{n_seg_b[[1L]]}, {n_seg_b[[2L]]}] can achieve runtime [{rt_b[[1L]]}, {rt_b[[2L]]}] with segment durations [{seg_b[[1L]]}, {seg_b[[2L]]}]."
     )
   }
+  min_analytical_runtime <- max(
+    rt_b[[1L]],
+    min(feasible_k) * seg_b[[1L]]
+  )
 
   temp_b <- if (!is.null(temperature_bounds)) {
     .check_bounds_pair(temperature_bounds, "temperature_bounds")
@@ -185,25 +201,85 @@ measure_method_space <- function(
     unique(val)
   }
 
-  overheads_norm <- list(
-    pre_flush_time = as.numeric(overheads$pre_flush_time %||% 0),
-    post_flush_time = as.numeric(overheads$post_flush_time %||% 0),
-    equilibration_time = as.numeric(overheads$equilibration_time %||% 0),
-    detector_delay = as.numeric(overheads$detector_delay %||% 0)
+  overhead_names <- c(
+    "pre_flush_time",
+    "post_flush_time",
+    "equilibration_time",
+    "detector_delay"
   )
   if (
-    !all(is.finite(unlist(overheads_norm))) || any(unlist(overheads_norm) < 0)
+    !is.list(overheads) ||
+      (length(overheads) > 0L && is.null(names(overheads))) ||
+      anyDuplicated(names(overheads)) ||
+      !all(names(overheads) %in% overhead_names)
   ) {
     cli::cli_abort(
-      "{.arg overheads} durations must be finite non-negative numbers."
+      "{.arg overheads} must be a list with unique names drawn from {.val {overhead_names}}."
     )
+  }
+
+  overheads_norm <- list()
+  for (nm in overhead_names) {
+    value <- overheads[[nm]] %||% 0
+    if (
+      !is.numeric(value) ||
+        length(value) != 1L ||
+        !is.finite(value) ||
+        value < 0
+    ) {
+      cli::cli_abort(
+        "{.arg overheads}${nm} must be a finite non-negative scalar."
+      )
+    }
+    overheads_norm[[nm]] <- as.numeric(value)
   }
 
   rlang::check_string(time_unit, allow_empty = FALSE)
   rlang::check_string(flow_unit, allow_empty = FALSE)
   rlang::check_string(temp_unit, allow_empty = FALSE)
   rlang::check_string(space_revision, allow_empty = FALSE)
-  .resolve_time_to_flow_scale(time_unit, flow_unit)
+  unit_conv <- .resolve_time_to_flow_scale(time_unit, flow_unit)
+
+  rlang::check_number_decimal(
+    max_instrument_time,
+    min = 0,
+    allow_null = TRUE,
+    allow_infinite = FALSE
+  )
+  rlang::check_number_decimal(
+    max_solvent_volume,
+    min = 0,
+    allow_null = TRUE,
+    allow_infinite = FALSE
+  )
+
+  # Sampling uses the declared phase durations and excludes detector delay.
+  min_instrument_time <- min_analytical_runtime +
+    sum(
+      unlist(overheads_norm[c(
+        "pre_flush_time",
+        "post_flush_time",
+        "equilibration_time"
+      )])
+    )
+  if (
+    !is.null(max_instrument_time) &&
+      max_instrument_time < min_instrument_time - 1e-12
+  ) {
+    cli::cli_abort(
+      "Impossible instrument-time budget: {.arg max_instrument_time} ({max_instrument_time} {time_unit}) is below the minimum required occupancy ({min_instrument_time} {time_unit}); detector delay is excluded."
+    )
+  }
+
+  min_solvent_volume <- fl_b[[1L]] * min_instrument_time * unit_conv$scale
+  if (
+    !is.null(max_solvent_volume) &&
+      max_solvent_volume < min_solvent_volume - 1e-12
+  ) {
+    cli::cli_abort(
+      "Impossible solvent-volume budget: {.arg max_solvent_volume} ({max_solvent_volume} {unit_conv$volume_unit}) is below the minimum required volume ({min_solvent_volume} {unit_conv$volume_unit})."
+    )
+  }
 
   structure(
     list(
@@ -220,8 +296,11 @@ measure_method_space <- function(
       overheads = overheads_norm,
       time_unit = time_unit,
       flow_unit = flow_unit,
+      volume_unit = unit_conv$volume_unit,
       temp_unit = temp_unit,
-      space_revision = space_revision
+      space_revision = space_revision,
+      max_instrument_time = max_instrument_time,
+      max_solvent_volume = max_solvent_volume
     ),
     class = c("measure_method_space", "list")
   )
@@ -284,6 +363,26 @@ print.measure_method_space <- function(x, ...) {
     character(1)
   )
   cat("  Solvents: ", paste(solv_str, collapse = ", "), "\n", sep = "")
+  if (!is.null(x$max_instrument_time)) {
+    cat(
+      "  Max instrument time: ",
+      x$max_instrument_time,
+      " ",
+      x$time_unit,
+      " (detector delay excluded)\n",
+      sep = ""
+    )
+  }
+  if (!is.null(x$max_solvent_volume)) {
+    cat(
+      "  Max solvent volume: ",
+      x$max_solvent_volume,
+      " ",
+      x$volume_unit,
+      "\n",
+      sep = ""
+    )
+  }
   if (!is.null(x$max_gradient_slope)) {
     cat(
       "  Max slope: ",
@@ -301,13 +400,14 @@ print.measure_method_space <- function(x, ...) {
 #'
 #' Checks units, solvent channels, segment count and durations, total analytical
 #' runtime, solvent fraction bounds, flow rate, optional temperature and
-#' gradient-slope limits, and categorical column/detector/instrument
-#' compatibility. Returns every violated constraint with units and bounds
-#' without mutating the program.
+#' gradient-slope limits, total instrument-time and solvent-volume ceilings,
+#' and categorical column/detector/instrument compatibility. Flow and solvent
+#' bounds are checked separately for every active overhead phase. Returns every
+#' violated constraint with units and bounds without mutating the program.
 #'
 #' @param program A `measure_gradient_program` object.
 #' @param space A `measure_method_space` object.
-#' @param tol Numerical boundary tolerance. Default `1e-9`.
+#' @param tol Non-negative finite numerical boundary tolerance. Default `1e-9`.
 #'
 #' @return A `measure_method_feasibility` S3 object with `feasible` (logical),
 #'   `n_violations` (integer), and `violations` (tibble with `constraint`,
@@ -327,6 +427,11 @@ measure_method_feasibility <- function(program, space, tol = 1e-9) {
       "{.arg space} must be a {.cls measure_method_space} object."
     )
   }
+  rlang::check_number_decimal(
+    tol,
+    min = 0,
+    allow_infinite = FALSE
+  )
 
   viols_env <- new.env(parent = emptyenv())
   viols_env$items <- list()
@@ -402,124 +507,135 @@ measure_method_feasibility <- function(program, space, tol = 1e-9) {
     )
   }
 
-  # Analytical runtime
-  if (
-    r$analytical_runtime < space$runtime_bounds[[1L]] - tol ||
-      r$analytical_runtime > space$runtime_bounds[[2L]] + tol
+  check_range <- function(
+    constraint,
+    values,
+    bounds,
+    unit,
+    phase = "analysis"
   ) {
+    if (all(values >= bounds[[1L]] - tol & values <= bounds[[2L]] + tol)) {
+      return(invisible(NULL))
+    }
+    observed <- if (length(values) == 1L) {
+      format(values, digits = 12)
+    } else {
+      sprintf("[%.12g, %.12g]", min(values), max(values))
+    }
+    limit <- sprintf("[%.12g, %.12g]", bounds[[1L]], bounds[[2L]])
     record_v(
-      "analytical_runtime",
-      format(r$analytical_runtime, digits = 6),
+      constraint,
+      observed,
+      limit,
+      unit,
       sprintf(
-        "[%g, %g]",
-        space$runtime_bounds[[1L]],
-        space$runtime_bounds[[2L]]
-      ),
-      space$time_unit,
-      sprintf(
-        "Analytical runtime %g %s is outside [%g, %g] %s.",
-        r$analytical_runtime,
-        space$time_unit,
-        space$runtime_bounds[[1L]],
-        space$runtime_bounds[[2L]],
-        space$time_unit
+        "%s in %s is %s %s, outside %s %s.",
+        constraint,
+        phase,
+        observed,
+        unit,
+        limit,
+        unit
       )
     )
   }
-
-  # Segment durations
-  seg_durs <- sched$duration[-1L]
-  if (
-    any(seg_durs < space$segment_duration_bounds[[1L]] - tol) ||
-      any(seg_durs > space$segment_duration_bounds[[2L]] + tol)
-  ) {
-    bad_min <- min(seg_durs)
-    bad_max <- max(seg_durs)
-    record_v(
-      "segment_duration",
-      sprintf("[%g, %g]", bad_min, bad_max),
-      sprintf(
-        "[%g, %g]",
-        space$segment_duration_bounds[[1L]],
-        space$segment_duration_bounds[[2L]]
-      ),
-      space$time_unit,
-      sprintf(
-        "Segment durations [%g, %g] %s violate bounds [%g, %g] %s.",
-        bad_min,
-        bad_max,
-        space$time_unit,
-        space$segment_duration_bounds[[1L]],
-        space$segment_duration_bounds[[2L]],
-        space$time_unit
-      )
-    )
-  }
-
-  # Flow bounds (analytical schedule plus any active overhead phases)
-  active_ov <- program$overheads$duration > 0
-  all_flows <- c(sched$flow_rate, program$overheads$flow_rate[active_ov])
-  if (
-    any(all_flows < space$flow_bounds[[1L]] - tol) ||
-      any(all_flows > space$flow_bounds[[2L]] + tol)
-  ) {
-    record_v(
-      "flow_rate",
-      sprintf("[%g, %g]", min(all_flows), max(all_flows)),
-      sprintf("[%g, %g]", space$flow_bounds[[1L]], space$flow_bounds[[2L]]),
-      space$flow_unit,
-      sprintf(
-        "Flow rate [%g, %g] %s violates bounds [%g, %g] %s.",
-        min(all_flows),
-        max(all_flows),
-        space$flow_unit,
-        space$flow_bounds[[1L]],
-        space$flow_bounds[[2L]],
-        space$flow_unit
-      )
-    )
-  }
-
-  # Solvent fraction bounds (analytical schedule plus any active overhead phases)
-  common_solvs <- intersect(m$solvent_cols, space_solvs)
-  for (nm in common_solvs) {
-    vals <- c(sched[[nm]], program$overheads[[nm]][active_ov])
-    b <- space$solvent_bounds[[nm]]
-    if (any(vals < b[[1L]] - tol) || any(vals > b[[2L]] + tol)) {
+  check_ceiling <- function(constraint, value, limit, unit) {
+    if (!is.null(limit) && value > limit + tol) {
       record_v(
-        paste0("solvent_", nm),
-        sprintf("[%g, %g]", min(vals), max(vals)),
-        sprintf("[%g, %g]", b[[1L]], b[[2L]]),
-        "fraction",
+        constraint,
+        value,
+        sprintf("<= %.12g", limit),
+        unit,
         sprintf(
-          "Solvent %s fractions [%g, %g] violate bounds [%g, %g].",
-          nm,
-          min(vals),
-          max(vals),
-          b[[1L]],
-          b[[2L]]
+          "%s exceeded (%.12g %s, limit %.12g %s).",
+          constraint,
+          value,
+          unit,
+          limit,
+          unit
         )
       )
     }
   }
 
-  # Gradient slope bound
-  if (
-    !is.null(space$max_gradient_slope) &&
-      r$max_gradient_slope > space$max_gradient_slope + tol
-  ) {
-    record_v(
-      "max_gradient_slope",
-      format(r$max_gradient_slope, digits = 5),
-      sprintf("<= %g", space$max_gradient_slope),
-      paste0("fraction/", space$time_unit),
-      sprintf(
-        "Max gradient slope %g exceeds limit %g fraction/%s.",
-        r$max_gradient_slope,
-        space$max_gradient_slope,
-        space$time_unit
-      )
+  # A unit mismatch is already a violation. Avoid labelling a value with
+  # the other program's unit in a second, misleading diagnostic.
+  if (identical(m$time_unit, space$time_unit)) {
+    check_range(
+      "analytical_runtime",
+      r$analytical_runtime,
+      space$runtime_bounds,
+      m$time_unit
     )
+    check_range(
+      "segment_duration",
+      sched$duration[-1L],
+      space$segment_duration_bounds,
+      m$time_unit
+    )
+    check_ceiling(
+      "max_gradient_slope",
+      r$max_gradient_slope,
+      space$max_gradient_slope,
+      paste0("fraction/", m$time_unit)
+    )
+    check_ceiling(
+      "max_instrument_time",
+      r$total_instrument_time,
+      space$max_instrument_time,
+      m$time_unit
+    )
+  }
+  if (!is.null(space$max_solvent_volume)) {
+    unit <- .gradient_volume_unit(program)
+    if (identical(unit, space$volume_unit)) {
+      check_ceiling(
+        "max_solvent_volume",
+        r$total_solvent_volume,
+        space$max_solvent_volume,
+        unit
+      )
+    } else {
+      record_v(
+        "volume_unit",
+        unit,
+        space$volume_unit,
+        "unit",
+        sprintf(
+          "Cannot compare solvent use in %s with a budget in %s.",
+          unit,
+          space$volume_unit
+        )
+      )
+    }
+  }
+
+  # Check each active phase independently so a failed wash is identifiable.
+  common_solvs <- intersect(m$solvent_cols, space_solvs)
+  check_phase <- function(data, phase) {
+    if (identical(m$flow_unit, space$flow_unit)) {
+      check_range(
+        "flow_rate",
+        data$flow_rate,
+        space$flow_bounds,
+        m$flow_unit,
+        phase
+      )
+    }
+    for (nm in common_solvs) {
+      check_range(
+        paste0("solvent_", nm),
+        data[[nm]],
+        space$solvent_bounds[[nm]],
+        "fraction",
+        phase
+      )
+    }
+  }
+  check_phase(sched, "analysis")
+  overheads <- program$overheads
+  for (i in which(overheads$duration > 0)) {
+    check_phase(overheads[i, ], overheads$phase[[i]])
   }
 
   # Temperature bounds

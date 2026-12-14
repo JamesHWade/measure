@@ -3,6 +3,9 @@
 #' Generates `n` distinct, feasibility-verified [measure_gradient_program()]
 #' candidates from a [measure_method_space()] using either `"random_gradient"`
 #' or `"isocratic_scouting"` initialization, retaining seed and RNG provenance.
+#' Sampling uses constant flow throughout the cycle. Occupancy and solvent
+#' limits narrow the runtime and flow draws before the full feasibility
+#' check. The resulting draws need not be uniform over the space.
 #'
 #' @param space A `measure_method_space` object.
 #' @param n Positive integer number of feasible programs to generate.
@@ -12,18 +15,22 @@
 #' @param method_id_prefix Prefix for generated `method_id` strings. Default
 #'   `"M"`.
 #' @param max_attempts Maximum candidate draws before erroring if the space is
-#'   too tightly constrained. Default `max(200L, 50L * n)`.
+#'   too tightly constrained. Default `max(200, 50 * n)`.
 #'
 #' @return A list with class `measure_method_design` containing:
 #'   - `programs`: List of `n` feasible `measure_gradient_program` objects.
 #'   - `summary`: Tibble summarizing each candidate's `method_id`,
 #'     `n_segments`, `analytical_runtime`, `total_instrument_time`,
-#'     `total_solvent_volume`, `flow_rate`, `temperature`, `column_id`,
+#'     `total_solvent_volume`, `flow_rate`, declared units, `temperature`,
+#'     `column_id`,
 #'     `is_isocratic`, and `feasible`.
+#'   - `space`: The `measure_method_space` used for sampling.
 #'   - `provenance`: Named list recording `strategy`, `seed`, `rng_kind`,
-#'     `space_revision`, and `n_attempts`.
+#'     `rng_kind_components`, `space_revision`, `method_id_prefix`, and
+#'     `n_attempts`.
 #'
-#' @seealso [measure_method_space()], [measure_method_feasibility()]
+#' @seealso [measure_method_extend()], [measure_method_space()],
+#'   [measure_method_feasibility()]
 #' @export
 measure_method_sample <- function(
   space,
@@ -31,18 +38,19 @@ measure_method_sample <- function(
   strategy = c("random_gradient", "isocratic_scouting"),
   seed = NULL,
   method_id_prefix = "M",
-  max_attempts = max(200L, 50L * n)
+  max_attempts = max(200, 50 * n)
 ) {
   if (!is_measure_method_space(space)) {
     cli::cli_abort(
       "{.arg space} must be a {.cls measure_method_space} object."
     )
   }
-  rlang::check_number_whole(n, min = 1)
+  rlang::check_number_whole(n, min = 1, max = 2147483647)
   n <- as.integer(n)
   strategy <- rlang::arg_match(strategy)
+  seed <- .validate_method_seed(seed)
   rlang::check_string(method_id_prefix, allow_empty = FALSE)
-  rlang::check_number_whole(max_attempts, min = as.numeric(n))
+  rlang::check_number_whole(max_attempts, min = as.numeric(n), max = 2147483647)
   max_attempts <- as.integer(max_attempts)
 
   run_sampler <- function() {
@@ -52,11 +60,22 @@ measure_method_sample <- function(
     attempts <- 0L
 
     solv_names <- names(space$solvent_bounds)
-    # Candidate feasible segment counts
+    # The sampler uses one flow for all phases. At the minimum flow,
+    # the solvent budget gives an upper bound on total occupied time.
+    timing <- space$overheads
+    overhead <- timing$pre_flush_time +
+      timing$post_flush_time +
+      timing$equilibration_time
+    scale <- .resolve_time_to_flow_scale(space$time_unit, space$flow_unit)$scale
+    volume <- space$max_solvent_volume %||% Inf
+    max_runtime <- min(
+      space$runtime_bounds[[2L]],
+      (space$max_instrument_time %||% Inf) - overhead,
+      volume / (scale * space$flow_bounds[[1L]]) - overhead
+    )
     valid_k <- seq.int(space$n_segments[[1L]], space$n_segments[[2L]])
     valid_k <- valid_k[
-      valid_k * space$segment_duration_bounds[[1L]] <=
-        space$runtime_bounds[[2L]] + 1e-12 &
+      valid_k * space$segment_duration_bounds[[1L]] <= max_runtime + 1e-12 &
         valid_k * space$segment_duration_bounds[[2L]] >=
           space$runtime_bounds[[1L]] - 1e-12
     ]
@@ -77,10 +96,10 @@ measure_method_sample <- function(
         k * space$segment_duration_bounds[[1L]]
       )
       hi_rt <- min(
-        space$runtime_bounds[[2L]],
+        max_runtime,
         k * space$segment_duration_bounds[[2L]]
       )
-      target_rt <- if (lo_rt == hi_rt) {
+      target_rt <- if (lo_rt >= hi_rt) {
         lo_rt
       } else {
         stats::runif(1L, lo_rt, hi_rt)
@@ -123,10 +142,14 @@ measure_method_sample <- function(
         }
       }
 
-      fl <- if (space$flow_bounds[[1L]] == space$flow_bounds[[2L]]) {
+      max_flow <- min(
+        space$flow_bounds[[2L]],
+        volume / ((target_rt + overhead) * scale)
+      )
+      fl <- if (space$flow_bounds[[1L]] >= max_flow) {
         space$flow_bounds[[1L]]
       } else {
-        stats::runif(1L, space$flow_bounds[[1L]], space$flow_bounds[[2L]])
+        stats::runif(1L, space$flow_bounds[[1L]], max_flow)
       }
       temp <- if (!is.null(space$temperature_bounds)) {
         if (space$temperature_bounds[[1L]] == space$temperature_bounds[[2L]]) {
@@ -207,9 +230,10 @@ measure_method_sample <- function(
     list(programs = programs, attempts = attempts)
   }
 
-  rng_kind <- paste(RNGkind(), collapse = "/")
+  rng_kind_components <- RNGkind()
+  rng_kind <- paste(rng_kind_components, collapse = "/")
   sampled <- if (!is.null(seed)) {
-    withr::with_seed(as.integer(seed), run_sampler())
+    withr::with_seed(seed, run_sampler())
   } else {
     run_sampler()
   }
@@ -222,6 +246,9 @@ measure_method_sample <- function(
       overhead_time = p$resources$overhead_time,
       total_instrument_time = p$resources$total_instrument_time,
       total_solvent_volume = p$resources$total_solvent_volume,
+      time_unit = p$metadata$time_unit,
+      volume_unit = .gradient_volume_unit(p),
+      flow_unit = p$metadata$flow_unit,
       flow_rate = p$schedule$flow_rate[[1L]],
       temperature = p$metadata$temperature %||% NA_real_,
       column_id = p$metadata$column_id %||% NA_character_,
@@ -234,16 +261,149 @@ measure_method_sample <- function(
     list(
       programs = sampled$programs,
       summary = summary_tbl,
+      space = space,
       provenance = list(
         strategy = strategy,
-        seed = if (!is.null(seed)) as.integer(seed) else NULL,
+        seed = seed,
         rng_kind = rng_kind,
+        rng_kind_components = rng_kind_components,
         space_revision = space$space_revision,
+        method_id_prefix = method_id_prefix,
         n_attempts = sampled$attempts
       )
     ),
     class = c("measure_method_design", "list")
   )
+}
+
+#' Extend a reproducible chromatography method design
+#'
+#' Replays a seeded [measure_method_sample()] from its beginning and verifies
+#' that the replayed prefix is identical to `design` before returning the
+#' requested additional programs. Replaying the full sequence means that
+#' rejected candidates and duplicate checks occur in the same order after a
+#' design has been saved and restored with [saveRDS()]. Unseeded designs and
+#' designs made by older versions without replay metadata are rejected.
+#'
+#' @param design A seeded `measure_method_design` returned by
+#'   [measure_method_sample()].
+#' @param n Positive integer number of additional feasible programs to append.
+#' @param max_attempts Maximum number of candidate draws allowed for the full
+#'   replay, including the programs already present in `design`. By default,
+#'   this allows the previous attempt count plus `max(200, 50 * n)` new draws.
+#'
+#' @return A `measure_method_design` containing the original programs followed
+#'   by `n` additional programs. The original program IDs, ordering, sampling
+#'   strategy, search space, deduplication decisions, and cumulative attempt
+#'   count are retained.
+#'
+#' @seealso [measure_method_sample()], [measure_method_space()]
+#' @examples
+#' space <- measure_method_space(
+#'   solvent_bounds = list(A = c(0.2, 0.8), B = c(0.2, 0.8)),
+#'   runtime_bounds = c(5, 10),
+#'   segment_duration_bounds = c(2, 6),
+#'   n_segments = c(1L, 2L),
+#'   flow_bounds = c(0.5, 1)
+#' )
+#' initial <- measure_method_sample(space, n = 2, seed = 1)
+#' extended <- measure_method_extend(initial, n = 1)
+#' length(extended$programs)
+#'
+#' @export
+measure_method_extend <- function(
+  design,
+  n,
+  max_attempts = NULL
+) {
+  if (!inherits(design, "measure_method_design")) {
+    cli::cli_abort(
+      "{.arg design} must be a {.cls measure_method_design} object."
+    )
+  }
+  if (!is.list(design$programs) || length(design$programs) == 0L) {
+    cli::cli_abort(
+      "{.arg design} must contain at least one sampled program."
+    )
+  }
+
+  rlang::check_number_whole(n, min = 1, max = 2147483647)
+  n <- as.integer(n)
+  n_existing <- length(design$programs)
+  n_total <- as.double(n_existing) + n
+
+  if (!is_measure_method_space(design$space)) {
+    cli::cli_abort(
+      c(
+        "Can't extend this design because its search space is missing.",
+        "i" = "Resample the design with {.fn measure_method_sample} before extending it."
+      )
+    )
+  }
+
+  provenance <- design$provenance
+  if (!is.list(provenance)) {
+    cli::cli_abort(
+      "Can't extend this design because its replay provenance is missing."
+    )
+  }
+
+  if (is.null(max_attempts)) {
+    max_attempts <- provenance$n_attempts + max(200, 50 * n)
+  }
+
+  if (is.null(provenance$seed)) {
+    cli::cli_abort(
+      c(
+        "Can't extend an unseeded method design.",
+        "i" = "Use {.arg seed} with {.fn measure_method_sample} to create a replayable design."
+      )
+    )
+  }
+  seed <- .validate_method_seed(provenance$seed, arg = "design$provenance$seed")
+
+  kinds <- provenance$rng_kind_components
+  if (
+    !is.character(kinds) ||
+      length(kinds) != 3L ||
+      anyNA(kinds) ||
+      !identical(paste(kinds, collapse = "/"), provenance$rng_kind)
+  ) {
+    cli::cli_abort(
+      "Can't extend this design because its RNG metadata is missing or invalid."
+    )
+  }
+
+  # When no seed exists yet, restoring its absence alone leaves R using
+  # the design's generator. Restore the generator first, then the seed.
+  replay <- function() {
+    original <- RNGkind()
+    if (!identical(original, kinds)) {
+      on.exit(do.call(RNGkind, as.list(original)))
+      do.call(RNGkind, as.list(kinds))
+    }
+    measure_method_sample(
+      space = design$space,
+      n = n_total,
+      strategy = provenance$strategy,
+      seed = seed,
+      method_id_prefix = provenance$method_id_prefix,
+      max_attempts = max_attempts
+    )
+  }
+  replayed <- withr::with_preserve_seed(replay())
+
+  replayed_prefix <- replayed$programs[seq_len(n_existing)]
+  if (!identical(replayed_prefix, design$programs)) {
+    cli::cli_abort(
+      c(
+        "Can't extend this design because its replayed prefix differs from the stored programs.",
+        "i" = "The design may have been edited, or its original RNG metadata is unavailable."
+      )
+    )
+  }
+
+  replayed
 }
 
 #' @rdname measure_method_sample
@@ -274,6 +434,23 @@ print.measure_method_design <- function(x, ...) {
 #' @export
 tidy.measure_method_design <- function(x, ...) {
   x$summary
+}
+
+.validate_method_seed <- function(
+  seed,
+  arg = rlang::caller_arg(seed)
+) {
+  rlang::check_number_whole(
+    seed,
+    min = -2147483647,
+    max = as.double(.Machine$integer.max),
+    allow_null = TRUE,
+    arg = arg
+  )
+  if (is.null(seed)) {
+    return(NULL)
+  }
+  as.integer(seed)
 }
 
 .sample_bounded_sum <- function(k, total, lo, hi) {

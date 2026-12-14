@@ -1,13 +1,3 @@
-# ==============================================================================
-# Chromatography Method Programs, Search Spaces & Feasibility Evaluation (#92)
-#
-# Represents isocratic and general piecewise-linear gradient programs in
-# equivalent absolute-time and segment-duration forms, tracks pre/post/equilibration
-# overheads and exact piecewise solvent consumption separately from analytical
-# gradient runtime, validates programs against bounded method spaces with full
-# violation diagnostics, and reproducibly samples feasible initial designs.
-# ==============================================================================
-
 #' Define an isocratic or piecewise-linear chromatography gradient program
 #'
 #' `measure_gradient_program()` constructs a validated chromatography method
@@ -18,6 +8,9 @@
 #' Analytical gradient runtime, pre/post flush and equilibration overheads,
 #' detector delay, total instrument occupancy time, and exact piecewise solvent
 #' consumption per solvent channel are computed and stored separately.
+#' Use `tidy(program, type = "solvent")` to audit each phase. Volumes use
+#' the numerator of `flow_unit`. Detector delay describes a timing offset
+#' and adds neither occupancy nor solvent consumption.
 #'
 #' @param program A data frame specifying the analytical gradient table with:
 #'   - Either a `time` column (absolute times starting at `0`, strictly
@@ -33,7 +26,8 @@
 #'   `program` does not include a `flow_rate` column. Default `1.0`.
 #' @param solvent_cols Optional character vector naming the solvent fraction
 #'   columns in `program`. Defaults to all columns except `time`, `duration`,
-#'   and `flow_rate`.
+#'   and `flow_rate`. Names must be unique. The fields `knot_id`, `phase`,
+#'   `time`, `duration` and `flow_rate` are reserved.
 #' @param time_unit Single non-empty string declaring time units. Default `"min"`.
 #' @param flow_unit Single non-empty string declaring flow-rate units. Default
 #'   `"mL/min"`.
@@ -100,6 +94,7 @@
 #'   equilibration_time = 3
 #' )
 #' grad
+#' tidy(grad, type = "solvent")
 #'
 #' @export
 measure_gradient_program <- function(
@@ -129,6 +124,9 @@ measure_gradient_program <- function(
   sum_tol = 1e-6
 ) {
   rlang::check_data_frame(program)
+  if (anyDuplicated(names(program))) {
+    cli::cli_abort("{.arg program} must have unique column names.")
+  }
   if (nrow(program) < 2L) {
     cli::cli_abort(
       "{.arg program} must contain at least 2 rows (start and end points)."
@@ -152,6 +150,10 @@ measure_gradient_program <- function(
   rlang::check_string(flow_unit, allow_empty = FALSE)
   rlang::check_string(temp_unit, allow_empty = FALSE)
   rlang::check_string(method_revision, allow_empty = FALSE)
+  rlang::check_string(method_id, allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(column_id, allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(instrument_id, allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(detector_id, allow_null = TRUE, allow_empty = FALSE)
   rlang::check_bool(allow_step)
   rlang::check_number_decimal(sum_tol, min = 0, allow_infinite = FALSE)
   rlang::check_number_decimal(
@@ -184,7 +186,7 @@ measure_gradient_program <- function(
   if (has_time) {
     representation <- "time"
     times <- program$time
-    if (!is.numeric(times) || !all(is.finite(times))) {
+    if (!is.numeric(times) || !is.null(dim(times)) || !all(is.finite(times))) {
       cli::cli_abort("{.field program$time} must contain finite numbers.")
     }
     times <- as.numeric(times)
@@ -198,7 +200,11 @@ measure_gradient_program <- function(
   } else {
     representation <- "duration"
     durations <- program$duration
-    if (!is.numeric(durations) || !all(is.finite(durations))) {
+    if (
+      !is.numeric(durations) ||
+        !is.null(dim(durations)) ||
+        !all(is.finite(durations))
+    ) {
       cli::cli_abort("{.field program$duration} must contain finite numbers.")
     }
     durations <- as.numeric(durations)
@@ -209,6 +215,11 @@ measure_gradient_program <- function(
     }
     durations[[1L]] <- 0
     times <- cumsum(durations)
+    if (!all(is.finite(times)) || any(diff(times) == 0 & durations[-1L] > 0)) {
+      cli::cli_abort(
+        "Cumulative times must be finite and preserve positive durations."
+      )
+    }
   }
 
   seg_durs <- durations[-1L]
@@ -230,7 +241,12 @@ measure_gradient_program <- function(
   # Resolve flow rate per knot
   if ("flow_rate" %in% names(program)) {
     flows <- program$flow_rate
-    if (!is.numeric(flows) || !all(is.finite(flows)) || any(flows <= 0)) {
+    if (
+      !is.numeric(flows) ||
+        !is.null(dim(flows)) ||
+        !all(is.finite(flows)) ||
+        any(flows <= 0)
+    ) {
       cli::cli_abort(
         "{.field program$flow_rate} must contain finite positive numbers."
       )
@@ -259,6 +275,7 @@ measure_gradient_program <- function(
       "{.arg solvent_cols} must name at least one solvent fraction column."
     )
   }
+  .check_solvent_names(solvent_cols)
   missing_solv <- setdiff(solvent_cols, names(program))
   if (length(missing_solv) > 0L) {
     cli::cli_abort(
@@ -270,12 +287,12 @@ measure_gradient_program <- function(
   colnames(solv_mat) <- solvent_cols
   for (j in seq_along(solvent_cols)) {
     col_j <- program[[solvent_cols[[j]]]]
-    if (!is.numeric(col_j) || !all(is.finite(col_j))) {
+    if (!is.numeric(col_j) || !is.null(dim(col_j)) || !all(is.finite(col_j))) {
       cli::cli_abort(
         "Solvent column {.field {solvent_cols[[j]]}} must contain finite numbers."
       )
     }
-    if (any(col_j < -sum_tol) || any(col_j > 1 + sum_tol)) {
+    if (any(col_j < 0) || any(col_j > 1)) {
       cli::cli_abort(
         "Solvent fractions in {.field {solvent_cols[[j]]}} must lie in [0, 1]."
       )
@@ -399,26 +416,25 @@ measure_gradient_program <- function(
     }
   }
 
-  overhead_solvent <- stats::setNames(
-    rep(0, length(solvent_cols)),
-    solvent_cols
-  )
-  for (p_i in seq_len(nrow(overheads_tbl))) {
-    dt <- overheads_tbl$duration[[p_i]]
-    fl <- overheads_tbl$flow_rate[[p_i]]
-    if (dt > 0) {
-      dt_flow <- dt * time_to_flow_scale
-      for (nm in solvent_cols) {
-        overhead_solvent[[nm]] <- overhead_solvent[[nm]] +
-          dt_flow * fl * overheads_tbl[[nm]][[p_i]]
-      }
-    }
-  }
+  overhead_solvent <- colSums(.overhead_volumes(
+    overheads_tbl,
+    solvent_cols,
+    time_to_flow_scale
+  ))
 
   total_solvent <- analytical_solvent + overhead_solvent
   analytical_runtime <- max(times)
   overhead_time <- sum(overheads_tbl$duration)
   total_instrument_time <- analytical_runtime + overhead_time
+  if (
+    !is.finite(total_instrument_time) ||
+      !is.finite(sum(total_solvent)) ||
+      sum(total_solvent) <= 0
+  ) {
+    cli::cli_abort(
+      "Total instrument time and solvent volume must be positive and finite."
+    )
+  }
 
   is_isocratic <- all(vapply(
     solvent_cols,
@@ -444,6 +460,7 @@ measure_gradient_program <- function(
     solvent_cols = solvent_cols,
     time_unit = time_unit,
     flow_unit = flow_unit,
+    volume_unit = unit_conv$volume_unit,
     temperature = if (!is.null(temperature)) as.numeric(temperature) else NULL,
     temp_unit = temp_unit,
     column_id = column_id,
@@ -553,6 +570,8 @@ print.measure_gradient_program <- function(x, ...) {
   cat(
     "  Solvent use: total = ",
     format(r$total_solvent_volume, digits = 5),
+    " ",
+    .gradient_volume_unit(x),
     " (",
     paste(solv_parts, collapse = ", "),
     ")\n",
@@ -565,16 +584,21 @@ print.measure_gradient_program <- function(x, ...) {
 }
 
 #' @rdname measure_gradient_program
-#' @param type Table to return: `"schedule"` (default), `"overheads"`, or
-#'   `"resources"`.
+#' @param type Table to return. Choose `"schedule"` (default), `"overheads"`,
+#'   `"resources"` or `"solvent"`. The solvent table has one row for each
+#'   phase and solvent, including unused phases. Phase duration repeats
+#'   across solvents. Sum volumes across rows and count each duration once.
 #' @importFrom generics tidy
 #' @export
 tidy.measure_gradient_program <- function(
   x,
-  type = c("schedule", "overheads", "resources"),
+  type = c("schedule", "overheads", "resources", "solvent"),
   ...
 ) {
   type <- rlang::arg_match(type)
+  if (type == "solvent") {
+    return(.gradient_solvent_table(x))
+  }
   if (type == "resources") {
     r <- x$resources
     return(tibble::tibble(
@@ -586,7 +610,8 @@ tidy.measure_gradient_program <- function(
       max_gradient_slope = r$max_gradient_slope,
       is_isocratic = r$is_isocratic,
       time_unit = x$metadata$time_unit,
-      flow_unit = x$metadata$flow_unit
+      flow_unit = x$metadata$flow_unit,
+      volume_unit = .gradient_volume_unit(x)
     ))
   }
   x[[type]]
@@ -640,6 +665,50 @@ autoplot.measure_gradient_program <- function(object, ...) {
     ggplot2::theme_minimal(base_size = 11)
 }
 
+.check_solvent_names <- function(x, call = rlang::caller_env()) {
+  if (
+    anyDuplicated(x) ||
+      any(x %in% c("time", "duration", "flow_rate", "phase", "knot_id"))
+  ) {
+    cli::cli_abort(
+      "Solvent names must be unique and cannot use reserved schedule or phase fields.",
+      call = call
+    )
+  }
+}
+
+.gradient_volume_unit <- function(x) {
+  m <- x$metadata
+  m$volume_unit %||%
+    .resolve_time_to_flow_scale(m$time_unit, m$flow_unit)$volume_unit
+}
+
+.overhead_volumes <- function(overheads, solvents, scale) {
+  volume <- overheads$duration * scale * overheads$flow_rate
+  as.matrix(overheads[solvents]) * volume
+}
+
+.gradient_solvent_table <- function(x) {
+  m <- x$metadata
+  units <- .resolve_time_to_flow_scale(m$time_unit, m$flow_unit)
+  overhead <- .overhead_volumes(x$overheads, m$solvent_cols, units$scale)
+  volumes <- rbind(overhead, x$resources$analytical_solvent)
+  rownames(volumes) <- c(x$overheads$phase, "analysis")
+  phases <- c("pre_flush", "analysis", "post_flush", "equilibration")
+  durations <- c(x$overheads$duration, x$resources$analytical_runtime)
+  tibble::tibble(
+    phase = rep(phases, each = ncol(volumes)),
+    solvent = rep(m$solvent_cols, times = length(phases)),
+    volume = as.vector(t(volumes[phases, , drop = FALSE])),
+    volume_unit = units$volume_unit,
+    duration = rep(
+      durations[match(phases, rownames(volumes))],
+      each = ncol(volumes)
+    ),
+    time_unit = m$time_unit
+  )
+}
+
 .validate_overhead_composition <- function(
   comp,
   default,
@@ -654,6 +723,7 @@ autoplot.measure_gradient_program <- function(object, ...) {
   if (
     !is.numeric(comp) ||
       is.null(names(comp)) ||
+      anyDuplicated(names(comp)) ||
       !setequal(names(comp), solvent_cols) ||
       !all(is.finite(comp))
   ) {
@@ -665,8 +735,8 @@ autoplot.measure_gradient_program <- function(object, ...) {
   comp <- as.numeric(comp[solvent_cols])
   names(comp) <- solvent_cols
   if (
-    any(comp < -sum_tol) ||
-      any(comp > 1 + sum_tol) ||
+    any(comp < 0) ||
+      any(comp > 1) ||
       abs(sum(comp) - 1) > sum_tol
   ) {
     cli::cli_abort(

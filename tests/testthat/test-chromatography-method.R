@@ -380,3 +380,98 @@ test_that("measure_gradient_program records Inf max_gradient_slope on instantane
   )
   expect_true(measure_method_feasibility(ov_inactive, space)$feasible)
 })
+
+test_that("solvent use is traceable to each phase in the declared volume unit", {
+  program <- measure_gradient_program(
+    data.frame(
+      duration = c(0, 120),
+      flow_rate = c(1000, 3000),
+      B = c(0.8, 0.2),
+      A = c(0.2, 0.8)
+    ),
+    time_unit = "s",
+    flow_unit = "uL/min",
+    pre_flush_time = 30,
+    pre_flush_flow = 400,
+    pre_flush_composition = c(A = 1, B = 0),
+    post_flush_time = 60,
+    equilibration_flow = 900,
+    detector_delay = 10
+  )
+  usage <- tidy(program, "solvent")
+  expect_identical(
+    unique(usage$phase),
+    c("pre_flush", "analysis", "post_flush", "equilibration")
+  )
+  expect_identical(usage$solvent, rep(c("B", "A"), 4))
+  expect_equal(usage$duration, rep(c(30, 120, 60, 0), each = 2))
+  expect_equal(usage$volume, c(0, 200, 1800, 2200, 600, 2400, 0, 0))
+  expect_identical(unique(usage$volume_unit), "uL")
+  expect_equal(sum(usage$volume), program$resources$total_solvent_volume)
+  expect_equal(program$resources$total_instrument_time, 210)
+  expect_identical(tidy(program, "resources")$volume_unit, "uL")
+
+  # Older saved programs keep the volume unit in their flow declaration.
+  program$metadata$volume_unit <- NULL
+  expect_identical(tidy(program, "solvent"), usage)
+  expect_identical(tidy(program, "resources")$volume_unit, "uL")
+})
+
+test_that("ambiguous solvent columns cannot overwrite phase or schedule fields", {
+  input <- data.frame(time = 0:1, phase = 0.5, A = 0.5)
+  expect_snapshot(error = TRUE, measure_gradient_program(input))
+  expect_snapshot(
+    error = TRUE,
+    measure_gradient_program(input, solvent_cols = c("A", "A"))
+  )
+  names(input)[2] <- "B"
+  expect_snapshot(
+    error = TRUE,
+    measure_gradient_program(
+      input,
+      pre_flush_composition = c(A = 0.5, A = 0, B = 0.5)
+    )
+  )
+})
+
+test_that("invalid resource arithmetic cannot produce a feasible program", {
+  expect_snapshot(
+    error = TRUE,
+    measure_gradient_program(
+      data.frame(duration = c(0, 1e18, 1), A = 1)
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    measure_gradient_program(
+      data.frame(time = 0:2, A = 1),
+      flow_rate = 1e308
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    measure_gradient_program(
+      data.frame(time = 0:1, A = -1e-8, B = 1)
+    )
+  )
+})
+
+test_that("a tight budget can leave just one feasible flow and runtime", {
+  space <- measure_method_space(
+    solvent_bounds = list(A = c(0.2, 0.8), B = c(0.2, 0.8)),
+    runtime_bounds = c(60, 180),
+    segment_duration_bounds = c(40, 90),
+    n_segments = 1:2,
+    flow_bounds = c(0.5, 1),
+    overheads = list(post_flush_time = 30, detector_delay = 60),
+    time_unit = "s",
+    flow_unit = "mL/min",
+    max_solvent_volume = 0.75
+  )
+  initial <- measure_method_sample(space, 2, seed = 92, max_attempts = 2)
+  design <- measure_method_extend(initial, 1, max_attempts = 3)
+  expect_equal(design$summary$flow_rate, rep(0.5, 3))
+  expect_equal(design$summary$total_instrument_time, rep(90, 3))
+  expect_equal(design$summary$total_solvent_volume, rep(0.75, 3))
+  expect_identical(design$provenance$n_attempts, 3L)
+})
