@@ -157,9 +157,23 @@ test_that("replay uses the recorded generator and retains rejected attempts", {
   withr::local_seed(7, .rng_kind = "Mersenne-Twister")
   initial <- draw(2)
   expected <- draw(4)
+  kinds <- RNGkind()
+  expect_length(initial$provenance$rng_kind_components, length(kinds))
   expect_gt(initial$provenance$n_attempts, 2)
   expect_identical(measure_method_extend(initial, 2), expected)
-  expect_identical(RNGkind()[[1]], "Mersenne-Twister")
+  expect_identical(RNGkind(), kinds)
+
+  # Saved designs from R 4.5 and 4.6 contain only the first three settings.
+  older <- initial
+  older$provenance$rng_kind_components <- initial$provenance$rng_kind_components[
+    1:3
+  ]
+  older$provenance$rng_kind <- paste(
+    older$provenance$rng_kind_components,
+    collapse = "/"
+  )
+  expect_identical(measure_method_extend(older, 2)$programs, expected$programs)
+  expect_identical(RNGkind(), kinds)
 
   initial$programs[[1]]$metadata$method_id <- "edited"
   expect_snapshot(error = TRUE, measure_method_extend(initial, 2))

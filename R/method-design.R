@@ -363,10 +363,14 @@ measure_method_extend <- function(
   seed <- .validate_method_seed(provenance$seed, arg = "design$provenance$seed")
 
   kinds <- provenance$rng_kind_components
+  # R 4.7 added binom.kind. A three-component design can still replay on
+  # newer R because scouting uses only uniform draws and sample().
   if (
     !is.character(kinds) ||
-      length(kinds) != 3L ||
+      length(kinds) < 3L ||
+      length(kinds) > length(RNGkind()) ||
       anyNA(kinds) ||
+      !all(nzchar(kinds)) ||
       !identical(paste(kinds, collapse = "/"), provenance$rng_kind)
   ) {
     cli::cli_abort(
