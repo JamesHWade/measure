@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* `measure_retention_fit()` fits a linear solvent strength model to one
+  analyte across scouting runs. Inspect residuals, excluded observations
+  and standard errors, then use `predict()` on a new gradient (#100).
+
 * `measure_retention_method()` and `measure_retention_time()` predict
   retention under binary LC gradients from known linear solvent strength
   coefficients. Predictions distinguish a peak at the acquisition endpoint

@@ -378,6 +378,7 @@ reference:
   - measure_method_sample
   - measure_method_extend
   - measure_retention_method
+  - measure_retention_fit
   - measure_separation_objectives
   - is_measure_separation_objectives
 - title: Precision & Accuracy
