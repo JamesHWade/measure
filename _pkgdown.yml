@@ -64,6 +64,8 @@ navbar:
         href: articles/howto-ir-band.html
       - text: Quantify an LC Batch
         href: articles/howto-lc-batch.html
+      - text: Plan and Review LC Methods
+        href: articles/howto-lc-methods.html
       - text: Analytical Records
         href: articles/analytical-records.html
       - text: External Parser Producer Guide
@@ -98,6 +100,7 @@ articles:
   - articles/howto-baseline
   - articles/howto-ir-band
   - articles/howto-lc-batch
+  - articles/howto-lc-methods
   - articles/howto-technique-packs
   - articles/howto-tidymodels
   - articles/howto-data-organization
@@ -373,6 +376,7 @@ reference:
   - is_measure_method_space
   - measure_method_feasibility
   - measure_method_sample
+  - measure_method_extend
   - measure_separation_objectives
   - is_measure_separation_objectives
 - title: Precision & Accuracy

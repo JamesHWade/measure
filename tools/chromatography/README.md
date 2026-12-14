@@ -63,3 +63,32 @@ signals. A minimum resolution of 1.25 is an illustrative decision rule.
 The windows were selected after inspecting the trace. This exercise checks
 the arithmetic and the distinction between zero and unavailable resolution.
 It cannot validate a method, identify the ions or rule out saturation.
+
+## Check LC method resource accounting
+
+[method-resources.R](method-resources.R) reports the same constructed ternary
+gradient in four representations. It varies absolute minutes versus segment
+durations in seconds and mL/min versus µL/min. The gradient reverses direction
+and changes flow, and each overhead phase has a different flow and mixture.
+
+[method-resources.py](method-resources.py) calculates the reference directly
+from the canonical inputs using the independent
+[measure-methods kernel](https://github.com/JamesHWade/measure-methods/tree/335bbfe77fe7e9c84aad403318498075021f694c).
+Run from the repository root with R, devtools, package dependencies and
+Python 3.10 or later.
+
+```sh
+WORK=$(mktemp -d)
+git clone https://github.com/JamesHWade/measure-methods.git "$WORK/methods"
+git -C "$WORK/methods" checkout --detach 335bbfe77fe7e9c84aad403318498075021f694c
+Rscript tools/chromatography/method-resources.R "$WORK/resources.json"
+PYTHONPATH="$WORK/methods/src" python3 tools/chromatography/method-resources.py \
+  "$WORK/resources.json"
+```
+
+The comparison checks all 48 phase and solvent rows, each channel total
+and the four resource summaries. The cycle occupies 11.5 minutes, including
+2.5 minutes of overhead. The 0.2-minute detector delay is recorded separately.
+The numerical tolerances are 2e-12 absolute and relative in the reported
+units. This checks the integration and unit conversions. It gives no evidence
+about the delivery accuracy of an instrument.
