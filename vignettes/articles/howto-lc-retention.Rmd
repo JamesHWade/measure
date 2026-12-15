@@ -366,7 +366,9 @@ tibble(
 
 Replacing the times reduced the error much more than replacing the
 widths. Improving width error alone did little for critical resolution
-compared with the median-width rule.
+compared with the median-width rule. The follow-up guide
+[investigates timing errors](howto-lc-timing.html) by changing the
+assumed column transit and gradient delay.
 
 For each run with both sets of pairs, compare the two targets at the
 minimum, allowing either order. Check elution order separately.

@@ -1,7 +1,7 @@
 # Reproduce the measured LC comparison
 
 Run from the repository root with the package's development dependencies,
-Pandoc and Python 3.12. The guide works offline with the three packaged CSVs.
+Pandoc and Python 3.12. Both guides work offline with the three packaged CSVs.
 See the [source notes and license](../../../inst/extdata/lc-scouting/README.md)
 for the derivation and attribution.
 
@@ -19,11 +19,16 @@ python3 -m venv "$WORK/oracle"
   inst/extdata/lc-scouting "$WORK/report.csv"
 "$WORK/oracle/bin/python" tools/chromatography/scouting/verify_widths.py \
   inst/extdata/lc-scouting "$WORK"
+"$WORK/oracle/bin/python" tools/chromatography/scouting/verify_timing.py \
+  inst/extdata/lc-scouting "$WORK"
+"$WORK/oracle/bin/python" tools/chromatography/scouting/verify_transfer.py \
+  inst/extdata/lc-scouting "$WORK"
 ```
 
 Open `$WORK/howto-lc-retention.html` to inspect the split, assumptions and
-errors. In CI the `lc-retention` artifact includes the guide and five
-tables exported from the same render.
+errors. Open `$WORK/howto-lc-timing.html` to compare the timing assumptions.
+In CI the `lc-retention` artifact includes both guides and nine tables
+exported from their renders.
 
 | File | Rows | Contents |
 | --- | ---: | --- |
@@ -32,6 +37,10 @@ tables exported from the same render.
 | `panel-report.csv` | 50 | Critical resolutions, threshold comparisons, substitutions and gradient costs |
 | `pairs.csv` | 492 | Six ordered adjacent pairs for each of 32 complete observed and 50 predicted panels |
 | `decisions.csv` | 50 | Measured review criteria, evidence counts, score components, warnings and decision for each injection |
+| `timing-grid.csv` | 48 | Candidate hold-up and dwell times, study stage, coverage and pooled out-of-fold MAE in minutes |
+| `timing-folds.csv` | 10,080 | All 210 training rows per candidate, including excluded assignments and predicted non-elution |
+| `timing-transfer.csv` | 1,400 | Ten timing scenarios, 16 new gradients and four repeats, with seven predicted times and widths per run |
+| `timing-panels.csv` | 200 | Minimum resolution, critical pair and elution order agreement on those runs |
 
 The two Gaussian calculations use the same seven targets. The archive's
 resolution is a separate source field. Pair identities can change with
@@ -77,6 +86,27 @@ for their standard errors. The resolution tolerance is `5e-5` because
 dividing small time differences by narrow widths amplifies timing error.
 Ordered pair identities, threshold decisions, missingness and support
 flags must match exactly.
+
+### Timing sensitivity
+
+Reconstruct the five consecutive groups of six distinct training programs
+from the input order. For each of 42 initial candidates and seven targets, fit on
+the other four groups and check the omitted group's predictions. Require
+predictions for every observed peak before assigning
+a score. An unobserved peak predicted beyond the window has no error term.
+
+Select the unique lowest complete score on this grid. Combine its hold-up
+and dwell times with the original timings in a two-by-two comparison.
+In a separate sensitivity check, vary the allocation of that same total
+time between hold-up and dwell. The six extra candidates bring the total
+to 1,680 fold fits. The Python check uses Gauss–Legendre quadrature between
+knots, two starting slopes for nonlinear least squares and bracketed roots.
+
+For each control and sensitivity scenario, refit each
+analyte's retention and width models on all 30 training programs. Check
+the transfer to new gradients and repeats separately, including observed
+and predicted resolution, full order and the unordered closest pair.
+No repeat or held-out outcome enters the score or these fits.
 
 ## Rebuild the input tables
 
