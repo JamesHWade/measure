@@ -342,3 +342,39 @@ test_that("quadratic prediction propagates all three sensitivities on ramps", {
   se <- sqrt(drop(derivative %*% fit$covariance %*% derivative))
   expect_equal(predict(fit, gradient)$std_error, se, tolerance = 1e-5)
 })
+
+test_that("minute fits estimate detector-time noise and keep both residual scales", {
+  input <- scouting_lss()
+  obs <- input$observations
+  b <- seq(0.2, 0.5, by = 0.1)
+  fit <- measure_retention_fit(obs, input$methods, loss = "minutes")
+  reference <- stats::nls(
+    y ~ 0.625 + 0.5 * exp(a - s * b),
+    data = data.frame(y = obs$location, b = b),
+    start = list(a = 4, s = 8),
+    control = stats::nls.control(tol = 1e-8)
+  )
+  expect_equal(tidy(fit)$estimate, unname(coef(reference)), tolerance = 1e-6)
+  expect_equal(
+    unname(fit$covariance),
+    unname(vcov(reference)),
+    tolerance = 1e-5
+  )
+  expect_equal(fit$sigma, stats::sigma(reference), tolerance = 1e-6)
+  expect_identical(summary(fit)$loss, "minutes")
+  expect_identical(predict(fit, input$methods[[1]])$loss, "minutes")
+  expect_equal(
+    fit$runs$log_residual,
+    log((obs$location - 0.625) / (fit$runs$predicted - 0.625))
+  )
+  expect_equal(
+    fit$runs$residual,
+    as.numeric(residuals(reference)),
+    tolerance = 1e-6
+  )
+  legacy <- do.call(measure_retention_fit, input)
+  original <- predict(legacy, input$methods)
+  legacy$loss <- NULL
+  expect_identical(predict(legacy, input$methods), original)
+  expect_identical(summary(legacy)$loss, "log")
+})

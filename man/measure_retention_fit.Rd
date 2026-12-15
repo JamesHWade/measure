@@ -13,7 +13,8 @@ measure_retention_fit(
   methods,
   slope_bounds = c(0, 100),
   fit_revision = "fit-v1",
-  model = c("lss", "quadratic")
+  model = c("lss", "quadratic"),
+  loss = c("log", "minutes")
 )
 
 \method{predict}{measure_retention_fit}(object, newdata, ...)
@@ -54,6 +55,10 @@ after a correction or a new set of runs.}
 \code{"quadratic"} to also estimate curvature. See \code{\link[=measure_retention_time]{measure_retention_time()}}
 for the equations and coefficient conventions.}
 
+\item{loss}{Fit squared log transport residuals (\code{"log"}, the default)
+or squared differences between measured and predicted detector
+times (\code{"minutes"}).}
+
 \item{object, x}{A \code{measure_retention_fit}.}
 
 \item{newdata}{A \code{\link[=measure_retention_method]{measure_retention_method()}} or list of such methods.
@@ -87,8 +92,9 @@ estimation. Censored runs supply no exact time and are
 excluded, so substantial censoring can bias the estimate. No run is
 silently replaced by its window endpoint or by zero.
 
-For each adjusted observed time \eqn{z_i} (detector time minus column
-and detector transit), LSS minimizes the sum of squared residuals
+With \code{loss = "log"}, subtract the column and detector transit times
+from each observed time to obtain \eqn{z_i}. For LSS, minimize the
+sum of squared residuals
 \deqn{r_i = \ln(\int_0^{z_i}\exp(S \phi_i(u))\,du / t_0) - \ln k_0.}
 See \code{\link[=measure_retention_time]{measure_retention_time()}} for the gradient clock and model. This
 gives equal weight to log transport residuals, not to errors in minutes.
@@ -103,14 +109,24 @@ reported condition number and uncertainty before using the result.
 
 For a quadratic fit replace \eqn{S \phi} inside the exponential by
 \eqn{S \phi - C \phi^2}. Profile out the intercept and optimize slope
-and curvature jointly from multiple starting points. Curvature must lie
-strictly within \verb{[-50, 50]}. A fit can fail if the best solution is on a
+and curvature jointly from a three-by-three grid of starting points.
+A curvature within 0.01 of either limit in \verb{[-50, 50]} is rejected.
+A fit can fail if the best solution is on a
 bound, competing solutions give similar errors or the residual Jacobian
-is poorly conditioned. Replicates of two programs alone cannot identify
+has condition number above \code{1e8}. Two programs alone cannot identify
 three coefficients. Even a successful local search can miss a better
 solution. Check coefficient uncertainty and predictions on new programs.
 
-Standard errors assume independent log residuals of common variance.
+With \code{loss = "minutes"}, start at the corresponding log fit. Take
+Gauss-Newton steps with a line search, solving for detector time on
+every observed training program. This is a local fit. It requires a
+successful log fit with every observed peak predicted inside its window.
+A trial that loses a crossing is rejected. A censored prediction on a
+new method is still returned as \code{not_eluted}.
+
+\code{sigma} is the residual standard deviation on the chosen loss scale.
+Standard errors assume independent residuals of common variance on
+that scale.
 The local covariance uses the residual Jacobian with \code{n - p} degrees of
 freedom for \code{p} fitted coefficients. Prediction \code{std_error} propagates
 coefficient uncertainty to the mean time via the delta method. It excludes
@@ -153,4 +169,6 @@ tidy(fit, "runs")
 predict(fit, scout("gradient", c(0.1, 0.8)))
 curved <- measure_retention_fit(runs, methods, model = "quadratic")
 tidy(curved)
+direct <- measure_retention_fit(runs, methods, loss = "minutes")
+summary(direct)
 }

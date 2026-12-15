@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* Use `loss = "minutes"` in `measure_retention_fit()` to minimize squared
+  detector-time errors directly. `measure_retention_timing()` now accepts
+  the same model and loss choices for grouped comparisons (#100).
+
 * `measure_retention_fit()` and `measure_retention_time()` now support
   a quadratic relationship between log retention factor and solvent
   fraction. Width and separation predictions use the same fitted law.

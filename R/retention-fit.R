@@ -27,6 +27,9 @@
 #' @param model Retention law. Use `"lss"` for linear solvent strength or
 #'   `"quadratic"` to also estimate curvature. See [measure_retention_time()]
 #'   for the equations and coefficient conventions.
+#' @param loss Fit squared log transport residuals (`"log"`, the default)
+#'   or squared differences between measured and predicted detector
+#'   times (`"minutes"`).
 #' @param object,x A `measure_retention_fit`.
 #' @param newdata A [measure_retention_method()] or list of such methods.
 #'   Give a changed program a new ID or revision.
@@ -42,8 +45,9 @@
 #' excluded, so substantial censoring can bias the estimate. No run is
 #' silently replaced by its window endpoint or by zero.
 #'
-#' For each adjusted observed time \eqn{z_i} (detector time minus column
-#' and detector transit), LSS minimizes the sum of squared residuals
+#' With `loss = "log"`, subtract the column and detector transit times
+#' from each observed time to obtain \eqn{z_i}. For LSS, minimize the
+#' sum of squared residuals
 #' \deqn{r_i = \ln(\int_0^{z_i}\exp(S \phi_i(u))\,du / t_0) - \ln k_0.}
 #' See [measure_retention_time()] for the gradient clock and model. This
 #' gives equal weight to log transport residuals, not to errors in minutes.
@@ -58,14 +62,24 @@
 #'
 #' For a quadratic fit replace \eqn{S \phi} inside the exponential by
 #' \eqn{S \phi - C \phi^2}. Profile out the intercept and optimize slope
-#' and curvature jointly from multiple starting points. Curvature must lie
-#' strictly within `[-50, 50]`. A fit can fail if the best solution is on a
+#' and curvature jointly from a three-by-three grid of starting points.
+#' A curvature within 0.01 of either limit in `[-50, 50]` is rejected.
+#' A fit can fail if the best solution is on a
 #' bound, competing solutions give similar errors or the residual Jacobian
-#' is poorly conditioned. Replicates of two programs alone cannot identify
+#' has condition number above `1e8`. Two programs alone cannot identify
 #' three coefficients. Even a successful local search can miss a better
 #' solution. Check coefficient uncertainty and predictions on new programs.
 #'
-#' Standard errors assume independent log residuals of common variance.
+#' With `loss = "minutes"`, start at the corresponding log fit. Take
+#' Gauss-Newton steps with a line search, solving for detector time on
+#' every observed training program. This is a local fit. It requires a
+#' successful log fit with every observed peak predicted inside its window.
+#' A trial that loses a crossing is rejected. A censored prediction on a
+#' new method is still returned as `not_eluted`.
+#'
+#' `sigma` is the residual standard deviation on the chosen loss scale.
+#' Standard errors assume independent residuals of common variance on
+#' that scale.
 #' The local covariance uses the residual Jacobian with `n - p` degrees of
 #' freedom for `p` fitted coefficients. Prediction `std_error` propagates
 #' coefficient uncertainty to the mean time via the delta method. It excludes
@@ -116,15 +130,19 @@
 #' predict(fit, scout("gradient", c(0.1, 0.8)))
 #' curved <- measure_retention_fit(runs, methods, model = "quadratic")
 #' tidy(curved)
+#' direct <- measure_retention_fit(runs, methods, loss = "minutes")
+#' summary(direct)
 #' @export
 measure_retention_fit <- function(
   observations,
   methods,
   slope_bounds = c(0, 100),
   fit_revision = "fit-v1",
-  model = c("lss", "quadratic")
+  model = c("lss", "quadratic"),
+  loss = c("log", "minutes")
 ) {
   model <- rlang::arg_match(model)
+  loss <- rlang::arg_match(loss)
   .retention_id(fit_revision, "fit_revision")
   if (
     length(slope_bounds) != 2L ||
@@ -184,11 +202,20 @@ measure_retention_fit <- function(
     profiles[[1]]$hold_up_time,
     as.numeric(slope_bounds)
   )
+  if (loss == "minutes") {
+    calibration <- .retention_refit_minutes(
+      profiles[index[observed]],
+      runs$location[observed],
+      calibration,
+      as.numeric(slope_bounds)
+    )
+  }
   fit <- structure(
     list(
       analyte_id = runs$analyte_id[[1]],
       fit_revision = fit_revision,
       model = paste0(model, "/1"),
+      loss = loss,
       package_version = as.character(utils::packageVersion("measure")),
       slope_bounds = slope_bounds,
       coefficients = c(ln_k0 = calibration$ln_k0, slope = calibration$slope),
@@ -407,6 +434,7 @@ predict.measure_retention_fit <- function(object, newdata, ...) {
     }
     row$analyte_id <- fit$analyte_id
     row$fit_revision <- fit$fit_revision
+    row$loss <- fit$loss %||% "log"
     row$effective_fraction <- NA_real_
     row$extrapolated <- NA
     row$std_error <- NA_real_
@@ -451,7 +479,9 @@ print.measure_retention_fit <- function(x, ...) {
     " (",
     x$fit_revision,
     ")\n",
-    "  Observed runs: ",
+    "  Loss: ",
+    x$loss %||% "log",
+    "\n  Observed runs: ",
     sum(x$runs$used),
     " of ",
     nrow(x$runs),
@@ -483,6 +513,7 @@ summary.measure_retention_fit <- function(object, ...) {
     observed = n,
     excluded = nrow(object$runs) - n,
     model = object$model,
+    loss = object$loss %||% "log",
     df = n - length(object$coefficients),
     sigma = object$sigma,
     condition_number = object$condition_number,

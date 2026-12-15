@@ -3,7 +3,7 @@
 #' How sensitive are peak predictions to the delay before a gradient
 #' reaches the column? Compare combinations of column hold-up and inlet
 #' delay in minutes. Each combination applies to every analyte. Refit a
-#' separate linear solvent strength model per analyte with one group of
+#' separate retention model per analyte with one group of
 #' programs left out at a time.
 #'
 #' @param observations Training rows as for [measure_retention_fit()], with
@@ -18,6 +18,9 @@
 #' @param candidates Data frame with unique, nonempty character `candidate_id`
 #'   and distinct pairs of positive `hold_up_time` and nonnegative `dwell_time`
 #'   in minutes.
+#' @param model,loss Retention law and fitting loss passed to
+#'   [measure_retention_fit()]. Use the same choices for every fold
+#'   and candidate. The comparison score is always in minutes.
 #' @param x,object A `measure_retention_timing` result.
 #' @param type Return one row per candidate (`"scores"`) or all out-of-fold
 #'   predictions in candidate order, then input row order (`"predictions"`).
@@ -83,7 +86,15 @@
 #' summary(timing)
 #' tidy(timing, "predictions")
 #' @export
-measure_retention_timing <- function(observations, methods, candidates) {
+measure_retention_timing <- function(
+  observations,
+  methods,
+  candidates,
+  model = c("lss", "quadratic"),
+  loss = c("log", "minutes")
+) {
+  model <- rlang::arg_match(model)
+  loss <- rlang::arg_match(loss)
   profiles <- .retention_profiles(methods)
   candidates <- .retention_candidates(candidates)
   design <- .retention_folds(observations, profiles)
@@ -100,6 +111,8 @@ measure_retention_timing <- function(observations, methods, candidates) {
     }
   )
   scores <- candidates
+  scores$model <- paste0(model, "/1")
+  scores$loss <- loss
   scores$detector_delay <- profiles[[1]]$detector_delay
   scores$observed <- sum(runs$status == "observed")
   predictions <- lapply(seq_len(nrow(candidates)), function(i) {
@@ -114,7 +127,9 @@ measure_retention_timing <- function(observations, methods, candidates) {
       timed,
       design$index,
       folds,
-      scenario$candidate_id
+      scenario$candidate_id,
+      model,
+      loss
     )
   })
   scores$compared <- vapply(
@@ -233,7 +248,15 @@ measure_retention_timing <- function(observations, methods, candidates) {
   list(runs = runs, index = index)
 }
 
-.retention_assess_folds <- function(runs, methods, index, folds, candidate_id) {
+.retention_assess_folds <- function(
+  runs,
+  methods,
+  index,
+  folds,
+  candidate_id,
+  model,
+  loss
+) {
   out <- runs[c(
     "run_id",
     "analyte_id",
@@ -248,6 +271,8 @@ measure_retention_timing <- function(observations, methods, candidates) {
     "location"
   )]
   out$candidate_id <- candidate_id
+  out$model <- paste0(model, "/1")
+  out$loss <- loss
   out$predicted <- NA_real_
   out$prediction_status <- "fit_failed"
   out$problem <- NA_character_
@@ -263,7 +288,9 @@ measure_retention_timing <- function(observations, methods, candidates) {
       {
         fit <- measure_retention_fit(
           runs[train, ],
-          methods[unique(index[train])]
+          methods[unique(index[train])],
+          model = model,
+          loss = loss
         )
         stats::predict(fit, methods[assessed])
       },

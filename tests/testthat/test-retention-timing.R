@@ -189,3 +189,79 @@ test_that("timing keeps runs and exact programs together across analytes", {
   expect_error(check(grid = transform(cases, dwell_time = -1)), "dwell_time")
   expect_error(check(grid = transform(cases, dwell_time = 0)), "distinct")
 })
+
+test_that("grouped predictions refit the specified law and loss on training rows alone", {
+  methods <- Map(
+    function(id, b) timing_method(id, b, 0.5, 0.25),
+    paste0("g", 1:10),
+    seq(0.1, 0.55, by = 0.05)
+  )
+  runs <- timing_fixture()$observations[rep(1L, 10), ]
+  runs$method_id <- paste0("g", 1:10)
+  runs$run_id <- paste0("run", 1:10)
+  runs$fold_id <- rep(c("odd", "even"), 5)
+  runs$location <- vapply(
+    methods,
+    function(m) {
+      measure_retention_time(m, 3, 8, curvature = 3)$retention_time
+    },
+    numeric(1)
+  ) +
+    rep(c(0.001, -0.002, 0.003, -0.001, 0.002), 2)
+  clock <- data.frame(
+    candidate_id = "clock",
+    hold_up_time = 0.5,
+    dwell_time = 0.25
+  )
+  result <- measure_retention_timing(
+    runs,
+    methods,
+    clock,
+    "quadratic",
+    "minutes"
+  )
+  pred <- tidy(result, "predictions")
+  expect_identical(summary(result)$model, "quadratic/1")
+  expect_identical(summary(result)$loss, "minutes")
+  expect_identical(summary(result)$status, "complete")
+  expect_equal(summary(result)$mae, mean(abs(pred$residual)))
+  train <- runs$fold_id == "odd"
+  fit <- measure_retention_fit(
+    runs[train, ],
+    methods[train],
+    model = "quadratic",
+    loss = "minutes"
+  )
+  expect_equal(
+    pred$predicted[!train],
+    predict(fit, methods[!train])$retention_time
+  )
+  pilot <- measure_retention_fit(
+    runs[train, ],
+    methods[train],
+    model = "quadratic"
+  )
+  expect_gt(
+    max(abs(
+      pred$predicted[!train] - predict(pilot, methods[!train])$retention_time
+    )),
+    1e-6
+  )
+
+  small <- timing_fixture()
+  failed <- measure_retention_timing(
+    small$observations,
+    small$methods,
+    clock,
+    model = "quadratic"
+  )
+  expect_identical(summary(failed)$status, "incomplete")
+  expect_true(is.na(summary(failed)$mae))
+  expect_true(all(
+    tidy(failed, "predictions")$prediction_status == "fit_failed"
+  ))
+  expect_error(
+    measure_retention_timing(runs, methods, clock, loss = "bad"),
+    "loss"
+  )
+})
