@@ -12,11 +12,14 @@
 #'   Preserve other source values in separate columns.
 #' @param width_revision Nonempty identifier for this width calibration.
 #'   Change it when the measurements or their interpretation change.
+#' @param width_model Use the nominal width scaled by a constant plate count
+#'   or fit an additional constant contribution to the variance with
+#'   `"variance-floor"`.
 #' @param object,x A fitted `measure_retention_width_fit`.
 #' @param newdata One [measure_retention_method()] or a list of such methods.
 #'   The same compatibility checks apply as for retention prediction.
-#' @param type Return the effective plate count and its conditional standard
-#'   error (`"coefficients"`) or the observations with diagnostics (`"runs"`).
+#' @param type Return the width parameters and conditional standard errors
+#'   (`"coefficients"`) or the observations with diagnostics (`"runs"`).
 #' @param ... Reserved for future use.
 #'
 #' @details
@@ -32,16 +35,28 @@
 #' retention time divided by \eqn{\sqrt{N}}. Post-column transit shifts
 #' the clock without adding dispersion.
 #'
-#' Estimate \eqn{-\ln(N)/2} as the mean of \eqn{\ln(\mathrm{FWHM})-\ln(a)}
+#' By default, estimate \eqn{-\ln(N)/2} as the mean of
+#' \eqn{\ln(\mathrm{FWHM})-\ln(a)}
 #' over at least three observed widths with predicted in-window peaks.
 #' This gives a conditional median under normal log errors. Excluded runs
 #' stay in the audit table. The fitted count absorbs model error, detector
 #' broadening and other unmodeled effects. Do not use it to infer a
 #' physical plate height or transfer it to another system.
 #'
+#' With `width_model = "variance-floor"`, fit \eqn{N} and a nonnegative
+#' FWHM \eqn{b} in minutes by minimizing squared log-width errors. The
+#' prediction is \eqn{\sqrt{a^2/N + b^2}}. Independent Gaussian contributions
+#' add on the variance scale. The estimated floor can also absorb errors
+#' in the retention law or the way widths were measured. It is specific to
+#' this analyte and system. Identifying both terms requires variation in
+#' the nominal widths. An optimum with no plate contribution is rejected.
+#'
 #' Standard errors use independent log-width residuals of common variance
-#' and first-order propagation of the fitted log multiplier. They condition
-#' on the retention model and clock, and exclude uncertainty in those inputs
+#' and first-order propagation of the fitted parameters. At a zero floor
+#' the fit reduces to constant plates. The floor standard error is then
+#' missing and the other standard errors condition on zero floor.
+#' All standard errors condition on the retention model and clock.
+#' They exclude uncertainty in those inputs
 #' and variation in a new injection. `width_extrapolated` flags a nominal
 #' width outside the range used for calibration. Check `extrapolated` for
 #' retention support separately. Neither flag tests a new gradient shape.
@@ -50,6 +65,7 @@
 #'   the original retention fit, width parameters, support and diagnostics.
 #'   `predict()` adds `fwhm_min`, `fwhm_std_error` (minutes), width support,
 #'   effective plate count and model identifiers to retention predictions.
+#'   For the variance model, `floor_fwhm` records the fitted floor in minutes.
 #'   Censored peaks have no width estimate or width support flag.
 #'
 #' @references
@@ -76,8 +92,17 @@
 #' fit <- measure_retention_width_fit(measure_retention_fit(runs, methods))
 #' tidy(fit)
 #' predict(fit, methods[[1]])
+#' floor_fit <- measure_retention_width_fit(
+#'   fit$retention, width_model = "variance-floor"
+#' )
+#' tidy(floor_fit)
 #' @export
-measure_retention_width_fit <- function(fit, width_revision = "width-v1") {
+measure_retention_width_fit <- function(
+  fit,
+  width_revision = "width-v1",
+  width_model = c("constant-plates", "variance-floor")
+) {
+  width_model <- rlang::arg_match(width_model)
   if (
     !inherits(fit, "measure_retention_fit") ||
       !(identical(fit$model, "lss/1") || identical(fit$model, "quadratic/1"))
@@ -125,17 +150,25 @@ measure_retention_width_fit <- function(fit, width_revision = "width-v1") {
     )
   }
 
-  ratios <- log(width[used]) - log(scale[used])
-  offset <- mean(ratios)
-  sigma <- stats::sd(ratios)
+  floor_fit <- NULL
+  if (width_model == "variance-floor") {
+    floor_fit <- .retention_fit_floor(scale[used], width[used])
+    offset <- floor_fit$offset
+    sigma <- floor_fit$sigma
+    se <- sqrt(floor_fit$covariance[1, 1])
+  } else {
+    ratios <- log(width[used]) - log(scale[used])
+    offset <- mean(ratios)
+    sigma <- stats::sd(ratios)
+    se <- sigma / sqrt(n)
+  }
   plates <- exp(-2 * offset)
-  se <- sigma / sqrt(n)
   if (!is.finite(plates) || plates <= 0 || !is.finite(plates * (2 * se))) {
     cli::cli_abort(
       "The effective plate count or log-width spread is outside the numerical range."
     )
   }
-  predicted <- .retention_width_values(scale, offset)
+  predicted <- .retention_width_values(scale, offset, floor_fit$floor)
   diagnostics <- tibble::tibble(
     width_used = used,
     width_status = dplyr::case_when(
@@ -154,11 +187,11 @@ measure_retention_width_fit <- function(fit, width_revision = "width-v1") {
       "Input observations must not contain width diagnostic columns."
     )
   }
-  structure(
+  result <- structure(
     list(
       retention = fit,
       width_revision = width_revision,
-      width_model = "constant-plates/1",
+      width_model = paste0(width_model, "/1"),
       effective_plates = plates,
       log_multiplier = offset,
       sigma = sigma,
@@ -168,6 +201,12 @@ measure_retention_width_fit <- function(fit, width_revision = "width-v1") {
     ),
     class = "measure_retention_width_fit"
   )
+  if (!is.null(floor_fit)) {
+    result$floor_fwhm <- floor_fit$floor
+    result$covariance <- floor_fit$covariance
+    result$condition_number <- floor_fit$condition
+  }
+  result
 }
 
 .retention_width_scales <- function(profiles, fit, times) {
@@ -190,8 +229,13 @@ measure_retention_width_fit <- function(fit, width_revision = "width-v1") {
   )
 }
 
-.retention_width_values <- function(scale, offset) {
+.retention_width_values <- function(scale, offset, floor_fwhm = NULL) {
   values <- scale * exp(offset)
+  if (!is.null(floor_fwhm) && floor_fwhm > 0) {
+    # Scale before squaring. Preserve missing crossings even at a positive floor.
+    largest <- pmax(values, floor_fwhm)
+    values <- largest * sqrt((values / largest)^2 + (floor_fwhm / largest)^2)
+  }
   if (any(!is.na(scale) & (!is.finite(values) | values <= 0))) {
     cli::cli_abort("The predicted width is outside the numerical range.")
   }
@@ -212,8 +256,22 @@ predict.measure_retention_width_fit <- function(object, newdata, ...) {
   out$width_model <- object$width_model
   out$width_revision <- object$width_revision
   out$effective_plates <- object$effective_plates
-  out$fwhm_min <- .retention_width_values(scale, object$log_multiplier)
-  out$fwhm_std_error <- out$fwhm_min * object$std_error
+  floor_fwhm <- object$floor_fwhm
+  out$floor_fwhm <- floor_fwhm
+  out$fwhm_min <- .retention_width_values(
+    scale,
+    object$log_multiplier,
+    floor_fwhm
+  )
+  if (!is.null(floor_fwhm) && floor_fwhm > 0) {
+    # Derivatives of the combined FWHM with respect to log(1/sqrt(N)) and b.
+    plate <- scale * exp(object$log_multiplier)
+    jacobian <- cbind(plate * (plate / out$fwhm_min), floor_fwhm / out$fwhm_min)
+    variance <- rowSums((jacobian %*% object$covariance) * jacobian)
+    out$fwhm_std_error <- sqrt(pmax(0, variance))
+  } else {
+    out$fwhm_std_error <- out$fwhm_min * object$std_error
+  }
   if (any(!is.na(scale) & !is.finite(out$fwhm_std_error))) {
     cli::cli_abort("The width standard error is outside the numerical range.")
   }
@@ -234,11 +292,20 @@ tidy.measure_retention_width_fit <- function(
   if (type == "runs") {
     return(dplyr::bind_cols(x$retention$runs, x$diagnostics))
   }
-  tibble::tibble(
+  result <- tibble::tibble(
     term = "effective_plates",
     estimate = x$effective_plates,
     std.error = x$effective_plates * (2 * x$std_error)
   )
+  if (!is.null(x$floor_fwhm)) {
+    result <- tibble::add_row(
+      result,
+      term = "floor_fwhm",
+      estimate = x$floor_fwhm,
+      std.error = sqrt(x$covariance[2, 2])
+    )
+  }
+  result
 }
 
 #' @rdname measure_retention_width_fit
@@ -253,6 +320,8 @@ summary.measure_retention_width_fit <- function(object, ...) {
     used = sum(included),
     excluded = sum(!included),
     effective_plates = object$effective_plates,
+    floor_fwhm = object$floor_fwhm,
+    condition_number = object$condition_number,
     log_width_sigma = object$sigma,
     min_nominal_fwhm = object$support[1],
     max_nominal_fwhm = object$support[2]
@@ -274,6 +343,9 @@ print.measure_retention_width_fit <- function(x, ...) {
     nrow(x$diagnostics),
     "\n  Effective plates: ",
     format(x$effective_plates, digits = 5),
+    if (!is.null(x$floor_fwhm)) {
+      paste0("\n  FWHM floor (min): ", format(x$floor_fwhm, digits = 5))
+    },
     "\n",
     sep = ""
   )

@@ -8,7 +8,11 @@
 \alias{print.measure_retention_width_fit}
 \title{Fit peak widths to an LC scouting series}
 \usage{
-measure_retention_width_fit(fit, width_revision = "width-v1")
+measure_retention_width_fit(
+  fit,
+  width_revision = "width-v1",
+  width_model = c("constant-plates", "variance-floor")
+)
 
 \method{predict}{measure_retention_width_fit}(object, newdata, ...)
 
@@ -28,6 +32,10 @@ Preserve other source values in separate columns.}
 \item{width_revision}{Nonempty identifier for this width calibration.
 Change it when the measurements or their interpretation change.}
 
+\item{width_model}{Use the nominal width scaled by a constant plate count
+or fit an additional constant contribution to the variance with
+\code{"variance-floor"}.}
+
 \item{object, x}{A fitted \code{measure_retention_width_fit}.}
 
 \item{newdata}{One \code{\link[=measure_retention_method]{measure_retention_method()}} or a list of such methods.
@@ -35,14 +43,15 @@ The same compatibility checks apply as for retention prediction.}
 
 \item{...}{Reserved for future use.}
 
-\item{type}{Return the effective plate count and its conditional standard
-error (\code{"coefficients"}) or the observations with diagnostics (\code{"runs"}).}
+\item{type}{Return the width parameters and conditional standard errors
+(\code{"coefficients"}) or the observations with diagnostics (\code{"runs"}).}
 }
 \value{
 \code{measure_retention_width_fit()} returns a width fit containing
 the original retention fit, width parameters, support and diagnostics.
 \code{predict()} adds \code{fwhm_min}, \code{fwhm_std_error} (minutes), width support,
 effective plate count and model identifiers to retention predictions.
+For the variance model, \code{floor_fwhm} records the fitted floor in minutes.
 Censored peaks have no width estimate or width support flag.
 }
 \description{
@@ -64,16 +73,28 @@ In the isocratic limit the predicted standard deviation is the column
 retention time divided by \eqn{\sqrt{N}}. Post-column transit shifts
 the clock without adding dispersion.
 
-Estimate \eqn{-\ln(N)/2} as the mean of \eqn{\ln(\mathrm{FWHM})-\ln(a)}
+By default, estimate \eqn{-\ln(N)/2} as the mean of
+\eqn{\ln(\mathrm{FWHM})-\ln(a)}
 over at least three observed widths with predicted in-window peaks.
 This gives a conditional median under normal log errors. Excluded runs
 stay in the audit table. The fitted count absorbs model error, detector
 broadening and other unmodeled effects. Do not use it to infer a
 physical plate height or transfer it to another system.
 
+With \code{width_model = "variance-floor"}, fit \eqn{N} and a nonnegative
+FWHM \eqn{b} in minutes by minimizing squared log-width errors. The
+prediction is \eqn{\sqrt{a^2/N + b^2}}. Independent Gaussian contributions
+add on the variance scale. The estimated floor can also absorb errors
+in the retention law or the way widths were measured. It is specific to
+this analyte and system. Identifying both terms requires variation in
+the nominal widths. An optimum with no plate contribution is rejected.
+
 Standard errors use independent log-width residuals of common variance
-and first-order propagation of the fitted log multiplier. They condition
-on the retention model and clock, and exclude uncertainty in those inputs
+and first-order propagation of the fitted parameters. At a zero floor
+the fit reduces to constant plates. The floor standard error is then
+missing and the other standard errors condition on zero floor.
+All standard errors condition on the retention model and clock.
+They exclude uncertainty in those inputs
 and variation in a new injection. \code{width_extrapolated} flags a nominal
 width outside the range used for calibration. Check \code{extrapolated} for
 retention support separately. Neither flag tests a new gradient shape.
@@ -98,6 +119,10 @@ runs <- data.frame(
 fit <- measure_retention_width_fit(measure_retention_fit(runs, methods))
 tidy(fit)
 predict(fit, methods[[1]])
+floor_fit <- measure_retention_width_fit(
+  fit$retention, width_model = "variance-floor"
+)
+tidy(floor_fit)
 }
 \references{
 \href{https://pubmed.ncbi.nlm.nih.gov/35701036/}{Theory of separation performance and peak width in gradient elution liquid chromatography}.
