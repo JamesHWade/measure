@@ -42,6 +42,8 @@ jobs:
           python tools/chromatography/scouting/verify_transfer.py inst/extdata/lc-scouting "$RUNNER_TEMP"
       - name: Verify curvature, detector-time fits and separation on the fixed split
         run: python tools/chromatography/scouting/verify_models.py inst/extdata/lc-scouting "$RUNNER_TEMP"
+      - name: Check the width fits, UV signals and separation substitutions
+        run: python tools/chromatography/scouting/verify_floor.py inst/extdata/lc-scouting "$RUNNER_TEMP"
       - uses: actions/upload-artifact@v4
         with:
           name: lc-retention
@@ -62,3 +64,7 @@ jobs:
             ${{ runner.temp }}/model-transfer.csv
             ${{ runner.temp }}/model-panels.csv
             ${{ runner.temp }}/howto-lc-models.html
+            ${{ runner.temp }}/width-checks.csv
+            ${{ runner.temp }}/width-swaps.csv
+            ${{ runner.temp }}/uv-checks.csv
+            ${{ runner.temp }}/howto-lc-widths.html

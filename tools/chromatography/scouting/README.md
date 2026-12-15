@@ -1,7 +1,7 @@
 # Reproduce the measured LC comparison
 
 Run from the repository root with the package's development dependencies,
-Pandoc and Python 3.12. All three guides work offline with the three packaged CSVs.
+Pandoc and Python 3.12. The guides work offline with the packaged CSVs.
 See the [source notes and license](../../../inst/extdata/lc-scouting/README.md)
 for the derivation and attribution.
 
@@ -25,13 +25,16 @@ python3 -m venv "$WORK/oracle"
   inst/extdata/lc-scouting "$WORK"
 "$WORK/oracle/bin/python" tools/chromatography/scouting/verify_models.py \
   inst/extdata/lc-scouting "$WORK"
+"$WORK/oracle/bin/python" tools/chromatography/scouting/verify_floor.py \
+  inst/extdata/lc-scouting "$WORK"
 ```
 
 Open `$WORK/howto-lc-retention.html` to inspect the split, assumptions and
 errors. Open `$WORK/howto-lc-timing.html` to compare the timing assumptions.
 Open `$WORK/howto-lc-models.html` to compare retention laws and fitting
-losses at the same clock settings. The `lc-retention` CI artifact includes
-all three guides and the thirteen tables exported from their renders.
+losses at the same clock settings. Open `$WORK/howto-lc-widths.html` to
+inspect UV traces and compare width models. The `lc-retention` CI artifact
+includes these guides and the tables exported from their renders.
 
 | File | Rows | Contents |
 | --- | ---: | --- |
@@ -48,6 +51,9 @@ all three guides and the thirteen tables exported from their renders.
 | `model-fits.csv` | 28 | Seven targets per combination with coefficients, curvature uncertainty, conditioning, residual scale and effective plates |
 | `model-transfer.csv` | 560 | Predicted and measured times and widths, support flags and observation status on 20 injections |
 | `model-panels.csv` | 80 | Minimum resolution, threshold decisions, order and closest pair for the four comparisons |
+| `width-checks.csv` | 350 | Width controls, plate and floor predictions, floor uncertainty and support by fold or transfer |
+| `width-swaps.csv` | 12 | Critical resolutions after replacing predicted times or widths with measured values on complete new gradients |
+| `uv-checks.csv` | 9 | Archived fitted widths and two interpolated signal widths per feature, in seconds |
 
 The two Gaussian calculations use the same seven targets. The archive's
 resolution is a separate source field. Pair identities can change with
@@ -135,9 +141,21 @@ observed pair and order comparisons for incomplete panels. The same
 16 new gradients and four repeats were examined during the timing
 investigation, so these results are retrospective.
 
+### Width and decision diagnostics
+
+Refit the detector-time quadratic model in the same five folds and on all
+training programs. Independently fit squared plate and floor contributions
+by bounded least squares on log widths. Compare to the R profile solution
+including the estimated standard error of the predicted width. The power
+and pooled quadratic controls use the same calibration peaks. Widths and
+times in `width-checks.csv` are in minutes. A zero floor selects the nested
+plate model. The signal check uses SciPy half-prominence widths after
+subtracting a line through the two endpoints. The sensitivity analysis
+never replaces a training outcome.
+
 ## Rebuild the input tables
 
-The optional extraction uses the Python 3.11+ standard library. Download
+The optional extraction uses Python 3.11+ and NumPy for the UV windows. Download
 the original archive once (about 1.5 GB). The script checks its SHA-256
 digest before reading the campaign summary, experiment records and
 individual annotated peak tables.
@@ -149,4 +167,7 @@ python3 tools/chromatography/scouting/extract.py "$WORK/results.zip" "$WORK/inpu
 cmp "$WORK/input/methods.csv" inst/extdata/lc-scouting/methods.csv
 cmp "$WORK/input/peaks.csv" inst/extdata/lc-scouting/peaks.csv
 cmp "$WORK/input/widths.csv" inst/extdata/lc-scouting/widths.csv
+"$WORK/oracle/bin/python" tools/chromatography/scouting/extract_uv.py \
+  "$WORK/results.zip" "$WORK/input/uv-windows.csv"
+cmp "$WORK/input/uv-windows.csv" inst/extdata/lc-scouting/uv-windows.csv
 ```

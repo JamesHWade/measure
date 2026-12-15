@@ -97,3 +97,22 @@ write_report(comparison$panels, "model-panels.csv")
 print(comparison$scores)
 print(comparison$transfer_scores)
 print(comparison$panel_scores)
+
+diagnostics <- render_guide("howto-lc-widths.Rmd")
+predictions <- diagnostics$width_predictions
+signals <- diagnostics$uv_check
+stopifnot(
+  nrow(predictions) == 350L,
+  !anyDuplicated(predictions[keys]),
+  all(
+    predictions$prediction_status[predictions$status == "observed"] == "eluted"
+  ),
+  nrow(signals) == 9L,
+  !anyDuplicated(signals[c("run_id", "feature_id")]),
+  nrow(diagnostics$swaps) == 12L,
+  !anyDuplicated(diagnostics$swaps$run_id)
+)
+write_report(predictions, "width-checks.csv")
+write_report(signals, "uv-checks.csv")
+write_report(diagnostics$swaps, "width-swaps.csv")
+print(diagnostics$width_scores)

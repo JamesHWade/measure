@@ -1,0 +1,322 @@
+---
+title: "Diagnose LC peak width errors"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Diagnose LC peak width errors}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+One peak looked six seconds too wide in our [retention model comparison](howto-lc-models.html).
+Across four repeat injections, 3,6-dimethylcarbazole averaged 9.35 seconds at
+half height. Constant plates predicted 15.36. Does the discrepancy come from
+how the peak was measured? Would better widths fix our separation decisions?
+
+**A second width parameter brought that prediction to 8.90 seconds.**
+Across all 16 new gradients it also reduced mean absolute width error.
+But it left the rejection of Experiment 124 in place and introduced a false
+pass on Experiment 187. Here we trace those two decisions back to the peaks.
+
+## Check the signal first
+
+Use the [MoSeS archive by Haddadnia et al.](https://doi.org/10.5281/zenodo.22109729)
+and keep the authors' assigned full widths at half maximum (FWHM) as the
+reference throughout. The [experiment code](https://github.com/fsk-lab/lcbo/blob/35098fb88e19cdc0786ed416dec92aa9f833cc2f/lcbo/routines/experiment.py#L130-L175)
+exports fitted peak widths. In [MoSeS 1.0.0](https://gitlab.com/aspuru-guzik-group/self-driving-lab/instruments/moses/-/blob/f8aaa937591548dacf8b669657bc4d7dfb4a997a/src/moses/datatypes/peak.py#L143-162)
+the half-prominence crossings are rounded to sample indices. The detector
+sampled every 0.20 seconds. The exact software revision used during the
+campaign is unknown.
+
+```{r inputs, message=FALSE}
+library(measure)
+library(dplyr)
+library(ggplot2)
+
+folder <- system.file("extdata", "lc-scouting", package = "measure", mustWork = TRUE)
+knots <- read.csv(file.path(folder, "methods.csv"))
+programs <- distinct(knots, run_id, method_id, split)
+peaks <- read.csv(file.path(folder, "peaks.csv"), na.strings = "")
+widths <- read.csv(file.path(folder, "widths.csv"), na.strings = "")
+observations <- peaks |>
+  left_join(programs, by = "run_id", relationship = "many-to-one") |>
+  left_join(select(widths, run_id, analyte_id, feature_id, fwhm_min),
+            by = c("run_id", "analyte_id", "feature_id"), relationship = "one-to-one") |>
+  mutate(method_revision = "zenodo-v1", assignment_revision = "named-window-v1",
+         time_unit = "min", source_id = paste0("zenodo:22109729/Sample7C/", run_id))
+make_method <- function(x) {
+  program <- measure_gradient_program(
+    data.frame(time = x$time, A = 1 - x$B, B = x$B, flow_rate = x$flow_rate),
+    instrument_id = "Sample7C-system", column_id = "Sample7C-column",
+    method_id = x$method_id[1], method_revision = "zenodo-v1"
+  )
+  measure_retention_method(
+    program, "B", "water-ACN-0.1%FA", hold_up_time = 0.50, dwell_time = 1.00,
+    assume_constant_temperature = TRUE
+  )
+}
+methods <- lapply(split(knots, knots$run_id), make_method)
+blocks <- programs |>
+  filter(split == "train") |>
+  mutate(fold_id = paste0("block-", ceiling(row_number() / 6)))
+training <- inner_join(observations, select(blocks, run_id, fold_id),
+                       by = "run_id", relationship = "many-to-one")
+```
+
+Take a separate look at the detector signal using the mean across
+[240 to 280 nm](https://github.com/fsk-lab/lcbo/blob/35098fb88e19cdc0786ed416dec92aa9f833cc2f/scripts/configs/thermo_experiment_config.json#L10-L16).
+Use the rounded integration boundaries, then expand each end by 1.2 seconds.
+Subtract the line joining the two endpoints and interpolate the nearest
+half-height crossings. This sensitivity check assumes a single local peak.
+It cannot reproduce the fitted skew or separate overlapping signals.
+
+```{r windows}
+windows <- read.csv(file.path(folder, "uv-windows.csv"))
+uv_trace <- function(x, pad) {
+  z <- filter(x, time_min >= start_min - pad, time_min <= end_min + pad)
+  t <- z$time_min
+  ends <- c(1, length(t))
+  y <- z$uv - approx(t[ends], z$uv[ends], xout = t)$y
+  mutate(z, height = y / max(y))
+}
+crossings <- function(x) {
+  i <- which.max(x$height)
+  left <- max(which(seq_along(x$height) < i & x$height <= 0.5))
+  right <- min(which(seq_along(x$height) > i & x$height <= 0.5))
+  half <- function(idx) approx(x$height[idx], x$time_min[idx], 0.5)$y
+  60 * (half((right - 1):right) - half(left:(left + 1)))
+}
+uv_check <- windows |>
+  group_by(run_id, feature_id) |>
+  summarise(window_s = crossings(uv_trace(pick(time_min, start_min, end_min, uv), 0)),
+            expanded_s = crossings(uv_trace(pick(time_min, start_min, end_min, uv), 0.02)),
+            .groups = "drop") |>
+  left_join(select(observations, run_id, feature_id, analyte_id, fwhm_min),
+            by = c("run_id", "feature_id"), relationship = "one-to-one") |>
+  mutate(fitted_s = 60 * fwhm_min, .keep = "unused")
+uv_check |>
+  mutate(target = case_when(
+    grepl("MIDA", analyte_id) ~ "MIDA ester",
+    grepl("chloro", analyte_id) ~ "Bromochloropyridine",
+    grepl("Trimethoxy", analyte_id) ~ "Trimethoxybenzene",
+    TRUE ~ "Dimethylcarbazole"
+  )) |>
+  select(run_id, target, fitted_s, window_s, expanded_s) |>
+  knitr::kable(digits = 2)
+```
+
+```{r repeat-traces, fig.width=7, fig.height=3.5, fig.alt="The four normalized repeat signals nearly coincide. Both interpolated and fitted half-height widths are much narrower than the original prediction."}
+windows |>
+  filter(feature_id == "peak-6", run_id %in% programs$run_id[programs$split == "repeat"]) |>
+  group_by(run_id) |>
+  group_modify(\(x, key) uv_trace(x, 0.02)) |>
+  mutate(seconds = 60 * (time_min - time_min[which.max(height)])) |>
+  ggplot(aes(seconds, height, group = run_id)) +
+  geom_line(colour = "#126762", alpha = 0.65, linewidth = 0.8) +
+  geom_hline(yintercept = 0.5, linetype = 3) +
+  annotate("segment", x = -15.36 / 2, xend = 15.36 / 2,
+           y = 0.62, yend = 0.62, colour = "#ae4815", linewidth = 1.3) +
+  annotate("text", x = 0, y = 0.69, label = "Constant plates   15.36 s",
+           colour = "#8a390f") +
+  labs(x = "Seconds from the signal maximum", y = "Relative UV signal",
+       caption = "The horizontal bar shows predicted width, centered for comparison.") +
+  theme_minimal(base_size = 11)
+```
+
+On the four repeats the two window choices give widths between 8.62
+and 9.03 seconds. The archived fits span 9.20 to 9.40 seconds. Neither
+the sample interval nor this change of boundaries can account for a
+prediction above 15 seconds. The repeats all revisit Experiment 1, so
+they tell us little about transfer to a new gradient.
+
+## Fit the widths again
+
+Keep the quadratic retention law fitted to errors in minutes. Assume
+0.50 minutes of hold-up, 1.00 minute of dwell time, zero detector delay
+and constant temperature. These assumptions are uncalibrated. The earlier
+errors motivated this analysis, so the comparison is retrospective.
+
+Let `a` be the FWHM from the integrated gradient equation for a unit
+plate count. The default scales it by the square root of the effective
+plate count `N`. The alternative adds a constant FWHM `b` in quadrature.
+
+```text
+constant plates     a / sqrt(N)
+variance floor      sqrt(a² / N + b²)
+```
+
+Estimate both terms together on the log-width scale for each analyte.
+A positive floor allows a smaller plate contribution where the predicted
+peaks are broad. It can absorb other errors, including those in the
+retention model. It does not identify an instrument variance.
+
+Compare three controls. Use the training median per target and a power
+law fitted to log width against log nominal width per target. Also fit
+a single quadratic across targets in equivalent isocratic retention time,
+evaluated at the predicted elution composition. This adapts
+[the global width model of Gisbert-Alonso et al.](https://www.sciencedirect.com/science/article/pii/S002196732200752X)
+to half height instead of 10% height.
+
+```{r fit-widths}
+schedules <- split(knots, knots$run_id)
+equivalent <- function(fit, runs, times) {
+  b <- mapply(function(id, time) {
+    g <- schedules[[id]]
+    approx(g$time, g$B, xout = time - 1.50, rule = 2)$y
+  }, runs, times, USE.NAMES = FALSE)
+  p <- fit$coefficients
+  0.50 * (1 + exp(p[["ln_k0"]] - p[["slope"]] * b + p[["curvature"]] * b^2))
+}
+assess <- function(block) {
+  train <- filter(training, fold_id != block)
+  test <- if (block == "transfer") {
+    filter(programs, split != "train")
+  } else {
+    filter(blocks, fold_id == block)
+  }
+  stopifnot(!any(test$run_id %in% train$run_id))
+  target <- function(x) {
+    fit <- measure_retention_fit(x, methods[x$run_id], model = "quadratic",
+                                 loss = "minutes")
+    base <- measure_retention_width_fit(fit)
+    extra <- measure_retention_width_fit(fit, width_model = "variance-floor")
+    used <- filter(tidy(base, "runs"), width_used)
+    calibration <- transmute(used, fwhm_min,
+                             iso = equivalent(fit, run_id, predicted))
+    simple <- predict(base, methods[test$run_id])
+    pred <- predict(extra, methods[test$run_id])
+    power <- lm(log(fwhm_min) ~ log(predicted_fwhm), data = used)
+    predictions <- tibble(
+      run_id = test$run_id, analyte_id = fit$analyte_id,
+      predicted_time = pred$retention_time, prediction_status = pred$status,
+      iso = equivalent(fit, run_id, predicted_time),
+      median_width = median(used$fwhm_min),
+      plates = simple$fwhm_min, floor_width = pred$fwhm_min,
+      floor_fwhm = extra$floor_fwhm, floor_se = pred$fwhm_std_error,
+      power_width = exp(predict(power, data.frame(predicted_fwhm = plates))),
+      width_extrapolated = pred$width_extrapolated
+    )
+    list(calibration = calibration, predictions = predictions)
+  }
+  fits <- lapply(split(train, train$analyte_id), target)
+  widths <- bind_rows(lapply(fits, "[[", "calibration"))
+  global <- lm(fwhm_min ~ iso + I(iso^2), data = widths)
+  rows <- bind_rows(lapply(fits, "[[", "predictions"))
+  rows$global_width <- predict(global, rows)
+  rows
+}
+```
+
+Leave out six consecutive programs at a time within the first 30 distinct
+gradients. Then fit all 30 and predict 16 new gradients and four repeats.
+Join observations after prediction. Score only assigned peaks and require
+a prediction for every one. Two training-fold predictions were outside
+the acquisition window, both for targets without an assigned observation.
+
+```{r compare-widths}
+assessment <- c(unique(blocks$fold_id), "transfer")
+width_predictions <- bind_rows(lapply(setNames(assessment, assessment), assess),
+                               .id = "assessment") |>
+  left_join(select(observations, run_id, analyte_id, split, status, location, fwhm_min),
+            by = c("run_id", "analyte_id"), relationship = "one-to-one")
+width_scores <- width_predictions |>
+  filter(status == "observed") |>
+  tidyr::pivot_longer(c(median_width, global_width, power_width, plates, floor_width),
+                      names_to = "model", values_to = "estimate") |>
+  mutate(error = 60 * abs(fwhm_min - estimate)) |>
+  summarise(n = n(), mae = mean(error), median_s = median(error),
+            p90 = quantile(error, 0.90), .by = c(model, split))
+stopifnot(all(is.finite(width_scores$mae)))
+width_scores |>
+  knitr::kable(digits = 3, col.names = c("Model", "Split", "Peaks", "Mean (s)",
+                                       "Median (s)", "90th percentile (s)"))
+```
+
+The floor reduced absolute error on 12 of the 16 new gradients, with
+each gradient scored over its assigned peaks. Its advantage over the
+power law is less than a hundredth of a second per peak. Test how much
+that difference depends on individual gradients by removing one whole
+gradient at a time.
+
+```{r paired}
+new_peaks <- filter(width_predictions, split == "holdout", status == "observed")
+leave_one_out <- function(other) {
+  delta <- 60 * (abs(new_peaks$floor_width - new_peaks$fwhm_min) -
+                 abs(other - new_peaks$fwhm_min))
+  by_run <- split(delta, new_peaks$run_id)
+  omitted <- vapply(names(by_run), function(run) {
+    mean(delta[new_peaks$run_id != run])
+  }, numeric(1))
+  data.frame(wins = sum(vapply(by_run, mean, numeric(1)) < 0),
+             difference = mean(delta), low = min(omitted), high = max(omitted))
+}
+bind_rows(plates = leave_one_out(new_peaks$plates),
+          power = leave_one_out(new_peaks$power_width), .id = "reference") |>
+  knitr::kable(digits = 3)
+```
+
+Negative differences favor the floor. Omitting a single gradient can
+reverse the comparison with the power law. These ranges describe
+sensitivity to the sample of gradients, without refitting.
+
+```{r repeat-width}
+width_predictions |>
+  filter(grepl("Dimethylcarbazole", analyte_id),
+         run_id == "Experiment_1" | split == "repeat") |>
+  transmute(run_id, assessment, observed = 60 * fwhm_min, plates = 60 * plates,
+            floor_model = 60 * floor_width, width_extrapolated) |>
+  knitr::kable(digits = 2)
+```
+
+The first row omits the entire first training block. Both models
+extrapolate to this broad peak. The four repeats use a fit that has
+seen the first injection. Their identical predictions reflect the
+shared program.
+
+## Would exact widths fix the decision?
+
+On the 12 complete new gradients, swap in the observed widths or the
+observed times and recalculate the worst adjacent Gaussian resolution.
+Reorder the peaks each time. The threshold of 1.5 applies to the seven
+targets and tests separation alone. The archive scores neighboring peaks
+in the full list with a [different treatment of asymmetry](https://gitlab.com/aspuru-guzik-group/self-driving-lab/instruments/moses/-/blob/f8aaa937591548dacf8b669657bc4d7dfb4a997a/src/moses/datatypes/peak.py#L191-225).
+
+```{r substitutions}
+critical <- function(t, w) {
+  idx <- order(t)
+  min(sqrt(2 * log(2)) * diff(t[idx]) / (head(w[idx], -1) + tail(w[idx], -1)))
+}
+swaps <- new_peaks |>
+  filter(n() == 7, .by = run_id) |>
+  summarise(observed = critical(location, fwhm_min),
+            plates_pred = critical(predicted_time, plates),
+            floor_pred = critical(predicted_time, floor_width),
+            exact_width = critical(predicted_time, fwhm_min),
+            exact_time_plates = critical(location, plates),
+            exact_time_floor = critical(location, floor_width), .by = run_id) |>
+  left_join(distinct(widths, run_id, source_critical_resolution),
+            by = "run_id", relationship = "one-to-one")
+swaps |>
+  filter((observed >= 1.5) != (plates_pred >= 1.5) |
+         (observed >= 1.5) != (floor_pred >= 1.5)) |>
+  select(run_id, observed, plates_pred, floor_pred, exact_width, exact_time_floor) |>
+  knitr::kable(digits = 3)
+```
+
+**Experiment 124.** The predicted gap between 2-bromo-5-chloropyridine
+and the MIDA ester is 4.96 seconds. The observed gap is 11.20 seconds.
+Even exact widths leave the predicted resolution below 1.5. Substituting
+observed times clears the threshold with either width model. Improving
+relative peak timing is the priority for this rejection.
+
+**Experiment 187.** The floor changes the prediction from 1.496 to
+1.519. The observed Gaussian value is 1.428. The archive reports 1.642
+under its own definition. The false pass is specific to our target-only
+criterion. Across all 12 complete panels the mean absolute resolution
+error improves from 0.719 to 0.685, yet the number of correct decisions
+falls from 11 to 10.
+
+Keep the floor optional. Before choosing a default, repeat distinct
+gradients with tight pairs, verify the instrument clock and test the
+decision rule on fresh injections. The [reproduction scripts](https://github.com/JamesHWade/measure/tree/main/tools/chromatography/scouting)
+export all predictions, the nine signal checks and the twelve substitutions.
+The derived data retain the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/).
