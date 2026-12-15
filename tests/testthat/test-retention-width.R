@@ -145,3 +145,44 @@ test_that("width inputs and the original retention evidence are checked", {
   bad$runs$fwhm_min <- 1e-250
   expect_error(measure_retention_width_fit(bad), "numerical range")
 })
+
+test_that("quadratic widths use the same retention law throughout the gradient", {
+  input <- width_fixture()
+  b <- seq(0.2, 0.5, by = 0.1)
+  t <- 0.5 * (1 + exp(4 - 9 * b + 3 * b^2))
+  input$observations$location <- 0.125 + t
+  input$observations$fwhm_min <- sqrt(8 * log(2)) * t / 100
+  retention <- measure_retention_fit(
+    input$observations,
+    input$methods,
+    model = "quadratic"
+  )
+  width <- measure_retention_width_fit(retention)
+  expect_equal(width$effective_plates, 10000, tolerance = 1e-6)
+  gradient <- width_method("ramp", c(0.05, 0.8))
+  pred <- predict(width, gradient)
+  expect_identical(pred$model, "quadratic/1")
+  expect_equal(pred$curvature, 3, tolerance = 1e-6)
+  # Compute the full width integral directly on the delayed inlet clock.
+  k <- function(z) {
+    phi <- 0.05 + 0.75 * pmax(0, z - 0.25) / 15
+    exp(4 - 9 * phi + 3 * phi^2)
+  }
+  z <- pred$retention_time - 0.625
+  area <- function(u) (1 + k(u))^2 / k(u)^3
+  total <- 0.25 * area(0) + stats::integrate(area, 0.25, z)$value
+  expected <- k(z) * sqrt(8 * log(2) * 0.5 * total) / 100
+  expect_equal(pred$fwhm_min, expected, tolerance = 1e-6)
+
+  # The version and extra coefficient remain tied to the right target.
+  input$observations$analyte_id <- "other"
+  other <- measure_retention_width_fit(do.call(measure_retention_fit, input))
+  panel <- measure_predict_separation(
+    list(width, other),
+    gradient,
+    c("other", "target")
+  )
+  expect_identical(panel$peaks$model, c("lss/1", "quadratic/1"))
+  expect_equal(panel$peaks$curvature, c(NA, 3), tolerance = 1e-6)
+  expect_equal(panel$peaks$fwhm_min[[2]], expected, tolerance = 1e-6)
+})

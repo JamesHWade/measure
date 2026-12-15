@@ -404,6 +404,10 @@ Even small differences in peak times can change the closest pair.
 
 ## What to measure next
 
+The [retention model comparison](howto-lc-models.html) keeps this clock
+fixed to check whether curvature or fitting directly in minutes can
+correct the two order reversals and improve the repeat widths.
+
 The lowest grid score cannot identify the physical clock. For example,
 if column transit and detector transit still add up to the same time,
 the fitted intercept can absorb the change in column hold-up. The

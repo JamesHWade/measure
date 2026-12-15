@@ -52,7 +52,7 @@ history and predicted elution time for each run. The width fit leaves
 the retention coefficients unchanged.
 }
 \details{
-Let \eqn{k(s)} be the linear solvent strength retention factor along
+Let \eqn{k(s)} be the fitted LSS or quadratic retention factor along
 the delayed inlet program and \eqn{z} the predicted adjusted crossing
 from \code{\link[=measure_retention_time]{measure_retention_time()}}. For Gaussian peaks and constant plate
 height the nominal width in minutes at unit plate count is

@@ -7,7 +7,13 @@
 \alias{tidy.measure_retention_timing}
 \title{Compare LC timing assumptions across scouting programs}
 \usage{
-measure_retention_timing(observations, methods, candidates)
+measure_retention_timing(
+  observations,
+  methods,
+  candidates,
+  model = c("lss", "quadratic"),
+  loss = c("log", "minutes")
+)
 
 \method{print}{measure_retention_timing}(x, ...)
 
@@ -31,6 +37,10 @@ only. The programs and detector delay stay fixed.}
 and distinct pairs of positive \code{hold_up_time} and nonnegative \code{dwell_time}
 in minutes.}
 
+\item{model, loss}{Retention law and fitting loss passed to
+\code{\link[=measure_retention_fit]{measure_retention_fit()}}. Use the same choices for every fold
+and candidate. The comparison score is always in minutes.}
+
 \item{x, object}{A \code{measure_retention_timing} result.}
 
 \item{...}{Reserved for future use.}
@@ -52,7 +62,7 @@ analyte's predictions for the fold. Check \code{problem} for the reason.
 How sensitive are peak predictions to the delay before a gradient
 reaches the column? Compare combinations of column hold-up and inlet
 delay in minutes. Each combination applies to every analyte. Refit a
-separate linear solvent strength model per analyte with one group of
+separate retention model per analyte with one group of
 programs left out at a time.
 }
 \details{

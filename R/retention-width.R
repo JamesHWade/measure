@@ -20,7 +20,7 @@
 #' @param ... Reserved for future use.
 #'
 #' @details
-#' Let \eqn{k(s)} be the linear solvent strength retention factor along
+#' Let \eqn{k(s)} be the fitted LSS or quadratic retention factor along
 #' the delayed inlet program and \eqn{z} the predicted adjusted crossing
 #' from [measure_retention_time()]. For Gaussian peaks and constant plate
 #' height the nominal width in minutes at unit plate count is
@@ -79,9 +79,12 @@
 #' @export
 measure_retention_width_fit <- function(fit, width_revision = "width-v1") {
   if (
-    !inherits(fit, "measure_retention_fit") || !identical(fit$model, "lss/1")
+    !inherits(fit, "measure_retention_fit") ||
+      !(identical(fit$model, "lss/1") || identical(fit$model, "quadratic/1"))
   ) {
-    cli::cli_abort("Supply an LSS fit from {.fn measure_retention_fit}.")
+    cli::cli_abort(
+      "Supply an LSS or quadratic fit from {.fn measure_retention_fit}."
+    )
   }
   .retention_id(width_revision, "width_revision")
   runs <- fit$runs
@@ -168,6 +171,7 @@ measure_retention_width_fit <- function(fit, width_revision = "width-v1") {
 }
 
 .retention_width_scales <- function(profiles, fit, times) {
+  curvature <- .retention_curvature(fit)
   vapply(
     seq_along(profiles),
     function(i) {
@@ -178,7 +182,8 @@ measure_retention_width_fit <- function(fit, width_revision = "width-v1") {
         profiles[[i]],
         fit$coefficients[["ln_k0"]],
         fit$coefficients[["slope"]],
-        times[[i]]
+        times[[i]],
+        curvature
       )
     },
     numeric(1)

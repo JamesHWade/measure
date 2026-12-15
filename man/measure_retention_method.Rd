@@ -14,7 +14,7 @@ measure_retention_method(
   assume_constant_temperature = FALSE
 )
 
-measure_retention_time(method, ln_k0, slope)
+measure_retention_time(method, ln_k0, slope, curvature = NULL)
 }
 \arguments{
 \item{program}{A binary, constant-flow \code{\link[=measure_gradient_program]{measure_gradient_program()}} with
@@ -50,6 +50,10 @@ solvent, in \verb{[-100, 100]}.}
 \item{slope}{Nonnegative solvent strength coefficient in \verb{[0, 100]}, per
 unit fraction of strong solvent. These numerical limits do not indicate
 a physically calibrated range.}
+
+\item{curvature}{Optional coefficient of squared strong solvent fraction
+in \verb{[-50, 50]}. Omit it for LSS. Supplying a number, including zero,
+selects the quadratic model.}
 }
 \value{
 \code{measure_retention_method()} retains the supplied program and
@@ -57,20 +61,31 @@ declarations in a \code{measure_retention_method} object.
 \code{measure_retention_time()} returns one row with method ID and revision,
 model version, coefficients, \code{status} (\code{"eluted"} or \code{"not_eluted"}),
 \code{retention_time} (\code{NA} if censored), and \code{window_end}, in minutes.
+Quadratic predictions also report \code{curvature} and \code{increasing_k}.
+The latter flags a positive derivative of log retention factor with
+respect to solvent fraction anywhere in the inlet history before the
+crossing. It is missing for a censored peak.
 }
 \description{
 Add the timing and mobile phase information needed to interpret a
 \code{\link[=measure_gradient_program]{measure_gradient_program()}}. Use \code{measure_retention_time()} to predict
-one peak given known linear solvent strength (LSS) coefficients.
+one peak given linear solvent strength (LSS) or quadratic coefficients.
 }
 \details{
-The model uses \eqn{\ln k = \ln k_0 - S \phi}, with strong solvent
+LSS uses \eqn{\ln k = \ln k_0 - S \phi}, with strong solvent
 fraction \eqn{\phi} between zero and one. Assuming equilibrium and an
 undistorted gradient, solve \eqn{\int_0^z 1/k(\phi(u))\,du = t_0}
 for the adjusted retention time \eqn{z}. Here \eqn{t_0} is \code{hold_up_time}
 and \eqn{\phi(u)} is the delayed inlet profile. Add \eqn{t_0} and
 \code{detector_delay} to obtain the detector time. For an isocratic run this
 gives \eqn{t_0(1 + k)} plus detector transit, independent of dwell.
+
+The quadratic model uses \eqn{\ln k = \ln k_0 - S \phi + C \phi^2},
+with curvature \eqn{C}. It uses the same clock and integrates the
+reciprocal retention factor separately on each gradient segment.
+Positive curvature can make retention increase with solvent strength
+above \eqn{S/(2C)}. Check the predicted range before using this empirical
+model outside the compositions that informed the fit.
 
 A peak exactly at the acquisition endpoint counts as eluted. A later
 peak is right-censored at that endpoint. Censoring describes the model's
@@ -87,6 +102,7 @@ method <- measure_retention_method(
   program, "B", "water-acetonitrile", hold_up_time = 0.5, dwell_time = 0.2
 )
 measure_retention_time(method, ln_k0 = 4, slope = 8)
+measure_retention_time(method, ln_k0 = 4, slope = 8, curvature = 2)
 measure_retention_time(method, ln_k0 = 15, slope = 8)
 }
 \references{
