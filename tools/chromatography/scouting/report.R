@@ -73,3 +73,27 @@ write_report(timing$panels, "timing-panels.csv")
 print(timing$chosen)
 print(timing$transfer_scores)
 print(timing$panel_scores)
+
+comparison <- render_guide("howto-lc-models.Rmd")
+stopifnot(
+  nrow(comparison$scores) == 4L,
+  all(comparison$scores$status == "complete"),
+  all(comparison$scores$compared == 187L),
+  nrow(comparison$folds) == 4L * 30L * 7L,
+  nrow(comparison$fits) == 4L * 7L,
+  nrow(comparison$transfer) == 4L * 20L * 7L,
+  nrow(comparison$panels) == 4L * 20L,
+  all(comparison$folds$run_id %in% report$run_id[report$split == "train"]),
+  !any(comparison$transfer$run_id %in% comparison$folds$run_id),
+  !anyDuplicated(comparison$fits[c("candidate_id", "analyte_id")]),
+  !anyDuplicated(comparison$folds[c("candidate_id", keys)]),
+  !anyDuplicated(comparison$transfer[c("candidate_id", keys)]),
+  !anyDuplicated(comparison$panels[c("candidate_id", "run_id")])
+)
+write_report(comparison$folds, "model-folds.csv")
+write_report(comparison$fits, "model-fits.csv")
+write_report(comparison$transfer, "model-transfer.csv")
+write_report(comparison$panels, "model-panels.csv")
+print(comparison$scores)
+print(comparison$transfer_scores)
+print(comparison$panel_scores)

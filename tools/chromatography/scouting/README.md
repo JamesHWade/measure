@@ -1,7 +1,7 @@
 # Reproduce the measured LC comparison
 
 Run from the repository root with the package's development dependencies,
-Pandoc and Python 3.12. Both guides work offline with the three packaged CSVs.
+Pandoc and Python 3.12. All three guides work offline with the three packaged CSVs.
 See the [source notes and license](../../../inst/extdata/lc-scouting/README.md)
 for the derivation and attribution.
 
@@ -23,12 +23,15 @@ python3 -m venv "$WORK/oracle"
   inst/extdata/lc-scouting "$WORK"
 "$WORK/oracle/bin/python" tools/chromatography/scouting/verify_transfer.py \
   inst/extdata/lc-scouting "$WORK"
+"$WORK/oracle/bin/python" tools/chromatography/scouting/verify_models.py \
+  inst/extdata/lc-scouting "$WORK"
 ```
 
 Open `$WORK/howto-lc-retention.html` to inspect the split, assumptions and
 errors. Open `$WORK/howto-lc-timing.html` to compare the timing assumptions.
-In CI the `lc-retention` artifact includes both guides and nine tables
-exported from their renders.
+Open `$WORK/howto-lc-models.html` to compare retention laws and fitting
+losses at the same clock settings. The `lc-retention` CI artifact includes
+all three guides and the thirteen tables exported from their renders.
 
 | File | Rows | Contents |
 | --- | ---: | --- |
@@ -41,6 +44,10 @@ exported from their renders.
 | `timing-folds.csv` | 10,080 | All 210 training rows per candidate, including excluded assignments and predicted non-elution |
 | `timing-transfer.csv` | 1,400 | Ten timing scenarios, 16 new gradients and four repeats, with seven predicted times and widths per run |
 | `timing-panels.csv` | 200 | Minimum resolution, critical pair and elution order agreement on those runs |
+| `model-folds.csv` | 840 | Out-of-fold predictions for all 210 training rows and four model and loss combinations |
+| `model-fits.csv` | 28 | Seven targets per combination with coefficients, curvature uncertainty, conditioning, residual scale and effective plates |
+| `model-transfer.csv` | 560 | Predicted and measured times and widths, support flags and observation status on 20 injections |
+| `model-panels.csv` | 80 | Minimum resolution, threshold decisions, order and closest pair for the four comparisons |
 
 The two Gaussian calculations use the same seven targets. The archive's
 resolution is a separate source field. Pair identities can change with
@@ -107,6 +114,26 @@ analyte's retention and width models on all 30 training programs. Check
 the transfer to new gradients and repeats separately, including observed
 and predicted resolution, full order and the unordered closest pair.
 No repeat or held-out outcome enters the score or these fits.
+
+### Retention law and fitting loss
+
+Keep the same training folds and fix hold-up and inlet delay at 0.50 and
+1.00 minutes. Cross linear solvent strength and quadratic retention with
+log transport and detector-time loss. The quadratic convention is
+`ln(k) = ln_k0 - slope * fraction + curvature * fraction^2`. A blank
+curvature or second-moment support flag denotes an LSS model.
+
+The Python check makes 168 independent fits, covering five training
+folds and the full set of 30 training programs for each target and
+combination. SciPy estimates all coefficients jointly. Three-point
+finite differences with a relative step of `1e-6` check the analytical
+sensitivities through the condition number and curvature standard error.
+The check solves for each crossing by bracketing, then integrates the
+width equation directly. It uses the same numeric tolerances as the
+width check. Compare observations only after prediction. Keep all missing and unresolved targets and withhold
+observed pair and order comparisons for incomplete panels. The same
+16 new gradients and four repeats were examined during the timing
+investigation, so these results are retrospective.
 
 ## Rebuild the input tables
 
