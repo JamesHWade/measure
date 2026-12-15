@@ -3,13 +3,19 @@
 How sensitive are peak predictions to the delay before a gradient
 reaches the column? Compare combinations of column hold-up and inlet
 delay in minutes. Each combination applies to every analyte. Refit a
-separate linear solvent strength model per analyte with one group of
-programs left out at a time.
+separate retention model per analyte with one group of programs left out
+at a time.
 
 ## Usage
 
 ``` r
-measure_retention_timing(observations, methods, candidates)
+measure_retention_timing(
+  observations,
+  methods,
+  candidates,
+  model = c("lss", "quadratic"),
+  loss = c("log", "minutes")
+)
 
 # S3 method for class 'measure_retention_timing'
 print(x, ...)
@@ -46,6 +52,13 @@ tidy(x, type = c("scores", "predictions"), ...)
   Data frame with unique, nonempty character `candidate_id` and distinct
   pairs of positive `hold_up_time` and nonnegative `dwell_time` in
   minutes.
+
+- model, loss:
+
+  Retention law and fitting loss passed to
+  [`measure_retention_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md).
+  Use the same choices for every fold and candidate. The comparison
+  score is always in minutes.
 
 - x, object:
 
@@ -127,14 +140,14 @@ scenarios <- data.frame(
 )
 timing <- measure_retention_timing(runs, methods, scenarios)
 summary(timing)
-#> # A tibble: 2 × 8
-#>   candidate_id hold_up_time dwell_time detector_delay observed compared      mae
-#>   <chr>               <dbl>      <dbl>          <dbl>    <int>    <int>    <dbl>
-#> 1 immediate             0.5       0                 0        6        6 2.38e- 2
-#> 2 delayed               0.5       0.25              0        6        6 2.41e-10
-#> # ℹ 1 more variable: status <chr>
+#> # A tibble: 2 × 10
+#>   candidate_id hold_up_time dwell_time model loss  detector_delay observed
+#>   <chr>               <dbl>      <dbl> <chr> <chr>          <dbl>    <int>
+#> 1 immediate             0.5       0    lss/1 log                0        6
+#> 2 delayed               0.5       0.25 lss/1 log                0        6
+#> # ℹ 3 more variables: compared <int>, mae <dbl>, status <chr>
 tidy(timing, "predictions")
-#> # A tibble: 12 × 16
+#> # A tibble: 12 × 18
 #>    run_id analyte_id method_id method_revision source_id   assignment_revision
 #>    <chr>  <chr>      <chr>     <chr>           <chr>       <chr>              
 #>  1 r1     target     A         method-v1       constructed v1                 
@@ -149,7 +162,8 @@ tidy(timing, "predictions")
 #> 10 r4     target     D         method-v1       constructed v1                 
 #> 11 r5     target     E         method-v1       constructed v1                 
 #> 12 r6     target     F         method-v1       constructed v1                 
-#> # ℹ 10 more variables: feature_id <chr>, fold_id <chr>, status <chr>,
-#> #   time_unit <chr>, location <dbl>, candidate_id <chr>, predicted <dbl>,
-#> #   prediction_status <chr>, problem <chr>, residual <dbl>
+#> # ℹ 12 more variables: feature_id <chr>, fold_id <chr>, status <chr>,
+#> #   time_unit <chr>, location <dbl>, candidate_id <chr>, model <chr>,
+#> #   loss <chr>, predicted <dbl>, prediction_status <chr>, problem <chr>,
+#> #   residual <dbl>
 ```

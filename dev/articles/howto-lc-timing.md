@@ -137,13 +137,13 @@ stopifnot(nrow(chosen) == 1)
 scores |> arrange(mae) |> head(5) |> knitr::kable(digits = 3)
 ```
 
-| candidate_id | hold_up_time | dwell_time | detector_delay | observed | compared | mae | status |
-|:---|---:|---:|---:|---:|---:|---:|:---|
-| h50-d100 | 0.50 | 1.00 | 0 | 187 | 187 | 0.103 | complete |
-| h45-d100 | 0.45 | 1.00 | 0 | 187 | 187 | 0.120 | complete |
-| h65-d075 | 0.65 | 0.75 | 0 | 187 | 187 | 0.123 | complete |
-| h55-d100 | 0.55 | 1.00 | 0 | 187 | 187 | 0.141 | complete |
-| h40-d100 | 0.40 | 1.00 | 0 | 187 | 187 | 0.143 | complete |
+| candidate_id | hold_up_time | dwell_time | model | loss | detector_delay | observed | compared | mae | status |
+|:---|---:|---:|:---|:---|---:|---:|---:|---:|:---|
+| h50-d100 | 0.50 | 1.00 | lss/1 | log | 0 | 187 | 187 | 0.103 | complete |
+| h45-d100 | 0.45 | 1.00 | lss/1 | log | 0 | 187 | 187 | 0.120 | complete |
+| h65-d075 | 0.65 | 0.75 | lss/1 | log | 0 | 187 | 187 | 0.123 | complete |
+| h55-d100 | 0.55 | 1.00 | lss/1 | log | 0 | 187 | 187 | 0.141 | complete |
+| h40-d100 | 0.40 | 1.00 | lss/1 | log | 0 | 187 | 187 | 0.143 | complete |
 
 For **10 scenarios**, at least one observed peak was predicted outside
 the recorded window. Withhold the score in each case. On the common set
@@ -492,6 +492,12 @@ boundary result offers little evidence for assigning a physical value.
 Even small differences in peak times can change the closest pair.
 
 ## What to measure next
+
+The [retention model
+comparison](https://jameshwade.github.io/measure/dev/articles/howto-lc-models.md)
+keeps this clock fixed to check whether curvature or fitting directly in
+minutes can correct the two order reversals and improve the repeat
+widths.
 
 The lowest grid score cannot identify the physical clock. For example,
 if column transit and detector transit still add up to the same time,

@@ -56,6 +56,7 @@
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-timing.html">Diagnose LC Retention Time Errors</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-models.html">Compare LC Retention Models</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
     <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
@@ -283,11 +284,12 @@ other rows so you can see exactly what was left out.</p>
 <span><span class="co">## <span style="color: #BCBCBC;">2</span> slope     3.78     0.806</span></span></code></pre>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 1 × 9</span></span></span>
-<span><span class="co">##   analyte_id         fit_revision observed excluded    df sigma condition_number</span></span>
-<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">1</span> 3,6-Dimethylcarba… first-30           28        2    26 0.369             15.2</span></span>
-<span><span class="co">## <span style="color: #949494;"># ℹ 2 more variables: min_fraction &lt;dbl&gt;, max_fraction &lt;dbl&gt;</span></span></span></code></pre>
+<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 1 × 11</span></span></span>
+<span><span class="co">##   analyte_id            fit_revision observed excluded model loss     df sigma</span></span>
+<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span> 3,6-Dimethylcarbazole first-30           28        2 lss/1 log      26 0.369</span></span>
+<span><span class="co">## <span style="color: #949494;"># ℹ 3 more variables: condition_number &lt;dbl&gt;, min_fraction &lt;dbl&gt;,</span></span></span>
+<span><span class="co">## <span style="color: #949494;">#   max_fraction &lt;dbl&gt;</span></span></span></code></pre>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"runs"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">run_id</span>, <span class="va">status</span>, <span class="va">used</span>, <span class="va">location</span>, <span class="va">predicted</span>, <span class="va">residual</span><span class="op">)</span> <span class="op">|&gt;</span></span>

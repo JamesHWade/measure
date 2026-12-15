@@ -150,11 +150,12 @@ tidy(fit)
 summary(fit)
 ```
 
-    ## # A tibble: 1 × 9
-    ##   analyte_id         fit_revision observed excluded    df sigma condition_number
-    ##   <chr>              <chr>           <int>    <int> <int> <dbl>            <dbl>
-    ## 1 3,6-Dimethylcarba… first-30           28        2    26 0.369             15.2
-    ## # ℹ 2 more variables: min_fraction <dbl>, max_fraction <dbl>
+    ## # A tibble: 1 × 11
+    ##   analyte_id            fit_revision observed excluded model loss     df sigma
+    ##   <chr>                 <chr>           <int>    <int> <chr> <chr> <int> <dbl>
+    ## 1 3,6-Dimethylcarbazole first-30           28        2 lss/1 log      26 0.369
+    ## # ℹ 3 more variables: condition_number <dbl>, min_fraction <dbl>,
+    ## #   max_fraction <dbl>
 
 ``` r
 

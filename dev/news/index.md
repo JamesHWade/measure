@@ -2,6 +2,21 @@
 
 ## measure 0.0.1.9004
 
+- Use `loss = "minutes"` in
+  [`measure_retention_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
+  to minimize squared detector-time errors directly.
+  [`measure_retention_timing()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
+  now accepts the same model and loss choices for grouped comparisons
+  ([\#100](https://github.com/JamesHWade/measure/issues/100)).
+
+- [`measure_retention_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
+  and
+  [`measure_retention_time()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_method.md)
+  now support a quadratic relationship between log retention factor and
+  solvent fraction. Width and separation predictions use the same fitted
+  law. Linear solvent strength remains the default
+  ([\#100](https://github.com/JamesHWade/measure/issues/100)).
+
 - [`measure_retention_timing()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
   compares hold-up and gradient delays across scouting runs. It refits
   each target with entire groups of programs left out and reports timing

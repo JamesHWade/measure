@@ -39,6 +39,7 @@ the retention coefficients unchanged."><meta property="og:image" content="https:
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-timing.html">Diagnose LC Retention Time Errors</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-models.html">Compare LC Retention Models</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
     <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
@@ -144,7 +145,7 @@ Censored peaks have no width estimate or width support flag.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Let \(k(s)\) be the linear solvent strength retention factor along
+    <p>Let \(k(s)\) be the fitted LSS or quadratic retention factor along
 the delayed inlet program and \(z\) the predicted adjusted crossing
 from <code><a href="measure_retention_method.html">measure_retention_time()</a></code>. For Gaussian peaks and constant plate
 height the nominal width in minutes at unit plate count is
@@ -198,12 +199,12 @@ retention support separately. Neither flag tests a new gradient shape.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> effective_plates    <span style="text-decoration: underline;">9</span>721.      364.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">methods</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 21</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 22</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   method_id method_revision model ln_k0 slope status retention_time window_end</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> A         method-v1       lss/1     4     8 eluted           6.01         15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 13 more variables: time_unit &lt;chr&gt;, temperature_assumed &lt;lgl&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   analyte_id &lt;chr&gt;, fit_revision &lt;chr&gt;, effective_fraction &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 14 more variables: time_unit &lt;chr&gt;, temperature_assumed &lt;lgl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   analyte_id &lt;chr&gt;, fit_revision &lt;chr&gt;, loss &lt;chr&gt;, effective_fraction &lt;dbl&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   extrapolated &lt;lgl&gt;, std_error &lt;dbl&gt;, width_model &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   width_revision &lt;chr&gt;, effective_plates &lt;dbl&gt;, fwhm_min &lt;dbl&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   fwhm_std_error &lt;dbl&gt;, width_extrapolated &lt;lgl&gt;</span></span>

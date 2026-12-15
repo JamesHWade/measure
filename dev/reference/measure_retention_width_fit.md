@@ -73,7 +73,7 @@ estimate or width support flag.
 
 ## Details
 
-Let \\k(s)\\ be the linear solvent strength retention factor along the
+Let \\k(s)\\ be the fitted LSS or quadratic retention factor along the
 delayed inlet program and \\z\\ the predicted adjusted crossing from
 [`measure_retention_time()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_method.md).
 For Gaussian peaks and constant plate height the nominal width in
@@ -130,12 +130,12 @@ tidy(fit)
 #>   <chr>               <dbl>     <dbl>
 #> 1 effective_plates    9721.      364.
 predict(fit, methods[[1]])
-#> # A tibble: 1 × 21
+#> # A tibble: 1 × 22
 #>   method_id method_revision model ln_k0 slope status retention_time window_end
 #>   <chr>     <chr>           <chr> <dbl> <dbl> <chr>           <dbl>      <dbl>
 #> 1 A         method-v1       lss/1     4     8 eluted           6.01         15
-#> # ℹ 13 more variables: time_unit <chr>, temperature_assumed <lgl>,
-#> #   analyte_id <chr>, fit_revision <chr>, effective_fraction <dbl>,
+#> # ℹ 14 more variables: time_unit <chr>, temperature_assumed <lgl>,
+#> #   analyte_id <chr>, fit_revision <chr>, loss <chr>, effective_fraction <dbl>,
 #> #   extrapolated <lgl>, std_error <dbl>, width_model <chr>,
 #> #   width_revision <chr>, effective_plates <dbl>, fwhm_min <dbl>,
 #> #   fwhm_std_error <dbl>, width_extrapolated <lgl>

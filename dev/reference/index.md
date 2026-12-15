@@ -583,7 +583,7 @@ objectives
   [`print(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
   [`summary(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
   [`tidy(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
-  : Fit a linear solvent strength model to scouting runs
+  : Fit an LC retention model to scouting runs
 - [`measure_retention_timing()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
   [`print(`*`<measure_retention_timing>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
   [`summary(`*`<measure_retention_timing>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)

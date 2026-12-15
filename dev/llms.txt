@@ -815,7 +815,7 @@ objectives
   [`print(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
   [`summary(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
   [`tidy(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
-  : Fit a linear solvent strength model to scouting runs
+  : Fit an LC retention model to scouting runs
 - [`measure_retention_timing()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
   [`print(`*`<measure_retention_timing>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
   [`summary(`*`<measure_retention_timing>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
@@ -1299,6 +1299,8 @@ Task-oriented guides for solving specific problems
   separation](https://jameshwade.github.io/measure/dev/articles/howto-lc-retention.md):
 - [Diagnose LC retention time
   errors](https://jameshwade.github.io/measure/dev/articles/howto-lc-timing.md):
+- [Compare LC retention
+  models](https://jameshwade.github.io/measure/dev/articles/howto-lc-models.md):
 - [How-to: extend measure with a technique
   pack](https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.md):
 - [How-to: integrating with
