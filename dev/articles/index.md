@@ -23,6 +23,8 @@ Task-oriented guides for solving specific problems
   run](https://jameshwade.github.io/measure/dev/articles/howto-lc-methods.md):
 - [Predict LC retention, peak width and
   separation](https://jameshwade.github.io/measure/dev/articles/howto-lc-retention.md):
+- [Diagnose LC retention time
+  errors](https://jameshwade.github.io/measure/dev/articles/howto-lc-timing.md):
 - [How-to: extend measure with a technique
   pack](https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.md):
 - [How-to: integrating with

@@ -584,6 +584,11 @@ objectives
   [`summary(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
   [`tidy(`*`<measure_retention_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
   : Fit a linear solvent strength model to scouting runs
+- [`measure_retention_timing()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
+  [`print(`*`<measure_retention_timing>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
+  [`summary(`*`<measure_retention_timing>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
+  [`tidy(`*`<measure_retention_timing>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
+  : Compare LC timing assumptions across scouting programs
 - [`measure_retention_width_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
   [`predict(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
   [`tidy(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
