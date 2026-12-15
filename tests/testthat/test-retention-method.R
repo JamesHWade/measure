@@ -122,3 +122,25 @@ test_that("an unknown temperature requires an explicit assumption", {
     TRUE
   )
 })
+
+test_that("quadratic predictions flag increasing k only up to the crossing", {
+  program <- retention_program(
+    program = data.frame(time = c(0, 5), A = c(0.9, 0.1), B = c(0.1, 0.9))
+  )
+  method <- measure_retention_method(program, "B", "water-ACN", 0.5, 0.2)
+  early <- measure_retention_time(method, 0, 2, curvature = 2)
+  expect_identical(early$model, "quadratic/1")
+  expect_false(early$increasing_k)
+  expect_true(
+    measure_retention_time(method, 2.2, 2, curvature = 2)$increasing_k
+  )
+  straight <- measure_retention_time(method, 2, 2, curvature = 0)
+  expect_identical(straight$model, "quadratic/1")
+  expect_equal(
+    straight$retention_time,
+    measure_retention_time(method, 2, 2)$retention_time
+  )
+  for (invalid in list(NA_real_, Inf, -51, 51, "1", c(1, 2))) {
+    expect_error(measure_retention_time(method, 1, 2, invalid), "curvature")
+  }
+})

@@ -231,3 +231,114 @@ test_that("coefficient uncertainty propagates through a gradient crossing", {
   method$assume_constant_temperature <- TRUE
   expect_error(predict(fit, method), "Keep the LC system")
 })
+
+test_that("quadratic isocratic fits and standard errors match polynomial regression", {
+  input <- scouting_lss()
+  b <- c(0.2, 0.3, 0.4, 0.5)
+  y <- 3.5 - 9 * b + 4 * b^2 + c(0.01, -0.03, 0.03, -0.01)
+  input$observations$location <- 0.625 + 0.5 * exp(y)
+  model <- stats::lm(y ~ I(-b) + I(b^2))
+  fit <- measure_retention_fit(
+    input$observations,
+    rev(input$methods),
+    model = "quadratic"
+  )
+  expect_identical(fit$model, "quadratic/1")
+  expect_identical(summary(fit)$df, 1L)
+  expect_output(print(fit), "curvature")
+  expect_identical(tidy(fit)$term, c("ln_k0", "slope", "curvature"))
+  expect_equal(tidy(fit)$estimate, unname(coef(model)), tolerance = 1e-6)
+  expect_equal(unname(fit$covariance), unname(vcov(model)), tolerance = 1e-6)
+  expect_equal(
+    fit$runs$log_residual,
+    unname(residuals(model)),
+    tolerance = 1e-6
+  )
+
+  test <- c(0.3, 0.35, 0.6)
+  oracle <- predict(model, data.frame(b = test), se.fit = TRUE)
+  adjusted <- 0.5 * exp(unname(oracle$fit))
+  new <- Map(scout_lss, c("repeat", "middle", "high"), test)
+  pred <- predict(fit, new)
+  expect_equal(pred$retention_time, 0.625 + adjusted, tolerance = 1e-7)
+  expect_equal(
+    pred$std_error,
+    adjusted * unname(oracle$se.fit),
+    tolerance = 1e-6
+  )
+  expect_equal(pred$effective_square, test^2)
+  expect_identical(pred$extrapolated, c(FALSE, FALSE, TRUE))
+  # A new isocratic point lies on the parabola, outside the training chord.
+  expect_identical(pred$outside_hull, c(FALSE, TRUE, TRUE))
+  expect_false(any(pred$increasing_k))
+  expect_identical(predict(unserialize(serialize(fit, NULL)), new), pred)
+  late <- predict(fit, scout_lss("short", 0.2, 1))
+  expect_identical(late$status, "not_eluted")
+  expect_true(all(is.na(late[c(
+    "retention_time",
+    "std_error",
+    "effective_square",
+    "extrapolated",
+    "outside_hull",
+    "increasing_k"
+  )])))
+
+  fit$coefficients <- fit$coefficients[1:2]
+  expect_error(predict(fit, new), "coefficients")
+})
+
+test_that("quadratic fits need more than repeated measurements on two programs", {
+  input <- scouting_lss()
+  expect_error(
+    measure_retention_fit(
+      input$observations[1:3, ],
+      input$methods[1:3],
+      model = "quadratic"
+    ),
+    "four observed"
+  )
+  # Noise in repeated gradient times changes the observed exposures.
+  # There can still be only two fitted crossings.
+  input$observations$method_id <- rep(c("A", "B"), each = 2L)
+  methods <- list(scout_lss("A", c(0.1, 0.8)), scout_lss("B", c(0.4, 0.9)))
+  times <- vapply(
+    methods,
+    function(method) {
+      measure_retention_time(method, 4, 8, curvature = 2)$retention_time
+    },
+    numeric(1)
+  )
+  input$observations$location <- rep(times, each = 2L) + c(0, 0.001, 0, -0.002)
+  expect_error(
+    measure_retention_fit(input$observations, methods, model = "quadratic"),
+    class = "measure_retention_calibration_error"
+  )
+})
+
+test_that("quadratic prediction propagates all three sensitivities on ramps", {
+  input <- scouting_lss()
+  fit <- measure_retention_fit(
+    input$observations,
+    input$methods,
+    model = "quadratic"
+  )
+  gradient <- scout_lss("ramp", c(0.15, 0.85))
+  time <- function(theta) {
+    measure_retention_time(
+      gradient,
+      theta[[1]],
+      theta[[2]],
+      theta[[3]]
+    )$retention_time
+  }
+  derivative <- vapply(
+    seq_along(fit$coefficients),
+    function(i) {
+      step <- diag(3)[, i] * 1e-5
+      (time(fit$coefficients + step) - time(fit$coefficients - step)) / 2e-5
+    },
+    numeric(1)
+  )
+  se <- sqrt(drop(derivative %*% fit$covariance %*% derivative))
+  expect_equal(predict(fit, gradient)$std_error, se, tolerance = 1e-5)
+})

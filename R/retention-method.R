@@ -2,7 +2,7 @@
 #'
 #' Add the timing and mobile phase information needed to interpret a
 #' [measure_gradient_program()]. Use `measure_retention_time()` to predict
-#' one peak given known linear solvent strength (LSS) coefficients.
+#' one peak given linear solvent strength (LSS) or quadratic coefficients.
 #'
 #' @param program A binary, constant-flow [measure_gradient_program()] with
 #'   strictly increasing times in minutes, flow in mL/min, temperature in
@@ -29,15 +29,25 @@
 #' @param slope Nonnegative solvent strength coefficient in `[0, 100]`, per
 #'   unit fraction of strong solvent. These numerical limits do not indicate
 #'   a physically calibrated range.
+#' @param curvature Optional coefficient of squared strong solvent fraction
+#'   in `[-50, 50]`. Omit it for LSS. Supplying a number, including zero,
+#'   selects the quadratic model.
 #'
 #' @details
-#' The model uses \eqn{\ln k = \ln k_0 - S \phi}, with strong solvent
+#' LSS uses \eqn{\ln k = \ln k_0 - S \phi}, with strong solvent
 #' fraction \eqn{\phi} between zero and one. Assuming equilibrium and an
 #' undistorted gradient, solve \eqn{\int_0^z 1/k(\phi(u))\,du = t_0}
 #' for the adjusted retention time \eqn{z}. Here \eqn{t_0} is `hold_up_time`
 #' and \eqn{\phi(u)} is the delayed inlet profile. Add \eqn{t_0} and
 #' `detector_delay` to obtain the detector time. For an isocratic run this
 #' gives \eqn{t_0(1 + k)} plus detector transit, independent of dwell.
+#'
+#' The quadratic model uses \eqn{\ln k = \ln k_0 - S \phi + C \phi^2},
+#' with curvature \eqn{C}. It uses the same clock and integrates the
+#' reciprocal retention factor separately on each gradient segment.
+#' Positive curvature can make retention increase with solvent strength
+#' above \eqn{S/(2C)}. Check the predicted range before using this empirical
+#' model outside the compositions that informed the fit.
 #'
 #' A peak exactly at the acquisition endpoint counts as eluted. A later
 #' peak is right-censored at that endpoint. Censoring describes the model's
@@ -49,6 +59,10 @@
 #'   `measure_retention_time()` returns one row with method ID and revision,
 #'   model version, coefficients, `status` (`"eluted"` or `"not_eluted"`),
 #'   `retention_time` (`NA` if censored), and `window_end`, in minutes.
+#'   Quadratic predictions also report `curvature` and `increasing_k`.
+#'   The latter flags a positive derivative of log retention factor with
+#'   respect to solvent fraction anywhere in the inlet history before the
+#'   crossing. It is missing for a censored peak.
 #'
 #' @references
 #' Den Uijl et al. (2021). Recent applications of retention modelling in
@@ -64,6 +78,7 @@
 #'   program, "B", "water-acetonitrile", hold_up_time = 0.5, dwell_time = 0.2
 #' )
 #' measure_retention_time(method, ln_k0 = 4, slope = 8)
+#' measure_retention_time(method, ln_k0 = 4, slope = 8, curvature = 2)
 #' measure_retention_time(method, ln_k0 = 15, slope = 8)
 #' @export
 measure_retention_method <- function(
@@ -91,19 +106,23 @@ measure_retention_method <- function(
 
 #' @rdname measure_retention_method
 #' @export
-measure_retention_time <- function(method, ln_k0, slope) {
+measure_retention_time <- function(method, ln_k0, slope, curvature = NULL) {
   profile <- .retention_profile(method)
   .retention_scalar(ln_k0, "ln_k0", -100, 100)
   .retention_scalar(slope, "slope", 0, 100)
-  .retention_result(profile, as.numeric(ln_k0), as.numeric(slope))
+  if (!is.null(curvature)) {
+    .retention_scalar(curvature, "curvature", -50, 50)
+    curvature <- as.numeric(curvature)
+  }
+  .retention_result(profile, as.numeric(ln_k0), as.numeric(slope), curvature)
 }
 
-.retention_result <- function(profile, ln_k0, slope) {
-  time <- .retention_transport(profile, ln_k0, slope)
-  tibble::tibble(
+.retention_result <- function(profile, ln_k0, slope, curvature = NULL) {
+  time <- .retention_transport(profile, ln_k0, slope, curvature)
+  result <- tibble::tibble(
     method_id = profile$method_id,
     method_revision = profile$method_revision,
-    model = "lss/1",
+    model = if (is.null(curvature)) "lss/1" else "quadratic/1",
     ln_k0 = ln_k0,
     slope = slope,
     status = if (is.na(time)) "not_eluted" else "eluted",
@@ -112,6 +131,16 @@ measure_retention_time <- function(method, ln_k0, slope) {
     time_unit = "min",
     temperature_assumed = is.null(profile$context$temperature)
   )
+  if (!is.null(curvature)) {
+    result$curvature <- curvature
+    result$increasing_k <- NA
+    if (!is.na(time)) {
+      exposure <- .retention_exposure(profile, time)
+      result$increasing_k <- 2 * curvature * max(exposure$start, exposure$end) >
+        slope
+    }
+  }
+  result
 }
 
 # Re-read the actual schedule both for fitting and prediction. Only the

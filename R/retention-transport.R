@@ -1,4 +1,4 @@
-# Internal linear-solvent-strength transport calculations.
+# Transport on the delayed inlet clock.
 
 .retention_numerical_error <- function(message, call = rlang::caller_env()) {
   cli::cli_abort(
@@ -73,7 +73,10 @@
   result
 }
 
-.retention_transport <- function(method, ln_k0, slope) {
+.retention_transport <- function(method, ln_k0, slope, curvature = NULL) {
+  if (!is.null(curvature)) {
+    return(.retention_quadratic_transport(method, ln_k0, slope, curvature))
+  }
   t0 <- method$hold_up_time
   transit <- t0 + method$detector_delay
   acquisition_end <- max(method$time)
@@ -121,7 +124,10 @@
   min(retention_time, acquisition_end)
 }
 
-.retention_moment <- function(exposure, slope) {
+.retention_moment <- function(exposure, slope, curvature = NULL) {
+  if (!is.null(curvature)) {
+    return(.retention_quadratic_moment(exposure, slope, curvature))
+  }
   duration <- as.numeric(exposure$duration)
   start <- as.numeric(exposure$start)
   end <- as.numeric(exposure$end)
@@ -145,4 +151,16 @@
     )
   }
   c(log_integral = scale + log(total), mean_fraction = weighted / total)
+}
+
+# Differentiate the crossing equation. The derivative of the log integral
+# in time is the final integrand divided by the integral.
+.retention_time_gradient <- function(moment, final, slope, curvature = NULL) {
+  gradient <- c(1, -moment[["mean_fraction"]])
+  log_scale <- moment[["log_integral"]] - slope * final
+  if (!is.null(curvature)) {
+    gradient <- c(gradient, moment[["mean_square"]])
+    log_scale <- log_scale + curvature * final^2
+  }
+  exp(log_scale) * gradient
 }

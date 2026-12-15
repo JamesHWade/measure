@@ -1,4 +1,4 @@
-#' Fit a linear solvent strength model to scouting runs
+#' Fit an LC retention model to scouting runs
 #'
 #' Estimate one analyte's retention from isocratic or gradient runs on one
 #' LC system. Keep the measured times, method revisions and all unsuccessful
@@ -24,6 +24,9 @@
 #'   strength coefficient. A solution on a bound is rejected.
 #' @param fit_revision Identifier for this fit. Change it when refitting
 #'   after a correction or a new set of runs.
+#' @param model Retention law. Use `"lss"` for linear solvent strength or
+#'   `"quadratic"` to also estimate curvature. See [measure_retention_time()]
+#'   for the equations and coefficient conventions.
 #' @param object,x A `measure_retention_fit`.
 #' @param newdata A [measure_retention_method()] or list of such methods.
 #'   Give a changed program a new ID or revision.
@@ -32,14 +35,15 @@
 #' @param ... Reserved for future use.
 #'
 #' @details
-#' The fit requires at least three observed times and at least two distinct
-#' effective fractions at fitted, in-window training peaks. Only observed times
-#' contribute to estimation. Censored runs supply no exact time and are
+#' LSS requires at least three observed times. A quadratic fit needs at
+#' least four. The fit checks sensitivity to the coefficients at observed
+#' and predicted training peaks. Only observed times contribute to
+#' estimation. Censored runs supply no exact time and are
 #' excluded, so substantial censoring can bias the estimate. No run is
 #' silently replaced by its window endpoint or by zero.
 #'
 #' For each adjusted observed time \eqn{z_i} (detector time minus column
-#' and detector transit), minimize the sum of squared residuals
+#' and detector transit), LSS minimizes the sum of squared residuals
 #' \deqn{r_i = \ln(\int_0^{z_i}\exp(S \phi_i(u))\,du / t_0) - \ln k_0.}
 #' See [measure_retention_time()] for the gradient clock and model. This
 #' gives equal weight to log transport residuals, not to errors in minutes.
@@ -52,17 +56,35 @@
 #' must span at least 0.00001. These are numerical safeguards. Inspect the
 #' reported condition number and uncertainty before using the result.
 #'
+#' For a quadratic fit replace \eqn{S \phi} inside the exponential by
+#' \eqn{S \phi - C \phi^2}. Profile out the intercept and optimize slope
+#' and curvature jointly from multiple starting points. Curvature must lie
+#' strictly within `[-50, 50]`. A fit can fail if the best solution is on a
+#' bound, competing solutions give similar errors or the residual Jacobian
+#' is poorly conditioned. Replicates of two programs alone cannot identify
+#' three coefficients. Even a successful local search can miss a better
+#' solution. Check coefficient uncertainty and predictions on new programs.
+#'
 #' Standard errors assume independent log residuals of common variance.
-#' The local covariance uses the residual Jacobian with `n - 2` degrees of
-#' freedom. `std_error` in predictions propagates only coefficient uncertainty
-#' to the mean time via the delta method. It excludes variation in a new run,
-#' model misspecification, and uncertainty in the timing constants.
+#' The local covariance uses the residual Jacobian with `n - p` degrees of
+#' freedom for `p` fitted coefficients. Prediction `std_error` propagates
+#' coefficient uncertainty to the mean time via the delta method. It excludes
+#' variation in a new run, model error and uncertainty in the timing constants.
 #'
 #' `effective_fraction` averages the inlet fraction up to the adjusted time,
-#' weighting by \eqn{\exp(S\phi)}. `extrapolated` flags a predicted average
-#' beyond the range at the observed training peaks. It cannot establish
+#' weighting by the reciprocal retention factor. `extrapolated` flags a
+#' predicted average beyond the range at the observed training peaks.
+#' This check cannot establish
 #' applicability to a new gradient shape. Censored predictions have neither
 #' an estimated peak time nor a support flag.
+#'
+#' For quadratic fits, `effective_square` is the weighted mean of
+#' \eqn{\phi^2}. The two moments determine the local sensitivity to slope
+#' and curvature. `outside_hull` flags a combination outside the convex hull
+#' of the observed training moments. Even an intermediate isocratic fraction
+#' can have this flag, since a point on a parabola lies outside the chord
+#' between neighboring points. Inspect it alongside `extrapolated` and
+#' `increasing_k` when assessing a new gradient.
 #'
 #' @return `measure_retention_fit()` returns a `measure_retention_fit` with
 #'   coefficients, covariance, methods, run diagnostics and fit settings.
@@ -92,13 +114,17 @@
 #' tidy(fit)
 #' tidy(fit, "runs")
 #' predict(fit, scout("gradient", c(0.1, 0.8)))
+#' curved <- measure_retention_fit(runs, methods, model = "quadratic")
+#' tidy(curved)
 #' @export
 measure_retention_fit <- function(
   observations,
   methods,
   slope_bounds = c(0, 100),
-  fit_revision = "fit-v1"
+  fit_revision = "fit-v1",
+  model = c("lss", "quadratic")
 ) {
+  model <- rlang::arg_match(model)
   .retention_id(fit_revision, "fit_revision")
   if (
     length(slope_bounds) != 2L ||
@@ -118,9 +144,15 @@ measure_retention_fit <- function(
     cli::cli_abort("Match every method ID and revision to the supplied runs.")
   }
   observed <- runs$status == "observed"
-  if (sum(observed) < 3L) {
+  if (model == "lss" && sum(observed) < 3L) {
     cli::cli_abort(
       "At least three observed retention times are required.",
+      class = "measure_retention_calibration_error"
+    )
+  }
+  if (model == "quadratic" && sum(observed) < 4L) {
+    cli::cli_abort(
+      "At least four observed retention times are required for a quadratic fit.",
       class = "measure_retention_calibration_error"
     )
   }
@@ -142,7 +174,12 @@ measure_retention_fit <- function(
     runs$location[observed]
   )
 
-  calibration <- .retention_calibrate(
+  calibrate <- switch(
+    model,
+    lss = .retention_calibrate,
+    quadratic = .retention_quadratic_calibrate
+  )
+  calibration <- calibrate(
     exposures,
     profiles[[1]]$hold_up_time,
     as.numeric(slope_bounds)
@@ -151,7 +188,7 @@ measure_retention_fit <- function(
     list(
       analyte_id = runs$analyte_id[[1]],
       fit_revision = fit_revision,
-      model = "lss/1",
+      model = paste0(model, "/1"),
       package_version = as.character(utils::packageVersion("measure")),
       slope_bounds = slope_bounds,
       coefficients = c(ln_k0 = calibration$ln_k0, slope = calibration$slope),
@@ -164,17 +201,30 @@ measure_retention_fit <- function(
     ),
     class = "measure_retention_fit"
   )
+  if (model == "quadratic") {
+    fit$coefficients[["curvature"]] <- calibration$curvature
+    fit$curvature_bounds <- c(-50, 50)
+    moments <- cbind(
+      mean_fraction = calibration$mean_fraction,
+      mean_square = calibration$mean_square
+    )
+    fit$moment_hull <- moments[grDevices::chull(moments), , drop = FALSE]
+  }
   predictions <- .retention_predict(fit, profiles)[index, ]
   # Replicate time scatter can make observed exposures look different
   # even for one repeated gradient. Check sensitivity at the *fitted*
   # crossings as well, counting no censored prediction as a second design.
-  supported <- predictions$effective_fraction[
-    observed & !is.na(predictions$retention_time)
-  ]
+  in_window <- observed & !is.na(predictions$retention_time)
+  supported <- predictions$effective_fraction[in_window]
   if (length(supported) < 2L || diff(range(supported)) < 1e-5) {
     cli::cli_abort(
       "At least two distinct effective fractions at fitted peaks are required.",
       class = "measure_retention_calibration_error"
+    )
+  }
+  if (model == "quadratic") {
+    .retention_quadratic_design(
+      cbind(-1, supported, -predictions$effective_square[in_window])
     )
   }
   fit$runs$used <- observed
@@ -323,11 +373,38 @@ predict.measure_retention_fit <- function(object, newdata, ...) {
   .retention_predict(object, profiles)
 }
 
+# A missing coefficient in a saved quadratic fit must never select LSS.
+.retention_curvature <- function(fit) {
+  if (identical(fit$model, "lss/1") && length(fit$coefficients) == 2L) {
+    return(NULL)
+  }
+  if (
+    identical(fit$model, "quadratic/1") &&
+      "curvature" %in% names(fit$coefficients)
+  ) {
+    return(fit$coefficients[["curvature"]])
+  }
+  cli::cli_abort("Check the retention model version and coefficients.")
+}
+
+# chull() returns clockwise vertices. A point inside the hull is on the
+# same side of every directed edge, allowing for roundoff at the edges.
+.retention_outside_hull <- function(hull, fraction, square) {
+  edge <- hull[c(seq_len(nrow(hull))[-1L], 1L), , drop = FALSE] - hull
+  cross <- edge[, 1] * (square - hull[, 2]) - edge[, 2] * (fraction - hull[, 1])
+  any(cross > 1e-12)
+}
+
 .retention_predict <- function(fit, profiles) {
+  curvature <- .retention_curvature(fit)
   slope <- fit$coefficients[["slope"]]
   intercept <- fit$coefficients[["ln_k0"]]
   results <- lapply(profiles, function(profile) {
-    row <- .retention_result(profile, intercept, slope)
+    row <- .retention_result(profile, intercept, slope, curvature)
+    if (!is.null(curvature)) {
+      row$effective_square <- NA_real_
+      row$outside_hull <- NA
+    }
     row$analyte_id <- fit$analyte_id
     row$fit_revision <- fit$fit_revision
     row$effective_fraction <- NA_real_
@@ -337,19 +414,24 @@ predict.measure_retention_fit <- function(object, newdata, ...) {
       return(row)
     }
     exposure <- .retention_exposure(profile, row$retention_time)
-    moment <- .retention_moment(exposure, slope)
+    moment <- .retention_moment(exposure, slope, curvature)
     fraction <- moment[["mean_fraction"]]
     row$effective_fraction <- fraction
     row$extrapolated <- fraction < fit$support[[1]] - 1e-12 ||
       fraction > fit$support[[2]] + 1e-12
 
-    # Differentiate the log integral at the predicted crossing. Its
-    # derivative in time is the final integrand divided by the integral.
+    if (!is.null(curvature)) {
+      row$effective_square <- moment[["mean_square"]]
+      row$outside_hull <- .retention_outside_hull(
+        fit$moment_hull,
+        fraction,
+        row$effective_square
+      )
+    }
     final <- exposure$end[[length(exposure$end)]]
-    scale <- exp(moment[["log_integral"]] - slope * final)
-    gradient <- c(1, -fraction)
+    gradient <- .retention_time_gradient(moment, final, slope, curvature)
     variance <- drop(gradient %*% fit$covariance %*% gradient)
-    row$std_error <- scale * sqrt(max(0, variance))
+    row$std_error <- sqrt(max(0, variance))
     if (!is.finite(row$std_error)) {
       .retention_numerical_error(
         "The retention time standard error is not representable."
@@ -378,6 +460,12 @@ print.measure_retention_fit <- function(x, ...) {
     format(x$coefficients[[1]], digits = 5),
     ", slope = ",
     format(x$coefficients[[2]], digits = 5),
+    if (x$model == "quadratic/1") {
+      paste0(
+        ", curvature = ",
+        format(x$coefficients[["curvature"]], digits = 5)
+      )
+    },
     "\n",
     sep = ""
   )
@@ -394,7 +482,8 @@ summary.measure_retention_fit <- function(object, ...) {
     fit_revision = object$fit_revision,
     observed = n,
     excluded = nrow(object$runs) - n,
-    df = n - 2L,
+    model = object$model,
+    df = n - length(object$coefficients),
     sigma = object$sigma,
     condition_number = object$condition_number,
     min_fraction = object$support[[1]],

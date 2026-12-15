@@ -6,13 +6,14 @@
 \alias{print.measure_retention_fit}
 \alias{summary.measure_retention_fit}
 \alias{tidy.measure_retention_fit}
-\title{Fit a linear solvent strength model to scouting runs}
+\title{Fit an LC retention model to scouting runs}
 \usage{
 measure_retention_fit(
   observations,
   methods,
   slope_bounds = c(0, 100),
-  fit_revision = "fit-v1"
+  fit_revision = "fit-v1",
+  model = c("lss", "quadratic")
 )
 
 \method{predict}{measure_retention_fit}(object, newdata, ...)
@@ -49,6 +50,10 @@ strength coefficient. A solution on a bound is rejected.}
 \item{fit_revision}{Identifier for this fit. Change it when refitting
 after a correction or a new set of runs.}
 
+\item{model}{Retention law. Use \code{"lss"} for linear solvent strength or
+\code{"quadratic"} to also estimate curvature. See \code{\link[=measure_retention_time]{measure_retention_time()}}
+for the equations and coefficient conventions.}
+
 \item{object, x}{A \code{measure_retention_fit}.}
 
 \item{newdata}{A \code{\link[=measure_retention_method]{measure_retention_method()}} or list of such methods.
@@ -75,14 +80,15 @@ runs for review. Supply only training runs. Use \code{predict()} with a separate
 \code{\link[=measure_retention_method]{measure_retention_method()}} to evaluate a held-out program.
 }
 \details{
-The fit requires at least three observed times and at least two distinct
-effective fractions at fitted, in-window training peaks. Only observed times
-contribute to estimation. Censored runs supply no exact time and are
+LSS requires at least three observed times. A quadratic fit needs at
+least four. The fit checks sensitivity to the coefficients at observed
+and predicted training peaks. Only observed times contribute to
+estimation. Censored runs supply no exact time and are
 excluded, so substantial censoring can bias the estimate. No run is
 silently replaced by its window endpoint or by zero.
 
 For each adjusted observed time \eqn{z_i} (detector time minus column
-and detector transit), minimize the sum of squared residuals
+and detector transit), LSS minimizes the sum of squared residuals
 \deqn{r_i = \ln(\int_0^{z_i}\exp(S \phi_i(u))\,du / t_0) - \ln k_0.}
 See \code{\link[=measure_retention_time]{measure_retention_time()}} for the gradient clock and model. This
 gives equal weight to log transport residuals, not to errors in minutes.
@@ -95,17 +101,35 @@ slope bound are rejected. Both the observed and fitted effective fractions
 must span at least 0.00001. These are numerical safeguards. Inspect the
 reported condition number and uncertainty before using the result.
 
+For a quadratic fit replace \eqn{S \phi} inside the exponential by
+\eqn{S \phi - C \phi^2}. Profile out the intercept and optimize slope
+and curvature jointly from multiple starting points. Curvature must lie
+strictly within \verb{[-50, 50]}. A fit can fail if the best solution is on a
+bound, competing solutions give similar errors or the residual Jacobian
+is poorly conditioned. Replicates of two programs alone cannot identify
+three coefficients. Even a successful local search can miss a better
+solution. Check coefficient uncertainty and predictions on new programs.
+
 Standard errors assume independent log residuals of common variance.
-The local covariance uses the residual Jacobian with \code{n - 2} degrees of
-freedom. \code{std_error} in predictions propagates only coefficient uncertainty
-to the mean time via the delta method. It excludes variation in a new run,
-model misspecification, and uncertainty in the timing constants.
+The local covariance uses the residual Jacobian with \code{n - p} degrees of
+freedom for \code{p} fitted coefficients. Prediction \code{std_error} propagates
+coefficient uncertainty to the mean time via the delta method. It excludes
+variation in a new run, model error and uncertainty in the timing constants.
 
 \code{effective_fraction} averages the inlet fraction up to the adjusted time,
-weighting by \eqn{\exp(S\phi)}. \code{extrapolated} flags a predicted average
-beyond the range at the observed training peaks. It cannot establish
+weighting by the reciprocal retention factor. \code{extrapolated} flags a
+predicted average beyond the range at the observed training peaks.
+This check cannot establish
 applicability to a new gradient shape. Censored predictions have neither
 an estimated peak time nor a support flag.
+
+For quadratic fits, \code{effective_square} is the weighted mean of
+\eqn{\phi^2}. The two moments determine the local sensitivity to slope
+and curvature. \code{outside_hull} flags a combination outside the convex hull
+of the observed training moments. Even an intermediate isocratic fraction
+can have this flag, since a point on a parabola lies outside the chord
+between neighboring points. Inspect it alongside \code{extrapolated} and
+\code{increasing_k} when assessing a new gradient.
 }
 \examples{
 scout <- function(id, b) {
@@ -127,4 +151,6 @@ fit <- measure_retention_fit(runs, methods)
 tidy(fit)
 tidy(fit, "runs")
 predict(fit, scout("gradient", c(0.1, 0.8)))
+curved <- measure_retention_fit(runs, methods, model = "quadratic")
+tidy(curved)
 }

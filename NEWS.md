@@ -1,5 +1,10 @@
 # measure 0.0.1.9004
 
+* `measure_retention_fit()` and `measure_retention_time()` now support
+  a quadratic relationship between log retention factor and solvent
+  fraction. Width and separation predictions use the same fitted law.
+  Linear solvent strength remains the default (#100).
+
 * `measure_retention_timing()` compares hold-up and gradient delays
   across scouting runs. It refits each target with entire groups of
   programs left out and reports timing errors in minutes (#100).
