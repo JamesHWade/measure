@@ -48,6 +48,8 @@ navbar:
         href: articles/tutorial-getting-started.html
       - text: Bioreactor Case Study
         href: articles/tutorial-bioreactor.html
+      - text: Will These LC Peaks Separate?
+        href: articles/lc-separation.html
       - text: '---'
       - text: How-To Guides
       - text: Baseline Correction
@@ -102,6 +104,7 @@ articles:
   contents:
   - articles/tutorial-getting-started
   - articles/tutorial-bioreactor
+  - lc-separation
 - title: How-To Guides
   desc: Task-oriented guides for solving specific problems
   contents:

@@ -31,12 +31,17 @@ python3 -m venv "$WORK/oracle"
   inst/extdata/lc-scouting "$WORK"
 ```
 
-Open `$WORK/howto-lc-retention.html` to inspect the split, assumptions and
-errors. Open `$WORK/howto-lc-timing.html` to compare the timing assumptions.
-Open `$WORK/howto-lc-models.html` to compare retention laws and fitting
-losses at the same clock settings. Open `$WORK/howto-lc-widths.html` to
-inspect UV traces and compare width models. The `lc-retention` CI artifact
-includes these guides and the tables exported from their renders.
+Start with `$WORK/lc-separation.html`. It works through Experiments 124
+and 187 and links to the four analyses in the same directory. The report
+checks the tutorial's resolutions against `width-swaps.csv` and verifies
+that the two width models give different decisions for Experiment 187.
+
+Read `howto-lc-retention.html` for the training split and initial errors.
+Then compare the timing assumptions in `howto-lc-timing.html` and the
+retention laws and losses in `howto-lc-models.html`. The last guide,
+`howto-lc-widths.html`, checks the UV traces and compares the predictions
+with Neue-Kuss and MoSeS. The `lc-retention` CI artifact includes all five
+guides and the tables below.
 
 | File | Rows | Contents |
 | --- | ---: | --- |

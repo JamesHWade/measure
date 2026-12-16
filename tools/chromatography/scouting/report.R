@@ -2,6 +2,15 @@
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot(length(args) == 1L, dir.exists(args[[1]]))
 out <- normalizePath(args[[1]])
+tutorial <- new.env(parent = globalenv())
+rmarkdown::render(
+  "vignettes/lc-separation.Rmd",
+  output_dir = out,
+  params = list(articles = "./"),
+  envir = tutorial,
+  quiet = TRUE
+)
+
 render_guide <- function(file) {
   analysis <- new.env(parent = globalenv())
   rmarkdown::render(
@@ -101,6 +110,23 @@ print(comparison$panel_scores)
 diagnostics <- render_guide("howto-lc-widths.Rmd")
 predictions <- diagnostics$width_predictions
 signals <- diagnostics$uv_check
+# Check both worked examples against the independently verified comparison.
+swaps <- diagnostics$swaps
+first <- swaps[swaps$run_id == "Experiment_124", ]
+second <- swaps[swaps$run_id == "Experiment_187", ]
+stopifnot(
+  nrow(first) == 1L,
+  nrow(second) == 1L,
+  all.equal(
+    tutorial$comparison$resolution,
+    c(first$plates_pred, first$observed)
+  ),
+  all.equal(
+    tutorial$decisions$critical_resolution,
+    c(second$plates_pred, second$floor_pred)
+  ),
+  identical(tutorial$decisions$meets_threshold, c(FALSE, TRUE))
+)
 stopifnot(
   nrow(predictions) == 350L,
   !anyDuplicated(predictions[keys]),

@@ -50,6 +50,7 @@ jobs:
         with:
           name: lc-retention
           path: |
+            ${{ runner.temp }}/lc-separation.html
             ${{ runner.temp }}/report.csv
             ${{ runner.temp }}/width-report.csv
             ${{ runner.temp }}/panel-report.csv

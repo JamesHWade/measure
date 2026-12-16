@@ -8,14 +8,14 @@ vignette: >
 ---
 
 On two gradients the MIDA ester arrived before trimethoxybenzene.
-Our [timing comparison](howto-lc-timing.html) predicted the opposite
-order. Do we need a more flexible retention model to predict their
-order, or would fitting the same model to errors in minutes suffice?
+Our [timing comparison](howto-lc-timing.html) put them in the opposite
+order. Can we fix that by changing what we ask the model to minimize?
 
-**Changing the loss alone corrected both reversals.** Adding curvature
-also helped predict when the peaks would arrive. Neither change resolved
-the width error on repeat injections. Here we check each prediction
-against the [MoSeS measurements by Haddadnia et al.](https://doi.org/10.5281/zenodo.22109729).
+Fitting the same model to errors in minutes got both pairs back in
+order. Adding curvature improved the predicted times, too. Neither
+change fixed the width error on repeat injections. We'll use the
+[MoSeS measurements by Haddadnia et al.](https://doi.org/10.5281/zenodo.22109729)
+to see what each change bought us.
 
 ## Change one choice at a time
 
@@ -306,7 +306,8 @@ complete gradient. All four models still rejected experiment 124. The
 quadratic fit in minutes put 2-bromo-5-chloropyridine and the MIDA ester
 only 5.0 seconds apart, versus 11.2 seconds measured. It overestimated
 their widths as well. Predicted minimum resolution was 0.89, compared
-with 2.75 measured.
+with 2.75 measured. You can [work through this prediction](lc-separation.html)
+using just the scouting data that come with measure.
 
 The bars below span one FWHM, centered at each peak. They show the
 widths used to calculate resolution.

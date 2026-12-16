@@ -172,3 +172,8 @@ tidy(curved)
 direct <- measure_retention_fit(runs, methods, loss = "minutes")
 summary(direct)
 }
+\seealso{
+Use \code{\link[=measure_retention_width_fit]{measure_retention_width_fit()}} to add peak widths to a retention
+fit. For an example that follows seven compounds from scouting runs to
+a new gradient, see \code{vignette("lc-separation")}.
+}

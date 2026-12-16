@@ -38,10 +38,17 @@
 #' - [step_measure_output_wide()]: Back to wide format
 #' - [step_measure_output_long()]: Back to long format
 #'
+#' @section LC method development:
+#' Use [measure_retention_fit()] and [measure_retention_width_fit()] to
+#' learn when a compound elutes and how wide its peak is. With one fit per
+#' compound, [measure_predict_separation()] finds the pair with the lowest
+#' predicted resolution on a new gradient.
+#'
 #' @seealso
-#' - `vignette("measure")` for getting started
-#' - `vignette("preprocessing")` for detailed technique descriptions
-#' - `vignette("recipes")` for tidymodels integration
+#' - `vignette("lc-separation")` for a worked example with seven compounds
+#' - [Getting started](https://jameshwade.github.io/measure/dev/articles/tutorial-getting-started.html)
+#' - [Preprocessing techniques](https://jameshwade.github.io/measure/dev/articles/reference-preprocessing.html)
+#' - [Using measure with tidymodels](https://jameshwade.github.io/measure/dev/articles/howto-tidymodels.html)
 #'
 #' @keywords internal
 "_PACKAGE"

@@ -1,7 +1,8 @@
-#' Predict resolution between neighboring targets on an LC gradient
+#' Which peaks will be hardest to separate on a new LC gradient?
 #'
-#' Predict peak times and widths on one new program, then identify the
-#' closest separation among the declared targets.
+#' Predict the time and width of each peak, then calculate resolution
+#' for each pair of neighbors in elution order. The lowest resolution
+#' determines whether all the pairs meet your threshold.
 #'
 #' @param fits A list with one [measure_retention_width_fit()] per target.
 #'   Targets are matched by the analyte ID in the underlying retention fit.
@@ -9,31 +10,43 @@
 #' @param method One [measure_retention_method()] compatible with each fit.
 #' @param expected_analytes A character vector of at least two distinct,
 #'   nonempty analyte IDs. Supply the full set of targets to compare.
-#' @param min_resolution Positive finite threshold for reporting the
-#'   predicted minimum. Choose a value appropriate for the method.
+#' @param min_resolution Smallest acceptable resolution for a pair.
+#'   Choose a positive finite value appropriate for your method.
 #'
 #' @details
-#' [measure_separation_objectives()] converts predicted FWHM in minutes
-#' to Gaussian baseline width and calculates resolution between adjacent
-#' targets. Tied times give zero resolution. If a peak does not elute
-#' within the acquisition window, its position is unknown. The result
-#' then has no pairs and both `critical_resolution` and `meets_threshold`
-#' are `NA`.
+#' [measure_separation_objectives()] converts predicted FWHM in minutes to
+#' Gaussian baseline width and calculates resolution between adjacent targets.
+#' For Gaussian peaks, the baseline width is
+#' \eqn{2\,\mathrm{FWHM}/\sqrt{2\ln(2)}}. Tied times give zero resolution.
+#' An expected peak outside the acquisition window has an unknown position.
+#' The result then has no pairs and both
+#' `critical_resolution` and `meets_threshold` are `NA`.
 #'
-#' This calculation leaves out unmodeled peaks and peak asymmetry.
-#' It does not test analytical acceptance. Check both support flags in
-#' `peaks` before interpreting a prediction. Standard errors describe
-#' individual model estimates and do not quantify uncertainty in resolution.
+#' Check `summary$complete` first. Even when every peak elutes, the
+#' gradient may take you beyond the training data. Look in `peaks` for
+#' `extrapolated` (retention) and `width_extrapolated` (nominal width).
+#' For quadratic fits, also inspect `outside_hull` and `increasing_k`.
+#'
+#' This comparison leaves out unmodeled peaks and peak asymmetry.
+#' The standard errors in `peaks` describe individual time and width
+#' estimates under the assumed models and timing. They don't tell you
+#' how uncertain the resolution is. Check the prediction against measured
+#' peaks before using it to accept a method.
 #'
 #' @return A list containing the input `method` and three tables marked
 #'   with `evidence = "predicted"`.
 #'   * `summary` records method identifiers, expected and eluted counts,
-#'     completeness, critical resolution, threshold status and the number
-#'     of eluted targets flagged by either model as extrapolated.
+#'     completeness and the number of eluted targets flagged by either
+#'     model as extrapolated. `meets_threshold` is `TRUE` if the unrounded
+#'     `critical_resolution` is at least `min_resolution`.
 #'   * `peaks` contains all width and retention predictions in the order
 #'     supplied in `expected_analytes`.
 #'   * `pairs` contains adjacent targets in elution order, breaking ties
 #'     by analyte ID.
+#'
+#' @seealso
+#' `vignette("lc-separation")` shows how to check a prediction against
+#' measured peaks with [measure_separation_objectives()].
 #'
 #' @examples
 #' example_method <- function(id, fraction, end = 15) {
