@@ -7,14 +7,16 @@ three minutes. On another gradient the same compound arrived over two
 minutes earlier than predicted. Would accounting for the time it takes a
 solvent change to reach the column help?
 
-We revisit the [MoSeS instrument analyses by Haddadnia et
-al.](https://doi.org/10.5281/zenodo.22109729). Keep the gradient knots,
-assignments, fitting loss and solvent strength model fixed. Vary just
-two shared timing assumptions. A useful explanation should improve
-predictions on new gradients, survive repeat injections and help
-distinguish nearby peaks. **Inlet delay explains much of the timing
-error in this replay.** Even with better peak times, the model still
-reverses the order of two targets on two gradients.
+We’ll use the [MoSeS instrument runs by Haddadnia et
+al.](https://doi.org/10.5281/zenodo.22109729) to vary two assumptions.
+How long does a solvent change take to reach the column? How long does
+the mobile phase take to pass through it? We’ll keep the gradients, peak
+assignments, retention model and fitting loss fixed so we can see what
+changes on new gradients and on repeat injections.
+
+Allowing for a delay at the inlet explains much of the timing error in
+these runs. Even so, the model still reverses the order of two nearby
+peaks on two gradients.
 
 ## Check the observations first
 

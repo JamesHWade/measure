@@ -178,6 +178,14 @@ can have this flag, since a point on a parabola lies outside the chord
 between neighboring points. Inspect it alongside `extrapolated` and
 `increasing_k` when assessing a new gradient.
 
+## See also
+
+Use
+[`measure_retention_width_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
+to add peak widths to a retention fit. For an example that follows seven
+compounds from scouting runs to a new gradient, see
+[`vignette("lc-separation")`](https://jameshwade.github.io/measure/dev/articles/lc-separation.md).
+
 ## Examples
 
 ``` r

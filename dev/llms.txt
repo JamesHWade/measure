@@ -170,6 +170,14 @@ lists everything; here is how the package is organized:
   arrays (such as LC-DAD or EEM), and ragged MS scans tied to sample
   metadata and source files, along with JCAMP-DX import and export.
 
+### LC method development
+
+You can use scouting runs to predict when each compound will reach the
+detector and how wide its peak will be. [Will these peaks
+separate?](https://jameshwade.github.io/measure/dev/articles/lc-separation.html)
+walks through a gradient where we predicted the order of all seven peaks
+correctly and still got the separation wrong.
+
 ## Practice datasets
 
 The package ships with small datasets for examples and testing:
@@ -179,6 +187,7 @@ The package ships with small datasets for examples and testing:
 | `meats_long` | NIR | 215 | Meat composition spectra (long format of [`modeldata::meats`](https://modeldata.tidymodels.org/reference/meats.html)) |
 | `bioreactors_small` / `bioreactors_large` | Raman | 210 / 42 | Bioreactor glucose monitoring (`data(glucose_bioreactors)`) |
 | `hplc_chromatograms` | HPLC-UV | 20 | Simulated chromatograms with five compounds |
+| [MoSeS scouting runs](https://jameshwade.github.io/measure/dev/articles/lc-separation.html) | LC-UV | 50 | Gradient programs, peak assignments and widths for seven compounds |
 | `sec_chromatograms` / `sec_calibration` | SEC/GPC | 10 / 5 | Simulated polymer chromatograms and MW standards |
 | `maldi_spectra` | MALDI-TOF | 16 | Simulated mass spectra across four groups |
 
@@ -826,9 +835,9 @@ objectives
   [`tidy(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
   [`summary(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
   [`print(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
-  : Fit peak widths to an LC scouting series
+  : Fit peak widths for LC retention predictions
 - [`measure_predict_separation()`](https://jameshwade.github.io/measure/dev/reference/measure_predict_separation.md)
-  : Predict resolution between neighboring targets on an LC gradient
+  : Which peaks will be hardest to separate on a new LC gradient?
 - [`measure_retention_track()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_track.md)
   : Prepare one correspondence track for retention-model fitting
 - [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
@@ -1282,6 +1291,8 @@ Learning-oriented guides that take you through a complete workflow
   measure](https://jameshwade.github.io/measure/dev/articles/tutorial-getting-started.md):
 - [Tutorial: bioreactor glucose
   prediction](https://jameshwade.github.io/measure/dev/articles/tutorial-bioreactor.md):
+- [Will these peaks
+  separate?](https://jameshwade.github.io/measure/dev/articles/lc-separation.md):
 
 ### How-To Guides
 
@@ -1301,6 +1312,8 @@ Task-oriented guides for solving specific problems
   errors](https://jameshwade.github.io/measure/dev/articles/howto-lc-timing.md):
 - [Compare LC retention
   models](https://jameshwade.github.io/measure/dev/articles/howto-lc-models.md):
+- [Diagnose LC peak width
+  errors](https://jameshwade.github.io/measure/dev/articles/howto-lc-widths.md):
 - [How-to: extend measure with a technique
   pack](https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.md):
 - [How-to: integrating with

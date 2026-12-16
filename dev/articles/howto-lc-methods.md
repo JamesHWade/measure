@@ -162,3 +162,8 @@ same arguments work with
 for a panel of MS1 ions. These calculations use declared flow and
 composition. Verifying how much solvent a pump actually delivered
 requires independent measurements.
+
+Once you have peak times and widths from several runs, you can [predict
+which peaks will be hardest to
+separate](https://jameshwade.github.io/measure/dev/articles/lc-separation.md)
+on a gradient you haven’t run yet.

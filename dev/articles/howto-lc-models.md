@@ -3,15 +3,15 @@
 On two gradients the MIDA ester arrived before trimethoxybenzene. Our
 [timing
 comparison](https://jameshwade.github.io/measure/dev/articles/howto-lc-timing.md)
-predicted the opposite order. Do we need a more flexible retention model
-to predict their order, or would fitting the same model to errors in
-minutes suffice?
+put them in the opposite order. Can we fix that by changing what we ask
+the model to minimize?
 
-**Changing the loss alone corrected both reversals.** Adding curvature
-also helped predict when the peaks would arrive. Neither change resolved
-the width error on repeat injections. Here we check each prediction
-against the [MoSeS measurements by Haddadnia et
-al.](https://doi.org/10.5281/zenodo.22109729).
+Fitting the same model to errors in minutes got both pairs back in
+order. Adding curvature improved the predicted times, too. Neither
+change fixed the width error on repeat injections. We’ll use the [MoSeS
+measurements by Haddadnia et
+al.](https://doi.org/10.5281/zenodo.22109729) to see what each change
+bought us.
 
 ## Change one choice at a time
 
@@ -362,7 +362,9 @@ complete gradient. All four models still rejected experiment 124. The
 quadratic fit in minutes put 2-bromo-5-chloropyridine and the MIDA ester
 only 5.0 seconds apart, versus 11.2 seconds measured. It overestimated
 their widths as well. Predicted minimum resolution was 0.89, compared
-with 2.75 measured.
+with 2.75 measured. You can [work through this
+prediction](https://jameshwade.github.io/measure/dev/articles/lc-separation.md)
+using just the scouting data that come with measure.
 
 The bars below span one FWHM, centered at each peak. They show the
 widths used to calculate resolution.
@@ -420,9 +422,11 @@ transfer |>
 
 For 3,6-dimethylcarbazole the width error was about six seconds. Its
 measured widths spanned only 0.20 seconds. Better retention times left a
-substantial error in the constant-plate width prediction. Inspect the
-source integration boundaries and width convention, then repeat other
-gradients before changing the dispersion model.
+substantial error in the constant-plate width prediction. The [peak
+width
+investigation](https://jameshwade.github.io/measure/dev/articles/howto-lc-widths.md)
+checks the integration boundaries and tests the impact on separation
+decisions.
 
 The [reproduction
 scripts](https://github.com/JamesHWade/measure/tree/main/tools/chromatography/scouting)

@@ -1,12 +1,18 @@
 # Predict LC retention, peak width and separation
 
-How much does a fitted retention model miss when the next injection uses
-a different gradient? Can it tell us which two peaks will be hardest to
-separate? Here we replay the seven-compound mixture in the [MoSeS study
-by Haddadnia et al.](https://doi.org/10.5281/zenodo.22109729). We use
-only the authors’ instrument analyses. We do not use the campaign’s
-simulated observations, refit peak shapes or confirm chemical
-identities.
+How well can we predict when seven compounds will elute on a new
+gradient? We’ll fit a linear solvent strength model to the first 30
+distinct gradients in the [MoSeS study by Haddadnia et
+al.](https://doi.org/10.5281/zenodo.22109729) and test it on the next
+16. We use the authors’ instrument runs and peak assignments. We exclude
+simulations and take the fitted peak shapes and chemical identities as
+given.
+
+If you’re new to these functions, start with [Will these peaks
+separate?](https://jameshwade.github.io/measure/dev/articles/lc-separation.md).
+It works through one gradient using the quadratic model and timing
+assumptions we arrived at later. Here we start with the simpler model so
+you can see where it goes wrong.
 
 ``` r
 

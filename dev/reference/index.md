@@ -594,9 +594,9 @@ objectives
   [`tidy(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
   [`summary(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
   [`print(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
-  : Fit peak widths to an LC scouting series
+  : Fit peak widths for LC retention predictions
 - [`measure_predict_separation()`](https://jameshwade.github.io/measure/dev/reference/measure_predict_separation.md)
-  : Predict resolution between neighboring targets on an LC gradient
+  : Which peaks will be hardest to separate on a new LC gradient?
 - [`measure_retention_track()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_track.md)
   : Prepare one correspondence track for retention-model fitting
 - [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)

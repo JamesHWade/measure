@@ -27,6 +27,7 @@ measure_retention_method() to evaluate a held-out program."><meta property="og:i
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial-getting-started.html">Getting Started</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial-bioreactor.html">Bioreactor Case Study</a></li>
+    <li><a class="dropdown-item" href="../articles/lc-separation.html">Will These LC Peaks Separate?</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>How-To Guides</h6></li>
     <li><a class="dropdown-item" href="../articles/howto-baseline.html">Baseline Correction</a></li>
@@ -40,6 +41,7 @@ measure_retention_method() to evaluate a held-out program."><meta property="og:i
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-timing.html">Diagnose LC Retention Time Errors</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-models.html">Compare LC Retention Models</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-widths.html">Diagnose LC Peak Width Errors</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
     <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
@@ -239,6 +241,12 @@ of the observed training moments. Even an intermediate isocratic fraction
 can have this flag, since a point on a parabola lies outside the chord
 between neighboring points. Inspect it alongside <code>extrapolated</code> and
 <code>increasing_k</code> when assessing a new gradient.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p>Use <code><a href="measure_retention_width_fit.html">measure_retention_width_fit()</a></code> to add peak widths to a retention
+fit. For an example that follows seven compounds from scouting runs to
+a new gradient, see <code><a href="../articles/lc-separation.html">vignette("lc-separation")</a></code>.</p></div>
     </div>
 
     <div class="section level2">

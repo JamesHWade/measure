@@ -170,6 +170,14 @@ lists everything; here is how the package is organized:
   arrays (such as LC-DAD or EEM), and ragged MS scans tied to sample
   metadata and source files, along with JCAMP-DX import and export.
 
+### LC method development
+
+You can use scouting runs to predict when each compound will reach the
+detector and how wide its peak will be. [Will these peaks
+separate?](https://jameshwade.github.io/measure/dev/articles/lc-separation.html)
+walks through a gradient where we predicted the order of all seven peaks
+correctly and still got the separation wrong.
+
 ## Practice datasets
 
 The package ships with small datasets for examples and testing:
@@ -179,6 +187,7 @@ The package ships with small datasets for examples and testing:
 | `meats_long` | NIR | 215 | Meat composition spectra (long format of [`modeldata::meats`](https://modeldata.tidymodels.org/reference/meats.html)) |
 | `bioreactors_small` / `bioreactors_large` | Raman | 210 / 42 | Bioreactor glucose monitoring (`data(glucose_bioreactors)`) |
 | `hplc_chromatograms` | HPLC-UV | 20 | Simulated chromatograms with five compounds |
+| [MoSeS scouting runs](https://jameshwade.github.io/measure/dev/articles/lc-separation.html) | LC-UV | 50 | Gradient programs, peak assignments and widths for seven compounds |
 | `sec_chromatograms` / `sec_calibration` | SEC/GPC | 10 / 5 | Simulated polymer chromatograms and MW standards |
 | `maldi_spectra` | MALDI-TOF | 16 | Simulated mass spectra across four groups |
 

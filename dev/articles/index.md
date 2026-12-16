@@ -8,6 +8,8 @@ Learning-oriented guides that take you through a complete workflow
   measure](https://jameshwade.github.io/measure/dev/articles/tutorial-getting-started.md):
 - [Tutorial: bioreactor glucose
   prediction](https://jameshwade.github.io/measure/dev/articles/tutorial-bioreactor.md):
+- [Will these peaks
+  separate?](https://jameshwade.github.io/measure/dev/articles/lc-separation.md):
 
 ### How-To Guides
 
@@ -27,6 +29,8 @@ Task-oriented guides for solving specific problems
   errors](https://jameshwade.github.io/measure/dev/articles/howto-lc-timing.md):
 - [Compare LC retention
   models](https://jameshwade.github.io/measure/dev/articles/howto-lc-models.md):
+- [Diagnose LC peak width
+  errors](https://jameshwade.github.io/measure/dev/articles/howto-lc-widths.md):
 - [How-to: extend measure with a technique
   pack](https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.md):
 - [How-to: integrating with

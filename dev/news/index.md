@@ -2,6 +2,18 @@
 
 ## measure 0.0.1.9004
 
+- In
+  [`vignette("lc-separation")`](https://jameshwade.github.io/measure/dev/articles/lc-separation.md),
+  use 30 scouting gradients to predict which pair of peaks will be
+  hardest to separate, then check the prediction against the measured
+  peaks ([\#100](https://github.com/JamesHWade/measure/issues/100)).
+
+- [`measure_retention_width_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
+  can estimate a constant contribution to peak variance alongside the
+  effective plate count. Use `width_model = "variance-floor"` to fit
+  both from scouting widths
+  ([\#100](https://github.com/JamesHWade/measure/issues/100)).
+
 - Use `loss = "minutes"` in
   [`measure_retention_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
   to minimize squared detector-time errors directly.

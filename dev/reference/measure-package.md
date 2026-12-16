@@ -81,14 +81,30 @@ Convert back to modeling-ready format:
 - [`step_measure_output_long()`](https://jameshwade.github.io/measure/dev/reference/step_measure_output_long.md):
   Back to long format
 
+## LC method development
+
+Use
+[`measure_retention_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_fit.md)
+and
+[`measure_retention_width_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
+to learn when a compound elutes and how wide its peak is. With one fit
+per compound,
+[`measure_predict_separation()`](https://jameshwade.github.io/measure/dev/reference/measure_predict_separation.md)
+finds the pair with the lowest predicted resolution on a new gradient.
+
 ## See also
 
-- `vignette("measure")` for getting started
+- [`vignette("lc-separation")`](https://jameshwade.github.io/measure/dev/articles/lc-separation.md)
+  for a worked example with seven compounds
 
-- `vignette("preprocessing")` for detailed technique descriptions
+- [Getting
+  started](https://jameshwade.github.io/measure/dev/articles/tutorial-getting-started.html)
 
-- [`vignette("recipes")`](https://recipes.tidymodels.org/articles/recipes.html)
-  for tidymodels integration
+- [Preprocessing
+  techniques](https://jameshwade.github.io/measure/dev/articles/reference-preprocessing.html)
+
+- [Using measure with
+  tidymodels](https://jameshwade.github.io/measure/dev/articles/howto-tidymodels.html)
 
 ## Author
 

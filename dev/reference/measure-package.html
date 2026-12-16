@@ -23,6 +23,7 @@ data (spectroscopy, chromatography, etc.) within the tidymodels framework."><met
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial-getting-started.html">Getting Started</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial-bioreactor.html">Bioreactor Case Study</a></li>
+    <li><a class="dropdown-item" href="../articles/lc-separation.html">Will These LC Peaks Separate?</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>How-To Guides</h6></li>
     <li><a class="dropdown-item" href="../articles/howto-baseline.html">Baseline Correction</a></li>
@@ -36,6 +37,7 @@ data (spectroscopy, chromatography, etc.) within the tidymodels framework."><met
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-timing.html">Diagnose LC Retention Time Errors</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-models.html">Compare LC Retention Models</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-widths.html">Diagnose LC Peak Width Errors</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
     <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
@@ -123,11 +125,21 @@ data (spectroscopy, chromatography, etc.) within the tidymodels framework.</p>
 <li><p><code><a href="step_measure_output_long.html">step_measure_output_long()</a></code>: Back to long format</p></li>
 </ul></div>
     <div class="section level2">
+    <h2 id="lc-method-development">LC method development<a class="anchor" aria-label="anchor" href="#lc-method-development"></a></h2>
+
+
+<p>Use <code><a href="measure_retention_fit.html">measure_retention_fit()</a></code> and <code><a href="measure_retention_width_fit.html">measure_retention_width_fit()</a></code> to
+learn when a compound elutes and how wide its peak is. With one fit per
+compound, <code><a href="measure_predict_separation.html">measure_predict_separation()</a></code> finds the pair with the lowest
+predicted resolution on a new gradient.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index">
-<ul><li><p><code>vignette("measure")</code> for getting started</p></li>
-<li><p><code>vignette("preprocessing")</code> for detailed technique descriptions</p></li>
-<li><p><code><a href="https://recipes.tidymodels.org/articles/recipes.html" class="external-link">vignette("recipes")</a></code> for tidymodels integration</p></li>
+<ul><li><p><code><a href="../articles/lc-separation.html">vignette("lc-separation")</a></code> for a worked example with seven compounds</p></li>
+<li><p><a href="https://jameshwade.github.io/measure/dev/articles/tutorial-getting-started.html">Getting started</a></p></li>
+<li><p><a href="https://jameshwade.github.io/measure/dev/articles/reference-preprocessing.html">Preprocessing techniques</a></p></li>
+<li><p><a href="https://jameshwade.github.io/measure/dev/articles/howto-tidymodels.html">Using measure with tidymodels</a></p></li>
 </ul></div>
     </div>
     <div class="section level2">

@@ -44,6 +44,7 @@
 <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial-getting-started.html">Getting Started</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial-bioreactor.html">Bioreactor Case Study</a></li>
+    <li><a class="dropdown-item" href="../articles/lc-separation.html">Will These LC Peaks Separate?</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>How-To Guides</h6></li>
     <li><a class="dropdown-item" href="../articles/howto-baseline.html">Baseline Correction</a></li>
@@ -57,6 +58,7 @@
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-timing.html">Diagnose LC Retention Time Errors</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-models.html">Compare LC Retention Models</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-widths.html">Diagnose LC Peak Width Errors</a></li>
     <li><a class="dropdown-item" href="../articles/analytical-records.html">Analytical Records</a></li>
     <li><a class="dropdown-item" href="../articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="../articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
@@ -113,14 +115,15 @@ a fitted linear solvent strength model missed one peak by more than
 three minutes. On another gradient the same compound arrived over two
 minutes earlier than predicted. Would accounting for the time it takes a
 solvent change to reach the column help?</p>
-<p>We revisit the <a href="https://doi.org/10.5281/zenodo.22109729" class="external-link">MoSeS instrument analyses
-by Haddadnia et al.</a>. Keep the gradient knots, assignments, fitting
-loss and solvent strength model fixed. Vary just two shared timing
-assumptions. A useful explanation should improve predictions on new
-gradients, survive repeat injections and help distinguish nearby peaks.
-<strong>Inlet delay explains much of the timing error in this
-replay.</strong> Even with better peak times, the model still reverses
-the order of two targets on two gradients.</p>
+<p>We’ll use the <a href="https://doi.org/10.5281/zenodo.22109729" class="external-link">MoSeS
+instrument runs by Haddadnia et al.</a> to vary two assumptions. How
+long does a solvent change take to reach the column? How long does the
+mobile phase take to pass through it? We’ll keep the gradients, peak
+assignments, retention model and fitting loss fixed so we can see what
+changes on new gradients and on repeat injections.</p>
+<p>Allowing for a delay at the inlet explains much of the timing error
+in these runs. Even so, the model still reverses the order of two nearby
+peaks on two gradients.</p>
 <div class="section level2">
 <h2 id="check-the-observations-first">Check the observations first<a class="anchor" aria-label="anchor" href="#check-the-observations-first"></a>
 </h2>

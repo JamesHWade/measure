@@ -47,6 +47,7 @@
 <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="articles/tutorial-getting-started.html">Getting Started</a></li>
     <li><a class="dropdown-item" href="articles/tutorial-bioreactor.html">Bioreactor Case Study</a></li>
+    <li><a class="dropdown-item" href="articles/lc-separation.html">Will These LC Peaks Separate?</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>How-To Guides</h6></li>
     <li><a class="dropdown-item" href="articles/howto-baseline.html">Baseline Correction</a></li>
@@ -60,6 +61,7 @@
     <li><a class="dropdown-item" href="articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
     <li><a class="dropdown-item" href="articles/howto-lc-timing.html">Diagnose LC Retention Time Errors</a></li>
     <li><a class="dropdown-item" href="articles/howto-lc-models.html">Compare LC Retention Models</a></li>
+    <li><a class="dropdown-item" href="articles/howto-lc-widths.html">Diagnose LC Peak Width Errors</a></li>
     <li><a class="dropdown-item" href="articles/analytical-records.html">Analytical Records</a></li>
     <li><a class="dropdown-item" href="articles/howto-external-parsers.html">External Parser Producer Guide</a></li>
     <li><a class="dropdown-item" href="articles/acquisition-ms.html">Acquisition and MS Traces</a></li>
@@ -218,6 +220,11 @@ Ten NIR spectra from meats_long before and after a gap first derivative and SNV 
 <li>Calibration, QC, and method validation: weighted calibration curves (<code><a href="reference/measure_calibration_fit.html">measure_calibration_fit()</a></code>), single-analyte LC/GC batch quantitation (<code><a href="reference/measure_quantify_batch.html">measure_quantify_batch()</a></code>), drift and batch correction, LOD/LOQ, precision and accuracy, Bland-Altman, Deming and Passing-Bablok regression, ISO GUM uncertainty budgets, control charts, and ICH Q2 / bioanalytical acceptance criteria.</li>
 <li>Structured records and multi-dimensional signals: <code><a href="reference/measure_record.html">measure_record()</a></code>, <code><a href="reference/measure_acquisition.html">measure_acquisition()</a></code>, and n-dimensional measurement tables for keeping raw 1D curves, 2D arrays (such as LC-DAD or EEM), and ragged MS scans tied to sample metadata and source files, along with JCAMP-DX import and export.</li>
 </ul>
+<div class="section level3">
+<h3 id="lc-method-development">LC method development<a class="anchor" aria-label="anchor" href="#lc-method-development"></a>
+</h3>
+<p>You can use scouting runs to predict when each compound will reach the detector and how wide its peak will be. <a href="https://jameshwade.github.io/measure/dev/articles/lc-separation.html">Will these peaks separate?</a> walks through a gradient where we predicted the order of all seven peaks correctly and still got the separation wrong.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="practice-datasets">Practice datasets<a class="anchor" aria-label="anchor" href="#practice-datasets"></a>
@@ -256,6 +263,12 @@ Ten NIR spectra from meats_long before and after a gap first derivative and SNV 
 <td>HPLC-UV</td>
 <td>20</td>
 <td>Simulated chromatograms with five compounds</td>
+</tr>
+<tr>
+<td><a href="https://jameshwade.github.io/measure/dev/articles/lc-separation.html">MoSeS scouting runs</a></td>
+<td>LC-UV</td>
+<td>50</td>
+<td>Gradient programs, peak assignments and widths for seven compounds</td>
 </tr>
 <tr>
 <td>
