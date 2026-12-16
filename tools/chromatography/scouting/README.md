@@ -27,6 +27,8 @@ python3 -m venv "$WORK/oracle"
   inst/extdata/lc-scouting "$WORK"
 "$WORK/oracle/bin/python" tools/chromatography/scouting/verify_floor.py \
   inst/extdata/lc-scouting "$WORK"
+"$WORK/oracle/bin/python" tools/chromatography/scouting/verify_benchmark.py \
+  inst/extdata/lc-scouting "$WORK"
 ```
 
 Open `$WORK/howto-lc-retention.html` to inspect the split, assumptions and
@@ -54,6 +56,9 @@ includes these guides and the tables exported from their renders.
 | `width-checks.csv` | 350 | Width controls, plate and floor predictions, floor uncertainty and support by fold or transfer |
 | `width-swaps.csv` | 12 | Critical resolutions after replacing predicted times or widths with measured values on complete new gradients |
 | `uv-checks.csv` | 9 | Archived fitted widths and two interpolated signal widths per feature, in seconds |
+| `benchmark-peaks.csv` | 1,400 | Ten methods on 140 transfer targets each, with prediction status, absolute errors in seconds and a common subset flag |
+| `benchmark-panels.csv` | 200 | Critical resolution, order and critical pair on 20 runs for each method |
+| `benchmark-scores.csv` | 20 | Coverage, full and matched mean absolute errors in seconds, with repeats scored separately |
 
 The two Gaussian calculations use the same seven targets. The archive's
 resolution is a separate source field. Pair identities can change with
@@ -152,6 +157,78 @@ times in `width-checks.csv` are in minutes. A zero floor selects the nested
 plate model. The signal check uses SciPy half-prominence widths after
 subtracting a line through the two endpoints. The sensitivity analysis
 never replaces a training outcome.
+
+## External comparators
+
+The width guide loads `comparators.csv` for offline rendering. The CI
+check refits both fixed-clock controls, validates the six archived
+simulator outputs against their time windows and minimum widths and
+independently rescores all ten methods. Running PyTorch is optional.
+
+The control uses the [Neue–Kuss equation and bounds](https://gitlab.com/aspuru-guzik-group/self-driving-lab/instruments/moses/-/blob/f8aaa937591548dacf8b669657bc4d7dfb4a997a/src/moses/simulator/retention_models.py#L120-168)
+from MoSeS. For solvent fraction `p`, use
+`ln(k) = a + 2 ln(1 + c p) - b p / (1 + c p)`.
+Start at `(5, 15, c)` for `c` equal to 0.5, 2 and 5. Fit log transport,
+then refine in minutes and keep the lowest training loss. Require interior
+coefficients and check Jacobian conditioning. As with the R quadratic,
+set hold-up to 0.5 minutes and dwell to 1 minute. Fit both width choices
+to the same 187 assigned peaks.
+
+### Optional upstream refits
+
+Use a separate environment. The reference run used Python 3.12 on Apple
+silicon with the numerical dependencies below. Each refit may take
+several minutes. The wrapper calls the original `Simulator.from_data()`
+and `calculate_peak()`. It counts optimizer exit messages without
+changing any inputs or results. The upstream code tries several starts
+and selects by loss. Abnormal exits include discarded attempts and do
+not identify which fitted components converged.
+
+Use the 30 training programs in order, with seven positions in the
+source target order. Supply NaN for unassigned times and widths. Unit
+areas fill the required amplitude field, which enters neither objective.
+Start every candidate from scratch with seed 271, a 0.1 m column and the
+upstream iteration limits. Pass the recorded program, its end time and
+0.4 mL/min flow. Convert predicted Gaussian sigma to FWHM by multiplying
+by `sqrt(8 ln(2))`. A finer grid requires a fresh fit.
+
+```sh
+python3 -m venv "$WORK/upstream"
+UP="$WORK/upstream/bin/python"
+"$UP" -m pip install numpy==2.5.5 scipy==1.18.1 pandas==3.1.2 torch==2.15.0 \
+  pybaselines==1.2.1 bidict==0.24.1 obonet==1.4.0 IsoSpecPy==2.6.1 pysmiles==2.1.1 \
+  'git+https://gitlab.com/aspuru-guzik-group/self-driving-lab/instruments/moses.git@f8aaa937591548dacf8b669657bc4d7dfb4a997a'
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+SCOUT=tools/chromatography/scouting
+INPUT=inst/extdata/lc-scouting
+"$WORK/oracle/bin/python" "$SCOUT/benchmark_nk.py" "$INPUT" "$WORK/comparators.csv"
+for law in linear quadratic neue-kuss; do
+  for step in 0.01 0.002; do
+    prefix="$WORK/$law-$step"
+    "$UP" "$SCOUT/benchmark_moses.py" "$INPUT" "$prefix.csv" "$law" "$step" > "$prefix.log" &&
+      tail -n +2 "$prefix.csv" >> "$WORK/comparators.csv" || exit 1
+  done
+done
+```
+
+Compare by `candidate_id`, `run_id` and `analyte_id`. Optimization may
+vary with platform and library versions. To score a new run, replace
+only the copy of `comparators.csv` in the temporary installed package
+under `$WORK/lib/measure/extdata/lc-scouting`. Render again and run
+`verify_benchmark.py` with that directory as the data argument.
+
+The reference fits gave the following solver diagnostics. Invalid
+times include all 140 transfer positions per case, even unassigned
+targets. One of the linear failures was an unassigned peak.
+
+| Upstream law | Step (min) | Abnormal exits / calls | Invalid times |
+| --- | ---: | ---: | ---: |
+| Linear | 0.010 | 63 / 262 | 0 |
+| Linear | 0.002 | 38 / 146 | 3 |
+| Quadratic | 0.010 | 46 / 175 | 0 |
+| Quadratic | 0.002 | 95 / 465 | 1 |
+| Neue–Kuss | 0.010 | 212 / 465 | 0 |
+| Neue–Kuss | 0.002 | 214 / 378 | 0 |
 
 ## Rebuild the input tables
 

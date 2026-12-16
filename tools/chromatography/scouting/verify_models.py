@@ -23,10 +23,10 @@ def inverse_k(phi, theta):
     return np.exp(-a + slope * phi - (curvature[0] if curvature else 0) * phi**2)
 
 
-def predict(method, theta):
+def predict(method, theta, law=inverse_k):
     def distance(z):
         phi, weights = quadrature(method, z)
-        return weights @ inverse_k(phi, theta) - HOLD
+        return weights @ law(phi, theta) - HOLD
 
     end = method.time[-1] - HOLD
     if distance(end) < 0:
@@ -35,25 +35,28 @@ def predict(method, theta):
 
 
 def fit(train, quadratic, minutes):
+    p = 3 if quadratic else 2
+    bounds = ([-100, 0, -50][:p], [100, 100, 50][:p])
+    return fit_law(train, inverse_k, [4, 8, 0][:p], bounds, minutes)
+
+
+def fit_law(train, law, initial, bounds, minutes):
     # Estimate all parameters jointly. Numerical differentiation provides an
     # independent check on the R sensitivities and the residual scale.
     locations = np.array([y for _, y in train])
     exposures = [quadrature(m, y - HOLD) for m, y in train]
 
     def log_residual(theta):
-        return np.array(
-            [math.log(w @ inverse_k(phi, theta) / HOLD) for phi, w in exposures]
-        )
+        return np.array([math.log(w @ law(phi, theta) / HOLD) for phi, w in exposures])
 
     def time_residual(theta):
-        times = np.array([predict(m, theta) for m, _ in train])
+        times = np.array([predict(m, theta, law) for m, _ in train])
         if not np.isfinite(times).all():
             return np.full(len(times), 1e6)
         return locations - times
 
-    p = 3 if quadratic else 2
     options = dict(
-        bounds=([-100, 0, -50][:p], [100, 100, 50][:p]),
+        bounds=bounds,
         jac="3-point",
         # Steep gradients amplify truncation error in time derivatives.
         # Use a smaller relative difference than the SciPy default.
@@ -62,11 +65,11 @@ def fit(train, quadratic, minutes):
         xtol=1e-12,
         gtol=1e-12,
     )
-    result = least_squares(log_residual, [4, 8, 0][:p], **options)
+    result = least_squares(log_residual, initial, **options)
     if not result.success:
         raise AssertionError(result.message)
     if minutes:
-        if not all(math.isfinite(predict(m, result.x)) for m, _ in train):
+        if not all(math.isfinite(predict(m, result.x, law)) for m, _ in train):
             raise AssertionError("observed peak outside the pilot window")
         result = least_squares(time_residual, result.x, **options)
     if not result.success or result.cost >= 1e6 or result.active_mask.any():
@@ -79,11 +82,11 @@ def moments(method, time, theta):
     return np.average([phi, phi**2], axis=1, weights=weight * inverse_k(phi, theta))
 
 
-def width(method, time, theta):
+def width(method, time, theta, law=inverse_k):
     end = time - HOLD
 
     def k(z):
-        return 1 / inverse_k(np.interp(z, method.time, method.fraction), theta)
+        return 1 / law(np.interp(z, method.time, method.fraction), theta)
 
     area, _ = quad(
         lambda z: (1 + k(z)) ** 2 / k(z) ** 3,

@@ -116,3 +116,23 @@ write_report(predictions, "width-checks.csv")
 write_report(signals, "uv-checks.csv")
 write_report(diagnostics$swaps, "width-swaps.csv")
 print(diagnostics$width_scores)
+
+benchmark <- diagnostics$benchmark
+benchmark_panels <- diagnostics$benchmark_panels
+benchmark_scores <- diagnostics$benchmark_scores
+stopifnot(
+  nrow(benchmark) == 1400L,
+  nrow(benchmark_panels) == 200L,
+  nrow(benchmark_scores) == 20L,
+  !anyDuplicated(benchmark[c("candidate_id", keys)]),
+  !anyDuplicated(benchmark_panels[c("candidate_id", "run_id")]),
+  !anyDuplicated(benchmark_scores[c("candidate_id", "split")]),
+  all(table(benchmark$candidate_id) == 140L),
+  all(table(benchmark_panels$candidate_id) == 20L),
+  all(benchmark_scores$observed[benchmark_scores$split == "holdout"] == 101L),
+  all(benchmark_scores$observed[benchmark_scores$split == "repeat"] == 16L)
+)
+write_report(benchmark, "benchmark-peaks.csv")
+write_report(benchmark_panels, "benchmark-panels.csv")
+write_report(benchmark_scores, "benchmark-scores.csv")
+print(benchmark_scores)

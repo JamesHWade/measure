@@ -47,6 +47,15 @@ The remaining rows are simulations and are excluded.
   in the first injection and four repeats, plus both peaks of the limiting
   target pair in experiments 124 and 187. These windows support a
   sensitivity analysis only. No refitted widths enter the calibration.
+* `comparators.csv` holds **new model predictions** calculated from the
+  first 30 distinct programs. The archive provides the inputs. See the
+  [refit instructions](https://github.com/JamesHWade/measure/tree/main/tools/chromatography/scouting#external-comparators).
+  The two `neue-kuss-` cases use the common fixed clock. The six
+  `moses-` cases use the upstream simulator, with the simulation step
+  in minutes in the suffix. Each predicts all seven targets on 20 runs.
+  Times and FWHMs are in minutes. `not_eluted` denotes an infinite time,
+  `invalid_time` a numerical failure, and `invalid_width` a finite time
+  without a usable width. Blank predictions are retained for scoring.
 
 The study software [records fitted UV widths and calls a fitted-peak
 resolution routine](https://github.com/fsk-lab/lcbo/blob/35098fb88e19cdc0786ed416dec92aa9f833cc2f/lcbo/routines/experiment.py#L130-L175).

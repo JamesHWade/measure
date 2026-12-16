@@ -43,10 +43,14 @@ def panel(rows):
         "observed_critical_resolution": critical(observed),
         "predicted_critical_resolution": critical(predicted),
         "observed_meets_threshold": critical(observed) >= 1.5 if observed else None,
-        "predicted_meets_threshold": critical(predicted) >= 1.5,
-        "same_pair": closest(observed) == closest(predicted) if observed else None,
+        "predicted_meets_threshold": critical(predicted) >= 1.5 if predicted else None,
+        "same_pair": closest(observed) == closest(predicted)
+        if observed and predicted
+        else None,
         # adjacent() inserts the ordered pairs in elution order.
-        "same_order": list(observed) == list(predicted) if observed else None,
+        "same_order": list(observed) == list(predicted)
+        if observed and predicted
+        else None,
     }
 
 
