@@ -106,3 +106,7 @@ Review the failed constraints before choosing the next injection. The same
 arguments work with `measure_ms_separation()` for a panel of MS1 ions.
 These calculations use declared flow and composition. Verifying how much
 solvent a pump actually delivered requires independent measurements.
+
+Once you have peak times and widths from several runs, you can
+[predict which peaks will be hardest to separate](lc-separation.html)
+on a gradient you haven't run yet.

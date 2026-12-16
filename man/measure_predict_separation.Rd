@@ -2,7 +2,7 @@
 % Please edit documentation in R/retention-panel.R
 \name{measure_predict_separation}
 \alias{measure_predict_separation}
-\title{Predict resolution between neighboring targets on an LC gradient}
+\title{Which peaks will be hardest to separate on a new LC gradient?}
 \usage{
 measure_predict_separation(
   fits,
@@ -21,16 +21,17 @@ List names and order are ignored.}
 \item{expected_analytes}{A character vector of at least two distinct,
 nonempty analyte IDs. Supply the full set of targets to compare.}
 
-\item{min_resolution}{Positive finite threshold for reporting the
-predicted minimum. Choose a value appropriate for the method.}
+\item{min_resolution}{Smallest acceptable resolution for a pair.
+Choose a positive finite value appropriate for your method.}
 }
 \value{
 A list containing the input \code{method} and three tables marked
 with \code{evidence = "predicted"}.
 \itemize{
 \item \code{summary} records method identifiers, expected and eluted counts,
-completeness, critical resolution, threshold status and the number
-of eluted targets flagged by either model as extrapolated.
+completeness and the number of eluted targets flagged by either
+model as extrapolated. \code{meets_threshold} is \code{TRUE} if the unrounded
+\code{critical_resolution} is at least \code{min_resolution}.
 \item \code{peaks} contains all width and retention predictions in the order
 supplied in \code{expected_analytes}.
 \item \code{pairs} contains adjacent targets in elution order, breaking ties
@@ -38,21 +39,29 @@ by analyte ID.
 }
 }
 \description{
-Predict peak times and widths on one new program, then identify the
-closest separation among the declared targets.
+Predict the time and width of each peak, then calculate resolution
+for each pair of neighbors in elution order. The lowest resolution
+determines whether all the pairs meet your threshold.
 }
 \details{
-\code{\link[=measure_separation_objectives]{measure_separation_objectives()}} converts predicted FWHM in minutes
-to Gaussian baseline width and calculates resolution between adjacent
-targets. Tied times give zero resolution. If a peak does not elute
-within the acquisition window, its position is unknown. The result
-then has no pairs and both \code{critical_resolution} and \code{meets_threshold}
-are \code{NA}.
+\code{\link[=measure_separation_objectives]{measure_separation_objectives()}} converts predicted FWHM in minutes to
+Gaussian baseline width and calculates resolution between adjacent targets.
+For Gaussian peaks, the baseline width is
+\eqn{2\,\mathrm{FWHM}/\sqrt{2\ln(2)}}. Tied times give zero resolution.
+An expected peak outside the acquisition window has an unknown position.
+The result then has no pairs and both
+\code{critical_resolution} and \code{meets_threshold} are \code{NA}.
 
-This calculation leaves out unmodeled peaks and peak asymmetry.
-It does not test analytical acceptance. Check both support flags in
-\code{peaks} before interpreting a prediction. Standard errors describe
-individual model estimates and do not quantify uncertainty in resolution.
+Check \code{summary$complete} first. Even when every peak elutes, the
+gradient may take you beyond the training data. Look in \code{peaks} for
+\code{extrapolated} (retention) and \code{width_extrapolated} (nominal width).
+For quadratic fits, also inspect \code{outside_hull} and \code{increasing_k}.
+
+This comparison leaves out unmodeled peaks and peak asymmetry.
+The standard errors in \code{peaks} describe individual time and width
+estimates under the assumed models and timing. They don't tell you
+how uncertain the resolution is. Check the prediction against measured
+peaks before using it to accept a method.
 }
 \examples{
 example_method <- function(id, fraction, end = 15) {
@@ -82,4 +91,8 @@ example_fit <- function(analyte, ln_k0) {
 fits <- list(example_fit("target", 4), example_fit("impurity", 4.2))
 held_out <- example_method("held-out", 0.35)
 measure_predict_separation(fits, held_out, c("target", "impurity"))$summary
+}
+\seealso{
+\code{vignette("lc-separation")} shows how to check a prediction against
+measured peaks with \code{\link[=measure_separation_objectives]{measure_separation_objectives()}}.
 }

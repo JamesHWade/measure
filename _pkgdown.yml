@@ -48,6 +48,8 @@ navbar:
         href: articles/tutorial-getting-started.html
       - text: Bioreactor Case Study
         href: articles/tutorial-bioreactor.html
+      - text: Will These LC Peaks Separate?
+        href: articles/lc-separation.html
       - text: '---'
       - text: How-To Guides
       - text: Baseline Correction
@@ -72,6 +74,8 @@ navbar:
         href: articles/howto-lc-timing.html
       - text: Compare LC Retention Models
         href: articles/howto-lc-models.html
+      - text: Diagnose LC Peak Width Errors
+        href: articles/howto-lc-widths.html
       - text: Analytical Records
         href: articles/analytical-records.html
       - text: External Parser Producer Guide
@@ -100,6 +104,7 @@ articles:
   contents:
   - articles/tutorial-getting-started
   - articles/tutorial-bioreactor
+  - lc-separation
 - title: How-To Guides
   desc: Task-oriented guides for solving specific problems
   contents:
@@ -110,6 +115,7 @@ articles:
   - articles/howto-lc-retention
   - articles/howto-lc-timing
   - articles/howto-lc-models
+  - articles/howto-lc-widths
   - articles/howto-technique-packs
   - articles/howto-tidymodels
   - articles/howto-data-organization

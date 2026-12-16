@@ -42,10 +42,15 @@ jobs:
           python tools/chromatography/scouting/verify_transfer.py inst/extdata/lc-scouting "$RUNNER_TEMP"
       - name: Verify curvature, detector-time fits and separation on the fixed split
         run: python tools/chromatography/scouting/verify_models.py inst/extdata/lc-scouting "$RUNNER_TEMP"
+      - name: Check the width fits, UV signals and separation substitutions
+        run: python tools/chromatography/scouting/verify_floor.py inst/extdata/lc-scouting "$RUNNER_TEMP"
+      - name: Refit Neue–Kuss and rescore the frozen upstream predictions
+        run: python tools/chromatography/scouting/verify_benchmark.py inst/extdata/lc-scouting "$RUNNER_TEMP"
       - uses: actions/upload-artifact@v4
         with:
           name: lc-retention
           path: |
+            ${{ runner.temp }}/lc-separation.html
             ${{ runner.temp }}/report.csv
             ${{ runner.temp }}/width-report.csv
             ${{ runner.temp }}/panel-report.csv
@@ -62,3 +67,10 @@ jobs:
             ${{ runner.temp }}/model-transfer.csv
             ${{ runner.temp }}/model-panels.csv
             ${{ runner.temp }}/howto-lc-models.html
+            ${{ runner.temp }}/width-checks.csv
+            ${{ runner.temp }}/width-swaps.csv
+            ${{ runner.temp }}/uv-checks.csv
+            ${{ runner.temp }}/howto-lc-widths.html
+            ${{ runner.temp }}/benchmark-peaks.csv
+            ${{ runner.temp }}/benchmark-panels.csv
+            ${{ runner.temp }}/benchmark-scores.csv

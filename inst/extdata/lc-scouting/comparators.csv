@@ -1,0 +1,1121 @@
+candidate_id,run_id,analyte_id,predicted_time,predicted_fwhm,prediction_status
+neue-kuss-plates,Experiment_124,Terpyridine,1.8521990179714523,0.026119445844846986,eluted
+neue-kuss-floor,Experiment_124,Terpyridine,1.8521990179714523,0.026510807441952406,eluted
+neue-kuss-plates,Experiment_128,Terpyridine,0.9761215923161999,0.03618076803581565,eluted
+neue-kuss-floor,Experiment_128,Terpyridine,0.9761215923161999,0.036046595476979804,eluted
+neue-kuss-plates,Experiment_131,Terpyridine,0.7394063708821219,0.027406719203507103,eluted
+neue-kuss-floor,Experiment_131,Terpyridine,0.7394063708821219,0.027719962086419605,eluted
+neue-kuss-plates,Experiment_132,Terpyridine,0.7394063708821219,0.027406719203507103,eluted
+neue-kuss-floor,Experiment_132,Terpyridine,0.7394063708821219,0.027719962086419605,eluted
+neue-kuss-plates,Experiment_133,Terpyridine,0.7394063708821219,0.027406719203507103,eluted
+neue-kuss-floor,Experiment_133,Terpyridine,0.7394063708821219,0.027719962086419605,eluted
+neue-kuss-plates,Experiment_134,Terpyridine,0.8932751180112823,0.03310999376649654,eluted
+neue-kuss-floor,Experiment_134,Terpyridine,0.8932751180112823,0.03311891027618971,eluted
+neue-kuss-plates,Experiment_136,Terpyridine,0.6887454844301857,0.025528930825875814,eluted
+neue-kuss-floor,Experiment_136,Terpyridine,0.6887454844301857,0.025957609741537675,eluted
+neue-kuss-plates,Experiment_145,Terpyridine,0.9225889564338807,0.03419653584952818,eluted
+neue-kuss-floor,Experiment_145,Terpyridine,0.9225889564338807,0.03415347491299366,eluted
+neue-kuss-plates,Experiment_147,Terpyridine,1.1331899618870613,0.042002639296467185,eluted
+neue-kuss-floor,Experiment_147,Terpyridine,1.1331899618870613,0.04162374978756374,eluted
+neue-kuss-plates,Experiment_148,Terpyridine,1.151148232650883,0.04266827771072299,eluted
+neue-kuss-floor,Experiment_148,Terpyridine,1.151148232650883,0.0422631447768625,eluted
+neue-kuss-plates,Experiment_151,Terpyridine,0.9255673442985846,0.03430693230146799,eluted
+neue-kuss-floor,Experiment_151,Terpyridine,0.9255673442985846,0.034258677187054935,eluted
+neue-kuss-plates,Experiment_170,Terpyridine,0.8666882614270224,0.03212452955952814,eluted
+neue-kuss-floor,Experiment_170,Terpyridine,0.8666882614270224,0.03218201791255722,eluted
+neue-kuss-plates,Experiment_174,Terpyridine,0.8441169986168646,0.03128790671413854,eluted
+neue-kuss-floor,Experiment_174,Terpyridine,0.8441169986168646,0.03138779218773495,eluted
+neue-kuss-plates,Experiment_183,Terpyridine,0.7394063708821219,0.027406719203507103,eluted
+neue-kuss-floor,Experiment_183,Terpyridine,0.7394063708821219,0.027719962086419605,eluted
+neue-kuss-plates,Experiment_184,Terpyridine,0.9837708787174381,0.036464295271665455,eluted
+neue-kuss-floor,Experiment_184,Terpyridine,0.9837708787174381,0.036317470297208304,eluted
+neue-kuss-plates,Experiment_187,Terpyridine,0.8206963949770558,0.030419802336342804,eluted
+neue-kuss-floor,Experiment_187,Terpyridine,0.8206963949770558,0.030564902012598767,eluted
+neue-kuss-plates,Experiment_188,Terpyridine,0.9126284088386489,0.033827339773045896,eluted
+neue-kuss-floor,Experiment_188,Terpyridine,0.9126284088386489,0.03380176370145497,eluted
+neue-kuss-plates,Experiment_193,Terpyridine,0.7931723343718247,0.029399599873862068,eluted
+neue-kuss-floor,Experiment_193,Terpyridine,0.7931723343718247,0.029599564752151038,eluted
+neue-kuss-plates,Experiment_195,Terpyridine,1.0913643124380026,0.0404523364114824,eluted
+neue-kuss-floor,Experiment_195,Terpyridine,1.0913643124380026,0.040135809207200404,eluted
+neue-kuss-plates,Experiment_196,Terpyridine,1.2162762228249722,0.04508230145907209,eluted
+neue-kuss-floor,Experiment_196,Terpyridine,1.2162762228249722,0.04458440934909706,eluted
+neue-kuss-plates,Experiment_124,2-Bromo-5-chloropyridine,4.444847323744803,0.051520054767793776,eluted
+neue-kuss-floor,Experiment_124,2-Bromo-5-chloropyridine,4.444847323744803,0.05508913948494766,eluted
+neue-kuss-plates,Experiment_128,2-Bromo-5-chloropyridine,5.991823043394419,0.10788413642331583,eluted
+neue-kuss-floor,Experiment_128,2-Bromo-5-chloropyridine,5.991823043394419,0.10404290463019862,eluted
+neue-kuss-plates,Experiment_131,2-Bromo-5-chloropyridine,1.997778886833439,0.042398877517371175,eluted
+neue-kuss-floor,Experiment_131,2-Bromo-5-chloropyridine,1.997778886833439,0.04787544507545248,eluted
+neue-kuss-plates,Experiment_132,2-Bromo-5-chloropyridine,1.997778886833439,0.042398877517371175,eluted
+neue-kuss-floor,Experiment_132,2-Bromo-5-chloropyridine,1.997778886833439,0.04787544507545248,eluted
+neue-kuss-plates,Experiment_133,2-Bromo-5-chloropyridine,1.997778886833439,0.042398877517371175,eluted
+neue-kuss-floor,Experiment_133,2-Bromo-5-chloropyridine,1.997778886833439,0.04787544507545248,eluted
+neue-kuss-plates,Experiment_134,2-Bromo-5-chloropyridine,5.077782957373267,0.10376696748330765,eluted
+neue-kuss-floor,Experiment_134,2-Bromo-5-chloropyridine,5.077782957373267,0.10034630139547986,eluted
+neue-kuss-plates,Experiment_136,2-Bromo-5-chloropyridine,0.731362868245848,0.01569898977598777,eluted
+neue-kuss-floor,Experiment_136,2-Bromo-5-chloropyridine,0.731362868245848,0.030774869326904663,eluted
+neue-kuss-plates,Experiment_145,2-Bromo-5-chloropyridine,5.057539716218312,0.08803130405177513,eluted
+neue-kuss-floor,Experiment_145,2-Bromo-5-chloropyridine,5.057539716218312,0.08632830050672785,eluted
+neue-kuss-plates,Experiment_147,2-Bromo-5-chloropyridine,7.231956510932412,0.11335996298623187,eluted
+neue-kuss-floor,Experiment_147,2-Bromo-5-chloropyridine,7.231956510932412,0.1089740608072401,eluted
+neue-kuss-plates,Experiment_148,2-Bromo-5-chloropyridine,6.604266046101096,0.09109290532085337,eluted
+neue-kuss-floor,Experiment_148,2-Bromo-5-chloropyridine,6.604266046101096,0.08903970384213367,eluted
+neue-kuss-plates,Experiment_151,2-Bromo-5-chloropyridine,5.232376454957004,0.09456912898815727,eluted
+neue-kuss-floor,Experiment_151,2-Bromo-5-chloropyridine,5.232376454957004,0.09212850811066817,eluted
+neue-kuss-plates,Experiment_170,2-Bromo-5-chloropyridine,4.703024029113413,0.10095224867836367,eluted
+neue-kuss-floor,Experiment_170,2-Bromo-5-chloropyridine,4.703024029113413,0.09782517834915537,eluted
+neue-kuss-plates,Experiment_174,2-Bromo-5-chloropyridine,4.232187635617744,0.09027814986098509,eluted
+neue-kuss-floor,Experiment_174,2-Bromo-5-chloropyridine,4.232187635617744,0.08831728590578587,eluted
+neue-kuss-plates,Experiment_183,2-Bromo-5-chloropyridine,1.997778886833439,0.042398877517371175,eluted
+neue-kuss-floor,Experiment_183,2-Bromo-5-chloropyridine,1.997778886833439,0.04787544507545248,eluted
+neue-kuss-plates,Experiment_184,2-Bromo-5-chloropyridine,6.05005225388659,0.10758808780548755,eluted
+neue-kuss-floor,Experiment_184,2-Bromo-5-chloropyridine,6.05005225388659,0.10377676518198917,eluted
+neue-kuss-plates,Experiment_187,2-Bromo-5-chloropyridine,3.616669476215276,0.07136964032655005,eluted
+neue-kuss-floor,Experiment_187,2-Bromo-5-chloropyridine,3.616669476215276,0.07176213540491108,eluted
+neue-kuss-plates,Experiment_188,2-Bromo-5-chloropyridine,4.9701010655124165,0.08827711124032377,eluted
+neue-kuss-floor,Experiment_188,2-Bromo-5-chloropyridine,4.9701010655124165,0.08654566049827286,eluted
+neue-kuss-plates,Experiment_193,2-Bromo-5-chloropyridine,3.176313077655033,0.06817731079233659,eluted
+neue-kuss-floor,Experiment_193,2-Bromo-5-chloropyridine,3.176313077655033,0.06901849794708824,eluted
+neue-kuss-plates,Experiment_195,2-Bromo-5-chloropyridine,5.924517106875469,0.07967662906498577,eluted
+neue-kuss-floor,Experiment_195,2-Bromo-5-chloropyridine,5.924517106875469,0.07897923559273629,eluted
+neue-kuss-plates,Experiment_196,2-Bromo-5-chloropyridine,6.663888490788761,0.08548887360721091,eluted
+neue-kuss-floor,Experiment_196,2-Bromo-5-chloropyridine,6.663888490788761,0.08408369265347095,eluted
+neue-kuss-plates,Experiment_124,4-Bromo-2-nitrobenzoic acid,3.1829371961042936,0.07041439459803925,eluted
+neue-kuss-floor,Experiment_124,4-Bromo-2-nitrobenzoic acid,3.1829371961042936,0.07743480601485271,eluted
+neue-kuss-plates,Experiment_128,4-Bromo-2-nitrobenzoic acid,3.44876652429662,0.1352452612111699,eluted
+neue-kuss-floor,Experiment_128,4-Bromo-2-nitrobenzoic acid,3.44876652429662,0.12600052507162043,eluted
+neue-kuss-plates,Experiment_131,4-Bromo-2-nitrobenzoic acid,1.124250319701747,0.04901655710541585,eluted
+neue-kuss-floor,Experiment_131,4-Bromo-2-nitrobenzoic acid,1.124250319701747,0.06405033479195898,eluted
+neue-kuss-plates,Experiment_132,4-Bromo-2-nitrobenzoic acid,1.124250319701747,0.04901655710541585,eluted
+neue-kuss-floor,Experiment_132,4-Bromo-2-nitrobenzoic acid,1.124250319701747,0.06405033479195898,eluted
+neue-kuss-plates,Experiment_133,4-Bromo-2-nitrobenzoic acid,1.124250319701747,0.04901655710541585,eluted
+neue-kuss-floor,Experiment_133,4-Bromo-2-nitrobenzoic acid,1.124250319701747,0.06405033479195898,eluted
+neue-kuss-plates,Experiment_134,4-Bromo-2-nitrobenzoic acid,2.7127289105321846,0.11553920848315466,eluted
+neue-kuss-floor,Experiment_134,4-Bromo-2-nitrobenzoic acid,2.7127289105321846,0.11051729057846198,eluted
+neue-kuss-plates,Experiment_136,4-Bromo-2-nitrobenzoic acid,0.6008727876004266,0.0261976490380899,eluted
+neue-kuss-floor,Experiment_136,4-Bromo-2-nitrobenzoic acid,0.6008727876004266,0.0532037772584036,eluted
+neue-kuss-plates,Experiment_145,4-Bromo-2-nitrobenzoic acid,2.917521922524281,0.11302118192175312,eluted
+neue-kuss-floor,Experiment_145,4-Bromo-2-nitrobenzoic acid,2.917521922524281,0.10857073003452077,eluted
+neue-kuss-plates,Experiment_147,4-Bromo-2-nitrobenzoic acid,4.544677083557912,0.15742411740504553,eluted
+neue-kuss-floor,Experiment_147,4-Bromo-2-nitrobenzoic acid,4.544677083557912,0.14382661418339973,eluted
+neue-kuss-plates,Experiment_148,4-Bromo-2-nitrobenzoic acid,4.35180994153348,0.13468998960789808,eluted
+neue-kuss-floor,Experiment_148,4-Bromo-2-nitrobenzoic acid,4.35180994153348,0.1255590059041148,eluted
+neue-kuss-plates,Experiment_151,4-Bromo-2-nitrobenzoic acid,2.9713479091954382,0.11775722503546855,eluted
+neue-kuss-floor,Experiment_151,4-Bromo-2-nitrobenzoic acid,2.9713479091954382,0.11223863937393477,eluted
+neue-kuss-plates,Experiment_170,4-Bromo-2-nitrobenzoic acid,2.4474918360322464,0.10670899642504883,eluted
+neue-kuss-floor,Experiment_170,4-Bromo-2-nitrobenzoic acid,2.4474918360322464,0.10372963062253907,eluted
+neue-kuss-plates,Experiment_174,4-Bromo-2-nitrobenzoic acid,2.205027005522127,0.09591525655273503,eluted
+neue-kuss-floor,Experiment_174,4-Bromo-2-nitrobenzoic acid,2.205027005522127,0.09559910283229564,eluted
+neue-kuss-plates,Experiment_183,4-Bromo-2-nitrobenzoic acid,1.124250319701747,0.04901655710541585,eluted
+neue-kuss-floor,Experiment_183,4-Bromo-2-nitrobenzoic acid,1.124250319701747,0.06405033479195898,eluted
+neue-kuss-plates,Experiment_184,4-Bromo-2-nitrobenzoic acid,3.5069062728458893,0.13624606042550172,eluted
+neue-kuss-floor,Experiment_184,4-Bromo-2-nitrobenzoic acid,3.5069062728458893,0.12679696938159868,eluted
+neue-kuss-plates,Experiment_187,4-Bromo-2-nitrobenzoic acid,1.9499308985719206,0.08280166058707134,eluted
+neue-kuss-floor,Experiment_187,4-Bromo-2-nitrobenzoic acid,1.9499308985719206,0.08603799583129804,eluted
+neue-kuss-plates,Experiment_188,4-Bromo-2-nitrobenzoic acid,2.8360052697138856,0.11151079819792938,eluted
+neue-kuss-floor,Experiment_188,4-Bromo-2-nitrobenzoic acid,2.8360052697138856,0.10740718975838784,eluted
+neue-kuss-plates,Experiment_193,4-Bromo-2-nitrobenzoic acid,1.6680295558644624,0.072724405521023,eluted
+neue-kuss-floor,Experiment_193,4-Bromo-2-nitrobenzoic acid,1.6680295558644624,0.07900105342193686,eluted
+neue-kuss-plates,Experiment_195,4-Bromo-2-nitrobenzoic acid,3.9061275729154223,0.11936958065374852,eluted
+neue-kuss-floor,Experiment_195,4-Bromo-2-nitrobenzoic acid,3.9061275729154223,0.11349372376877266,eluted
+neue-kuss-plates,Experiment_196,4-Bromo-2-nitrobenzoic acid,4.532934738416284,0.13004750484326744,eluted
+neue-kuss-floor,Experiment_196,4-Bromo-2-nitrobenzoic acid,4.532934738416284,0.12187834373056618,eluted
+neue-kuss-plates,Experiment_124,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,4.540101604270495,0.05872195230174489,eluted
+neue-kuss-floor,Experiment_124,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,4.540101604270495,0.059338455255913636,eluted
+neue-kuss-plates,Experiment_128,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.43722086296369,0.16631915348406814,eluted
+neue-kuss-floor,Experiment_128,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.43722086296369,0.15897862846325012,eluted
+neue-kuss-plates,Experiment_131,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4456739264272178,0.046224761224568686,eluted
+neue-kuss-floor,Experiment_131,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4456739264272178,0.04840241384942922,eluted
+neue-kuss-plates,Experiment_132,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4456739264272178,0.046224761224568686,eluted
+neue-kuss-floor,Experiment_132,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4456739264272178,0.04840241384942922,eluted
+neue-kuss-plates,Experiment_133,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4456739264272178,0.046224761224568686,eluted
+neue-kuss-floor,Experiment_133,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4456739264272178,0.04840241384942922,eluted
+neue-kuss-plates,Experiment_134,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.944972537512178,0.21158949129487534,eluted
+neue-kuss-floor,Experiment_134,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.944972537512178,0.20160285472700512,eluted
+neue-kuss-plates,Experiment_136,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,0.6078787735297431,0.019436645184117647,eluted
+neue-kuss-floor,Experiment_136,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,0.6078787735297431,0.02761512077698333,eluted
+neue-kuss-plates,Experiment_145,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.783407457132967,0.12174306900405896,eluted
+neue-kuss-floor,Experiment_145,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.783407457132967,0.11721095360238466,eluted
+neue-kuss-plates,Experiment_147,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,11.178591713367288,0.13919166568020383,eluted
+neue-kuss-floor,Experiment_147,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,11.178591713367288,0.13352406397251046,eluted
+neue-kuss-plates,Experiment_148,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.831807137241679,0.09769592165417873,eluted
+neue-kuss-floor,Experiment_148,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.831807137241679,0.09485657777754357,eluted
+neue-kuss-plates,Experiment_151,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.415389696626629,0.14126250192062983,eluted
+neue-kuss-floor,Experiment_151,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.415389696626629,0.1354637632114698,eluted
+neue-kuss-plates,Experiment_170,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.007964329692541,0.10795937494099975,eluted
+neue-kuss-floor,Experiment_170,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.007964329692541,0.10437436489331986,eluted
+neue-kuss-plates,Experiment_174,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,5.550908511104104,0.17415645613734204,eluted
+neue-kuss-floor,Experiment_174,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,5.550908511104104,0.16634736828849844,eluted
+neue-kuss-plates,Experiment_183,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4456739264272178,0.046224761224568686,eluted
+neue-kuss-floor,Experiment_183,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4456739264272178,0.04840241384942922,eluted
+neue-kuss-plates,Experiment_184,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.468971646451987,0.16168627412535563,eluted
+neue-kuss-floor,Experiment_184,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.468971646451987,0.15462541732221335,eluted
+neue-kuss-plates,Experiment_187,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.9133376422720207,0.10414586216270595,eluted
+neue-kuss-floor,Experiment_187,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.9133376422720207,0.10083322946767612,eluted
+neue-kuss-plates,Experiment_188,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.673595124726291,0.1257320273074026,eluted
+neue-kuss-floor,Experiment_188,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.673595124726291,0.1209349331001119,eluted
+neue-kuss-plates,Experiment_193,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.0754162923795554,0.09832585513361636,eluted
+neue-kuss-floor,Experiment_193,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.0754162923795554,0.09543952399371379,eluted
+neue-kuss-plates,Experiment_195,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.448591795371384,0.08422191337008088,eluted
+neue-kuss-floor,Experiment_195,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.448591795371384,0.08243602758372279,eluted
+neue-kuss-plates,Experiment_196,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.575873057175533,0.08727909119587732,eluted
+neue-kuss-floor,Experiment_196,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.575873057175533,0.08524509755491934,eluted
+neue-kuss-plates,Experiment_124,"3,6-Dimethylcarbazole",9.722190459994753,0.08473514439086766,eluted
+neue-kuss-floor,Experiment_124,"3,6-Dimethylcarbazole",9.722190459994753,0.05246643763324793,eluted
+neue-kuss-plates,Experiment_128,"3,6-Dimethylcarbazole",10.690784802908517,0.01747351201548623,eluted
+neue-kuss-floor,Experiment_128,"3,6-Dimethylcarbazole",10.690784802908517,0.023355620999716567,eluted
+neue-kuss-plates,Experiment_131,"3,6-Dimethylcarbazole",10.204406267942645,0.2587530560472639,eluted
+neue-kuss-floor,Experiment_131,"3,6-Dimethylcarbazole",10.204406267942645,0.14813460689782745,eluted
+neue-kuss-plates,Experiment_132,"3,6-Dimethylcarbazole",10.204406267942645,0.2587530560472639,eluted
+neue-kuss-floor,Experiment_132,"3,6-Dimethylcarbazole",10.204406267942645,0.14813460689782745,eluted
+neue-kuss-plates,Experiment_133,"3,6-Dimethylcarbazole",10.204406267942645,0.2587530560472639,eluted
+neue-kuss-floor,Experiment_133,"3,6-Dimethylcarbazole",10.204406267942645,0.14813460689782745,eluted
+neue-kuss-plates,Experiment_134,"3,6-Dimethylcarbazole",9.576556058282723,0.016819007514412364,eluted
+neue-kuss-floor,Experiment_134,"3,6-Dimethylcarbazole",9.576556058282723,0.023200836673336705,eluted
+neue-kuss-plates,Experiment_136,"3,6-Dimethylcarbazole",1.0020685602973298,0.030264057311948138,eluted
+neue-kuss-floor,Experiment_136,"3,6-Dimethylcarbazole",1.0020685602973298,0.027230953481997833,eluted
+neue-kuss-plates,Experiment_145,"3,6-Dimethylcarbazole",12.558096308718179,0.02135558814287276,eluted
+neue-kuss-floor,Experiment_145,"3,6-Dimethylcarbazole",12.558096308718179,0.02436968994985649,eluted
+neue-kuss-plates,Experiment_147,"3,6-Dimethylcarbazole",13.070196590734712,0.01586110305200478,eluted
+neue-kuss-floor,Experiment_147,"3,6-Dimethylcarbazole",13.070196590734712,0.022983211769746135,eluted
+neue-kuss-plates,Experiment_148,"3,6-Dimethylcarbazole",11.771233694913704,0.025342458821572964,eluted
+neue-kuss-floor,Experiment_148,"3,6-Dimethylcarbazole",11.771233694913704,0.025566729084143362,eluted
+neue-kuss-plates,Experiment_151,"3,6-Dimethylcarbazole",8.991472405321495,0.014001807145979676,eluted
+neue-kuss-floor,Experiment_151,"3,6-Dimethylcarbazole",8.991472405321495,0.0225920591343993,eluted
+neue-kuss-plates,Experiment_170,"3,6-Dimethylcarbazole",8.82004641598762,0.024313011176865542,eluted
+neue-kuss-floor,Experiment_170,"3,6-Dimethylcarbazole",8.82004641598762,0.025243721145540625,eluted
+neue-kuss-plates,Experiment_174,"3,6-Dimethylcarbazole",8.776016510799908,0.012205794158504183,eluted
+neue-kuss-floor,Experiment_174,"3,6-Dimethylcarbazole",8.776016510799908,0.022255084792512664,eluted
+neue-kuss-plates,Experiment_183,"3,6-Dimethylcarbazole",10.204406267942645,0.2587530560472639,eluted
+neue-kuss-floor,Experiment_183,"3,6-Dimethylcarbazole",10.204406267942645,0.14813460689782745,eluted
+neue-kuss-plates,Experiment_184,"3,6-Dimethylcarbazole",12.87591577082514,0.033367379832896005,eluted
+neue-kuss-floor,Experiment_184,"3,6-Dimethylcarbazole",12.87591577082514,0.02837120812070813,eluted
+neue-kuss-plates,Experiment_187,"3,6-Dimethylcarbazole",7.95829668252596,0.030446857878329736,eluted
+neue-kuss-floor,Experiment_187,"3,6-Dimethylcarbazole",7.95829668252596,0.0272963004690082,eluted
+neue-kuss-plates,Experiment_188,"3,6-Dimethylcarbazole",10.912919802413393,0.0436776568915475,eluted
+neue-kuss-floor,Experiment_188,"3,6-Dimethylcarbazole",10.912919802413393,0.03255712485049404,eluted
+neue-kuss-plates,Experiment_193,"3,6-Dimethylcarbazole",7.904381733037265,0.019523559814957913,eluted
+neue-kuss-floor,Experiment_193,"3,6-Dimethylcarbazole",7.904381733037265,0.023871249659992388,eluted
+neue-kuss-plates,Experiment_195,"3,6-Dimethylcarbazole",12.603802740278907,0.034028990839289584,eluted
+neue-kuss-floor,Experiment_195,"3,6-Dimethylcarbazole",12.603802740278907,0.028622401360565784,eluted
+neue-kuss-plates,Experiment_196,"3,6-Dimethylcarbazole",11.260874999890532,0.02634645401993661,eluted
+neue-kuss-floor,Experiment_196,"3,6-Dimethylcarbazole",11.260874999890532,0.02589052939953181,eluted
+neue-kuss-plates,Experiment_124,"1,3,5-Trimethoxybenzene",4.790866958781757,0.050940594944656636,eluted
+neue-kuss-floor,Experiment_124,"1,3,5-Trimethoxybenzene",4.790866958781757,0.05187108966082229,eluted
+neue-kuss-plates,Experiment_128,"1,3,5-Trimethoxybenzene",7.880143065123477,0.1277495081223616,eluted
+neue-kuss-floor,Experiment_128,"1,3,5-Trimethoxybenzene",7.880143065123477,0.12700281891278506,eluted
+neue-kuss-plates,Experiment_131,"1,3,5-Trimethoxybenzene",1.9662502313435302,0.04346607107697645,eluted
+neue-kuss-floor,Experiment_131,"1,3,5-Trimethoxybenzene",1.9662502313435302,0.044717595945844846,eluted
+neue-kuss-plates,Experiment_132,"1,3,5-Trimethoxybenzene",1.9662502313435302,0.04346607107697645,eluted
+neue-kuss-floor,Experiment_132,"1,3,5-Trimethoxybenzene",1.9662502313435302,0.044717595945844846,eluted
+neue-kuss-plates,Experiment_133,"1,3,5-Trimethoxybenzene",1.9662502313435302,0.04346607107697645,eluted
+neue-kuss-floor,Experiment_133,"1,3,5-Trimethoxybenzene",1.9662502313435302,0.044717595945844846,eluted
+neue-kuss-plates,Experiment_134,"1,3,5-Trimethoxybenzene",6.645309182272149,0.13560445902154,eluted
+neue-kuss-floor,Experiment_134,"1,3,5-Trimethoxybenzene",6.645309182272149,0.13474145479339042,eluted
+neue-kuss-plates,Experiment_136,"1,3,5-Trimethoxybenzene",0.6960441612075025,0.01558816498374878,eluted
+neue-kuss-floor,Experiment_136,"1,3,5-Trimethoxybenzene",0.6960441612075025,0.019688751578136748,eluted
+neue-kuss-plates,Experiment_145,"1,3,5-Trimethoxybenzene",6.225073497460367,0.0979846902079215,eluted
+neue-kuss-floor,Experiment_145,"1,3,5-Trimethoxybenzene",6.225073497460367,0.09772784501820407,eluted
+neue-kuss-plates,Experiment_147,"1,3,5-Trimethoxybenzene",9.48944913710142,0.12185011211934345,eluted
+neue-kuss-floor,Experiment_147,"1,3,5-Trimethoxybenzene",9.48944913710142,0.12119364823254106,eluted
+neue-kuss-plates,Experiment_148,"1,3,5-Trimethoxybenzene",8.092736525662799,0.08973670001618739,eluted
+neue-kuss-floor,Experiment_148,"1,3,5-Trimethoxybenzene",8.092736525662799,0.08963625677866639,eluted
+neue-kuss-plates,Experiment_151,"1,3,5-Trimethoxybenzene",6.591936267814868,0.10932277892535912,eluted
+neue-kuss-floor,Experiment_151,"1,3,5-Trimethoxybenzene",6.591936267814868,0.10886800601673824,eluted
+neue-kuss-plates,Experiment_170,"1,3,5-Trimethoxybenzene",6.0922154118907,0.1364374047651528,eluted
+neue-kuss-floor,Experiment_170,"1,3,5-Trimethoxybenzene",6.0922154118907,0.13556229504831574,eluted
+neue-kuss-plates,Experiment_174,"1,3,5-Trimethoxybenzene",5.237499706977391,0.11599418428966843,eluted
+neue-kuss-floor,Experiment_174,"1,3,5-Trimethoxybenzene",5.237499706977391,0.1154301209760464,eluted
+neue-kuss-plates,Experiment_183,"1,3,5-Trimethoxybenzene",1.9662502313435302,0.04346607107697645,eluted
+neue-kuss-floor,Experiment_183,"1,3,5-Trimethoxybenzene",1.9662502313435302,0.044717595945844846,eluted
+neue-kuss-plates,Experiment_184,"1,3,5-Trimethoxybenzene",7.939427215844982,0.1260616969406822,eluted
+neue-kuss-floor,Experiment_184,"1,3,5-Trimethoxybenzene",7.939427215844982,0.12534055102721967,eluted
+neue-kuss-plates,Experiment_187,"1,3,5-Trimethoxybenzene",4.147041567621427,0.0813311532713711,eluted
+neue-kuss-floor,Experiment_187,"1,3,5-Trimethoxybenzene",4.147041567621427,0.08140449012144242,eluted
+neue-kuss-plates,Experiment_188,"1,3,5-Trimethoxybenzene",6.1246717409559395,0.09954274730980227,eluted
+neue-kuss-floor,Experiment_188,"1,3,5-Trimethoxybenzene",6.1246717409559395,0.09925764560738436,eluted
+neue-kuss-plates,Experiment_193,"1,3,5-Trimethoxybenzene",3.5448771342755805,0.07938255789173043,eluted
+neue-kuss-floor,Experiment_193,"1,3,5-Trimethoxybenzene",3.5448771342755805,0.07949873048856151,eluted
+neue-kuss-plates,Experiment_195,"1,3,5-Trimethoxybenzene",7.041472918586375,0.07725218140089216,eluted
+neue-kuss-floor,Experiment_195,"1,3,5-Trimethoxybenzene",7.041472918586375,0.07741645718468046,eluted
+neue-kuss-plates,Experiment_196,"1,3,5-Trimethoxybenzene",8.00891766714269,0.08151910676367087,eluted
+neue-kuss-floor,Experiment_196,"1,3,5-Trimethoxybenzene",8.00891766714269,0.08158836760179912,eluted
+neue-kuss-plates,Experiment_124,3-Chloro-benzo[B]thiophene-2-carboxylic acid,5.132732812822594,0.055105971632568224,eluted
+neue-kuss-floor,Experiment_124,3-Chloro-benzo[B]thiophene-2-carboxylic acid,5.132732812822594,0.054531145203296466,eluted
+neue-kuss-plates,Experiment_128,3-Chloro-benzo[B]thiophene-2-carboxylic acid,10.230751208109579,0.03264701750943377,eluted
+neue-kuss-floor,Experiment_128,3-Chloro-benzo[B]thiophene-2-carboxylic acid,10.230751208109579,0.03635506259278108,eluted
+neue-kuss-plates,Experiment_131,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9484693203995669,0.049829237467877076,eluted
+neue-kuss-floor,Experiment_131,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9484693203995669,0.050095135529332084,eluted
+neue-kuss-plates,Experiment_132,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9484693203995669,0.049829237467877076,eluted
+neue-kuss-floor,Experiment_132,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9484693203995669,0.050095135529332084,eluted
+neue-kuss-plates,Experiment_133,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9484693203995669,0.049829237467877076,eluted
+neue-kuss-floor,Experiment_133,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9484693203995669,0.050095135529332084,eluted
+neue-kuss-plates,Experiment_134,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.760310815389607,0.03539100957763066,eluted
+neue-kuss-floor,Experiment_134,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.760310815389607,0.03844708963388632,eluted
+neue-kuss-plates,Experiment_136,3-Chloro-benzo[B]thiophene-2-carboxylic acid,0.6343153932519132,0.01647906723000496,eluted
+neue-kuss-floor,Experiment_136,3-Chloro-benzo[B]thiophene-2-carboxylic acid,0.6343153932519132,0.025611254061266065,eluted
+neue-kuss-plates,Experiment_145,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.729676688006357,0.1153381076298369,eluted
+neue-kuss-floor,Experiment_145,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.729676688006357,0.10760468080638198,eluted
+neue-kuss-plates,Experiment_147,3-Chloro-benzo[B]thiophene-2-carboxylic acid,11.944550513061271,0.1335827860004477,eluted
+neue-kuss-floor,Experiment_147,3-Chloro-benzo[B]thiophene-2-carboxylic acid,11.944550513061271,0.12403801815939551,eluted
+neue-kuss-plates,Experiment_148,3-Chloro-benzo[B]thiophene-2-carboxylic acid,9.53124892011035,0.09331176628907385,eluted
+neue-kuss-floor,Experiment_148,3-Chloro-benzo[B]thiophene-2-carboxylic acid,9.53124892011035,0.08790097118121735,eluted
+neue-kuss-plates,Experiment_151,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.3646363906254,0.05080288520911262,eluted
+neue-kuss-floor,Experiment_151,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.3646363906254,0.050908245722697115,eluted
+neue-kuss-plates,Experiment_170,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.459711446338673,0.03808147839671577,eluted
+neue-kuss-floor,Experiment_170,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.459711446338673,0.04054466593544109,eluted
+neue-kuss-plates,Experiment_174,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.079878906192797,0.18008264253914,eluted
+neue-kuss-floor,Experiment_174,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.079878906192797,0.16616523896328894,eluted
+neue-kuss-plates,Experiment_183,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9484693203995669,0.049829237467877076,eluted
+neue-kuss-floor,Experiment_183,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9484693203995669,0.050095135529332084,eluted
+neue-kuss-plates,Experiment_184,3-Chloro-benzo[B]thiophene-2-carboxylic acid,10.429929464805321,0.15307157846114794,eluted
+neue-kuss-floor,Experiment_184,3-Chloro-benzo[B]thiophene-2-carboxylic acid,10.429929464805321,0.14166179801980822,eluted
+neue-kuss-plates,Experiment_187,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.970969086544934,0.10429490494418148,eluted
+neue-kuss-floor,Experiment_187,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.970969086544934,0.09770239233113999,eluted
+neue-kuss-plates,Experiment_188,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.645705044778899,0.10291527269893458,eluted
+neue-kuss-floor,Experiment_188,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.645705044778899,0.09646832885274541,eluted
+neue-kuss-plates,Experiment_193,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.1887973476368,0.1088078835839561,eluted
+neue-kuss-floor,Experiment_193,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.1887973476368,0.10174417236650903,eluted
+neue-kuss-plates,Experiment_195,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.11500514123646,0.07986119082407526,eluted
+neue-kuss-floor,Experiment_195,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.11500514123646,0.07598806086448012,eluted
+neue-kuss-plates,Experiment_196,3-Chloro-benzo[B]thiophene-2-carboxylic acid,9.231676322232289,0.08322851134336855,eluted
+neue-kuss-floor,Experiment_196,3-Chloro-benzo[B]thiophene-2-carboxylic acid,9.231676322232289,0.0789588706135848,eluted
+moses-linear-0.01,Experiment_124,Terpyridine,1.1882771472978273,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_124,2-Bromo-5-chloropyridine,3.7344477223140133,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_124,4-Bromo-2-nitrobenzoic acid,2.3932618187465162,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_124,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.751036318480905,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_124,"3,6-Dimethylcarbazole",9.272115110310516,0.076794885864057,eluted
+moses-linear-0.01,Experiment_124,"1,3,5-Trimethoxybenzene",3.960951489399591,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_124,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.378029405527826,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_128,Terpyridine,0.958579309362805,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_128,2-Bromo-5-chloropyridine,5.9824275039507935,0.12512242436816776,eluted
+moses-linear-0.01,Experiment_128,4-Bromo-2-nitrobenzoic acid,3.4777925970572254,0.07555269037178883,eluted
+moses-linear-0.01,Experiment_128,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.229008141027553,0.13363418714015962,eluted
+moses-linear-0.01,Experiment_128,"3,6-Dimethylcarbazole",9.94827708741117,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_128,"1,3,5-Trimethoxybenzene",7.927323537413375,0.14210225865972423,eluted
+moses-linear-0.01,Experiment_128,3-Chloro-benzo[B]thiophene-2-carboxylic acid,9.594809511682588,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_131,Terpyridine,0.8282771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_131,2-Bromo-5-chloropyridine,2.0366277960844132,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_131,4-Bromo-2-nitrobenzoic acid,1.1594089285011462,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_131,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.374076393413074,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_131,"3,6-Dimethylcarbazole",10.873041951836626,0.2330369659374419,eluted
+moses-linear-0.01,Experiment_131,"1,3,5-Trimethoxybenzene",1.8261573747371393,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_131,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.918786950476187,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_132,Terpyridine,0.8282771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_132,2-Bromo-5-chloropyridine,2.0366277960844132,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_132,4-Bromo-2-nitrobenzoic acid,1.1594089285011462,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_132,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.374076393413074,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_132,"3,6-Dimethylcarbazole",10.873041951836626,0.2330369659374419,eluted
+moses-linear-0.01,Experiment_132,"1,3,5-Trimethoxybenzene",1.8261573747371393,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_132,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.918786950476187,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_133,Terpyridine,0.8282771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_133,2-Bromo-5-chloropyridine,2.0366277960844132,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_133,4-Bromo-2-nitrobenzoic acid,1.1594089285011462,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_133,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.374076393413074,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_133,"3,6-Dimethylcarbazole",10.873041951836626,0.2330369659374419,eluted
+moses-linear-0.01,Experiment_133,"1,3,5-Trimethoxybenzene",1.8261573747371393,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_133,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.918786950476187,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_134,Terpyridine,0.8882771172500676,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_134,2-Bromo-5-chloropyridine,5.24059881802295,0.12359133187692632,eluted
+moses-linear-0.01,Experiment_134,4-Bromo-2-nitrobenzoic acid,2.8009914662415185,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_134,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.9744152321042545,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_134,"3,6-Dimethylcarbazole",8.84893711572218,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_134,"1,3,5-Trimethoxybenzene",6.989598288585726,0.15747104292136882,eluted
+moses-linear-0.01,Experiment_134,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.159821414925046,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_136,Terpyridine,0.8282771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_136,2-Bromo-5-chloropyridine,0.8882771172508037,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_136,4-Bromo-2-nitrobenzoic acid,0.8282771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_136,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,0.8282771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_136,"3,6-Dimethylcarbazole",1.2047944231746113,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_136,"1,3,5-Trimethoxybenzene",0.8382771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_136,3-Chloro-benzo[B]thiophene-2-carboxylic acid,0.8282771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_145,Terpyridine,0.9118543833810191,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_145,2-Bromo-5-chloropyridine,4.979565206550409,0.10001694255080133,eluted
+moses-linear-0.01,Experiment_145,4-Bromo-2-nitrobenzoic acid,2.876885315819345,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_145,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.5358768556209705,0.09323992127042276,eluted
+moses-linear-0.01,Experiment_145,"3,6-Dimethylcarbazole",11.8177313553621,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_145,"1,3,5-Trimethoxybenzene",6.09330605813115,0.10484551385955346,eluted
+moses-linear-0.01,Experiment_145,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.491366691567305,0.11004382039232131,eluted
+moses-linear-0.01,Experiment_147,Terpyridine,1.1311785883092178,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_147,2-Bromo-5-chloropyridine,7.051244125067509,0.13078784340004398,eluted
+moses-linear-0.01,Experiment_147,4-Bromo-2-nitrobenzoic acid,4.479679993138211,0.0873798092532305,eluted
+moses-linear-0.01,Experiment_147,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,10.652325646859062,0.11399437015366762,eluted
+moses-linear-0.01,Experiment_147,"3,6-Dimethylcarbazole",12.338114386720022,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_147,"1,3,5-Trimethoxybenzene",9.302174608134322,0.1348550887634895,eluted
+moses-linear-0.01,Experiment_147,3-Chloro-benzo[B]thiophene-2-carboxylic acid,11.457566262090667,0.13381416333081808,eluted
+moses-linear-0.01,Experiment_148,Terpyridine,1.145411588940358,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_148,2-Bromo-5-chloropyridine,6.289186588776539,0.10347413732646252,eluted
+moses-linear-0.01,Experiment_148,4-Bromo-2-nitrobenzoic acid,4.138078339851006,0.0724758724885163,eluted
+moses-linear-0.01,Experiment_148,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.231013954686386,0.07646658192593941,eluted
+moses-linear-0.01,Experiment_148,"3,6-Dimethylcarbazole",11.016412369674063,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_148,"1,3,5-Trimethoxybenzene",7.683347968139273,0.09602984625604015,eluted
+moses-linear-0.01,Experiment_148,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.967522902596015,0.09044153473567126,eluted
+moses-linear-0.01,Experiment_151,Terpyridine,0.918277108478621,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_151,2-Bromo-5-chloropyridine,5.210815096744734,0.10870547551103923,eluted
+moses-linear-0.01,Experiment_151,4-Bromo-2-nitrobenzoic acid,2.969669149819793,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_151,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.2642863236451864,0.11028494042603544,eluted
+moses-linear-0.01,Experiment_151,"3,6-Dimethylcarbazole",8.262566393879313,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_151,"1,3,5-Trimethoxybenzene",6.56799909861703,0.11930452856993785,eluted
+moses-linear-0.01,Experiment_151,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.779772260293035,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_170,Terpyridine,0.8682771172615205,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_170,2-Bromo-5-chloropyridine,4.937607328630507,0.12252691414095691,eluted
+moses-linear-0.01,Experiment_170,4-Bromo-2-nitrobenzoic acid,2.5491415524692886,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_170,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.63854899438082,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_170,"3,6-Dimethylcarbazole",8.122032575630245,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_170,"1,3,5-Trimethoxybenzene",6.41312029661381,0.07668063384523326,eluted
+moses-linear-0.01,Experiment_170,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.882353427311937,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_174,Terpyridine,0.8582771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_174,2-Bromo-5-chloropyridine,4.431028799354414,0.10888161815776197,eluted
+moses-linear-0.01,Experiment_174,4-Bromo-2-nitrobenzoic acid,2.2765688127021044,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_174,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.107687173091718,0.14900001119812645,eluted
+moses-linear-0.01,Experiment_174,"3,6-Dimethylcarbazole",8.048290112114113,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_174,"1,3,5-Trimethoxybenzene",5.568056571069345,0.1367211550695553,eluted
+moses-linear-0.01,Experiment_174,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.591698567582847,0.14258441833938637,eluted
+moses-linear-0.01,Experiment_183,Terpyridine,0.8282771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_183,2-Bromo-5-chloropyridine,2.0366277960844132,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_183,4-Bromo-2-nitrobenzoic acid,1.1594089285011462,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_183,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.374076393413074,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_183,"3,6-Dimethylcarbazole",10.873041951836626,0.2330369659374419,eluted
+moses-linear-0.01,Experiment_183,"1,3,5-Trimethoxybenzene",1.8261573747371393,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_183,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.918786950476187,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_184,Terpyridine,0.9682782388091047,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_184,2-Bromo-5-chloropyridine,6.024235818871912,0.12455617203690168,eluted
+moses-linear-0.01,Experiment_184,4-Bromo-2-nitrobenzoic acid,3.5270141546904563,0.07593278805552259,eluted
+moses-linear-0.01,Experiment_184,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.226653143016067,0.1298618561443245,eluted
+moses-linear-0.01,Experiment_184,"3,6-Dimethylcarbazole",12.165778767473236,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_184,"1,3,5-Trimethoxybenzene",7.958830162949945,0.13985659567509262,eluted
+moses-linear-0.01,Experiment_184,3-Chloro-benzo[B]thiophene-2-carboxylic acid,10.2011566575944,0.1511299165423017,eluted
+moses-linear-0.01,Experiment_187,Terpyridine,0.8482771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_187,2-Bromo-5-chloropyridine,3.648624088878583,0.0816481095553328,eluted
+moses-linear-0.01,Experiment_187,4-Bromo-2-nitrobenzoic acid,1.9487911278471595,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_187,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.9279909121030863,0.07834376376040011,eluted
+moses-linear-0.01,Experiment_187,"3,6-Dimethylcarbazole",7.300927279473644,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_187,"1,3,5-Trimethoxybenzene",4.096124014861847,0.08660187749181758,eluted
+moses-linear-0.01,Experiment_187,3-Chloro-benzo[B]thiophene-2-carboxylic acid,5.0110247424705125,0.0987912663013294,eluted
+moses-linear-0.01,Experiment_188,Terpyridine,0.9082770863345626,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_188,2-Bromo-5-chloropyridine,4.916158428083367,0.1005750935298494,eluted
+moses-linear-0.01,Experiment_188,4-Bromo-2-nitrobenzoic acid,2.8087625236563722,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_188,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.4763188819647866,0.09644984029112064,eluted
+moses-linear-0.01,Experiment_188,"3,6-Dimethylcarbazole",10.287653868706112,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_188,"1,3,5-Trimethoxybenzene",6.02770909024937,0.10694172824054399,eluted
+moses-linear-0.01,Experiment_188,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.304092115847196,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_193,Terpyridine,0.8382771172499073,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_193,2-Bromo-5-chloropyridine,3.317217010481907,0.08131209652617834,eluted
+moses-linear-0.01,Experiment_193,4-Bromo-2-nitrobenzoic acid,1.6999857446485662,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_193,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.2731419690639996,0.08019132137210062,eluted
+moses-linear-0.01,Experiment_193,"3,6-Dimethylcarbazole",7.202556417427618,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_193,"1,3,5-Trimethoxybenzene",3.6270252277072768,0.08918745739186303,eluted
+moses-linear-0.01,Experiment_193,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.520577304026597,0.11191526022678996,eluted
+moses-linear-0.01,Experiment_195,Terpyridine,1.0767281216094866,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_195,2-Bromo-5-chloropyridine,5.580281742816161,0.0893355384322368,eluted
+moses-linear-0.01,Experiment_195,4-Bromo-2-nitrobenzoic acid,3.653400794444599,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_195,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.832512721608083,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_195,"3,6-Dimethylcarbazole",11.935117553538076,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_195,"1,3,5-Trimethoxybenzene",6.56918667012825,0.08081569840945534,eluted
+moses-linear-0.01,Experiment_195,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.534978912101261,0.07559596330413973,eluted
+moses-linear-0.01,Experiment_196,Terpyridine,1.2144594875856531,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_196,2-Bromo-5-chloropyridine,6.282555424345512,0.09695941490576315,eluted
+moses-linear-0.01,Experiment_196,4-Bromo-2-nitrobenzoic acid,4.247735575315769,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_196,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.925106750985194,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_196,"3,6-Dimethylcarbazole",10.561370178000576,0.07064460135092848,eluted
+moses-linear-0.01,Experiment_196,"1,3,5-Trimethoxybenzene",7.517962981395852,0.08663789720976094,eluted
+moses-linear-0.01,Experiment_196,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.617361953970745,0.08008819101423366,eluted
+moses-linear-0.002,Experiment_124,Terpyridine,1.1633833333333436,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_124,2-Bromo-5-chloropyridine,3.732733740565542,0.06382324250525663,eluted
+moses-linear-0.002,Experiment_124,4-Bromo-2-nitrobenzoic acid,2.3893233641934506,0.04188054413600982,eluted
+moses-linear-0.002,Experiment_124,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.742491303453426,0.046182154014500786,eluted
+moses-linear-0.002,Experiment_124,"3,6-Dimethylcarbazole",9.266703980717168,0.08215202885848856,eluted
+moses-linear-0.002,Experiment_124,"1,3,5-Trimethoxybenzene",3.9626047985239943,0.057317812645086785,eluted
+moses-linear-0.002,Experiment_124,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.384825866374022,0.05515814725953961,eluted
+moses-linear-0.002,Experiment_128,Terpyridine,0.8853833333333339,0.020221454056487762,eluted
+moses-linear-0.002,Experiment_128,2-Bromo-5-chloropyridine,5.975204347931095,0.13384032727593537,eluted
+moses-linear-0.002,Experiment_128,4-Bromo-2-nitrobenzoic acid,3.477130929336986,0.08076087433449373,eluted
+moses-linear-0.002,Experiment_128,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.238235246600091,0.1425477246499001,eluted
+moses-linear-0.002,Experiment_128,"3,6-Dimethylcarbazole",9.9533832381179,0.014146542865386549,eluted
+moses-linear-0.002,Experiment_128,"1,3,5-Trimethoxybenzene",7.90791022098648,0.1521086100829693,eluted
+moses-linear-0.002,Experiment_128,3-Chloro-benzo[B]thiophene-2-carboxylic acid,9.600653526792403,0.014795881506271633,eluted
+moses-linear-0.002,Experiment_131,Terpyridine,0.8313833333333338,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_131,2-Bromo-5-chloropyridine,2.0397595987726715,0.05112723616139124,eluted
+moses-linear-0.002,Experiment_131,4-Bromo-2-nitrobenzoic acid,1.1618132229692344,0.028014621265571592,eluted
+moses-linear-0.002,Experiment_131,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3700779308566342,0.03327057563962757,eluted
+moses-linear-0.002,Experiment_131,"3,6-Dimethylcarbazole",10.848156927522304,0.24916126071449388,eluted
+moses-linear-0.002,Experiment_131,"1,3,5-Trimethoxybenzene",1.8358478170201356,0.0455047359120285,eluted
+moses-linear-0.002,Experiment_131,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9346364702472065,0.04778432091113491,eluted
+moses-linear-0.002,Experiment_132,Terpyridine,0.8313833333333338,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_132,2-Bromo-5-chloropyridine,2.0397595987726715,0.05112723616139124,eluted
+moses-linear-0.002,Experiment_132,4-Bromo-2-nitrobenzoic acid,1.1618132229692344,0.028014621265571592,eluted
+moses-linear-0.002,Experiment_132,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3700779308566342,0.03327057563962757,eluted
+moses-linear-0.002,Experiment_132,"3,6-Dimethylcarbazole",10.848156927522304,0.24916126071449388,eluted
+moses-linear-0.002,Experiment_132,"1,3,5-Trimethoxybenzene",1.8358478170201356,0.0455047359120285,eluted
+moses-linear-0.002,Experiment_132,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9346364702472065,0.04778432091113491,eluted
+moses-linear-0.002,Experiment_133,Terpyridine,0.8313833333333338,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_133,2-Bromo-5-chloropyridine,2.0397595987726715,0.05112723616139124,eluted
+moses-linear-0.002,Experiment_133,4-Bromo-2-nitrobenzoic acid,1.1618132229692344,0.028014621265571592,eluted
+moses-linear-0.002,Experiment_133,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3700779308566342,0.03327057563962757,eluted
+moses-linear-0.002,Experiment_133,"3,6-Dimethylcarbazole",10.848156927522304,0.24916126071449388,eluted
+moses-linear-0.002,Experiment_133,"1,3,5-Trimethoxybenzene",1.8358478170201356,0.0455047359120285,eluted
+moses-linear-0.002,Experiment_133,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9346364702472065,0.04778432091113491,eluted
+moses-linear-0.002,Experiment_134,Terpyridine,0.8433833333333338,0.017781890914905858,eluted
+moses-linear-0.002,Experiment_134,2-Bromo-5-chloropyridine,5.233364915463421,0.13215919244473986,eluted
+moses-linear-0.002,Experiment_134,4-Bromo-2-nitrobenzoic acid,2.79701114052971,0.07055979392057876,eluted
+moses-linear-0.002,Experiment_134,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.983498838248936,0.033873921641612965,eluted
+moses-linear-0.002,Experiment_134,"3,6-Dimethylcarbazole",8.855523383950686,0.015889611466821246,eluted
+moses-linear-0.002,Experiment_134,"1,3,5-Trimethoxybenzene",6.969800426808431,0.16829102583497946,eluted
+moses-linear-0.002,Experiment_134,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.165644863295414,0.019097074871645688,eluted
+moses-linear-0.002,Experiment_136,Terpyridine,0.8313833333333338,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_136,2-Bromo-5-chloropyridine,0.9013833333333338,0.020831362091933366,eluted
+moses-linear-0.002,Experiment_136,4-Bromo-2-nitrobenzoic acid,,,invalid_time
+moses-linear-0.002,Experiment_136,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,0.8313833333333338,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_136,"3,6-Dimethylcarbazole",1.2117864199423847,0.028501761481498272,eluted
+moses-linear-0.002,Experiment_136,"1,3,5-Trimethoxybenzene",0.8473833333333338,0.01867480480754449,eluted
+moses-linear-0.002,Experiment_136,3-Chloro-benzo[B]thiophene-2-carboxylic acid,0.8393833333333338,0.01780696429652872,eluted
+moses-linear-0.002,Experiment_145,Terpyridine,0.8553833333333338,0.019384539509790574,eluted
+moses-linear-0.002,Experiment_145,2-Bromo-5-chloropyridine,4.97472449201796,0.10698350189709487,eluted
+moses-linear-0.002,Experiment_145,4-Bromo-2-nitrobenzoic acid,2.8739426774970553,0.06493093632087009,eluted
+moses-linear-0.002,Experiment_145,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.531649448682871,0.09936271337641121,eluted
+moses-linear-0.002,Experiment_145,"3,6-Dimethylcarbazole",11.82248951742693,0.018576083996092837,eluted
+moses-linear-0.002,Experiment_145,"1,3,5-Trimethoxybenzene",6.084487893361602,0.11229239821266378,eluted
+moses-linear-0.002,Experiment_145,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.483609007815393,0.11810808563014748,eluted
+moses-linear-0.002,Experiment_147,Terpyridine,1.0850393176957869,0.024630483087053248,eluted
+moses-linear-0.002,Experiment_147,2-Bromo-5-chloropyridine,7.043897229566034,0.13993179324169627,eluted
+moses-linear-0.002,Experiment_147,4-Bromo-2-nitrobenzoic acid,4.4854480278085544,0.09343077567476346,eluted
+moses-linear-0.002,Experiment_147,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,10.662992023972523,0.12132052665448775,eluted
+moses-linear-0.002,Experiment_147,"3,6-Dimethylcarbazole",12.341215017666734,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_147,"1,3,5-Trimethoxybenzene",9.281902282379187,0.14449679640576135,eluted
+moses-linear-0.002,Experiment_147,3-Chloro-benzo[B]thiophene-2-carboxylic acid,11.43542341254807,0.14376009938961587,eluted
+moses-linear-0.002,Experiment_148,Terpyridine,1.1072778572329847,0.02412838214822135,eluted
+moses-linear-0.002,Experiment_148,2-Bromo-5-chloropyridine,6.284230900809161,0.11071267449838083,eluted
+moses-linear-0.002,Experiment_148,4-Bromo-2-nitrobenzoic acid,4.141401980143076,0.07739243201203769,eluted
+moses-linear-0.002,Experiment_148,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.230617863772553,0.0813016143405227,eluted
+moses-linear-0.002,Experiment_148,"3,6-Dimethylcarbazole",11.020625254868355,0.023144447795750332,eluted
+moses-linear-0.002,Experiment_148,"1,3,5-Trimethoxybenzene",7.673580633225354,0.1029707689222,eluted
+moses-linear-0.002,Experiment_148,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.96104460572298,0.09722831277598859,eluted
+moses-linear-0.002,Experiment_151,Terpyridine,0.8553833333333338,0.0189472410327581,eluted
+moses-linear-0.002,Experiment_151,2-Bromo-5-chloropyridine,5.205103326590407,0.11626996973013834,eluted
+moses-linear-0.002,Experiment_151,4-Bromo-2-nitrobenzoic acid,2.96682280988538,0.06890835247194366,eluted
+moses-linear-0.002,Experiment_151,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.26311595996381,0.11760133690014503,eluted
+moses-linear-0.002,Experiment_151,"3,6-Dimethylcarbazole",8.269382908603534,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_151,"1,3,5-Trimethoxybenzene",6.555753676146607,0.1277290310174324,eluted
+moses-linear-0.002,Experiment_151,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.785816449188764,0.018426034919952143,eluted
+moses-linear-0.002,Experiment_170,Terpyridine,0.8373833333333338,0.016665737907895092,eluted
+moses-linear-0.002,Experiment_170,2-Bromo-5-chloropyridine,4.930475270046543,0.13101110262881271,eluted
+moses-linear-0.002,Experiment_170,4-Bromo-2-nitrobenzoic acid,2.544387674038764,0.06596433114505995,eluted
+moses-linear-0.002,Experiment_170,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.642925836667202,0.028504765509263168,eluted
+moses-linear-0.002,Experiment_170,"3,6-Dimethylcarbazole",8.125939367882129,0.022334612993329117,eluted
+moses-linear-0.002,Experiment_170,"1,3,5-Trimethoxybenzene",6.413879555674595,0.082239717720605,eluted
+moses-linear-0.002,Experiment_170,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.888396654314484,0.025395251188850335,eluted
+moses-linear-0.002,Experiment_174,Terpyridine,,,invalid_time
+moses-linear-0.002,Experiment_174,2-Bromo-5-chloropyridine,4.4253869187702675,0.11641547089294009,eluted
+moses-linear-0.002,Experiment_174,4-Bromo-2-nitrobenzoic acid,2.2717388687911173,0.05830621057216339,eluted
+moses-linear-0.002,Experiment_174,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.096929632176374,0.15927433698049678,eluted
+moses-linear-0.002,Experiment_174,"3,6-Dimethylcarbazole",8.059383238100672,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_174,"1,3,5-Trimethoxybenzene",5.5562744850527235,0.14611697984705338,eluted
+moses-linear-0.002,Experiment_174,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.624309015358842,0.1408013455672729,eluted
+moses-linear-0.002,Experiment_183,Terpyridine,0.8313833333333338,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_183,2-Bromo-5-chloropyridine,2.0397595987726715,0.05112723616139124,eluted
+moses-linear-0.002,Experiment_183,4-Bromo-2-nitrobenzoic acid,1.1618132229692344,0.028014621265571592,eluted
+moses-linear-0.002,Experiment_183,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3700779308566342,0.03327057563962757,eluted
+moses-linear-0.002,Experiment_183,"3,6-Dimethylcarbazole",10.848156927522304,0.24916126071449388,eluted
+moses-linear-0.002,Experiment_183,"1,3,5-Trimethoxybenzene",1.8358478170201356,0.0455047359120285,eluted
+moses-linear-0.002,Experiment_183,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9346364702472065,0.04778432091113491,eluted
+moses-linear-0.002,Experiment_184,Terpyridine,0.8913833333333337,0.020414852466719036,eluted
+moses-linear-0.002,Experiment_184,2-Bromo-5-chloropyridine,6.017083472245978,0.1332452670493235,eluted
+moses-linear-0.002,Experiment_184,4-Bromo-2-nitrobenzoic acid,3.526651414539512,0.0811717255207089,eluted
+moses-linear-0.002,Experiment_184,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.235353146288062,0.13848192272810725,eluted
+moses-linear-0.002,Experiment_184,"3,6-Dimethylcarbazole",12.168076274599745,0.03178534602730946,eluted
+moses-linear-0.002,Experiment_184,"1,3,5-Trimethoxybenzene",7.939793793345353,0.1497164826331852,eluted
+moses-linear-0.002,Experiment_184,3-Chloro-benzo[B]thiophene-2-carboxylic acid,10.176999515064965,0.1621223217751292,eluted
+moses-linear-0.002,Experiment_187,Terpyridine,,,invalid_time
+moses-linear-0.002,Experiment_187,2-Bromo-5-chloropyridine,3.6460682592564804,0.08733112399265223,eluted
+moses-linear-0.002,Experiment_187,4-Bromo-2-nitrobenzoic acid,1.9449249749167115,0.04713374098698873,eluted
+moses-linear-0.002,Experiment_187,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.9133180362908995,0.08346278591363653,eluted
+moses-linear-0.002,Experiment_187,"3,6-Dimethylcarbazole",7.3038540049820915,0.027649766481099555,eluted
+moses-linear-0.002,Experiment_187,"1,3,5-Trimethoxybenzene",4.095152221451123,0.09274273097586308,eluted
+moses-linear-0.002,Experiment_187,3-Chloro-benzo[B]thiophene-2-carboxylic acid,5.013673759793352,0.10596058313391044,eluted
+moses-linear-0.002,Experiment_188,Terpyridine,0.8513833333333338,0.019222769103350815,eluted
+moses-linear-0.002,Experiment_188,2-Bromo-5-chloropyridine,4.911260965550641,0.10759235192718804,eluted
+moses-linear-0.002,Experiment_188,4-Bromo-2-nitrobenzoic acid,2.8055374681604164,0.06428675600626596,eluted
+moses-linear-0.002,Experiment_188,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.471761612633613,0.10280918087634662,eluted
+moses-linear-0.002,Experiment_188,"3,6-Dimethylcarbazole",10.288485784220518,0.04093610239419833,eluted
+moses-linear-0.002,Experiment_188,"1,3,5-Trimethoxybenzene",6.018712640544194,0.11452278374897468,eluted
+moses-linear-0.002,Experiment_188,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.304344250323739,0.07291652204907356,eluted
+moses-linear-0.002,Experiment_193,Terpyridine,0.8313833333333338,0.014128920270185696,eluted
+moses-linear-0.002,Experiment_193,2-Bromo-5-chloropyridine,3.3150742654019556,0.08696846975856125,eluted
+moses-linear-0.002,Experiment_193,4-Bromo-2-nitrobenzoic acid,1.6968230218762126,0.04284658469196533,eluted
+moses-linear-0.002,Experiment_193,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.254341783720462,0.08530877664790348,eluted
+moses-linear-0.002,Experiment_193,"3,6-Dimethylcarbazole",7.207479190282661,0.017911508267800365,eluted
+moses-linear-0.002,Experiment_193,"1,3,5-Trimethoxybenzene",3.6278919060153836,0.09549506254425319,eluted
+moses-linear-0.002,Experiment_193,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.525731153506707,0.11996074329891483,eluted
+moses-linear-0.002,Experiment_195,Terpyridine,1.0073704317411456,0.02211968537333073,eluted
+moses-linear-0.002,Experiment_195,2-Bromo-5-chloropyridine,5.5765768763234265,0.09557663168707249,eluted
+moses-linear-0.002,Experiment_195,4-Bromo-2-nitrobenzoic acid,3.6542808921869065,0.06706390056981583,eluted
+moses-linear-0.002,Experiment_195,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.828968100301467,0.06804001124577366,eluted
+moses-linear-0.002,Experiment_195,"3,6-Dimethylcarbazole",11.93773341013937,0.03144653058048585,eluted
+moses-linear-0.002,Experiment_195,"1,3,5-Trimethoxybenzene",6.563706073699947,0.08665981572965648,eluted
+moses-linear-0.002,Experiment_195,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.533719634930333,0.08127603596494563,eluted
+moses-linear-0.002,Experiment_196,Terpyridine,1.224835726484276,0.025346950592184052,eluted
+moses-linear-0.002,Experiment_196,2-Bromo-5-chloropyridine,6.2782405170220486,0.10374508430773631,eluted
+moses-linear-0.002,Experiment_196,4-Bromo-2-nitrobenzoic acid,4.251539132423839,0.0743957242278855,eluted
+moses-linear-0.002,Experiment_196,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.923361173960818,0.07185477793522967,eluted
+moses-linear-0.002,Experiment_196,"3,6-Dimethylcarbazole",10.564947211769462,0.02428820740632027,eluted
+moses-linear-0.002,Experiment_196,"1,3,5-Trimethoxybenzene",7.510322884714065,0.09292267503473782,eluted
+moses-linear-0.002,Experiment_196,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.613840990517762,0.0861206601711429,eluted
+moses-quadratic-0.01,Experiment_124,Terpyridine,1.0913833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_124,2-Bromo-5-chloropyridine,3.7388498624091207,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_124,4-Bromo-2-nitrobenzoic acid,2.390354175936783,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_124,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.7466164124179366,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_124,"3,6-Dimethylcarbazole",9.276895892794485,0.07718615390228843,eluted
+moses-quadratic-0.01,Experiment_124,"1,3,5-Trimethoxybenzene",3.952368614775241,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_124,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.364456426368062,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_128,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_128,2-Bromo-5-chloropyridine,5.976956263722393,0.1254569258645871,eluted
+moses-quadratic-0.01,Experiment_128,4-Bromo-2-nitrobenzoic acid,3.496863707199363,0.07626713961771794,eluted
+moses-quadratic-0.01,Experiment_128,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.2763932646374,0.13344512209593737,eluted
+moses-quadratic-0.01,Experiment_128,"3,6-Dimethylcarbazole",9.943780579615753,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_128,"1,3,5-Trimethoxybenzene",7.905254085494111,0.14266081481435222,eluted
+moses-quadratic-0.01,Experiment_128,3-Chloro-benzo[B]thiophene-2-carboxylic acid,9.59737458225691,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_131,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_131,2-Bromo-5-chloropyridine,2.0366941126400953,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_131,4-Bromo-2-nitrobenzoic acid,1.111044997065353,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_131,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3606209859639116,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_131,"3,6-Dimethylcarbazole",10.870220583549917,0.23382599711701604,eluted
+moses-quadratic-0.01,Experiment_131,"1,3,5-Trimethoxybenzene",1.795532595001831,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_131,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.8747348987339023,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_132,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_132,2-Bromo-5-chloropyridine,2.0366941126400953,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_132,4-Bromo-2-nitrobenzoic acid,1.111044997065353,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_132,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3606209859639116,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_132,"3,6-Dimethylcarbazole",10.870220583549917,0.23382599711701604,eluted
+moses-quadratic-0.01,Experiment_132,"1,3,5-Trimethoxybenzene",1.795532595001831,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_132,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.8747348987339023,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_133,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_133,2-Bromo-5-chloropyridine,2.0366941126400953,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_133,4-Bromo-2-nitrobenzoic acid,1.111044997065353,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_133,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3606209859639116,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_133,"3,6-Dimethylcarbazole",10.870220583549917,0.23382599711701604,eluted
+moses-quadratic-0.01,Experiment_133,"1,3,5-Trimethoxybenzene",1.795532595001831,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_133,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.8747348987339023,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_134,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_134,2-Bromo-5-chloropyridine,5.241340965211472,0.12386873256496929,eluted
+moses-quadratic-0.01,Experiment_134,4-Bromo-2-nitrobenzoic acid,2.825395655210476,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_134,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.986071706952053,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_134,"3,6-Dimethylcarbazole",8.850910933625416,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_134,"1,3,5-Trimethoxybenzene",6.977240800119357,0.15767357094869383,eluted
+moses-quadratic-0.01,Experiment_134,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.16015014677231,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_136,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_136,2-Bromo-5-chloropyridine,0.8913833291336267,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_136,4-Bromo-2-nitrobenzoic acid,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_136,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_136,"3,6-Dimethylcarbazole",1.200269328610674,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_136,"1,3,5-Trimethoxybenzene",0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_136,3-Chloro-benzo[B]thiophene-2-carboxylic acid,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_145,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_145,2-Bromo-5-chloropyridine,4.982092226794624,0.1003592241010413,eluted
+moses-quadratic-0.01,Experiment_145,4-Bromo-2-nitrobenzoic acid,2.8990397045445695,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_145,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.5551658842404175,0.09303003706224254,eluted
+moses-quadratic-0.01,Experiment_145,"3,6-Dimethylcarbazole",11.814578346300213,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_145,"1,3,5-Trimethoxybenzene",6.088778067741533,0.10506669627079503,eluted
+moses-quadratic-0.01,Experiment_145,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.512299105565769,0.10977442354706769,eluted
+moses-quadratic-0.01,Experiment_147,Terpyridine,0.9013833333333129,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_147,2-Bromo-5-chloropyridine,7.035190941783412,0.1312578359761539,eluted
+moses-quadratic-0.01,Experiment_147,4-Bromo-2-nitrobenzoic acid,4.456761110057771,0.08831512917507064,eluted
+moses-quadratic-0.01,Experiment_147,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,10.69399022143876,0.11356548751157884,eluted
+moses-quadratic-0.01,Experiment_147,"3,6-Dimethylcarbazole",12.331383386436736,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_147,"1,3,5-Trimethoxybenzene",9.263776566050721,0.13584915645923887,eluted
+moses-quadratic-0.01,Experiment_147,3-Chloro-benzo[B]thiophene-2-carboxylic acid,11.486137634444281,0.1338656717619071,eluted
+moses-quadratic-0.01,Experiment_148,Terpyridine,0.921383333333708,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_148,2-Bromo-5-chloropyridine,6.282634453954484,0.10396778172710627,eluted
+moses-quadratic-0.01,Experiment_148,4-Bromo-2-nitrobenzoic acid,4.131983089813522,0.07349536447424329,eluted
+moses-quadratic-0.01,Experiment_148,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.248229111637196,0.07599944791852188,eluted
+moses-quadratic-0.01,Experiment_148,"3,6-Dimethylcarbazole",11.012741951046255,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_148,"1,3,5-Trimethoxybenzene",7.66645992699043,0.09650361909470617,eluted
+moses-quadratic-0.01,Experiment_148,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.978488848658811,0.08992136235795868,eluted
+moses-quadratic-0.01,Experiment_151,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_151,2-Bromo-5-chloropyridine,5.211910856029984,0.10904686774181634,eluted
+moses-quadratic-0.01,Experiment_151,4-Bromo-2-nitrobenzoic acid,2.993192916037069,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_151,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.293063413342423,0.11018769310466812,eluted
+moses-quadratic-0.01,Experiment_151,"3,6-Dimethylcarbazole",8.261383790195744,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_151,"1,3,5-Trimethoxybenzene",6.560710414081706,0.11963723645527316,eluted
+moses-quadratic-0.01,Experiment_151,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.782150785699951,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_170,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_170,2-Bromo-5-chloropyridine,4.940554111024213,0.12280948791621725,eluted
+moses-quadratic-0.01,Experiment_170,4-Bromo-2-nitrobenzoic acid,2.569073455929387,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_170,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.64487361917623,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_170,"3,6-Dimethylcarbazole",8.12136859512402,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_170,"1,3,5-Trimethoxybenzene",6.410659246544476,0.07772623763484808,eluted
+moses-quadratic-0.01,Experiment_170,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.879690022955437,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_174,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_174,2-Bromo-5-chloropyridine,4.4367608408042205,0.10919763196903974,eluted
+moses-quadratic-0.01,Experiment_174,4-Bromo-2-nitrobenzoic acid,2.2869342172401423,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_174,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.137647136275459,0.14996180913844992,eluted
+moses-quadratic-0.01,Experiment_174,"3,6-Dimethylcarbazole",8.051383333333334,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_174,"1,3,5-Trimethoxybenzene",5.566626232699285,0.13693392658252687,eluted
+moses-quadratic-0.01,Experiment_174,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.617523633862745,0.12194986993506693,eluted
+moses-quadratic-0.01,Experiment_183,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_183,2-Bromo-5-chloropyridine,2.0366941126400953,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_183,4-Bromo-2-nitrobenzoic acid,1.111044997065353,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_183,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3606209859639116,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_183,"3,6-Dimethylcarbazole",10.870220583549917,0.23382599711701604,eluted
+moses-quadratic-0.01,Experiment_183,"1,3,5-Trimethoxybenzene",1.795532595001831,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_183,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.8747348987339023,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_184,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_184,2-Bromo-5-chloropyridine,6.018428737284269,0.12490346951208854,eluted
+moses-quadratic-0.01,Experiment_184,4-Bromo-2-nitrobenzoic acid,3.5447836497153102,0.07666466884693764,eluted
+moses-quadratic-0.01,Experiment_184,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.272631134908778,0.1297513807620496,eluted
+moses-quadratic-0.01,Experiment_184,"3,6-Dimethylcarbazole",12.16297284430752,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_184,"1,3,5-Trimethoxybenzene",7.936600258941641,0.14042555622824981,eluted
+moses-quadratic-0.01,Experiment_184,3-Chloro-benzo[B]thiophene-2-carboxylic acid,10.240816695837093,0.15139298634816004,eluted
+moses-quadratic-0.01,Experiment_187,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_187,2-Bromo-5-chloropyridine,3.655527758964606,0.08192619642133356,eluted
+moses-quadratic-0.01,Experiment_187,4-Bromo-2-nitrobenzoic acid,1.9432319534782032,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_187,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.926756720391651,0.07824011910205025,eluted
+moses-quadratic-0.01,Experiment_187,"3,6-Dimethylcarbazole",7.301328008969257,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_187,"1,3,5-Trimethoxybenzene",4.092679455544273,0.08656304965190882,eluted
+moses-quadratic-0.01,Experiment_187,3-Chloro-benzo[B]thiophene-2-carboxylic acid,5.01321536305725,0.09856587613209983,eluted
+moses-quadratic-0.01,Experiment_188,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_188,2-Bromo-5-chloropyridine,4.919071647084357,0.1009150084565791,eluted
+moses-quadratic-0.01,Experiment_188,4-Bromo-2-nitrobenzoic acid,2.830685899439147,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_188,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.49634215976163,0.09627830358203879,eluted
+moses-quadratic-0.01,Experiment_188,"3,6-Dimethylcarbazole",10.287845037641372,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_188,"1,3,5-Trimethoxybenzene",6.02369932136688,0.10718049675022014,eluted
+moses-quadratic-0.01,Experiment_188,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.315942134850113,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_193,Terpyridine,0.8313833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_193,2-Bromo-5-chloropyridine,3.3242031154668252,0.08161444203126675,eluted
+moses-quadratic-0.01,Experiment_193,4-Bromo-2-nitrobenzoic acid,1.6789413591238327,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_193,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.2641341874246295,0.08007761158939078,eluted
+moses-quadratic-0.01,Experiment_193,"3,6-Dimethylcarbazole",7.201891061765682,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_193,"1,3,5-Trimethoxybenzene",3.6190567743984094,0.08911209266710987,eluted
+moses-quadratic-0.01,Experiment_193,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.514863383555808,0.11195110272913285,eluted
+moses-quadratic-0.01,Experiment_195,Terpyridine,0.8613833333333338,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_195,2-Bromo-5-chloropyridine,5.579113204826021,0.08972381758848828,eluted
+moses-quadratic-0.01,Experiment_195,4-Bromo-2-nitrobenzoic acid,3.662141476001566,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_195,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.841893491732426,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_195,"3,6-Dimethylcarbazole",11.934169078624906,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_195,"1,3,5-Trimethoxybenzene",6.559514926341472,0.08094787964944125,eluted
+moses-quadratic-0.01,Experiment_195,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.538886849955984,0.07492738000463914,eluted
+moses-quadratic-0.01,Experiment_196,Terpyridine,1.0513773574389633,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_196,2-Bromo-5-chloropyridine,6.2765231890882545,0.09745553195453707,eluted
+moses-quadratic-0.01,Experiment_196,4-Bromo-2-nitrobenzoic acid,4.236500628428586,0.07081880589815373,eluted
+moses-quadratic-0.01,Experiment_196,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.937607907048511,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_196,"3,6-Dimethylcarbazole",10.560388560041963,0.07064460135092848,eluted
+moses-quadratic-0.01,Experiment_196,"1,3,5-Trimethoxybenzene",7.502326720326991,0.08700686272231392,eluted
+moses-quadratic-0.01,Experiment_196,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.622951456327407,0.07948930649814745,eluted
+moses-quadratic-0.002,Experiment_124,Terpyridine,1.2210709419412986,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_124,2-Bromo-5-chloropyridine,3.7316338566625573,0.06379918984521282,eluted
+moses-quadratic-0.002,Experiment_124,4-Bromo-2-nitrobenzoic acid,2.38780609928183,0.04158464675102112,eluted
+moses-quadratic-0.002,Experiment_124,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.7434148343717997,0.04632912061197871,eluted
+moses-quadratic-0.002,Experiment_124,"3,6-Dimethylcarbazole",9.261935502437371,0.08276167607311312,eluted
+moses-quadratic-0.002,Experiment_124,"1,3,5-Trimethoxybenzene",3.954905954223679,0.05709731885722422,eluted
+moses-quadratic-0.002,Experiment_124,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.378791747716883,0.05502567695169492,eluted
+moses-quadratic-0.002,Experiment_128,Terpyridine,0.9850708101451293,0.02292298475392428,eluted
+moses-quadratic-0.002,Experiment_128,2-Bromo-5-chloropyridine,5.970615600467001,0.13399191119329995,eluted
+moses-quadratic-0.002,Experiment_128,4-Bromo-2-nitrobenzoic acid,3.4901884394088185,0.08148758457422699,eluted
+moses-quadratic-0.002,Experiment_128,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.199323855683993,0.14322739922801583,eluted
+moses-quadratic-0.002,Experiment_128,"3,6-Dimethylcarbazole",9.935073069302488,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_128,"1,3,5-Trimethoxybenzene",7.905021327597603,0.15220833012121088,eluted
+moses-quadratic-0.002,Experiment_128,3-Chloro-benzo[B]thiophene-2-carboxylic acid,9.58466765497641,0.014704530025220132,eluted
+moses-quadratic-0.002,Experiment_131,Terpyridine,0.8150709419377224,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_131,2-Bromo-5-chloropyridine,2.0336344199377248,0.05101804896315465,eluted
+moses-quadratic-0.002,Experiment_131,4-Bromo-2-nitrobenzoic acid,1.110179833586947,0.02668496570229367,eluted
+moses-quadratic-0.002,Experiment_131,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3699220073724607,0.03333421945297878,eluted
+moses-quadratic-0.002,Experiment_131,"3,6-Dimethylcarbazole",10.817809361028072,0.24918401709700372,eluted
+moses-quadratic-0.002,Experiment_131,"1,3,5-Trimethoxybenzene",1.8218377800549934,0.04519436574239257,eluted
+moses-quadratic-0.002,Experiment_131,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9263898946271814,0.047623249951807535,eluted
+moses-quadratic-0.002,Experiment_132,Terpyridine,0.8150709419377224,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_132,2-Bromo-5-chloropyridine,2.0336344199377248,0.05101804896315465,eluted
+moses-quadratic-0.002,Experiment_132,4-Bromo-2-nitrobenzoic acid,1.110179833586947,0.02668496570229367,eluted
+moses-quadratic-0.002,Experiment_132,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3699220073724607,0.03333421945297878,eluted
+moses-quadratic-0.002,Experiment_132,"3,6-Dimethylcarbazole",10.817809361028072,0.24918401709700372,eluted
+moses-quadratic-0.002,Experiment_132,"1,3,5-Trimethoxybenzene",1.8218377800549934,0.04519436574239257,eluted
+moses-quadratic-0.002,Experiment_132,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9263898946271814,0.047623249951807535,eluted
+moses-quadratic-0.002,Experiment_133,Terpyridine,0.8150709419377224,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_133,2-Bromo-5-chloropyridine,2.0336344199377248,0.05101804896315465,eluted
+moses-quadratic-0.002,Experiment_133,4-Bromo-2-nitrobenzoic acid,1.110179833586947,0.02668496570229367,eluted
+moses-quadratic-0.002,Experiment_133,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3699220073724607,0.03333421945297878,eluted
+moses-quadratic-0.002,Experiment_133,"3,6-Dimethylcarbazole",10.817809361028072,0.24918401709700372,eluted
+moses-quadratic-0.002,Experiment_133,"1,3,5-Trimethoxybenzene",1.8218377800549934,0.04519436574239257,eluted
+moses-quadratic-0.002,Experiment_133,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9263898946271814,0.047623249951807535,eluted
+moses-quadratic-0.002,Experiment_134,Terpyridine,0.8710709419377225,0.020133156827188626,eluted
+moses-quadratic-0.002,Experiment_134,2-Bromo-5-chloropyridine,5.237172754066749,0.13232454475281466,eluted
+moses-quadratic-0.002,Experiment_134,4-Bromo-2-nitrobenzoic acid,2.8263219600166325,0.0713829852913406,eluted
+moses-quadratic-0.002,Experiment_134,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.964711312501215,0.035254846317917685,eluted
+moses-quadratic-0.002,Experiment_134,"3,6-Dimethylcarbazole",8.83997579832912,0.015612475408371466,eluted
+moses-quadratic-0.002,Experiment_134,"1,3,5-Trimethoxybenzene",6.973171453373022,0.16839850263602063,eluted
+moses-quadratic-0.002,Experiment_134,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.15040860662016,0.018954502926094137,eluted
+moses-quadratic-0.002,Experiment_136,Terpyridine,0.8150709419377224,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_136,2-Bromo-5-chloropyridine,0.8808457568574448,0.020403852167892454,eluted
+moses-quadratic-0.002,Experiment_136,4-Bromo-2-nitrobenzoic acid,0.8150709419377224,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_136,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,0.8150709419377224,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_136,"3,6-Dimethylcarbazole",1.1990192301833098,0.028222609221725033,eluted
+moses-quadratic-0.002,Experiment_136,"1,3,5-Trimethoxybenzene",0.8290709419377225,0.017861242398079905,eluted
+moses-quadratic-0.002,Experiment_136,3-Chloro-benzo[B]thiophene-2-carboxylic acid,0.8230709419377225,0.018006944243124347,eluted
+moses-quadratic-0.002,Experiment_145,Terpyridine,0.9013280278778795,0.020642277085410828,eluted
+moses-quadratic-0.002,Experiment_145,2-Bromo-5-chloropyridine,4.976863580751137,0.10716985121663986,eluted
+moses-quadratic-0.002,Experiment_145,4-Bromo-2-nitrobenzoic acid,2.8977928750141286,0.06553785534889932,eluted
+moses-quadratic-0.002,Experiment_145,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.521108515537823,0.09986487402646074,eluted
+moses-quadratic-0.002,Experiment_145,"3,6-Dimethylcarbazole",11.80509293277734,0.018256850472691266,eluted
+moses-quadratic-0.002,Experiment_145,"1,3,5-Trimethoxybenzene",6.083719533199111,0.11229570335551671,eluted
+moses-quadratic-0.002,Experiment_145,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.479414298673791,0.11823758373663874,eluted
+moses-quadratic-0.002,Experiment_147,Terpyridine,1.3817450199113488,0.03088835823903052,eluted
+moses-quadratic-0.002,Experiment_147,2-Bromo-5-chloropyridine,7.02640636370904,0.1401791710741355,eluted
+moses-quadratic-0.002,Experiment_147,4-Bromo-2-nitrobenzoic acid,4.437727166545083,0.09430891134053764,eluted
+moses-quadratic-0.002,Experiment_147,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,10.622594522983498,0.12235984384686624,eluted
+moses-quadratic-0.002,Experiment_147,"3,6-Dimethylcarbazole",12.323070941944085,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_147,"1,3,5-Trimethoxybenzene",9.272371867299578,0.14469047974994564,eluted
+moses-quadratic-0.002,Experiment_147,3-Chloro-benzo[B]thiophene-2-carboxylic acid,11.417583340513751,0.14418435788035658,eluted
+moses-quadratic-0.002,Experiment_148,Terpyridine,1.3981102315344656,0.029247068186162333,eluted
+moses-quadratic-0.002,Experiment_148,2-Bromo-5-chloropyridine,6.27458816546721,0.11101894943877391,eluted
+moses-quadratic-0.002,Experiment_148,4-Bromo-2-nitrobenzoic acid,4.11774187069676,0.07860359982591734,eluted
+moses-quadratic-0.002,Experiment_148,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.214283761327783,0.08198295425296348,eluted
+moses-quadratic-0.002,Experiment_148,"3,6-Dimethylcarbazole",11.004242171635168,0.022865588230120172,eluted
+moses-quadratic-0.002,Experiment_148,"1,3,5-Trimethoxybenzene",7.666764727425283,0.10301689326695453,eluted
+moses-quadratic-0.002,Experiment_148,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.951331090658531,0.09741508618562228,eluted
+moses-quadratic-0.002,Experiment_151,Terpyridine,0.9067004203047451,0.02095591211184231,eluted
+moses-quadratic-0.002,Experiment_151,2-Bromo-5-chloropyridine,5.206707983209293,0.11645858942598951,eluted
+moses-quadratic-0.002,Experiment_151,4-Bromo-2-nitrobenzoic acid,2.9915371464596623,0.06960895317740842,eluted
+moses-quadratic-0.002,Experiment_151,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.245418479574204,0.11812315997052616,eluted
+moses-quadratic-0.002,Experiment_151,"3,6-Dimethylcarbazole",8.253050601314046,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_151,"1,3,5-Trimethoxybenzene",6.555684193063088,0.127773930087627,eluted
+moses-quadratic-0.002,Experiment_151,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.770899550872951,0.018176709414555764,eluted
+moses-quadratic-0.002,Experiment_170,Terpyridine,0.8490709419377225,0.019401236592365232,eluted
+moses-quadratic-0.002,Experiment_170,2-Bromo-5-chloropyridine,4.937369843502569,0.13122179960031896,eluted
+moses-quadratic-0.002,Experiment_170,4-Bromo-2-nitrobenzoic acid,2.572393564197222,0.0667887031915696,eluted
+moses-quadratic-0.002,Experiment_170,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.6286163170846395,0.02882812954875123,eluted
+moses-quadratic-0.002,Experiment_170,"3,6-Dimethylcarbazole",8.113049289887607,0.02211176996273125,eluted
+moses-quadratic-0.002,Experiment_170,"1,3,5-Trimethoxybenzene",6.408227663468265,0.08007239567739383,eluted
+moses-quadratic-0.002,Experiment_170,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.8744662230447835,0.025232649276251965,eluted
+moses-quadratic-0.002,Experiment_174,Terpyridine,0.8350709419377225,0.018573995806598336,eluted
+moses-quadratic-0.002,Experiment_174,2-Bromo-5-chloropyridine,4.4341498519619575,0.11668384593887159,eluted
+moses-quadratic-0.002,Experiment_174,4-Bromo-2-nitrobenzoic acid,2.291580048244498,0.0589034157632983,eluted
+moses-quadratic-0.002,Experiment_174,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.092020522548876,0.1591938577534288,eluted
+moses-quadratic-0.002,Experiment_174,"3,6-Dimethylcarbazole",8.041070942282007,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_174,"1,3,5-Trimethoxybenzene",5.562497954181362,0.14629077394172438,eluted
+moses-quadratic-0.002,Experiment_174,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.619894274989064,0.1136694603127747,eluted
+moses-quadratic-0.002,Experiment_183,Terpyridine,0.8150709419377224,0.014128920270185696,eluted
+moses-quadratic-0.002,Experiment_183,2-Bromo-5-chloropyridine,2.0336344199377248,0.05101804896315465,eluted
+moses-quadratic-0.002,Experiment_183,4-Bromo-2-nitrobenzoic acid,1.110179833586947,0.02668496570229367,eluted
+moses-quadratic-0.002,Experiment_183,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.3699220073724607,0.03333421945297878,eluted
+moses-quadratic-0.002,Experiment_183,"3,6-Dimethylcarbazole",10.817809361028072,0.24918401709700372,eluted
+moses-quadratic-0.002,Experiment_183,"1,3,5-Trimethoxybenzene",1.8218377800549934,0.04519436574239257,eluted
+moses-quadratic-0.002,Experiment_183,3-Chloro-benzo[B]thiophene-2-carboxylic acid,1.9263898946271814,0.047623249951807535,eluted
+moses-quadratic-0.002,Experiment_184,Terpyridine,0.9990722445733746,0.023223832627749904,eluted
+moses-quadratic-0.002,Experiment_184,2-Bromo-5-chloropyridine,6.011944282079062,0.133406545136414,eluted
+moses-quadratic-0.002,Experiment_184,4-Bromo-2-nitrobenzoic acid,3.537504343734885,0.08190172665029109,eluted
+moses-quadratic-0.002,Experiment_184,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.197624566812774,0.13920095944545363,eluted
+moses-quadratic-0.002,Experiment_184,"3,6-Dimethylcarbazole",12.154854000512717,0.031709665061114486,eluted
+moses-quadratic-0.002,Experiment_184,"1,3,5-Trimethoxybenzene",7.936539300461814,0.14981698274100158,eluted
+moses-quadratic-0.002,Experiment_184,3-Chloro-benzo[B]thiophene-2-carboxylic acid,10.163404285717135,0.16241254103128155,eluted
+moses-quadratic-0.002,Experiment_187,Terpyridine,0.8250709419377225,0.017420024467999253,eluted
+moses-quadratic-0.002,Experiment_187,2-Bromo-5-chloropyridine,3.652472754693142,0.08750317534529677,eluted
+moses-quadratic-0.002,Experiment_187,4-Bromo-2-nitrobenzoic acid,1.9474754325107324,0.04712717147517215,eluted
+moses-quadratic-0.002,Experiment_187,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.9228724748200294,0.08379268338194762,eluted
+moses-quadratic-0.002,Experiment_187,"3,6-Dimethylcarbazole",7.293091645381603,0.027504113063234956,eluted
+moses-quadratic-0.002,Experiment_187,"1,3,5-Trimethoxybenzene",4.094951096283439,0.09271037826597572,eluted
+moses-quadratic-0.002,Experiment_187,3-Chloro-benzo[B]thiophene-2-carboxylic acid,5.016494059902831,0.10602262631988955,eluted
+moses-quadratic-0.002,Experiment_188,Terpyridine,0.8910708460082971,0.02054188243474634,eluted
+moses-quadratic-0.002,Experiment_188,2-Bromo-5-chloropyridine,4.914068894907998,0.10777973751159509,eluted
+moses-quadratic-0.002,Experiment_188,4-Bromo-2-nitrobenzoic acid,2.830140464760711,0.06488815706157504,eluted
+moses-quadratic-0.002,Experiment_188,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.4615194689771975,0.10329061430591062,eluted
+moses-quadratic-0.002,Experiment_188,"3,6-Dimethylcarbazole",10.278124765041055,0.0410593954596866,eluted
+moses-quadratic-0.002,Experiment_188,"1,3,5-Trimethoxybenzene",6.018495025408389,0.11453001532529908,eluted
+moses-quadratic-0.002,Experiment_188,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.295839756649783,0.07251480756963559,eluted
+moses-quadratic-0.002,Experiment_193,Terpyridine,,,invalid_time
+moses-quadratic-0.002,Experiment_193,2-Bromo-5-chloropyridine,3.3223900620162112,0.08721707837445017,eluted
+moses-quadratic-0.002,Experiment_193,4-Bromo-2-nitrobenzoic acid,1.6837998747037928,0.04257351426155416,eluted
+moses-quadratic-0.002,Experiment_193,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.27117103182637,0.08581790008802476,eluted
+moses-quadratic-0.002,Experiment_193,"3,6-Dimethylcarbazole",7.192919352432681,0.01765998248567805,eluted
+moses-quadratic-0.002,Experiment_193,"1,3,5-Trimethoxybenzene",3.6281169914325453,0.09554309800358549,eluted
+moses-quadratic-0.002,Experiment_193,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.532798344283293,0.12017876752199018,eluted
+moses-quadratic-0.002,Experiment_195,Terpyridine,1.2222427713093538,0.025806612166339674,eluted
+moses-quadratic-0.002,Experiment_195,2-Bromo-5-chloropyridine,5.571761553916836,0.095806499281024,eluted
+moses-quadratic-0.002,Experiment_195,4-Bromo-2-nitrobenzoic acid,3.6528187191807078,0.06795062104619684,eluted
+moses-quadratic-0.002,Experiment_195,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.8197343192087505,0.06854089215690745,eluted
+moses-quadratic-0.002,Experiment_195,"3,6-Dimethylcarbazole",11.92318544880975,0.03152614672065645,eluted
+moses-quadratic-0.002,Experiment_195,"1,3,5-Trimethoxybenzene",6.557698636208734,0.08661130131602678,eluted
+moses-quadratic-0.002,Experiment_195,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.52615886261881,0.08134062310959356,eluted
+moses-quadratic-0.002,Experiment_196,Terpyridine,1.5631891175528672,0.030500346424817436,eluted
+moses-quadratic-0.002,Experiment_196,2-Bromo-5-chloropyridine,6.268246883634994,0.10406783093662576,eluted
+moses-quadratic-0.002,Experiment_196,4-Bromo-2-nitrobenzoic acid,4.221393923401121,0.07578924025571565,eluted
+moses-quadratic-0.002,Experiment_196,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.9103131692949855,0.07244958736229201,eluted
+moses-quadratic-0.002,Experiment_196,"3,6-Dimethylcarbazole",10.551500037492083,0.02413987448721835,eluted
+moses-quadratic-0.002,Experiment_196,"1,3,5-Trimethoxybenzene",7.502858011643951,0.09293690775294941,eluted
+moses-quadratic-0.002,Experiment_196,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.604519500168308,0.08624766745666869,eluted
+moses-neue-kuss-0.01,Experiment_124,Terpyridine,0.9793233214680966,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_124,2-Bromo-5-chloropyridine,3.3885083560682236,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_124,4-Bromo-2-nitrobenzoic acid,2.080959485349914,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_124,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.3189376559371406,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_124,"3,6-Dimethylcarbazole",8.243370158759499,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_124,"1,3,5-Trimethoxybenzene",4.181197989868089,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_124,3-Chloro-benzo[B]thiophene-2-carboxylic acid,5.564004863468728,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_128,Terpyridine,1.0958522164362317,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_128,2-Bromo-5-chloropyridine,6.15244480556328,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_128,4-Bromo-2-nitrobenzoic acid,3.4650919613334588,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_128,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.627215163504582,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_128,"3,6-Dimethylcarbazole",8.698393754428775,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_128,"1,3,5-Trimethoxybenzene",6.691096061609527,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_128,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.83182109486254,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_131,Terpyridine,0.5051759166846788,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_131,2-Bromo-5-chloropyridine,2.082294948670006,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_131,4-Bromo-2-nitrobenzoic acid,0.9192719229824216,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_131,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4181123889301732,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_131,"3,6-Dimethylcarbazole",10.315222635891505,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_131,"1,3,5-Trimethoxybenzene",2.9974246016291817,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_131,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.599904640255204,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_132,Terpyridine,0.5051759166846788,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_132,2-Bromo-5-chloropyridine,2.082294948670006,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_132,4-Bromo-2-nitrobenzoic acid,0.9192719229824216,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_132,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4181123889301732,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_132,"3,6-Dimethylcarbazole",10.315222635891505,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_132,"1,3,5-Trimethoxybenzene",2.9974246016291817,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_132,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.599904640255204,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_133,Terpyridine,0.5051759166846788,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_133,2-Bromo-5-chloropyridine,2.082294948670006,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_133,4-Bromo-2-nitrobenzoic acid,0.9192719229824216,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_133,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4181123889301732,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_133,"3,6-Dimethylcarbazole",10.315222635891505,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_133,"1,3,5-Trimethoxybenzene",2.9974246016291817,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_133,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.599904640255204,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_134,Terpyridine,0.90401501751275,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_134,2-Bromo-5-chloropyridine,5.172356729483347,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_134,4-Bromo-2-nitrobenzoic acid,2.9163240087884192,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_134,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,5.489004067254595,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_134,"3,6-Dimethylcarbazole",7.496664207453254,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_134,"1,3,5-Trimethoxybenzene",5.721743520040572,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_134,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.84134520683371,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_136,Terpyridine,0.37438126886821427,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_136,2-Bromo-5-chloropyridine,1.008245324110492,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_136,4-Bromo-2-nitrobenzoic acid,0.1761783230175678,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_136,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,0.21764271021996803,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_136,"3,6-Dimethylcarbazole",1.7694734486641719,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_136,"1,3,5-Trimethoxybenzene",1.5794373546815907,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_136,3-Chloro-benzo[B]thiophene-2-carboxylic acid,2.6097340127486115,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_145,Terpyridine,0.9442801699969904,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_145,2-Bromo-5-chloropyridine,5.036504990328576,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_145,4-Bromo-2-nitrobenzoic acid,2.783306639045222,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_145,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.204855686424984,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_145,"3,6-Dimethylcarbazole",10.188817066791685,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_145,"1,3,5-Trimethoxybenzene",6.0958768984621265,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_145,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.827476808745599,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_147,Terpyridine,1.443009784999525,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_147,2-Bromo-5-chloropyridine,7.662555026533067,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_147,4-Bromo-2-nitrobenzoic acid,4.298575903801065,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_147,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.678156433055857,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_147,"3,6-Dimethylcarbazole",10.424802551639791,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_147,"1,3,5-Trimethoxybenzene",8.284197255354071,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_147,3-Chloro-benzo[B]thiophene-2-carboxylic acid,9.530363557608442,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_148,Terpyridine,1.3967659158133905,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_148,2-Bromo-5-chloropyridine,6.347363133630491,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_148,4-Bromo-2-nitrobenzoic acid,3.7996372097252666,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_148,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.339891520997302,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_148,"3,6-Dimethylcarbazole",9.427010657356,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_148,"1,3,5-Trimethoxybenzene",7.074221887835673,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_148,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.309099444804023,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_151,Terpyridine,0.9622219457253427,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_151,2-Bromo-5-chloropyridine,4.9783590399340545,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_151,4-Bromo-2-nitrobenzoic acid,2.9285932361541356,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_151,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,5.302013744706349,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_151,"3,6-Dimethylcarbazole",7.073929442487774,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_151,"1,3,5-Trimethoxybenzene",5.507224115151264,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_151,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.557157684158271,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_170,Terpyridine,0.8405841948154246,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_170,2-Bromo-5-chloropyridine,4.474991619290114,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_170,4-Bromo-2-nitrobenzoic acid,2.6971080751629417,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_170,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,4.675444215407073,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_170,"3,6-Dimethylcarbazole",7.2756793127853525,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_170,"1,3,5-Trimethoxybenzene",5.0660569154644595,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_170,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.310730966336621,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_174,Terpyridine,0.7783983715980948,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_174,2-Bromo-5-chloropyridine,4.526553704302822,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_174,4-Bromo-2-nitrobenzoic acid,2.3741571347684665,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_174,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,4.943111957725404,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_174,"3,6-Dimethylcarbazole",6.92869615084526,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_174,"1,3,5-Trimethoxybenzene",5.153976055406582,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_174,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.2256939790279935,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_183,Terpyridine,0.5051759166846788,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_183,2-Bromo-5-chloropyridine,2.082294948670006,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_183,4-Bromo-2-nitrobenzoic acid,0.9192719229824216,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_183,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.4181123889301732,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_183,"3,6-Dimethylcarbazole",10.315222635891505,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_183,"1,3,5-Trimethoxybenzene",2.9974246016291817,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_183,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.599904640255204,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_184,Terpyridine,1.112174151199316,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_184,2-Bromo-5-chloropyridine,6.530763361275204,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_184,4-Bromo-2-nitrobenzoic acid,3.49899611992877,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_184,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.754218848645254,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_184,"3,6-Dimethylcarbazole",10.555945205914993,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_184,"1,3,5-Trimethoxybenzene",7.318739672867784,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_184,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.722478433900262,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_187,Terpyridine,0.7044940161067567,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_187,2-Bromo-5-chloropyridine,3.3862892181914463,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_187,4-Bromo-2-nitrobenzoic acid,1.890407219741669,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_187,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.5171635494397764,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_187,"3,6-Dimethylcarbazole",6.507707170680112,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_187,"1,3,5-Trimethoxybenzene",4.071193793507823,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_187,3-Chloro-benzo[B]thiophene-2-carboxylic acid,5.254019576319924,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_188,Terpyridine,0.9236907943849579,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_188,2-Bromo-5-chloropyridine,4.77256321856337,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_188,4-Bromo-2-nitrobenzoic acid,2.734506477365461,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_188,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,5.384631327449854,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_188,"3,6-Dimethylcarbazole",9.029737407545985,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_188,"1,3,5-Trimethoxybenzene",5.525171927931501,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_188,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.912819685471234,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_193,Terpyridine,0.6444231098659879,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_193,2-Bromo-5-chloropyridine,3.339093360500719,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_193,4-Bromo-2-nitrobenzoic acid,1.6776440975190419,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_193,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.509570700272187,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_193,"3,6-Dimethylcarbazole",6.216911316951088,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_193,"1,3,5-Trimethoxybenzene",4.087060686070149,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_193,3-Chloro-benzo[B]thiophene-2-carboxylic acid,5.24164515217596,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_195,Terpyridine,1.2438593604037818,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_195,2-Bromo-5-chloropyridine,5.413786312059948,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_195,4-Bromo-2-nitrobenzoic acid,3.2998349313101443,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_195,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.151150592993574,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_195,"3,6-Dimethylcarbazole",10.003245704256061,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_195,"1,3,5-Trimethoxybenzene",6.278776740945266,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_195,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.841403370418667,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_196,Terpyridine,1.4794999645043736,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_196,2-Bromo-5-chloropyridine,6.137571710881976,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_196,4-Bromo-2-nitrobenzoic acid,3.8326312937000684,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_196,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.734532848474183,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_196,"3,6-Dimethylcarbazole",9.022753893350476,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_196,"1,3,5-Trimethoxybenzene",6.744179400347596,0.07064460135092848,eluted
+moses-neue-kuss-0.01,Experiment_196,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.97909231411488,0.07064460135092848,eluted
+moses-neue-kuss-0.002,Experiment_124,Terpyridine,0.9854642479883556,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_124,2-Bromo-5-chloropyridine,3.6146664323419415,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_124,4-Bromo-2-nitrobenzoic acid,2.2833683476832047,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_124,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.7269141766327705,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_124,"3,6-Dimethylcarbazole",8.949489016854661,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_124,"1,3,5-Trimethoxybenzene",3.936538829817357,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_124,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.2959245648377475,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_128,Terpyridine,0.9856561804642515,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_128,2-Bromo-5-chloropyridine,6.1404320651645685,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_128,4-Bromo-2-nitrobenzoic acid,3.4663571930212984,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_128,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.775076537021034,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_128,"3,6-Dimethylcarbazole",10.01227738303988,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_128,"1,3,5-Trimethoxybenzene",7.768450736352602,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_128,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.991208530971974,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_131,Terpyridine,0.7323031042134021,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_131,2-Bromo-5-chloropyridine,2.3195051241784226,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_131,4-Bromo-2-nitrobenzoic acid,1.2175256413762605,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_131,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.625288585851001,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_131,"3,6-Dimethylcarbazole",10.013699066260337,0.020483578417717405,eluted
+moses-neue-kuss-0.002,Experiment_131,"1,3,5-Trimethoxybenzene",2.256139958753908,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_131,3-Chloro-benzo[B]thiophene-2-carboxylic acid,2.243580537218456,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_132,Terpyridine,0.7323031042134021,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_132,2-Bromo-5-chloropyridine,2.3195051241784226,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_132,4-Bromo-2-nitrobenzoic acid,1.2175256413762605,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_132,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.625288585851001,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_132,"3,6-Dimethylcarbazole",10.013699066260337,0.020483578417717405,eluted
+moses-neue-kuss-0.002,Experiment_132,"1,3,5-Trimethoxybenzene",2.256139958753908,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_132,3-Chloro-benzo[B]thiophene-2-carboxylic acid,2.243580537218456,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_133,Terpyridine,0.7323031042134021,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_133,2-Bromo-5-chloropyridine,2.3195051241784226,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_133,4-Bromo-2-nitrobenzoic acid,1.2175256413762605,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_133,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.625288585851001,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_133,"3,6-Dimethylcarbazole",10.013699066260337,0.020483578417717405,eluted
+moses-neue-kuss-0.002,Experiment_133,"1,3,5-Trimethoxybenzene",2.256139958753908,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_133,3-Chloro-benzo[B]thiophene-2-carboxylic acid,2.243580537218456,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_134,Terpyridine,0.9037010483098146,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_134,2-Bromo-5-chloropyridine,5.319042105896011,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_134,4-Bromo-2-nitrobenzoic acid,2.830278648269206,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_134,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.410861265440215,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_134,"3,6-Dimethylcarbazole",8.699434637970054,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_134,"1,3,5-Trimethoxybenzene",6.752327703100002,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_134,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.631058450722696,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_136,Terpyridine,0.7568956045466992,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_136,2-Bromo-5-chloropyridine,1.4720264554297333,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_136,4-Bromo-2-nitrobenzoic acid,0.6632854738486031,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_136,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,0.3895414098281997,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_136,"3,6-Dimethylcarbazole",1.6124839023823254,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_136,"1,3,5-Trimethoxybenzene",0.8378534900157899,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_136,3-Chloro-benzo[B]thiophene-2-carboxylic acid,0.634313601753205,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_145,Terpyridine,0.9251113474663998,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_145,2-Bromo-5-chloropyridine,4.893814814873315,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_145,4-Bromo-2-nitrobenzoic acid,2.8237302798943733,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_145,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.641307672969174,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_145,"3,6-Dimethylcarbazole",11.803021343032821,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_145,"1,3,5-Trimethoxybenzene",5.962342431835904,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_145,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.509461757612441,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_147,Terpyridine,1.1277631760640856,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_147,2-Bromo-5-chloropyridine,7.480961139990571,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_147,4-Bromo-2-nitrobenzoic acid,4.5102319714023675,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_147,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,10.771411250393415,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_147,"3,6-Dimethylcarbazole",12.341727676001977,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_147,"1,3,5-Trimethoxybenzene",9.16521877997371,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_147,3-Chloro-benzo[B]thiophene-2-carboxylic acid,11.179852041093994,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_148,Terpyridine,1.1235218605949802,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_148,2-Bromo-5-chloropyridine,6.370861162502484,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_148,4-Bromo-2-nitrobenzoic acid,4.053835889524854,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_148,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,8.279477911097906,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_148,"3,6-Dimethylcarbazole",11.175516850476003,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_148,"1,3,5-Trimethoxybenzene",7.49977844122053,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_148,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.985169510545385,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_151,Terpyridine,0.9313622404037739,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_151,2-Bromo-5-chloropyridine,5.180368200031268,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_151,4-Bromo-2-nitrobenzoic acid,2.936247887902031,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_151,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.931392419718308,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_151,"3,6-Dimethylcarbazole",8.123262370130792,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_151,"1,3,5-Trimethoxybenzene",6.377463868372431,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_151,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.1953313186207435,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_170,Terpyridine,0.8761273821511402,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_170,2-Bromo-5-chloropyridine,4.972575852466747,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_170,4-Bromo-2-nitrobenzoic acid,2.604682460066218,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_170,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.1705447135825295,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_170,"3,6-Dimethylcarbazole",8.044456133178214,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_170,"1,3,5-Trimethoxybenzene",5.919582298738163,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_170,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.449859888434899,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_174,Terpyridine,0.8497629184750985,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_174,2-Bromo-5-chloropyridine,4.4347346677847534,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_174,4-Bromo-2-nitrobenzoic acid,2.3324999047575226,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_174,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.421506879962397,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_174,"3,6-Dimethylcarbazole",7.967022884871187,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_174,"1,3,5-Trimethoxybenzene",5.664873189709553,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_174,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.960772503962275,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_183,Terpyridine,0.7323031042134021,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_183,2-Bromo-5-chloropyridine,2.3195051241784226,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_183,4-Bromo-2-nitrobenzoic acid,1.2175256413762605,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_183,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,1.625288585851001,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_183,"3,6-Dimethylcarbazole",10.013699066260337,0.020483578417717405,eluted
+moses-neue-kuss-0.002,Experiment_183,"1,3,5-Trimethoxybenzene",2.256139958753908,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_183,3-Chloro-benzo[B]thiophene-2-carboxylic acid,2.243580537218456,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_184,Terpyridine,0.9926870995260882,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_184,2-Bromo-5-chloropyridine,6.184476730784955,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_184,4-Bromo-2-nitrobenzoic acid,3.5124010913142443,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_184,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,9.462679250519365,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_184,"3,6-Dimethylcarbazole",12.216629173813287,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_184,"1,3,5-Trimethoxybenzene",7.808696350042507,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_184,3-Chloro-benzo[B]thiophene-2-carboxylic acid,10.06405122016603,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_187,Terpyridine,0.8185148975356658,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_187,2-Bromo-5-chloropyridine,3.5926019346734934,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_187,4-Bromo-2-nitrobenzoic acid,1.975957676133216,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_187,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,4.156317265208771,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_187,"3,6-Dimethylcarbazole",7.1573238489431,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_187,"1,3,5-Trimethoxybenzene",4.182593350906476,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_187,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.805792641571818,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_188,Terpyridine,0.9157882056005382,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_188,2-Bromo-5-chloropyridine,4.832382149278149,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_188,4-Bromo-2-nitrobenzoic acid,2.764898553309007,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_188,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.427054102444589,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_188,"3,6-Dimethylcarbazole",10.152169973608578,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_188,"1,3,5-Trimethoxybenzene",5.879869874252676,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_188,3-Chloro-benzo[B]thiophene-2-carboxylic acid,6.987281808391588,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_193,Terpyridine,0.7911330005761652,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_193,2-Bromo-5-chloropyridine,3.3597819670016937,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_193,4-Bromo-2-nitrobenzoic acid,1.778094985214005,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_193,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,3.754636342102066,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_193,"3,6-Dimethylcarbazole",7.024826287515851,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_193,"1,3,5-Trimethoxybenzene",3.926499195603175,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_193,3-Chloro-benzo[B]thiophene-2-carboxylic acid,4.779385354147891,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_195,Terpyridine,1.0642342163539544,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_195,2-Bromo-5-chloropyridine,5.5054431501694046,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_195,4-Bromo-2-nitrobenzoic acid,3.5177124760035876,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_195,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,6.821308571170294,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_195,"3,6-Dimethylcarbazole",11.689172325357653,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_195,"1,3,5-Trimethoxybenzene",6.389399294792276,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_195,3-Chloro-benzo[B]thiophene-2-carboxylic acid,7.478168622872663,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_196,Terpyridine,1.1654175434489413,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_196,2-Bromo-5-chloropyridine,6.337079310408974,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_196,4-Bromo-2-nitrobenzoic acid,4.145321489665789,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_196,1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester,7.911217525588606,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_196,"3,6-Dimethylcarbazole",10.431302163581593,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_196,"1,3,5-Trimethoxybenzene",7.338845474435718,0.014128920270185696,eluted
+moses-neue-kuss-0.002,Experiment_196,3-Chloro-benzo[B]thiophene-2-carboxylic acid,8.40252640871628,0.014128920270185696,eluted

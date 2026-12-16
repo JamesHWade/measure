@@ -63,11 +63,20 @@ Convert back to modeling-ready format:
 }
 }
 
+\section{LC method development}{
+
+Use \code{\link[=measure_retention_fit]{measure_retention_fit()}} and \code{\link[=measure_retention_width_fit]{measure_retention_width_fit()}} to
+learn when a compound elutes and how wide its peak is. With one fit per
+compound, \code{\link[=measure_predict_separation]{measure_predict_separation()}} finds the pair with the lowest
+predicted resolution on a new gradient.
+}
+
 \seealso{
 \itemize{
-\item \code{vignette("measure")} for getting started
-\item \code{vignette("preprocessing")} for detailed technique descriptions
-\item \code{vignette("recipes")} for tidymodels integration
+\item \code{vignette("lc-separation")} for a worked example with seven compounds
+\item \href{https://jameshwade.github.io/measure/dev/articles/tutorial-getting-started.html}{Getting started}
+\item \href{https://jameshwade.github.io/measure/dev/articles/reference-preprocessing.html}{Preprocessing techniques}
+\item \href{https://jameshwade.github.io/measure/dev/articles/howto-tidymodels.html}{Using measure with tidymodels}
 }
 }
 \author{

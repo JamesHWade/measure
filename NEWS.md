@@ -1,5 +1,13 @@
 # measure 0.0.1.9004
 
+* In `vignette("lc-separation")`, use 30 scouting gradients to predict
+  which pair of peaks will be hardest to separate, then check the
+  prediction against the measured peaks (#100).
+
+* `measure_retention_width_fit()` can estimate a constant contribution to
+  peak variance alongside the effective plate count. Use
+  `width_model = "variance-floor"` to fit both from scouting widths (#100).
+
 * Use `loss = "minutes"` in `measure_retention_fit()` to minimize squared
   detector-time errors directly. `measure_retention_timing()` now accepts
   the same model and loss choices for grouped comparisons (#100).

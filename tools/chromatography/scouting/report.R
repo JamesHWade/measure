@@ -2,6 +2,15 @@
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot(length(args) == 1L, dir.exists(args[[1]]))
 out <- normalizePath(args[[1]])
+tutorial <- new.env(parent = globalenv())
+rmarkdown::render(
+  "vignettes/lc-separation.Rmd",
+  output_dir = out,
+  params = list(articles = "./"),
+  envir = tutorial,
+  quiet = TRUE
+)
+
 render_guide <- function(file) {
   analysis <- new.env(parent = globalenv())
   rmarkdown::render(
@@ -97,3 +106,59 @@ write_report(comparison$panels, "model-panels.csv")
 print(comparison$scores)
 print(comparison$transfer_scores)
 print(comparison$panel_scores)
+
+diagnostics <- render_guide("howto-lc-widths.Rmd")
+predictions <- diagnostics$width_predictions
+signals <- diagnostics$uv_check
+# Check both worked examples against the independently verified comparison.
+swaps <- diagnostics$swaps
+first <- swaps[swaps$run_id == "Experiment_124", ]
+second <- swaps[swaps$run_id == "Experiment_187", ]
+stopifnot(
+  nrow(first) == 1L,
+  nrow(second) == 1L,
+  all.equal(
+    tutorial$comparison$resolution,
+    c(first$plates_pred, first$observed)
+  ),
+  all.equal(
+    tutorial$decisions$critical_resolution,
+    c(second$plates_pred, second$floor_pred)
+  ),
+  identical(tutorial$decisions$meets_threshold, c(FALSE, TRUE))
+)
+stopifnot(
+  nrow(predictions) == 350L,
+  !anyDuplicated(predictions[keys]),
+  all(
+    predictions$prediction_status[predictions$status == "observed"] == "eluted"
+  ),
+  nrow(signals) == 9L,
+  !anyDuplicated(signals[c("run_id", "feature_id")]),
+  nrow(diagnostics$swaps) == 12L,
+  !anyDuplicated(diagnostics$swaps$run_id)
+)
+write_report(predictions, "width-checks.csv")
+write_report(signals, "uv-checks.csv")
+write_report(diagnostics$swaps, "width-swaps.csv")
+print(diagnostics$width_scores)
+
+benchmark <- diagnostics$benchmark
+benchmark_panels <- diagnostics$benchmark_panels
+benchmark_scores <- diagnostics$benchmark_scores
+stopifnot(
+  nrow(benchmark) == 1400L,
+  nrow(benchmark_panels) == 200L,
+  nrow(benchmark_scores) == 20L,
+  !anyDuplicated(benchmark[c("candidate_id", keys)]),
+  !anyDuplicated(benchmark_panels[c("candidate_id", "run_id")]),
+  !anyDuplicated(benchmark_scores[c("candidate_id", "split")]),
+  all(table(benchmark$candidate_id) == 140L),
+  all(table(benchmark_panels$candidate_id) == 20L),
+  all(benchmark_scores$observed[benchmark_scores$split == "holdout"] == 101L),
+  all(benchmark_scores$observed[benchmark_scores$split == "repeat"] == 16L)
+)
+write_report(benchmark, "benchmark-peaks.csv")
+write_report(benchmark_panels, "benchmark-panels.csv")
+write_report(benchmark_scores, "benchmark-scores.csv")
+print(benchmark_scores)

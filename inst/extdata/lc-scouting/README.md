@@ -5,7 +5,7 @@ Martin Seifrid, Dennis Fedotov, Tony C Wu, Shi Xuan Leong, Felix
 Strieth-Kalthoff and Alan Aspuru-Guzik (2026), *MoSeS Enables Autonomous
 Chromatography Operation through Programmable Analytical Expertise*, v1,
 [Zenodo 22109729](https://doi.org/10.5281/zenodo.22109729).
-The source and these three derived CSV files are licensed under
+The source and the derived CSV files are licensed under
 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
 
 The source in `results.zip` is
@@ -38,6 +38,24 @@ The remaining rows are simulations and are excluded.
   with a finite, positive value. The dimensionless `source_resolution`
   and `source_critical_resolution` preserve the per-target `peak_resolutions`
   and run-level `critical_resolution`, respectively. Nonfinite values are blank.
+* `uv-windows.csv` contains 699 detector samples from nine annotated
+  peaks. The [window extractor](https://github.com/JamesHWade/measure/blob/main/tools/chromatography/scouting/extract_uv.py)
+  averages the original diode-array signal over 240–280 nm inclusive,
+  in the archive's signal units. Times are in minutes. Selection extends
+  0.02 minutes beyond the rounded start and end from `_analysis.csv`.
+  Join on `run_id` and `feature_id`. The windows cover dimethylcarbazole
+  in the first injection and four repeats, plus both peaks of the limiting
+  target pair in experiments 124 and 187. These windows support a
+  sensitivity analysis only. No refitted widths enter the calibration.
+* `comparators.csv` holds **new model predictions** calculated from the
+  first 30 distinct programs. The archive provides the inputs. See the
+  [refit instructions](https://github.com/JamesHWade/measure/tree/main/tools/chromatography/scouting#external-comparators).
+  The two `neue-kuss-` cases use the common fixed clock. The six
+  `moses-` cases use the upstream simulator, with the simulation step
+  in minutes in the suffix. Each predicts all seven targets on 20 runs.
+  Times and FWHMs are in minutes. `not_eluted` denotes an infinite time,
+  `invalid_time` a numerical failure, and `invalid_width` a finite time
+  without a usable width. Blank predictions are retained for scoring.
 
 The study software [records fitted UV widths and calls a fitted-peak
 resolution routine](https://github.com/fsk-lab/lcbo/blob/35098fb88e19cdc0786ed416dec92aa9f833cc2f/lcbo/routines/experiment.py#L130-L175).
@@ -50,6 +68,6 @@ unresolved assignments. The exact software revision used for collection
 is unverified. The example calculates Gaussian resolution separately using
 only the seven targets.
 
-No chromatograms, spectra or instrument calibration records are included.
+No full chromatograms, spectra or instrument calibration records are included.
 The software example uses declared assumptions for the timing constants
 and temperature. The study authors have not endorsed these changes.

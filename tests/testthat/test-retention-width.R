@@ -186,3 +186,87 @@ test_that("quadratic widths use the same retention law throughout the gradient",
   expect_equal(panel$peaks$curvature, c(NA, 3), tolerance = 1e-6)
   expect_equal(panel$peaks$fwhm_min[[2]], expected, tolerance = 1e-6)
 })
+
+test_that("an additive variance preserves retention and censoring across panels", {
+  input <- width_fixture()
+  t <- input$observations$location - 0.125
+  input$observations$fwhm_min <- sqrt(8 * log(2) * t^2 / 10000 + 0.03^2)
+  retention <- do.call(measure_retention_fit, input)
+  fit <- measure_retention_width_fit(retention, width_model = "variance-floor")
+  expect_equal(tidy(fit)$term, c("effective_plates", "floor_fwhm"))
+  expect_equal(fit$effective_plates, 10000, tolerance = 1e-6)
+  expect_equal(summary(fit)$floor_fwhm, 0.03, tolerance = 1e-6)
+  expect_output(print(fit), "FWHM floor")
+  expect_equal(
+    tidy(fit, "runs")$predicted_fwhm,
+    input$observations$fwhm_min,
+    tolerance = 1e-6
+  )
+
+  test <- list(width_method("new", 0.41), width_method("short", 0.2, end = 1))
+  pred <- predict(fit, test)
+  times <- predict(retention, test)
+  expect_identical(pred[names(times)], times)
+  expected <- sqrt(
+    8 * log(2) * (times$retention_time - 0.125)^2 / 10000 + 0.03^2
+  )
+  expect_equal(pred$fwhm_min, expected, tolerance = 1e-6)
+  expect_identical(pred$fwhm_std_error[[2]], NA_real_)
+  expect_identical(pred$width_extrapolated, c(FALSE, NA))
+
+  input$observations$analyte_id <- "other"
+  legacy <- measure_retention_width_fit(do.call(measure_retention_fit, input))
+  panel <- measure_predict_separation(
+    list(fit, legacy),
+    test[[1]],
+    c("other", "target")
+  )
+  expect_identical(
+    panel$peaks$width_model,
+    c("constant-plates/1", "variance-floor/1")
+  )
+  expect_equal(panel$peaks$floor_fwhm, c(NA, 0.03), tolerance = 1e-6)
+  expect_equal(panel$peaks$fwhm_min[[2]], expected[[1]], tolerance = 1e-6)
+})
+
+test_that("width uncertainty includes the covariance of both contributions", {
+  input <- width_fixture()
+  t <- input$observations$location - 0.125
+  input$observations$fwhm_min <- sqrt(8 * log(2) * t^2 / 10000 + 0.03^2) *
+    exp(c(0.015, -0.02, 0.03, -0.01))
+  fit <- measure_retention_width_fit(
+    do.call(measure_retention_fit, input),
+    width_model = "variance-floor"
+  )
+  rows <- tidy(fit, "runs")
+  column <- rows$nominal_fwhm^2 / fit$effective_plates
+  b <- fit$floor_fwhm
+  expect_gt(b, 0)
+  jac <- cbind(column, b) / rows$predicted_fwhm^2
+  cov <- solve(crossprod(jac)) * sum(rows$log_width_residual^2) / 2
+  expect_equal(
+    tidy(fit)$std.error,
+    sqrt(diag(cov)) * c(2 * fit$effective_plates, 1),
+    ignore_attr = TRUE
+  )
+  pred <- predict(fit, width_method("new", 0.37))
+  d <- c(pred$fwhm_min^2 - b^2, b) / pred$fwhm_min
+  expect_equal(pred$fwhm_std_error, sqrt(drop(d %*% cov %*% d)))
+})
+
+test_that("zero floor gives the existing conditional prediction exactly", {
+  input <- width_fixture()
+  t <- input$observations$location - 0.125
+  input$observations$fwhm_min <- 0.02 * t^1.05
+  fit <- do.call(measure_retention_fit, input)
+  base <- measure_retention_width_fit(fit)
+  nested <- measure_retention_width_fit(fit, width_model = "variance-floor")
+  expect_identical(nested$floor_fwhm, 0)
+  expect_identical(tidy(nested)$std.error[[2]], NA_real_)
+  expect_identical(nested$diagnostics, base$diagnostics)
+  test <- width_method("new", 0.41)
+  expect_identical(
+    predict(nested, test)$fwhm_std_error,
+    predict(base, test)$fwhm_std_error
+  )
+})

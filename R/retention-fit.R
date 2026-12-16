@@ -108,6 +108,11 @@
 #'   requested method in input order, including the acquisition limit,
 #'   model status, time and standard error in minutes.
 #'
+#' @seealso
+#' Use [measure_retention_width_fit()] to add peak widths to a retention
+#' fit. For an example that follows seven compounds from scouting runs to
+#' a new gradient, see `vignette("lc-separation")`.
+#'
 #' @examples
 #' scout <- function(id, b) {
 #'   program <- measure_gradient_program(
