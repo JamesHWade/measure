@@ -24,13 +24,14 @@ is at least 1.5. You can pick a different cutoff for your own analysis.
 
 ## Read the scouting runs
 
-The data come with measure. One file describes the gradients. The other
-two give the times and widths of the peaks the authors assigned to each
-compound.
+The data come with measure. Start with three files that describe the
+gradients and give the times and widths of the peaks the authors assigned
+to each compound.
 
 ```{r data, message = FALSE}
 library(measure)
 library(dplyr)
+library(ggplot2)
 
 folder <- system.file("extdata", "lc-scouting", package = "measure", mustWork = TRUE)
 read_scout <- function(file) {
@@ -57,9 +58,8 @@ below gives the fraction of acetonitrile (`B`) at a particular time in
 minutes. Between rows the fraction changes linearly.
 
 ```{r gradient}
-knots |>
-  filter(run_id == "Experiment_124") |>
-  select(time, B, flow_rate)
+pump <- filter(knots, run_id == "Experiment_124")
+select(pump, time, B, flow_rate)
 ```
 
 ## When does the solvent reach the column?
@@ -67,6 +67,20 @@ knots |>
 The pump starts at about 9% acetonitrile and reaches 28% after half a
 minute. What's entering the column then? If the solvent takes a minute
 to get there, the column is still getting 9%.
+
+```{r inlet, echo = FALSE, fig.width = 6.8, fig.height = 2.9, fig.alt = "Line chart of acetonitrile percentage against time. The pump ramps from 9% to 28% in the first 30 seconds. With a one-minute delay, the same ramp reaches the column between 60 and 90 seconds."}
+inlet <- bind_rows(slice_head(pump), mutate(pump, time = time + 1))
+bind_rows(Pump = pump, `Column inlet` = inlet, .id = "where") |>
+  ggplot(aes(60 * time, 100 * B, colour = where, linetype = where)) +
+  geom_line(linewidth = 1) +
+  geom_vline(xintercept = 30, colour = "grey45", linetype = 3) +
+  scale_colour_manual(values = c("#006A78", "#AA4619")) +
+  scale_x_continuous(breaks = seq(0, 120, 30)) +
+  coord_cartesian(xlim = c(0, 120), ylim = c(5, 35)) +
+  labs(x = "Time (seconds)", y = "Acetonitrile (%)", colour = NULL, linetype = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top", panel.grid.minor = element_blank())
+```
 
 `measure_gradient_program()` describes the pump settings. We use
 `measure_retention_method()` to add the delay before the column
@@ -202,18 +216,21 @@ Now we can look at the measured peaks from Experiment 124. We'll use
 assumption and cutoff to the authors' times and widths.
 
 ```{r check}
-actual <- observations |>
-  filter(run_id == "Experiment_124") |>
-  transmute(
-    peak_id = feature_id, analyte = analyte_id,
-    location, fwhm = fwhm_min, status
+score_run <- function(id) {
+  actual <- observations |>
+    filter(run_id == id) |>
+    transmute(
+      peak_id = feature_id, analyte = analyte_id,
+      location, fwhm = fwhm_min, status
+    )
+
+  measure_separation_objectives(
+    actual, width_convention = "fwhm", expected_analytes = names(targets),
+    require_complete = TRUE, min_resolution = 1.5
   )
+}
 
-observed <- measure_separation_objectives(
-  actual, width_convention = "fwhm", expected_analytes = names(targets),
-  require_complete = TRUE, min_resolution = 1.5
-)
-
+observed <- score_run("Experiment_124")
 comparison <- bind_rows(
   Predicted = pair, Observed = critical_pair(observed), .id = "source"
 )
@@ -240,27 +257,78 @@ stopifnot(
 We got all seven peaks in the right order and picked the right pair.
 We'd still have turned down a gradient that separated them. Why?
 
-```{r gap, echo = FALSE, fig.width = 6.8, fig.height = 2.3, fig.alt = "Predicted peaks are 5 seconds apart and wider than the observed peaks, which are 11.2 seconds apart. Both peaks arrived later than predicted."}
-library(ggplot2)
-positions <- bind_rows(
-  transmute(comparison, source, peak = analyte_1,
-            time = rt_1, width = width_1),
-  transmute(comparison, source, peak = sub("^.* MIDA", "MIDA", analyte_2),
-            time = rt_2, width = width_2)
-)
-ggplot(positions, aes(60 * time, source, colour = peak)) +
-  geom_segment(aes(x = 60 * (time - width / 2), xend = 60 * (time + width / 2),
-                   yend = source), linewidth = 2.5) +
-  geom_point(shape = 21, fill = "white", size = 2.5, stroke = 1.2) +
-  scale_colour_manual(values = c("#006A78", "#AA4619")) +
-  scale_x_continuous(breaks = seq(265, 285, 5)) +
-  labs(x = "Time at the detector (seconds)", y = NULL, colour = NULL) +
-  theme_minimal(base_size = 12) +
-  theme(legend.position = "top", panel.grid.minor = element_blank())
+Let's look at the chromatogram. The fourth file contains short stretches
+of the UV signal around selected peaks. Each sample averages the signal
+from 240 to 280 nm. The file omits the stretch between these two peaks,
+so we draw a separate line for each `feature_id`.
+
+```{r signal, fig.keep = "none"}
+windows <- read_scout("uv-windows.csv") |>
+  left_join(
+    select(peaks, run_id, feature_id, analyte_id),
+    by = c("run_id", "feature_id"), relationship = "many-to-one"
+  ) |>
+  mutate(peak = sub("^.* MIDA", "MIDA", analyte_id))
+
+chromatogram <- function(id) {
+  windows |>
+    filter(run_id == id) |>
+    ggplot(aes(60 * time_min, uv, group = feature_id, colour = peak)) +
+    geom_line(linewidth = 0.7) +
+    geom_point(size = 1) +
+    labs(x = "Time at the detector (seconds)", y = "UV signal (archive units)",
+         colour = NULL)
+}
+chromatogram("Experiment_124")
 ```
 
-Each dot marks the center of a peak. The bar spans its width at half
-height. Both peaks arrived late. If they'd been late by the same amount,
+```{r paired-plot, include = FALSE}
+plot_pair <- function(id, results) {
+  positions <- bind_rows(
+    transmute(results, source, peak = analyte_1, time = rt_1, width = width_1),
+    transmute(results, source, peak = analyte_2, time = rt_2, width = width_2)
+  ) |>
+    mutate(
+      peak = sub("^.* MIDA", "MIDA", peak),
+      source = factor(source, levels = unique(results$source))
+    )
+  signal <- filter(windows, run_id == id)
+  compounds <- unique(positions$peak)
+  stopifnot(
+    length(compounds) == 2L, setequal(signal$peak, compounds),
+    n_distinct(signal$feature_id) == 2L
+  )
+  colours <- c("MIDA ester" = "#AA4619", "2-Bromo-5-chloropyridine" = "#006A78",
+               "1,3,5-Trimethoxybenzene" = "#006A78")
+  span <- range(signal$time_min, positions$time - positions$width / 2,
+                positions$time + positions$width / 2)
+  axes <- list(
+    scale_x_continuous(limits = 60 * span),
+    scale_colour_manual(values = colours, breaks = compounds),
+    theme_minimal(base_size = 12),
+    theme(panel.grid.minor = element_blank(), legend.position = "top")
+  )
+  trace <- chromatogram(id) + axes +
+    labs(x = NULL) +
+    theme(axis.text.x = element_blank())
+  bars <- ggplot(positions, aes(60 * time, source, colour = peak)) + axes +
+    geom_segment(aes(x = 60 * (time - width / 2), xend = 60 * (time + width / 2),
+                     yend = source), linewidth = 2.5) +
+    geom_point(shape = 21, fill = "white", size = 2.5, stroke = 1.2) +
+    labs(x = "Time at the detector (seconds)", y = NULL) +
+    theme(legend.position = "none")
+  patchwork::wrap_plots(trace, bars, ncol = 1, heights = c(3, nrow(results) / 1.6))
+}
+```
+
+```{r gap, echo = FALSE, fig.width = 6.8, fig.height = 4.3, fig.alt = "Experiment 124. Two UV traces peak at 272 and 283 seconds with a gap in coverage between them. On the same time axis, the predicted peaks are earlier, wider and only 5 seconds apart."}
+plot_pair("Experiment_124", comparison)
+```
+
+The small dots are detector readings. Below them, each open circle marks
+a peak center and the bar spans its width at half height.
+
+Both peaks arrived late. If they'd been late by the same amount,
 the gap would have stayed the same. But the MIDA ester arrived about
 six seconds later *relative to its neighbor*, more than doubling the
 gap. Both peaks were also narrower than predicted.
@@ -280,13 +348,11 @@ other <- methods[["Experiment_187"]]
 with_floor <- lapply(
   fits, measure_retention_width_fit, width_model = "variance-floor"
 )
-predict_other <- function(models) {
-  measure_predict_separation(models, other, names(targets))$summary
-}
-decisions <- bind_rows(
-  Plates = predict_other(plates), Floor = predict_other(with_floor),
-  .id = "model"
+by_model <- list(
+  Plates = measure_predict_separation(plates, other, names(targets)),
+  Floor = measure_predict_separation(with_floor, other, names(targets))
 )
+decisions <- bind_rows(lapply(by_model, `[[`, "summary"), .id = "model")
 decisions |>
   transmute(
     model, resolution = sprintf("%.2f", critical_resolution), meets_threshold
@@ -302,10 +368,28 @@ round(decisions$critical_resolution, 3)
 
 The two predictions fall on opposite sides of the cutoff. Use
 `meets_threshold` for the comparison. It uses the unrounded value.
-For a result this close, I'd check the peaks on the instrument.
+For a result this close, I'd check the peaks on the instrument. Here's
+what the authors recorded.
+
+```{r check-other}
+measured <- critical_pair(score_run("Experiment_187"))
+measured |> select(analyte_1, analyte_2, resolution)
+```
+
+```{r borderline, echo = FALSE, fig.width = 6.8, fig.height = 4.8, fig.alt = "Experiment 187. The MIDA ester peaks near 233 seconds and trimethoxybenzene near 248 seconds. Both models predict a narrower first peak than the observed width of 7.2 seconds."}
+results <- bind_rows(
+  c(lapply(by_model, critical_pair), list(Observed = measured)), .id = "source"
+)
+plot_pair("Experiment_187", results)
+```
+
+Look at the width of the first peak. Both models give the MIDA ester
+about six seconds at half height. The authors report 7.2 seconds.
+Using their times and widths gives a resolution of
+**`r round(measured$resolution, 2)`**, below our cutoff.
 
 The [width analysis](`r params$articles`howto-lc-widths.html)
-shows what happened on Experiment 187. To see how much the choice of
+shows how to check those widths against the UV signal. To see how much the choice of
 model matters across all 16 new gradients, compare the
 [timing assumptions](`r params$articles`howto-lc-timing.html)
 and [retention models](`r params$articles`howto-lc-models.html).

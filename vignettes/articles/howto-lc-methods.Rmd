@@ -14,6 +14,8 @@ The analyst supplies both the planned and reported programs.
 
 ```{r setup, message=FALSE}
 library(measure)
+library(dplyr)
+library(ggplot2)
 ```
 
 ## Reserve time for the whole cycle
@@ -74,8 +76,55 @@ reported <- measure_gradient_program(
 tidy(reported, type = "solvent")
 ```
 
-The solvent table repeats each duration once per solvent. Sum the volumes
-across rows. For elapsed time, use `tidy(reported, type = "resources")`.
+## Compare the full cycle
+
+The solvent table has one row per solvent in each phase. You can add
+the volumes, but adding the durations would count each minute twice.
+Use the resource summary to compare totals.
+
+```{r cycle-resources}
+totals <- bind_rows(
+  Planned = tidy(plan, type = "resources"),
+  Reported = tidy(reported, type = "resources"),
+  .id = "cycle"
+)
+select(totals, cycle, total_instrument_time, total_solvent_volume)
+```
+
+```{r cycle-comparison, echo=FALSE, fig.width=7, fig.height=3.2, fig.alt="Two horizontal time bars show the same gradient and equilibration. Extending the wash from one minute to five takes the cycle from 8.57 to 12.57 minutes, past the ten-minute limit."}
+phases <- bind_rows(
+  Planned = tidy(plan, type = "solvent"),
+  Reported = tidy(reported, type = "solvent"),
+  .id = "cycle"
+) |>
+  distinct(cycle, phase, duration) |>
+  filter(duration > 0) |>
+  mutate(
+    cycle = factor(cycle, levels = c("Reported", "Planned")),
+    phase = factor(phase, levels = c("analysis", "post_flush", "equilibration"))
+  )
+stopifnot(isTRUE(all.equal(
+  summarise(phases, total = sum(duration), .by = cycle)$total,
+  totals$total_instrument_time
+)))
+ggplot(phases, aes(duration, cycle, fill = phase)) +
+  geom_col(position = position_stack(reverse = TRUE), width = 0.6, colour = "white") +
+  geom_text(aes(label = sprintf("%.2f", duration), colour = phase),
+            position = position_stack(vjust = 0.5, reverse = TRUE), size = 3.3) +
+  geom_vline(xintercept = space$max_instrument_time, colour = "#AA4619",
+             linetype = "dashed", linewidth = 0.8) +
+  scale_fill_manual(values = c("#006A78", "#E9B8A4", "#C5DFE1"),
+                    labels = c("Gradient", "Wash", "Equilibration")) +
+  scale_colour_manual(values = c("white", "#1D2E32", "#1D2E32"), guide = "none") +
+  scale_x_continuous(breaks = seq(0, 12, 2)) +
+  labs(x = "Elapsed time (minutes)", y = NULL, fill = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top", panel.grid.major.y = element_blank())
+```
+
+The gradient takes the same time in both runs. The extra four minutes
+of washing take the cycle past the ten-minute limit (dashed line) and
+push solvent use above 6 mL.
 
 ## Keep the separation result and review the decision
 

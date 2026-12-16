@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* Compare measured chromatograms with predicted peak times and widths
+  in `vignette("lc-separation")`. The guides also show how to read an
+  integration window, choose an IR band and inspect MS1 evidence (#277).
+
 * In `vignette("lc-separation")`, use 30 scouting gradients to predict
   which pair of peaks will be hardest to separate, then check the
   prediction against the measured peaks (#100).

@@ -187,6 +187,41 @@ stopifnot(
 )
 ```
 
+The two traces match at every scan. Where did the ten counts at the
+apex come from?
+
+```{r plot-ms1-ambiguity, echo=FALSE, fig.width=7, fig.height=5, fig.alt="Overlapping A1 and B1 traces peak at ten counts after two seconds. The scan below shows two points at m/z 100 with seven and three counts. Both candidates use those same points."}
+ions <- dplyr::bind_rows(competing$traces[c("A::A1", "B::B1")])
+centroids <- tibble::as_tibble(run$scans$.measures[[scan]])
+centroids$shared <- seq_len(nrow(centroids)) %in% points
+
+style <- list(
+  theme_minimal(base_size = 12),
+  theme(panel.grid.minor = element_blank(), legend.position = "none")
+)
+traces <- ggplot(ions, aes(retention_time, value, colour = ion_id)) +
+  geom_line(aes(linetype = ion_id), linewidth = 0.9) +
+  geom_point(aes(shape = ion_id), size = 2.5) +
+  scale_shape_manual(values = c(A1 = 16, B1 = 1)) +
+  scale_colour_manual(values = c(A1 = "#006A78", B1 = "#AA4619")) +
+  annotate("text", x = 3, y = 9, hjust = 0, label = "A1 and B1 overlap") +
+  labs(x = "Retention time (seconds)", y = "Intensity (counts)") +
+  style
+
+sticks <- ggplot(centroids, aes(location, value, colour = shared)) +
+  geom_segment(aes(xend = location, yend = 0), linewidth = 0.8) +
+  geom_point(size = 3) +
+  scale_colour_manual(values = c("FALSE" = "#006A78", "TRUE" = "#AA4619")) +
+  annotate("text", x = 101, y = 7, hjust = 0, label = "Both use these two points") +
+  labs(x = "m/z at the apex", y = "Intensity (counts)") +
+  style
+patchwork::wrap_plots(traces, sticks, ncol = 1)
+```
+
+At m/z 100, one point contributes seven counts and the other contributes
+three. A1 and B1 both use those points. We can measure the peak, but this
+scan can't tell us which candidate produced it.
+
 To save the raw acquisition and parser declaration, pass a new directory
 to `write_measure_acquisition(run, "mixture-bundle")`. Keep the target table,
 threshold and chosen window with your analysis script so you can reproduce
