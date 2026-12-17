@@ -43,6 +43,18 @@ If you’ve found a bug, please file an issue that illustrates the bug with a mi
 *  We use [testthat](https://cran.r-project.org/package=testthat) for unit tests. 
    Contributions with test cases included are easier to accept.  
 
+### Show the measurements
+
+Give readers a look at the signal before you ask them to interpret a
+number. For example, show the area under a peak next to the integration
+result. To explain what a preprocessing step changes, plot the same
+sample before and after and use common axes where the units allow it.
+
+Draw the figure from the data in the example. Label the axes with units,
+identify simulations and predictions, and leave gaps where readings are
+missing. Tell readers what to look for in the plot. Set `fig.alt` in the
+knitr chunk and check the rendered page for legible labels and lines.
+
 ## Code of Conduct
 
 Please note that the measure project is released with a

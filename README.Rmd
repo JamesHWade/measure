@@ -124,6 +124,42 @@ measure includes over 100 recipe steps and analysis functions. The [function ref
 
 ### LC method development
 
+Which peak is tallest? In these two simulated HPLC runs, it's the second
+peak in sample 9 and the fourth in sample 17.
+
+```{r hplc, fig.keep = "none"}
+traces <- hplc_chromatograms |>
+  filter(sample_id %in% c(9, 17))
+
+chromatograms <- ggplot(traces, aes(time_min, absorbance_mAU)) +
+  geom_line(linewidth = 0.6) +
+  facet_wrap(~sample_id, ncol = 1, labeller = as_labeller(\(x) paste("Sample", x))) +
+  labs(x = "Retention time (minutes)", y = "Absorbance (mAU)")
+chromatograms
+```
+
+```{r chromatograms, echo = FALSE, fig.width = 8, fig.height = 4.4, fig.alt = "Two simulated HPLC chromatograms show absorbance in mAU over 15 minutes. The same five peaks appear in each. The tallest is theobromine at 4.2 minutes in sample 9 and epicatechin at 9.1 minutes in sample 17."}
+highest <- traces |>
+  slice_max(absorbance_mAU, n = 1, by = sample_id) |>
+  mutate(compound = if_else(sample_id == 9, "Theobromine", "Epicatechin"))
+chromatograms +
+  aes(colour = factor(sample_id)) +
+  geom_text(aes(label = compound), data = highest, hjust = -0.1) +
+  scale_colour_manual(values = c("#006A78", "#AA4619"), guide = "none") +
+  scale_x_continuous(breaks = 0:15) +
+  theme_minimal(base_size = 12) +
+  theme(
+    strip.text = element_text(hjust = 0, face = "bold"),
+    plot.background = element_rect(fill = "white", colour = NA),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank()
+  )
+```
+
+Theobromine still comes off the column at about 4.2 minutes and
+epicatechin at about 9.1 minutes. Change the solvent gradient, though,
+and even the order can change.
+
 You can use scouting runs to predict when each compound will reach the detector and how wide its peak will be. [Will these peaks separate?](https://jameshwade.github.io/measure/dev/articles/lc-separation.html) walks through a gradient where we predicted the order of all seven peaks correctly and still got the separation wrong.
 
 ## Practice datasets

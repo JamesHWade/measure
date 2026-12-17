@@ -1375,11 +1375,11 @@ assessment_data <- bake(augment_fit, new_data = meats[1:5, ])
 
 #### Integrating a peak next to a filtered neighbor
 
-This synthetic trace contains Gaussians at 3, 6 and 9 minutes on a known
-sloping background. A prominence threshold of 10 excludes the middle peak
-from the peak table. Its signal is still present in the trace. To keep that
-signal out of the other two areas, end each integration window when the
-trace falls within 0.02 signal units of the background.
+This synthetic trace contains Gaussian peaks at 3, 6 and 9 minutes on a
+sloping background. A prominence threshold of 10 removes the middle peak
+from the peak table. What happens to its area? Compare the default bounds
+with windows that end when the trace comes within 0.02 signal units of
+the known background.
 
 ```{r prominence-return-areas}
 time <- seq(0, 12, by = 0.01)
@@ -1389,11 +1389,14 @@ trace <- tibble::tibble(
   sample = "A", time = time,
   signal = background(time) + peak(3, 80) + peak(6, 5) + peak(9, 35)
 )
-integrate_trace <- function(bounds) {
+integrate_trace <- function(bounds, min_prominence = 10) {
   result <- recipe(~ ., data = trace) |>
     update_role(sample, new_role = "id") |>
     step_measure_input_long(signal, location = vars(time)) |>
-    step_measure_peaks_detect(min_prominence = 10, algorithm_params = bounds) |>
+    step_measure_peaks_detect(
+      min_prominence = min_prominence,
+      algorithm_params = bounds
+    ) |>
     step_measure_peaks_integrate(baseline = "local") |>
     prep() |>
     bake(new_data = NULL)
@@ -1403,6 +1406,7 @@ default <- integrate_trace(list())
 bounded <- integrate_trace(list(
   boundary_baseline = background, boundary_tolerance = 0.02
 ))
+
 tibble::tibble(
   time = bounded$location,
   default_area = default$area,
@@ -1410,6 +1414,59 @@ tibble::tibble(
   generating_area = c(80, 35) * 0.1 * sqrt(2 * pi)
 )
 ```
+
+```{r prominence-return-plot, echo=FALSE, fig.width=7, fig.height=5.2, fig.alt="Two views of the same synthetic chromatogram. The default window for the peak at nine minutes also covers the smaller peak at six minutes. The baseline return window excludes it, reducing the shaded area."}
+filtered_peaks <- integrate_trace(list(), min_prominence = 0) |>
+  filter(!location %in% default$location)
+bounds <- bind_rows(
+  `Default bounds` = default, `Baseline return bounds` = bounded,
+  .id = "method"
+) |>
+  mutate(method = factor(method, levels = unique(method)))
+
+# Draw exactly the positive residuals that contribute to each trapezoid.
+ribbons <- trace |>
+  inner_join(bounds, by = join_by(between(time, left_base, right_base)),
+             relationship = "many-to-many") |>
+  arrange(time) |>
+  mutate(
+    baseline = approx(range(time), c(first(signal), last(signal)), time)$y,
+    top = pmax(signal, baseline),
+    .by = c(method, peak_id)
+  )
+areas <- ribbons |>
+  summarise(
+    expected = first(area),
+    drawn = sum(diff(time) * (head(top - baseline, -1) + tail(top - baseline, -1)) / 2),
+    .by = c(method, peak_id)
+  )
+stopifnot(nrow(areas) == nrow(bounds), isTRUE(all.equal(areas$expected, areas$drawn)))
+
+ggplot(trace, aes(time, signal)) +
+  geom_ribbon(data = ribbons, aes(ymin = baseline, ymax = top, group = peak_id),
+              fill = "#B8DCD8") +
+  geom_line(colour = "#006A78", linewidth = 0.7) +
+  geom_vline(data = bounds, aes(xintercept = left_base), colour = "grey55") +
+  geom_vline(data = bounds, aes(xintercept = right_base), colour = "grey55") +
+  geom_line(data = ribbons, aes(y = baseline, group = peak_id),
+            colour = "#AA4619", linetype = "dashed") +
+  geom_point(data = filtered_peaks, aes(location, height), colour = "#AA4619", size = 2.4) +
+  geom_text(data = filtered_peaks, aes(location, height, label = "Filtered peak"),
+            colour = "#AA4619", vjust = -1, size = 3.5) +
+  geom_label(data = filter(bounds, location == 9),
+             aes(location, height, label = sprintf("Area %.2f", area)),
+             vjust = -0.35, size = 3.5, linewidth = 0) +
+  facet_wrap(~method, ncol = 1) +
+  scale_x_continuous(breaks = seq(0, 12, 3)) +
+  labs(x = "Time (minutes)", y = "Signal (arbitrary units)") +
+  theme_measure() +
+  theme(panel.grid.major.x = element_blank(), strip.text = element_text(hjust = 0))
+```
+
+Follow the gray lines on either side of the peak at nine minutes. With
+the default bounds, the shaded area includes the small peak at six
+minutes. With the baseline return bounds, it falls outside both windows.
+
 
 The generating area includes the full Gaussian tails. The sampled return
 window omits those tails and local integration subtracts the line through

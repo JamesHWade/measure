@@ -69,6 +69,32 @@ Even the largest range here is only
 **`r round(max(scatter$spread_s), 2)` seconds**. That gives us a useful
 scale for interpreting errors on the new gradients.
 
+Here's what that spread looks like for 3,6-dimethylcarbazole. Keep the
+original times so you can see how far the peak moves. Each line shows
+the mean UV signal from 240 to 280 nm for one injection.
+
+```{r repeat-injections, fig.width=7, fig.height=3.5, fig.alt="Five UV traces on the same detector clock. The peak near 613 seconds in the first injection shifts right by at most 1.2 seconds on the four repeats. The traces have similar heights and widths."}
+read.csv(file.path(folder, "uv-windows.csv")) |>
+  inner_join(
+    filter(peaks, run_id %in% repeat_ids, analyte_id == "3,6-Dimethylcarbazole"),
+    by = c("run_id", "feature_id"), relationship = "many-to-one"
+  ) |>
+  mutate(injection = if_else(run_id == "Experiment_1", "First", "Repeat")) |>
+  ggplot(aes(60 * time_min, uv, group = run_id,
+             colour = injection, linetype = injection)) +
+  geom_line(linewidth = 0.8, alpha = 0.8) +
+  scale_x_continuous(breaks = seq(604, 624, 4)) +
+  scale_colour_manual(values = c("#AA4619", "#006A78")) +
+  scale_linetype_manual(values = c("solid", "longdash")) +
+  labs(x = "Time at the detector (seconds)", y = "UV signal (archive units)",
+       colour = NULL, linetype = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top", panel.grid.minor = element_blank())
+```
+
+The peaks overlap for most of their width. A prediction that's off by
+minutes would put the peak well outside this plot.
+
 ## Compare delays on training programs
 
 Column hold-up contributes to the time a peak takes to reach the detector.

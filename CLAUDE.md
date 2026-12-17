@@ -167,6 +167,13 @@ Some baseline methods use `pybaselines` via reticulate. The Python dependency is
 - All exported functions need `@export` tag
 - S3 methods for validation objects should include `print()`, `summary()`, and `tidy()` methods
 
+## Measurement examples
+
+Show readers the signal behind a result. Plot the example data, label units,
+and distinguish measurements from simulations and predictions. Explain what
+to look for, set `fig.alt`, and inspect the rendered figure. See
+[Show the measurements](.github/CONTRIBUTING.md#show-the-measurements).
+
 ## Linting & Formatting
 
 The project uses two complementary code quality tools:
