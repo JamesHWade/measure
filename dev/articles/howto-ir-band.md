@@ -54,6 +54,31 @@ processed <- recipe(~ ., data = sample) |>
 spectrum <- processed$spectrum[[1]]
 ```
 
+## Locate the band in the spectrum
+
+Start with all 1,868 readings. Look for the tall, narrow peak near 1743
+cm⁻¹. Which of the neighboring peaks will the shaded window include?
+
+``` r
+
+window <- c(1710, 1775)
+ggplot(as_tibble(spectrum), aes(location, value)) +
+  annotate("rect", xmin = window[1], xmax = window[2], ymin = -Inf, ymax = Inf,
+           fill = "#F3D6C9") +
+  geom_line(colour = "#006A78", linewidth = 0.55) +
+  geom_vline(xintercept = window, colour = "#AA4619", linetype = "dashed") +
+  scale_x_reverse() +
+  labs(x = expression(Wavenumber~(cm^{-1})), y = "Absorbance") +
+  theme_minimal(base_size = 12)
+```
+
+![Measured infrared absorbance from 4,000 down to 399 inverse
+centimetres. The shaded interval from 1710 to 1775 isolates a narrow
+peak at 1743.](howto-ir-band_files/figure-html/overview-1.png)
+
+The window isolates the peak, but its ends sit just above zero. Let’s
+zoom in and account for that background.
+
 ## Measure the area above the endpoint line
 
 The recipe computes $`A = -\log_{10}(T)`$. Inside the requested window,
@@ -65,7 +90,6 @@ endpoints without extrapolating to the window edges.
 
 ``` r
 
-window <- c(1710, 1775)
 band_trace <- function(signal, limits) {
   signal |>
     as_tibble() |>
@@ -102,7 +126,7 @@ band_plot <- ggplot(trace, aes(location, value)) +
   geom_line(aes(y = baseline), linetype = "dashed") +
   geom_point(size = 1) +
   scale_x_reverse() +
-  labs(x = "Wavenumber (cm⁻¹)", y = "Absorbance",
+  labs(x = expression(Wavenumber~(cm^{-1})), y = "Absorbance",
        title = "Smart Balance Original Spread", subtitle = "Shading shows the area above the endpoint baseline") +
   theme_minimal(base_size = 12)
 band_plot

@@ -8,6 +8,8 @@ and peaks. The analyst supplies both the planned and reported programs.
 ``` r
 
 library(measure)
+library(dplyr)
+library(ggplot2)
 ```
 
 ## Reserve time for the whole cycle
@@ -94,9 +96,36 @@ tidy(reported, type = "solvent")
     ## 7 equilibration A        0.322 mL              1    min      
     ## 8 equilibration B        0.201 mL              1    min
 
-The solvent table repeats each duration once per solvent. Sum the
-volumes across rows. For elapsed time, use
-`tidy(reported, type = "resources")`.
+## Compare the full cycle
+
+The solvent table has one row per solvent in each phase. You can add the
+volumes, but adding the durations would count each minute twice. Use the
+resource summary to compare totals.
+
+``` r
+
+totals <- bind_rows(
+  Planned = tidy(plan, type = "resources"),
+  Reported = tidy(reported, type = "resources"),
+  .id = "cycle"
+)
+select(totals, cycle, total_instrument_time, total_solvent_volume)
+```
+
+    ## # A tibble: 2 × 3
+    ##   cycle    total_instrument_time total_solvent_volume
+    ##   <chr>                    <dbl>                <dbl>
+    ## 1 Planned                   8.57                 4.49
+    ## 2 Reported                 12.6                  6.58
+
+![Two horizontal time bars show the same gradient and equilibration.
+Extending the wash from one minute to five takes the cycle from 8.57 to
+12.57 minutes, past the ten-minute
+limit.](howto-lc-methods_files/figure-html/cycle-comparison-1.png)
+
+The gradient takes the same time in both runs. The extra four minutes of
+washing take the cycle past the ten-minute limit (dashed line) and push
+solvent use above 6 mL.
 
 ## Keep the separation result and review the decision
 

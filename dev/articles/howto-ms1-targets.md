@@ -67,9 +67,9 @@ copy$record$sources
 ```
 
     ## # A tibble: 1 × 3
-    ##   source_id   source_name           source_sha256                               
-    ##   <chr>       <chr>                 <chr>                                       
-    ## 1 shared-copy file36ca37b29813.mzML e6d2b7cd376e81686680d49b49900244933ac9232dc…
+    ##   source_id   source_name          source_sha256                                
+    ##   <chr>       <chr>                <chr>                                        
+    ## 1 shared-copy file37dfbee7eec.mzML e6d2b7cd376e81686680d49b49900244933ac9232dce…
 
 ``` r
 
@@ -302,6 +302,18 @@ stopifnot(
   identical(points, c(1L, 3L))
 )
 ```
+
+The two traces match at every scan. Where did the ten counts at the apex
+come from?
+
+![Overlapping A1 and B1 traces peak at ten counts after two seconds. The
+scan below shows two points at m/z 100 with seven and three counts. Both
+candidates use those same
+points.](howto-ms1-targets_files/figure-html/plot-ms1-ambiguity-1.png)
+
+At m/z 100, one point contributes seven counts and the other contributes
+three. A1 and B1 both use those points. We can measure the peak, but
+this scan can’t tell us which candidate produced it.
 
 To save the raw acquisition and parser declaration, pass a new directory
 to `write_measure_acquisition(run, "mixture-bundle")`. Keep the target

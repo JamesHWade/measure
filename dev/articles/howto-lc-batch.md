@@ -1,10 +1,9 @@
 # How-to: quantify an externally calibrated scalar chromatography batch
 
-How do you carry a batch of scalar detector chromatograms from a raw
-file to reported concentrations with full provenance, QC verification,
-and explicit flags for missing, interfered, and out-of-range injections?
-This guide walks through one 13-injection externally calibrated HPLC-UV
-numerical control batch included with the package.
+Which samples can you report a concentration for? We’ll use a simulated
+batch of 13 HPLC-UV injections to go from chromatograms to
+concentrations, check the calibration and flag samples that need a
+second look.
 
 ``` r
 
@@ -140,6 +139,42 @@ batch
     ##   Range: 5 to 100 mg/L
     ##   Injections: 13 (standards = 5, blanks = 1, qc = 2, unknowns = 5)
     ##   Outcomes: above_uloq=1, blank_ok=1, calibrated=5, interfered_peak=1, missing_peak=1, ok=2, qc_fail=1, qc_pass=1
+
+## Which samples give a concentration?
+
+Count the peaks inside the shaded window in each of these simulated
+chromatograms. All three have a small peak near 3.7 minutes. It’s
+outside the window, so it doesn’t count.
+
+``` r
+
+unknowns <- summary(batch) |>
+  filter(sample_id %in% c("UNK-01", "UNK-04", "UNK-05")) |>
+  select(injection_id, sample_id, peak_count, area, reported_conc, outcome)
+```
+
+![Three simulated UV chromatograms on the same scale. Between 4.8 and
+5.6 minutes, UNK-01 has one peak at 5.20, UNK-04 has none and UNK-05 has
+two at 5.04 and 5.40
+minutes.](howto-lc-batch_files/figure-html/compare-unknowns-1.png)
+
+Only `UNK-01` gives us a single peak to integrate. For `UNK-04` there’s
+no peak in the window. For `UNK-05` we can’t tell which of the two peaks
+belongs to the analyte. Neither sample gets a concentration.
+
+``` r
+
+unknowns
+```
+
+    ## # A tibble: 3 × 6
+    ##   injection_id sample_id peak_count  area reported_conc outcome        
+    ##   <chr>        <chr>          <int> <dbl>         <dbl> <chr>          
+    ## 1 INJ-09       UNK-01             1  51.3          35.0 ok             
+    ## 2 INJ-12       UNK-04             0  NA            NA   missing_peak   
+    ## 3 INJ-13       UNK-05             2  NA            NA   interfered_peak
+
+## Inspect the batch results
 
 Every row in `summary(batch)` carries the injection identity, peak
 bounds, integrated area, calibration revision, estimated in-vial

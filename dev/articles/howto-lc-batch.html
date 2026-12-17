@@ -110,11 +110,10 @@
 
     
     
-<p>How do you carry a batch of scalar detector chromatograms from a raw
-file to reported concentrations with full provenance, QC verification,
-and explicit flags for missing, interfered, and out-of-range injections?
-This guide walks through one 13-injection externally calibrated HPLC-UV
-numerical control batch included with the package.</p>
+<p>Which samples can you report a concentration for? We’ll use a
+simulated batch of 13 HPLC-UV injections to go from chromatograms to
+concentrations, check the calibration and flag samples that need a
+second look.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jameshwade.github.io/measure/">measure</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
@@ -246,12 +245,40 @@ against <code>[5, 100]</code> mg/L before applying
 <span><span class="co">##   Range: 5 to 100 mg/L</span></span>
 <span><span class="co">##   Injections: 13 (standards = 5, blanks = 1, qc = 2, unknowns = 5)</span></span>
 <span><span class="co">##   Outcomes: above_uloq=1, blank_ok=1, calibrated=5, interfered_peak=1, missing_peak=1, ok=2, qc_fail=1, qc_pass=1</span></span></code></pre>
+</div>
+<div class="section level2">
+<h2 id="which-samples-give-a-concentration">Which samples give a concentration?<a class="anchor" aria-label="anchor" href="#which-samples-give-a-concentration"></a>
+</h2>
+<p>Count the peaks inside the shaded window in each of these simulated
+chromatograms. All three have a small peak near 3.7 minutes. It’s
+outside the window, so it doesn’t count.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">unknowns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">batch</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">sample_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"UNK-01"</span>, <span class="st">"UNK-04"</span>, <span class="st">"UNK-05"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">injection_id</span>, <span class="va">sample_id</span>, <span class="va">peak_count</span>, <span class="va">area</span>, <span class="va">reported_conc</span>, <span class="va">outcome</span><span class="op">)</span></span></code></pre></div>
+<p><img src="howto-lc-batch_files/figure-html/compare-unknowns-1.png" class="r-plt" alt="Three simulated UV chromatograms on the same scale. Between 4.8 and 5.6 minutes, UNK-01 has one peak at 5.20, UNK-04 has none and UNK-05 has two at 5.04 and 5.40 minutes." width="672"></p>
+<p>Only <code>UNK-01</code> gives us a single peak to integrate. For
+<code>UNK-04</code> there’s no peak in the window. For
+<code>UNK-05</code> we can’t tell which of the two peaks belongs to the
+analyte. Neither sample gets a concentration.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">unknowns</span></span></code></pre></div>
+<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 3 × 6</span></span></span>
+<span><span class="co">##   injection_id sample_id peak_count  area reported_conc outcome        </span></span>
+<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span> INJ-09       UNK-01             1  51.3          35.0 ok             </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">2</span> INJ-12       UNK-04             0  <span style="color: #BB0000;">NA</span>            <span style="color: #BB0000;">NA</span>   missing_peak   </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">3</span> INJ-13       UNK-05             2  <span style="color: #BB0000;">NA</span>            <span style="color: #BB0000;">NA</span>   interfered_peak</span></span></code></pre>
+</div>
+<div class="section level2">
+<h2 id="inspect-the-batch-results">Inspect the batch results<a class="anchor" aria-label="anchor" href="#inspect-the-batch-results"></a>
+</h2>
 <p>Every row in <code>summary(batch)</code> carries the injection
 identity, peak bounds, integrated area, calibration revision, estimated
 in-vial concentration, dilution-adjusted reported concentration,
 outcome, QC status, and exact CSV source-row bounds for both the
 chromatogram and the integrated peak.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">batch</span><span class="op">)</span></span>
 <span><span class="va">res</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span></span>
@@ -315,10 +342,10 @@ one.</li>
 <div class="section level2">
 <h2 id="inspect-chromatograms-and-calibration">Inspect chromatograms and calibration<a class="anchor" aria-label="anchor" href="#inspect-chromatograms-and-calibration"></a>
 </h2>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">batch</span>, type <span class="op">=</span> <span class="st">"chromatograms"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-batch_files/figure-html/plots-1.png" class="r-plt" alt="Batch UV chromatograms faceted by injection type with the 4.8 to 5.6 minute analyte retention window shaded." width="672"></p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">batch</span>, type <span class="op">=</span> <span class="st">"calibration"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-batch_files/figure-html/cal-plot-1.png" class="r-plt" alt="External linear calibration curve showing the five standards and overlaid QC and unknown responses." width="624"></p>
 </div>
@@ -334,7 +361,7 @@ peak source-row spans.</p>
 <code>lc_batch_control.csv</code> and <code>lc_batch_manifest.csv</code>
 directly from raw bytes and reproduces every quantity. <a href="https://github.com/JamesHWade/measure/blob/main/tools/chromatography/batch-reference.py" class="external-link">Independent
 Python reference</a></p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tol</span> <span class="op">&lt;-</span> <span class="fl">1e-9</span></span>
 <span><span class="va">coefs</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">batch</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
@@ -356,7 +383,7 @@ Python reference</a></p>
 <code><a href="../reference/measure_report_sections.html">measure_report_sections()</a></code>, so
 <code><a href="../reference/render_measure_report.html">render_measure_report()</a></code> packages the method provenance,
 quantitation table, calibration plot, and chromatograms directly:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/render_measure_report.html">render_measure_report</a></span><span class="op">(</span></span>
 <span>  <span class="va">batch</span>,</span>
 <span>  <span class="st">"lc-batch-control-report.html"</span>,</span>

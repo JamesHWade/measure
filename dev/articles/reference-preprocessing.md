@@ -1926,11 +1926,11 @@ shift/scale-invariant models
 
 #### Integrating a peak next to a filtered neighbor
 
-This synthetic trace contains Gaussians at 3, 6 and 9 minutes on a known
-sloping background. A prominence threshold of 10 excludes the middle
-peak from the peak table. Its signal is still present in the trace. To
-keep that signal out of the other two areas, end each integration window
-when the trace falls within 0.02 signal units of the background.
+This synthetic trace contains Gaussian peaks at 3, 6 and 9 minutes on a
+sloping background. A prominence threshold of 10 removes the middle peak
+from the peak table. What happens to its area? Compare the default
+bounds with windows that end when the trace comes within 0.02 signal
+units of the known background.
 
 ``` r
 
@@ -1941,11 +1941,14 @@ trace <- tibble::tibble(
   sample = "A", time = time,
   signal = background(time) + peak(3, 80) + peak(6, 5) + peak(9, 35)
 )
-integrate_trace <- function(bounds) {
+integrate_trace <- function(bounds, min_prominence = 10) {
   result <- recipe(~ ., data = trace) |>
     update_role(sample, new_role = "id") |>
     step_measure_input_long(signal, location = vars(time)) |>
-    step_measure_peaks_detect(min_prominence = 10, algorithm_params = bounds) |>
+    step_measure_peaks_detect(
+      min_prominence = min_prominence,
+      algorithm_params = bounds
+    ) |>
     step_measure_peaks_integrate(baseline = "local") |>
     prep() |>
     bake(new_data = NULL)
@@ -1955,6 +1958,7 @@ default <- integrate_trace(list())
 bounded <- integrate_trace(list(
   boundary_baseline = background, boundary_tolerance = 0.02
 ))
+
 tibble::tibble(
   time = bounded$location,
   default_area = default$area,
@@ -1967,6 +1971,15 @@ tibble::tibble(
 #> 1     3         20.1       20.0            20.1 
 #> 2     9         10.0        8.76            8.77
 ```
+
+![Two views of the same synthetic chromatogram. The default window for
+the peak at nine minutes also covers the smaller peak at six minutes.
+The baseline return window excludes it, reducing the shaded
+area.](reference-preprocessing_files/figure-html/prominence-return-plot-1.png)
+
+Follow the gray lines on either side of the peak at nine minutes. With
+the default bounds, the shaded area includes the small peak at six
+minutes. With the baseline return bounds, it falls outside both windows.
 
 The generating area includes the full Gaussian tails. The sampled return
 window omits those tails and local integration subtracts the line

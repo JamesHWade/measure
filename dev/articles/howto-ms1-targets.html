@@ -166,9 +166,9 @@ structure as well.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">copy</span><span class="op">$</span><span class="va">scans</span>, <span class="va">run</span><span class="op">$</span><span class="va">scans</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">copy</span><span class="op">$</span><span class="va">record</span><span class="op">$</span><span class="va">sources</span></span></code></pre></div>
 <pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 1 × 3</span></span></span>
-<span><span class="co">##   source_id   source_name           source_sha256                               </span></span>
-<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                       </span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">1</span> shared-copy file36ca37b29813.mzML e6d2b7cd376e81686680d49b49900244933ac9232dc…</span></span></code></pre>
+<span><span class="co">##   source_id   source_name          source_sha256                                </span></span>
+<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                        </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span> shared-copy file37dfbee7eec.mzML e6d2b7cd376e81686680d49b49900244933ac9232dce…</span></span></code></pre>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">exchange</span><span class="op">)</span></span></code></pre></div>
 <p>The copy has a new file digest. Its point numbers refer to centroids
@@ -350,6 +350,12 @@ spectrum, including both copies of m/z 100 in their original order.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">competing</span><span class="op">$</span><span class="va">summary</span><span class="op">$</span><span class="va">status</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ambiguous"</span>, <span class="st">"no_evidence"</span>, <span class="st">"ambiguous"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">points</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">3L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>The two traces match at every scan. Where did the ten counts at the
+apex come from?</p>
+<p><img src="howto-ms1-targets_files/figure-html/plot-ms1-ambiguity-1.png" class="r-plt" alt="Overlapping A1 and B1 traces peak at ten counts after two seconds. The scan below shows two points at m/z 100 with seven and three counts. Both candidates use those same points." width="672"></p>
+<p>At m/z 100, one point contributes seven counts and the other
+contributes three. A1 and B1 both use those points. We can measure the
+peak, but this scan can’t tell us which candidate produced it.</p>
 <p>To save the raw acquisition and parser declaration, pass a new
 directory to
 <code>write_measure_acquisition(run, "mixture-bundle")</code>. Keep the

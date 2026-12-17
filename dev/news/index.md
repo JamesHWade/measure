@@ -2,6 +2,12 @@
 
 ## measure 0.0.1.9004
 
+- Compare measured chromatograms with predicted peak times and widths in
+  [`vignette("lc-separation")`](https://jameshwade.github.io/measure/dev/articles/lc-separation.md).
+  The guides also show how to read an integration window, choose an IR
+  band and inspect MS1 evidence
+  ([\#277](https://github.com/JamesHWade/measure/issues/277)).
+
 - In
   [`vignette("lc-separation")`](https://jameshwade.github.io/measure/dev/articles/lc-separation.md),
   use 30 scouting gradients to predict which pair of peaks will be

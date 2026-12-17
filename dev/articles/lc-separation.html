@@ -121,12 +121,13 @@ your own analysis.</p>
 <div class="section level2">
 <h2 id="read-the-scouting-runs">Read the scouting runs<a class="anchor" aria-label="anchor" href="#read-the-scouting-runs"></a>
 </h2>
-<p>The data come with measure. One file describes the gradients. The
-other two give the times and widths of the peaks the authors assigned to
-each compound.</p>
+<p>The data come with measure. Start with three files that describe the
+gradients and give the times and widths of the peaks the authors
+assigned to each compound.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jameshwade.github.io/measure/">measure</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">folder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"lc-scouting"</span>, package <span class="op">=</span> <span class="st">"measure"</span>, mustWork <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">read_scout</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">file</span><span class="op">)</span> <span class="op">{</span></span>
@@ -152,9 +153,8 @@ row below gives the fraction of acetonitrile (<code>B</code>) at a
 particular time in minutes. Between rows the fraction changes
 linearly.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">knots</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">run_id</span> <span class="op">==</span> <span class="st">"Experiment_124"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">B</span>, <span class="va">flow_rate</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">pump</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">knots</span>, <span class="va">run_id</span> <span class="op">==</span> <span class="st">"Experiment_124"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">pump</span>, <span class="va">time</span>, <span class="va">B</span>, <span class="va">flow_rate</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      time          B flow_rate</span></span>
 <span><span class="co">#&gt; 1  0.0000 0.08588681       0.4</span></span>
 <span><span class="co">#&gt; 2  0.5000 0.27948657       0.4</span></span>
@@ -167,6 +167,7 @@ linearly.</p>
 <p>The pump starts at about 9% acetonitrile and reaches 28% after half a
 minute. What’s entering the column then? If the solvent takes a minute
 to get there, the column is still getting 9%.</p>
+<p><img src="lc-separation_files/figure-html/inlet-1.png" class="r-plt" alt="Line chart of acetonitrile percentage against time. The pump ramps from 9% to 28% in the first 30 seconds. With a one-minute delay, the same ramp reaches the column between 60 and 90 seconds." width="652.8"></p>
 <p><code><a href="../reference/measure_gradient_program.html">measure_gradient_program()</a></code> describes the pump settings.
 We use <code><a href="../reference/measure_retention_method.html">measure_retention_method()</a></code> to add the delay before
 the column (<code>dwell_time</code>) and the time the mobile phase takes
@@ -300,18 +301,21 @@ get?</p>
 <code><a href="../reference/measure_separation_objectives.html">measure_separation_objectives()</a></code> to apply the same Gaussian
 peak assumption and cutoff to the authors’ times and widths.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">actual</span> <span class="op">&lt;-</span> <span class="va">observations</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">run_id</span> <span class="op">==</span> <span class="st">"Experiment_124"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span></span>
-<span>    peak_id <span class="op">=</span> <span class="va">feature_id</span>, analyte <span class="op">=</span> <span class="va">analyte_id</span>,</span>
-<span>    <span class="va">location</span>, fwhm <span class="op">=</span> <span class="va">fwhm_min</span>, <span class="va">status</span></span>
+<code class="sourceCode R"><span><span class="va">score_run</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">actual</span> <span class="op">&lt;-</span> <span class="va">observations</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">run_id</span> <span class="op">==</span> <span class="va">id</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span></span>
+<span>      peak_id <span class="op">=</span> <span class="va">feature_id</span>, analyte <span class="op">=</span> <span class="va">analyte_id</span>,</span>
+<span>      <span class="va">location</span>, fwhm <span class="op">=</span> <span class="va">fwhm_min</span>, <span class="va">status</span></span>
+<span>    <span class="op">)</span></span>
+<span></span>
+<span>  <span class="fu"><a href="../reference/measure_separation_objectives.html">measure_separation_objectives</a></span><span class="op">(</span></span>
+<span>    <span class="va">actual</span>, width_convention <span class="op">=</span> <span class="st">"fwhm"</span>, expected_analytes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">targets</span><span class="op">)</span>,</span>
+<span>    require_complete <span class="op">=</span> <span class="cn">TRUE</span>, min_resolution <span class="op">=</span> <span class="fl">1.5</span></span>
 <span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_separation_objectives.html">measure_separation_objectives</a></span><span class="op">(</span></span>
-<span>  <span class="va">actual</span>, width_convention <span class="op">=</span> <span class="st">"fwhm"</span>, expected_analytes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">targets</span><span class="op">)</span>,</span>
-<span>  require_complete <span class="op">=</span> <span class="cn">TRUE</span>, min_resolution <span class="op">=</span> <span class="fl">1.5</span></span>
-<span><span class="op">)</span></span>
-<span></span>
+<span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu">score_run</span><span class="op">(</span><span class="st">"Experiment_124"</span><span class="op">)</span></span>
 <span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
 <span>  Predicted <span class="op">=</span> <span class="va">pair</span>, Observed <span class="op">=</span> <span class="fu">critical_pair</span><span class="op">(</span><span class="va">observed</span><span class="op">)</span>, .id <span class="op">=</span> <span class="st">"source"</span></span>
 <span><span class="op">)</span></span>
@@ -333,10 +337,34 @@ peak assumption and cutoff to the authors’ times and widths.</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Observed  11.2      4.80      2.75</span></span></code></pre></div>
 <p>We got all seven peaks in the right order and picked the right pair.
 We’d still have turned down a gradient that separated them. Why?</p>
-<p><img src="lc-separation_files/figure-html/gap-1.png" class="r-plt" alt="Predicted peaks are 5 seconds apart and wider than the observed peaks, which are 11.2 seconds apart. Both peaks arrived later than predicted." width="652.8"></p>
-<p>Each dot marks the center of a peak. The bar spans its width at half
-height. Both peaks arrived late. If they’d been late by the same amount,
-the gap would have stayed the same. But the MIDA ester arrived about six
+<p>Let’s look at the chromatogram. The fourth file contains short
+stretches of the UV signal around selected peaks. Each sample averages
+the signal from 240 to 280 nm. The file omits the stretch between these
+two peaks, so we draw a separate line for each
+<code>feature_id</code>.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">windows</span> <span class="op">&lt;-</span> <span class="fu">read_scout</span><span class="op">(</span><span class="st">"uv-windows.csv"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">peaks</span>, <span class="va">run_id</span>, <span class="va">feature_id</span>, <span class="va">analyte_id</span><span class="op">)</span>,</span>
+<span>    by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"run_id"</span>, <span class="st">"feature_id"</span><span class="op">)</span>, relationship <span class="op">=</span> <span class="st">"many-to-one"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>peak <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^.* MIDA"</span>, <span class="st">"MIDA"</span>, <span class="va">analyte_id</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">chromatogram</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">windows</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">run_id</span> <span class="op">==</span> <span class="va">id</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="fl">60</span> <span class="op">*</span> <span class="va">time_min</span>, <span class="va">uv</span>, group <span class="op">=</span> <span class="va">feature_id</span>, colour <span class="op">=</span> <span class="va">peak</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Time at the detector (seconds)"</span>, y <span class="op">=</span> <span class="st">"UV signal (archive units)"</span>,</span>
+<span>         colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu">chromatogram</span><span class="op">(</span><span class="st">"Experiment_124"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="lc-separation_files/figure-html/gap-1.png" class="r-plt" alt="Experiment 124. Two UV traces peak at 272 and 283 seconds with a gap in coverage between them. On the same time axis, the predicted peaks are earlier, wider and only 5 seconds apart." width="652.8"></p>
+<p>The small dots are detector readings. Below them, each open circle
+marks a peak center and the bar spans its width at half height.</p>
+<p>Both peaks arrived late. If they’d been late by the same amount, the
+gap would have stayed the same. But the MIDA ester arrived about six
 seconds later <em>relative to its neighbor</em>, more than doubling the
 gap. Both peaks were also narrower than predicted.</p>
 <p>For Gaussian peaks, resolution is <code>sqrt(2 * log(2))</code> times
@@ -350,18 +378,16 @@ widths both increase resolution. Together they took it from 0.89 to
 <p>What would you do with Experiment 187? Try the default width model
 and then let each compound have an extra, constant contribution to peak
 variance. You can reuse the retention fits.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">other</span> <span class="op">&lt;-</span> <span class="va">methods</span><span class="op">[[</span><span class="st">"Experiment_187"</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="va">with_floor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span></span>
 <span>  <span class="va">fits</span>, <span class="va">measure_retention_width_fit</span>, width_model <span class="op">=</span> <span class="st">"variance-floor"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">predict_other</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">models</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/measure_predict_separation.html">measure_predict_separation</a></span><span class="op">(</span><span class="va">models</span>, <span class="va">other</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">targets</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">summary</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">decisions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
-<span>  Plates <span class="op">=</span> <span class="fu">predict_other</span><span class="op">(</span><span class="va">plates</span><span class="op">)</span>, Floor <span class="op">=</span> <span class="fu">predict_other</span><span class="op">(</span><span class="va">with_floor</span><span class="op">)</span>,</span>
-<span>  .id <span class="op">=</span> <span class="st">"model"</span></span>
+<span><span class="va">by_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  Plates <span class="op">=</span> <span class="fu"><a href="../reference/measure_predict_separation.html">measure_predict_separation</a></span><span class="op">(</span><span class="va">plates</span>, <span class="va">other</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">targets</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  Floor <span class="op">=</span> <span class="fu"><a href="../reference/measure_predict_separation.html">measure_predict_separation</a></span><span class="op">(</span><span class="va">with_floor</span>, <span class="va">other</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">targets</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
+<span><span class="va">decisions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">by_model</span>, <span class="va">`[[`</span>, <span class="st">"summary"</span><span class="op">)</span>, .id <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
 <span><span class="va">decisions</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span></span>
 <span>    <span class="va">model</span>, resolution <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.2f"</span>, <span class="va">critical_resolution</span><span class="op">)</span>, <span class="va">meets_threshold</span></span>
@@ -373,16 +399,29 @@ variance. You can reuse the retention fits.</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Floor  1.52       TRUE</span></span></code></pre></div>
 <p>Why does the first row say <code>FALSE</code>? The printed value
 rounds to 1.50. Look at one more decimal place.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">decisions</span><span class="op">$</span><span class="va">critical_resolution</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 1.496 1.519</span></span></code></pre></div>
 <p>The two predictions fall on opposite sides of the cutoff. Use
 <code>meets_threshold</code> for the comparison. It uses the unrounded
-value. For a result this close, I’d check the peaks on the
-instrument.</p>
+value. For a result this close, I’d check the peaks on the instrument.
+Here’s what the authors recorded.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">measured</span> <span class="op">&lt;-</span> <span class="fu">critical_pair</span><span class="op">(</span><span class="fu">score_run</span><span class="op">(</span><span class="st">"Experiment_187"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">measured</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">analyte_1</span>, <span class="va">analyte_2</span>, <span class="va">resolution</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 3</span></span></span>
+<span><span class="co">#&gt;   analyte_1                                              analyte_2    resolution</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                                  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> 1-(p-Toluenesulfonyl)pyrrole-2-boronic acid MIDA ester 1,3,5-Trime…       1.43</span></span></code></pre></div>
+<p><img src="lc-separation_files/figure-html/borderline-1.png" class="r-plt" alt="Experiment 187. The MIDA ester peaks near 233 seconds and trimethoxybenzene near 248 seconds. Both models predict a narrower first peak than the observed width of 7.2 seconds." width="652.8"></p>
+<p>Look at the width of the first peak. Both models give the MIDA ester
+about six seconds at half height. The authors report 7.2 seconds. Using
+their times and widths gives a resolution of <strong>1.43</strong>,
+below our cutoff.</p>
 <p>The <a href="https://jameshwade.github.io/measure/dev/articles/howto-lc-widths.html">width
-analysis</a> shows what happened on Experiment 187. To see how much the
-choice of model matters across all 16 new gradients, compare the <a href="https://jameshwade.github.io/measure/dev/articles/howto-lc-timing.html">timing
+analysis</a> shows how to check those widths against the UV signal. To
+see how much the choice of model matters across all 16 new gradients,
+compare the <a href="https://jameshwade.github.io/measure/dev/articles/howto-lc-timing.html">timing
 assumptions</a> and <a href="https://jameshwade.github.io/measure/dev/articles/howto-lc-models.html">retention
 models</a>. The <a href="https://jameshwade.github.io/measure/dev/articles/howto-lc-retention.html">full
 analysis</a> describes how we derived the tables from the authors’

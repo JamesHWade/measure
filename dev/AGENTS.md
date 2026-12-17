@@ -225,6 +225,14 @@ dependency is configured in DESCRIPTION under `Config/reticulate`.
   [`summary()`](https://rdrr.io/r/base/summary.html), and
   [`tidy()`](https://generics.r-lib.org/reference/tidy.html) methods
 
+## Measurement examples
+
+Show readers the signal behind a result. Plot the example data, label
+units, and distinguish measurements from simulations and predictions.
+Explain what to look for, set `fig.alt`, and inspect the rendered
+figure. See [Show the
+measurements](https://jameshwade.github.io/measure/dev/CONTRIBUTING.html#show-the-measurements).
+
 ## Linting & Formatting
 
 The project uses two complementary code quality tools:

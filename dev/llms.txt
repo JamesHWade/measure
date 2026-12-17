@@ -172,6 +172,30 @@ lists everything; here is how the package is organized:
 
 ### LC method development
 
+Which peak is tallest? In these two simulated HPLC runs, it’s the second
+peak in sample 9 and the fourth in sample 17.
+
+``` r
+
+traces <- hplc_chromatograms |>
+  filter(sample_id %in% c(9, 17))
+
+chromatograms <- ggplot(traces, aes(time_min, absorbance_mAU)) +
+  geom_line(linewidth = 0.6) +
+  facet_wrap(~sample_id, ncol = 1, labeller = as_labeller(\(x) paste("Sample", x))) +
+  labs(x = "Retention time (minutes)", y = "Absorbance (mAU)")
+chromatograms
+```
+
+![Two simulated HPLC chromatograms show absorbance in mAU over 15
+minutes. The same five peaks appear in each. The tallest is theobromine
+at 4.2 minutes in sample 9 and epicatechin at 9.1 minutes in sample
+17.](reference/figures/README-chromatograms-1.png)
+
+Theobromine still comes off the column at about 4.2 minutes and
+epicatechin at about 9.1 minutes. Change the solvent gradient, though,
+and even the order can change.
+
 You can use scouting runs to predict when each compound will reach the
 detector and how wide its peak will be. [Will these peaks
 separate?](https://jameshwade.github.io/measure/dev/articles/lc-separation.html)
