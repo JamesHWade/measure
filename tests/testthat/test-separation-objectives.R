@@ -515,3 +515,185 @@ test_that("comparing resources requires compatible reported evidence", {
     measure_separation_objectives(peaks, method_program = plan)
   )
 })
+
+# Two targets 2 minutes apart with a FWHM of 0.1 minutes each.
+unassigned_panel <- function(..., .n = 2L) {
+  measure_separation_objectives(
+    tibble::tibble(
+      peak_id = c("f2", "f4")[seq_len(.n)],
+      analyte = c("A", "B")[seq_len(.n)],
+      location = c(1, 3)[seq_len(.n)],
+      fwhm = 0.1
+    ),
+    width_convention = "fwhm",
+    expected_analytes = c("A", "B"),
+    require_complete = TRUE,
+    ...
+  )
+}
+unnamed <- function(location, fwhm = 0.1) {
+  tibble::tibble(
+    peak_id = paste0("u", seq_along(location)),
+    location = location,
+    fwhm = fwhm
+  )
+}
+
+test_that("a close unassigned peak is reported without changing the panel", {
+  base <- unassigned_panel()
+  result <- unassigned_panel(unassigned = unnamed(c(0.9, 5)))
+  expect_equal(result$summary$n_unassigned, 2L)
+  expect_equal(
+    result$summary$unassigned_resolution,
+    sqrt(2 * log(2)) * 0.1 / 0.2
+  )
+  expect_equal(result$summary$unassigned_pair, "u1|f2")
+  expect_equal(
+    result$summary$warnings,
+    "unassigned_neighbor_below_min_resolution"
+  )
+  expect_true(result$summary$acceptance_pass)
+
+  evidence <- c("n_unassigned", "unassigned_resolution", "unassigned_pair")
+  shared <- setdiff(names(base$summary), c(evidence, "warnings"))
+  expect_equal(result$summary[shared], base$summary[shared])
+  expect_equal(result$pairs, base$pairs)
+  expect_equal(result$peaks, base$peaks)
+
+  pairs <- tidy(result, "unassigned_pairs")
+  expect_equal(pairs$peak_1, c("u1", "f4"))
+  expect_equal(pairs$peak_2, c("f2", "u2"))
+  expect_equal(pairs$resolved, c(FALSE, TRUE))
+  expect_output(print(result), "Unassigned peaks: 2 .*u1\\|f2, reported only")
+})
+
+test_that("unexamined and undetected unassigned peaks stay distinct", {
+  unexamined <- unassigned_panel()
+  none <- unassigned_panel(unassigned = data.frame(), require_unassigned = TRUE)
+  expect_identical(unexamined$summary$n_unassigned, NA_integer_)
+  expect_null(tidy(unexamined, "unassigned_pairs"))
+  expect_no_match(capture.output(print(unexamined)), "Unassigned")
+
+  expect_identical(none$summary$n_unassigned, 0L)
+  expect_identical(none$summary$unassigned_resolution, NA_real_)
+  expect_equal(nrow(tidy(none, "unassigned_pairs")), 0L)
+  expect_true(none$summary$acceptance_pass)
+})
+
+test_that("requiring unassigned separation changes acceptance only", {
+  close <- unassigned_panel(
+    unassigned = unnamed(0.9),
+    require_unassigned = TRUE
+  )
+  expect_false(close$summary$acceptance_pass)
+  expect_equal(close$summary$status, "fail_unassigned_neighbor")
+  expect_equal(
+    close$summary$tier_score,
+    unassigned_panel()$summary$tier_score
+  )
+
+  # The threshold is inclusive, as it is for the panel.
+  limit <- 1.5 * 0.2 / sqrt(2 * log(2))
+  distant <- unassigned_panel(
+    unassigned = unnamed(1 - limit * (1 + 1e-9)),
+    require_unassigned = TRUE
+  )
+  expect_true(distant$summary$acceptance_pass)
+  expect_equal(distant$summary$unassigned_resolution, 1.5)
+})
+
+test_that("only pairs that include an expected analyte are compared", {
+  # u1 and u2 overlap each other far from either target. u3 sits between
+  # the targets and is compared with both.
+  result <- unassigned_panel(
+    unassigned = unnamed(c(0.30, 0.31, 2)),
+    require_unassigned = TRUE
+  )
+  pairs <- tidy(result, "unassigned_pairs")
+  expect_equal(pairs$peak_1, c("u2", "f2", "u3"))
+  expect_equal(pairs$peak_2, c("f2", "u3", "f4"))
+  expect_true(result$summary$acceptance_pass)
+  expect_equal(
+    result$summary$critical_resolution,
+    unassigned_panel()$summary$critical_resolution
+  )
+
+  coeluting <- unassigned_panel(unassigned = unnamed(3))
+  expect_equal(coeluting$summary$unassigned_resolution, 0)
+})
+
+test_that("an unmeasurable neighbor is unknown unless another is too close", {
+  unknown <- unassigned_panel(
+    unassigned = unnamed(c(0.5, 5), fwhm = c(NA, 0.1)),
+    require_unassigned = TRUE
+  )
+  expect_identical(unknown$summary$unassigned_resolution, NA_real_)
+  expect_equal(unknown$summary$unassigned_pair, "u1|f2")
+  expect_equal(unknown$summary$status, "fail_undefined_resolution")
+  expect_equal(
+    unknown$summary$warnings,
+    "unassigned_neighbor_resolution_unknown"
+  )
+
+  short <- unassigned_panel(
+    unassigned = unnamed(c(0.5, 3.1), fwhm = c(NA, 0.1)),
+    require_unassigned = TRUE
+  )
+  expect_equal(short$summary$unassigned_pair, "f4|u2")
+  expect_equal(short$summary$status, "fail_unassigned_neighbor")
+  expect_match(short$summary$warnings, "below_min_resolution")
+  expect_match(short$summary$warnings, "resolution_unknown")
+})
+
+test_that("a neighbor with an unusable width is unknown, not separated", {
+  for (status in c("censored", "censored_peak", "unresolved", "saturated")) {
+    neighbor <- unnamed(2)
+    neighbor$status <- status
+    result <- unassigned_panel(
+      unassigned = neighbor,
+      require_unassigned = TRUE
+    )
+    # The neighbor keeps its place, so the targets on either side are not
+    # compared across it.
+    pairs <- tidy(result, "unassigned_pairs")
+    expect_equal(pairs$peak_1, c("f2", "u1"))
+    expect_equal(pairs$peak_2, c("u1", "f4"))
+    expect_true(all(is.na(pairs$resolution)))
+    expect_identical(result$summary$unassigned_resolution, NA_real_)
+    expect_equal(result$summary$status, "fail_undefined_resolution")
+    expect_false(result$summary$acceptance_pass)
+  }
+})
+
+test_that("an incomplete panel withholds unassigned comparisons", {
+  result <- unassigned_panel(.n = 1L, unassigned = unnamed(0.9))
+  expect_equal(result$summary$n_unassigned, 1L)
+  expect_identical(result$summary$unassigned_resolution, NA_real_)
+  expect_equal(nrow(tidy(result, "unassigned_pairs")), 0L)
+  expect_equal(
+    result$summary$warnings,
+    "resolution_withheld_require_complete"
+  )
+})
+
+test_that("unassigned peaks are validated before scoring", {
+  expect_snapshot(error = TRUE, {
+    measure_separation_objectives(
+      unnamed(1),
+      width_convention = "fwhm",
+      unassigned = unnamed(2)
+    )
+    unassigned_panel(require_unassigned = TRUE)
+    unassigned_panel(unassigned = data.frame(location = 2))
+    unassigned_panel(unassigned = data.frame(rt = 2, fwhm = 0.1))
+    unassigned_panel(unassigned = unnamed(NA_real_))
+    unassigned_panel(unassigned = dplyr::mutate(unnamed(2), analyte = "C"))
+    unassigned_panel(unassigned = dplyr::mutate(unnamed(2), peak_id = "f2"))
+    unassigned_panel(
+      unassigned = unnamed(9),
+      method_program = measure_gradient_program(
+        data.frame(time = c(0, 5), A = c(1, 0), B = c(0, 1), flow_rate = 1)
+      )
+    )
+  })
+})

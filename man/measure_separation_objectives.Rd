@@ -22,14 +22,20 @@ measure_separation_objectives(
   objective_revision = "obj-v1",
   require_complete = FALSE,
   method_space = NULL,
-  intended_program = NULL
+  intended_program = NULL,
+  unassigned = NULL,
+  require_unassigned = FALSE
 )
 
 \method{print}{measure_separation_objectives}(x, ...)
 
 \method{summary}{measure_separation_objectives}(object, ...)
 
-\method{tidy}{measure_separation_objectives}(x, type = c("summary", "pairs", "peaks", "resources", "comparison"), ...)
+\method{tidy}{measure_separation_objectives}(
+  x,
+  type = c("summary", "pairs", "unassigned_pairs", "peaks", "resources", "comparison"),
+  ...
+)
 }
 \arguments{
 \item{peaks}{A data frame of detected peaks with required \code{location} column
@@ -102,14 +108,31 @@ this run. Supply the reported \code{method_program} in the same time and
 volume units for comparison. Only the reported program drives acceptance.
 Both are declarations supplied by the caller.}
 
+\item{unassigned}{Optional data frame of peaks detected in the same run
+that have no analyte assignment, with the columns described for \code{peaks}.
+Requires \code{require_complete = TRUE}. Each expected analyte is compared
+with the unassigned peaks next to it, and the closest pair is reported
+as \code{unassigned_resolution}. Pairs of two unassigned peaks are ignored.
+Supply a data frame with no rows to record that none were detected.
+\code{NULL} records that they were not examined. Apply any reporting
+threshold before the call. A peak hidden beneath an analyte can't be
+listed here, so a pass doesn't rule out full overlap.}
+
+\item{require_unassigned}{If \code{TRUE}, acceptance also requires
+\code{unassigned_resolution} to reach \code{min_resolution}. An unassigned
+neighbor without a usable width prevents acceptance. By default a close
+or unmeasurable neighbor adds a warning. Neither setting changes
+\code{critical_resolution} or the tier score, which cover the expected
+analytes.}
+
 \item{x}{A \code{measure_separation_objectives} object.}
 
 \item{...}{Additional arguments (unused).}
 
 \item{object}{A \code{measure_separation_objectives} object.}
 
-\item{type}{Table to return: \code{"summary"} (default), \code{"pairs"}, \code{"peaks"},
-\code{"resources"} or \code{"comparison"}.}
+\item{type}{Table to return: \code{"summary"} (default), \code{"pairs"},
+\code{"unassigned_pairs"}, \code{"peaks"}, \code{"resources"} or \code{"comparison"}.}
 }
 \value{
 A \code{measure_separation_objectives} S3 object with components:
@@ -118,9 +141,12 @@ A \code{measure_separation_objectives} S3 object with components:
 target-separation, resource-cost, hard \code{acceptance_pass}, and
 hierarchical \code{tier_1_detection}, \code{tier_2_separation}, \code{tier_3_runtime},
 \code{tier_score} (\verb{[0, 3]}) fields, plus \code{status} and \code{warnings}.
+\code{n_unassigned} is \code{NA} when \code{unassigned} was not supplied.
 \item \code{pairs}: Neighboring-peak pairwise resolution table with widths,
 converted baseline widths, \code{width_convention}, \code{resolution}, \code{resolved},
 and \code{pair_status}.
+\item \code{unassigned_pairs}: The same table for each expected analyte and an
+unassigned peak next to it, or \code{NULL} if \code{unassigned} was not supplied.
 \item \code{peaks}: Ordered, audited peak table with \code{baseline_width},
 \code{valid_for_resolution}, and \code{exclusion_reason}.
 \item \code{resources}: Distinct resource-cost tibble (\code{gradient_runtime},
@@ -178,6 +204,15 @@ obj <- measure_separation_objectives(
 )
 obj
 tidy(obj, type = "pairs")
+
+# A small unnamed peak elutes just before A
+checked <- measure_separation_objectives(
+  peaks,
+  expected_analytes = c("A", "B", "C"),
+  require_complete = TRUE,
+  unassigned = data.frame(peak_id = "unknown-1", location = 2.6, width = 0.4)
+)
+summary(checked)[c("critical_resolution", "unassigned_resolution", "warnings")]
 
 }
 \seealso{

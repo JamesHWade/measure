@@ -69,6 +69,21 @@
 #'   this run. Supply the reported `method_program` in the same time and
 #'   volume units for comparison. Only the reported program drives acceptance.
 #'   Both are declarations supplied by the caller.
+#' @param unassigned Optional data frame of peaks detected in the same run
+#'   that have no analyte assignment, with the columns described for `peaks`.
+#'   Requires `require_complete = TRUE`. Each expected analyte is compared
+#'   with the unassigned peaks next to it, and the closest pair is reported
+#'   as `unassigned_resolution`. Pairs of two unassigned peaks are ignored.
+#'   Supply a data frame with no rows to record that none were detected.
+#'   `NULL` records that they were not examined. Apply any reporting
+#'   threshold before the call. A peak hidden beneath an analyte can't be
+#'   listed here, so a pass doesn't rule out full overlap.
+#' @param require_unassigned If `TRUE`, acceptance also requires
+#'   `unassigned_resolution` to reach `min_resolution`. An unassigned
+#'   neighbor without a usable width prevents acceptance. By default a close
+#'   or unmeasurable neighbor adds a warning. Neither setting changes
+#'   `critical_resolution` or the tier score, which cover the expected
+#'   analytes.
 #' @param min_resolution Configurable critical-resolution acceptance threshold
 #'   (method choice, not universal truth). Default `1.5`.
 #' @param max_count_deficit Configurable peak count deficit tolerance
@@ -91,9 +106,12 @@
 #'     target-separation, resource-cost, hard `acceptance_pass`, and
 #'     hierarchical `tier_1_detection`, `tier_2_separation`, `tier_3_runtime`,
 #'     `tier_score` (`[0, 3]`) fields, plus `status` and `warnings`.
+#'     `n_unassigned` is `NA` when `unassigned` was not supplied.
 #'   - `pairs`: Neighboring-peak pairwise resolution table with widths,
 #'     converted baseline widths, `width_convention`, `resolution`, `resolved`,
 #'     and `pair_status`.
+#'   - `unassigned_pairs`: The same table for each expected analyte and an
+#'     unassigned peak next to it, or `NULL` if `unassigned` was not supplied.
 #'   - `peaks`: Ordered, audited peak table with `baseline_width`,
 #'     `valid_for_resolution`, and `exclusion_reason`.
 #'   - `resources`: Distinct resource-cost tibble (`gradient_runtime`,
@@ -128,6 +146,15 @@
 #' obj
 #' tidy(obj, type = "pairs")
 #'
+#' # A small unnamed peak elutes just before A
+#' checked <- measure_separation_objectives(
+#'   peaks,
+#'   expected_analytes = c("A", "B", "C"),
+#'   require_complete = TRUE,
+#'   unassigned = data.frame(peak_id = "unknown-1", location = 2.6, width = 0.4)
+#' )
+#' summary(checked)[c("critical_resolution", "unassigned_resolution", "warnings")]
+#'
 #' @export
 measure_separation_objectives <- function(
   peaks,
@@ -144,11 +171,15 @@ measure_separation_objectives <- function(
   objective_revision = "obj-v1",
   require_complete = FALSE,
   method_space = NULL,
-  intended_program = NULL
+  intended_program = NULL,
+  unassigned = NULL,
+  require_unassigned = FALSE
 ) {
   width_convention <- rlang::arg_match(width_convention)
   rlang::check_data_frame(peaks)
   rlang::check_bool(require_complete)
+  rlang::check_data_frame(unassigned, allow_null = TRUE)
+  rlang::check_bool(require_unassigned)
   rlang::check_number_decimal(min_resolution, allow_infinite = FALSE)
   if (min_resolution <= 0) {
     cli::cli_abort("{.arg min_resolution} must be positive and finite.")
@@ -184,6 +215,18 @@ measure_separation_objectives <- function(
     cli::cli_abort(
       "{.arg expected_analytes} must be supplied when {.arg require_complete} is TRUE."
     )
+  }
+
+  if (!is.null(unassigned) && !require_complete) {
+    cli::cli_abort(
+      "{.arg unassigned} can only be supplied when {.arg require_complete} is TRUE."
+    )
+  }
+  if (require_unassigned && is.null(unassigned)) {
+    cli::cli_abort(c(
+      "{.arg unassigned} must be supplied when {.arg require_unassigned} is TRUE.",
+      i = "Use a data frame with no rows if no unassigned peaks were detected."
+    ))
   }
 
   if (
@@ -241,8 +284,12 @@ measure_separation_objectives <- function(
 
   # Normalize and audit peak table
   audited <- .audit_objective_peaks(peaks, width_convention)
+  others <- if (!is.null(unassigned)) {
+    .audit_unassigned_peaks(unassigned, audited$peak_id, width_convention)
+  }
   if (!is.null(method_program)) {
-    observed <- audited$location[is.finite(audited$location)]
+    observed <- c(audited$location, others$location)
+    observed <- observed[is.finite(observed)]
     if (
       any(observed < 0 | observed > method_program$resources$analytical_runtime)
     ) {
@@ -277,9 +324,7 @@ measure_separation_objectives <- function(
         "Found duplicate analytes {.val {duplicates}} in {.arg peaks}."
       )
     }
-    censored <- audited$status %in% c("censored", "censored_peak")
-    audited$valid_for_resolution[censored] <- FALSE
-    audited$exclusion_reason[censored] <- "censored"
+    audited <- .exclude_censored_peaks(audited)
     withhold_pairs <- nrow(audited) != length(expected_analytes) ||
       !all(audited$valid_for_resolution)
   }
@@ -376,6 +421,19 @@ measure_separation_objectives <- function(
       "|",
       pairs_tbl$peak_2[[min_i]]
     )
+  }
+
+  # Compare the panel with unassigned peaks as a separate line of evidence.
+  neighbors <- if (!is.null(others)) {
+    .compute_unassigned_separation(
+      pair_eluting,
+      others,
+      width_convention,
+      min_resolution
+    )
+  }
+  if (!is.null(neighbors) && !withhold_pairs) {
+    warn_vec <- c(warn_vec, neighbors$warning)
   }
 
   # Target-specific separation (both left & right neighbors, including edge targets)
@@ -479,8 +537,10 @@ measure_separation_objectives <- function(
   }
 
   tier_score <- tier_1 + tier_2 + tier_3
+  unassigned_satisfied <- !require_unassigned || isTRUE(neighbors$separated)
   acceptance_pass <- isTRUE(detection_satisfied) &&
     isTRUE(sep_satisfied) &&
+    unassigned_satisfied &&
     isTRUE(runtime_satisfied) &&
     (is.null(feasibility) || isTRUE(feasibility$feasible))
 
@@ -502,6 +562,12 @@ measure_separation_objectives <- function(
     "fail_undefined_resolution"
   } else if (!sep_satisfied) {
     "fail_insufficient_resolution"
+  } else if (!unassigned_satisfied) {
+    if (is.na(neighbors$separated)) {
+      "fail_undefined_resolution"
+    } else {
+      "fail_unassigned_neighbor"
+    }
   } else if (!runtime_satisfied) {
     "fail_runtime_exceeded"
   } else {
@@ -520,6 +586,9 @@ measure_separation_objectives <- function(
     resolved_fraction = as.numeric(resolved_fraction),
     critical_resolution = as.numeric(critical_resolution),
     critical_pair = critical_pair,
+    n_unassigned = if (is.null(others)) NA_integer_ else nrow(others),
+    unassigned_resolution = neighbors$resolution %||% NA_real_,
+    unassigned_pair = neighbors$pair %||% NA_character_,
     target_analyte = target_analyte %||% NA_character_,
     target_left_resolution = target_res$left_resolution,
     target_right_resolution = target_res$right_resolution,
@@ -564,6 +633,7 @@ measure_separation_objectives <- function(
     expected_analytes = expected_analytes,
     missing_analytes = missing_analytes,
     require_complete = require_complete,
+    require_unassigned = require_unassigned,
     target_analyte = target_analyte,
     method_revision = method_program$metadata$method_revision,
     program = method_program,
@@ -576,6 +646,7 @@ measure_separation_objectives <- function(
     list(
       summary = summary_tbl,
       pairs = pairs_tbl,
+      unassigned_pairs = neighbors$pairs,
       peaks = audited,
       resources = resources_tbl,
       feasibility = feasibility,
@@ -685,6 +756,24 @@ print.measure_separation_objectives <- function(x, ...) {
     "\n",
     sep = ""
   )
+  if (!is.na(s$n_unassigned)) {
+    cat(
+      "  Unassigned peaks: ",
+      s$n_unassigned,
+      if (!is.na(s$unassigned_pair)) {
+        paste0(
+          " (closest Rs = ",
+          format(s$unassigned_resolution, digits = 5),
+          ", pair: ",
+          s$unassigned_pair,
+          if (m$require_unassigned) ", required" else ", reported only",
+          ")"
+        )
+      },
+      "\n",
+      sep = ""
+    )
+  }
   cat(
     "  Tier score: ",
     format(s$tier_score, digits = 5),
@@ -726,13 +815,20 @@ summary.measure_separation_objectives <- function(object, ...) {
 }
 
 #' @rdname measure_separation_objectives
-#' @param type Table to return: `"summary"` (default), `"pairs"`, `"peaks"`,
-#'   `"resources"` or `"comparison"`.
+#' @param type Table to return: `"summary"` (default), `"pairs"`,
+#'   `"unassigned_pairs"`, `"peaks"`, `"resources"` or `"comparison"`.
 #' @importFrom generics tidy
 #' @export
 tidy.measure_separation_objectives <- function(
   x,
-  type = c("summary", "pairs", "peaks", "resources", "comparison"),
+  type = c(
+    "summary",
+    "pairs",
+    "unassigned_pairs",
+    "peaks",
+    "resources",
+    "comparison"
+  ),
   ...
 ) {
   type <- rlang::arg_match(type)
@@ -746,16 +842,17 @@ tidy.measure_separation_objectives <- function(
 .audit_objective_peaks <- function(
   peaks,
   width_convention,
+  arg = "peaks",
   call = rlang::caller_env()
 ) {
   if (!"location" %in% names(peaks)) {
     cli::cli_abort(
-      "{.arg peaks} must contain a numeric {.field location} column.",
+      "{.arg {arg}} must contain a numeric {.field location} column.",
       call = call
     )
   }
   if (!is.numeric(peaks$location)) {
-    cli::cli_abort("{.field peaks$location} must be numeric.", call = call)
+    cli::cli_abort("{.field {arg}$location} must be numeric.", call = call)
   }
 
   n <- nrow(peaks)
@@ -783,7 +880,7 @@ tidy.measure_separation_objectives <- function(
       raw_width <- as.numeric(peaks$width)
     } else {
       cli::cli_abort(
-        "{.arg peaks} must provide a {.field fwhm} (or {.field width}) column for {.code width_convention = \"fwhm\"}.",
+        "{.arg {arg}} must provide a {.field fwhm} (or {.field width}) column for {.code width_convention = \"fwhm\"}.",
         call = call
       )
     }
@@ -794,7 +891,7 @@ tidy.measure_separation_objectives <- function(
       raw_width <- as.numeric(peaks$width)
     } else {
       cli::cli_abort(
-        "{.arg peaks} must provide a {.field sigma} (or {.field width}) column for {.code width_convention = \"sigma\"}.",
+        "{.arg {arg}} must provide a {.field sigma} (or {.field width}) column for {.code width_convention = \"sigma\"}.",
         call = call
       )
     }
@@ -814,7 +911,7 @@ tidy.measure_separation_objectives <- function(
       )
     } else {
       cli::cli_abort(
-        "{.arg peaks} must provide a {.field width} column or {.field left_base}/{.field right_base} columns for {.code width_convention = \"baseline\"}.",
+        "{.arg {arg}} must provide a {.field width} column or {.field left_base}/{.field right_base} columns for {.code width_convention = \"baseline\"}.",
         call = call
       )
     }
@@ -901,6 +998,109 @@ tidy.measure_separation_objectives <- function(
     exclusion_reason = exclusion_reason,
     source_sha256 = source_sha256
   )
+}
+
+.audit_unassigned_peaks <- function(
+  unassigned,
+  assigned_ids,
+  width_convention,
+  call = rlang::caller_env()
+) {
+  if (nrow(unassigned) == 0L) {
+    unassigned <- data.frame(location = double(), width = double())
+  }
+  others <- .audit_objective_peaks(
+    unassigned,
+    width_convention,
+    arg = "unassigned",
+    call = call
+  )
+  if (any(!is.na(others$analyte) & nzchar(trimws(others$analyte)))) {
+    cli::cli_abort(
+      "{.arg unassigned} must not name an analyte. Move assigned peaks to {.arg peaks}.",
+      call = call
+    )
+  }
+  if (!all(is.finite(others$location)) || any(others$is_missing_status)) {
+    cli::cli_abort(
+      "Every peak in {.arg unassigned} must have a finite {.field location}.",
+      call = call
+    )
+  }
+  if (!"peak_id" %in% names(unassigned)) {
+    others$peak_id <- paste0("unassigned-", seq_len(nrow(others)))
+  }
+  shared <- intersect(others$peak_id, assigned_ids)
+  if (length(shared) || anyDuplicated(others$peak_id)) {
+    cli::cli_abort(
+      "Each {.field peak_id} must be unique across {.arg peaks} and {.arg unassigned}.",
+      call = call
+    )
+  }
+  others$analyte <- rep(NA_character_, nrow(others))
+  .exclude_censored_peaks(others)
+}
+
+# A censored width is only a bound, so it can't support a resolution.
+.exclude_censored_peaks <- function(audited) {
+  censored <- audited$status %in% c("censored", "censored_peak")
+  audited$valid_for_resolution[censored] <- FALSE
+  audited$exclusion_reason[censored] <- "censored"
+  audited
+}
+
+# Compare each assigned peak with the unassigned peaks next to it. A withheld
+# panel arrives with no assigned rows and therefore yields no pairs.
+.compute_unassigned_separation <- function(
+  assigned,
+  others,
+  width_convention,
+  min_resolution
+) {
+  is_assigned <- c(rep(TRUE, nrow(assigned)), rep(FALSE, nrow(others)))
+  combined <- rbind(assigned, others)
+  idx <- order(combined$location)
+  pairs <- .compute_neighbor_resolutions(
+    combined[idx, , drop = FALSE],
+    width_convention,
+    min_resolution
+  )
+  mixed <- diff(is_assigned[idx]) != 0
+  pairs <- pairs[mixed, , drop = FALSE]
+
+  result <- list(
+    pairs = pairs,
+    resolution = NA_real_,
+    pair = NA_character_,
+    separated = if (nrow(assigned) > 0L) TRUE else NA,
+    warning = NULL
+  )
+  if (nrow(pairs) == 0L) {
+    return(result)
+  }
+
+  # A measured shortfall is decisive even when another neighbor is unknown.
+  unknown <- !is.finite(pairs$resolution)
+  short <- any(pairs$resolution < min_resolution, na.rm = TRUE)
+  worst <- if (short || !any(unknown)) {
+    which.min(pairs$resolution)
+  } else {
+    which(unknown)[[1L]]
+  }
+  result$resolution <- pairs$resolution[[worst]]
+  result$pair <- paste0(pairs$peak_1[[worst]], "|", pairs$peak_2[[worst]])
+  result$separated <- if (short) {
+    FALSE
+  } else if (any(unknown)) {
+    NA
+  } else {
+    TRUE
+  }
+  result$warning <- c(
+    if (short) "unassigned_neighbor_below_min_resolution",
+    if (any(unknown)) "unassigned_neighbor_resolution_unknown"
+  )
+  result
 }
 
 .compute_neighbor_resolutions <- function(

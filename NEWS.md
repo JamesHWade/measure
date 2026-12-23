@@ -1,5 +1,10 @@
 # measure 0.0.1.9004
 
+* `measure_separation_objectives()` can compare the expected analytes with
+  peaks that have no assignment. Supply them as `unassigned` to report the
+  closest pair. Set `require_unassigned = TRUE` to make that separation an
+  acceptance requirement (#93).
+
 * `step_measure_peaks_detect()` now finds peaks whose highest reading repeats,
   as in clipped or rounded signals. The `"prominence"` and `"local_maxima"`
   algorithms used to skip them. In `measure_quantify_batch()`, a contaminated
