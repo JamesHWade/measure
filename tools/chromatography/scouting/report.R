@@ -162,3 +162,16 @@ write_report(benchmark, "benchmark-peaks.csv")
 write_report(benchmark_panels, "benchmark-panels.csv")
 write_report(benchmark_scores, "benchmark-scores.csv")
 print(benchmark_scores)
+
+neighbors <- render_guide("howto-lc-review.Rmd")
+stopifnot(
+  identical(neighbors$review$run_id, decisions$run_id),
+  # Both guides must apply the same rule to the seven targets.
+  identical(neighbors$review$named_status, decisions$status),
+  nrow(neighbors$sensitivity) == 3L * 50L,
+  !anyDuplicated(neighbors$sensitivity[c("run_id", "width_scale")]),
+  nrow(neighbors$cycles) == 19L
+)
+write_report(neighbors$review, "neighbor-review.csv")
+write_report(neighbors$sensitivity, "neighbor-widths.csv")
+write_report(neighbors$cycles, "cycle-times.csv")

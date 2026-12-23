@@ -29,19 +29,22 @@ python3 -m venv "$WORK/oracle"
   inst/extdata/lc-scouting "$WORK"
 "$WORK/oracle/bin/python" tools/chromatography/scouting/verify_benchmark.py \
   inst/extdata/lc-scouting "$WORK"
+"$WORK/oracle/bin/python" tools/chromatography/scouting/verify_neighbors.py \
+  inst/extdata/lc-scouting "$WORK"
 ```
 
 Start with `$WORK/lc-separation.html`. It works through Experiments 124
-and 187 and links to the four analyses in the same directory. The report
+and 187 and links to the analyses in the same directory. The report
 checks the tutorial's resolutions against `width-swaps.csv` and verifies
 that the two width models give different decisions for Experiment 187.
 
 Read `howto-lc-retention.html` for the training split and initial errors.
 Then compare the timing assumptions in `howto-lc-timing.html` and the
-retention laws and losses in `howto-lc-models.html`. The last guide,
-`howto-lc-widths.html`, checks the UV traces and compares the predictions
-with Neue-Kuss and MoSeS. The `lc-retention` CI artifact includes all five
-guides and the tables below.
+retention laws and losses in `howto-lc-models.html`. Next,
+`howto-lc-widths.html` checks the UV traces and compares the predictions
+with Neue-Kuss and MoSeS. `howto-lc-review.html` looks at the measured
+decisions again, this time with unnamed neighbors and full cycle times.
+The `lc-retention` CI artifact includes all six guides and the tables below.
 
 | File | Rows | Contents |
 | --- | ---: | --- |
@@ -64,6 +67,9 @@ guides and the tables below.
 | `benchmark-peaks.csv` | 1,400 | Ten methods on 140 transfer targets each, with prediction status, absolute errors in seconds and a common subset flag |
 | `benchmark-panels.csv` | 200 | Critical resolution, order and critical pair on 20 runs for each method |
 | `benchmark-scores.csv` | 20 | Coverage, full and matched mean absolute errors in seconds, with repeats scored separately |
+| `neighbor-review.csv` | 50 | Closest unnamed neighbor, archived critical resolution and the decision with and without neighbors |
+| `neighbor-widths.csv` | 150 | Neighbor resolution and decision with unnamed widths multiplied by 0.8, 1 and 1.25 |
+| `cycle-times.csv` | 19 | Gradient length and time to the next start, in minutes, for consecutive experiments |
 
 The two Gaussian calculations use the same seven targets. The archive's
 resolution is a separate source field. Pair identities can change with
@@ -79,7 +85,8 @@ UV assignments, feature IDs and individual widths. The illustrative
 Gaussian resolution of 1.5 and at most 12 minutes of gradient time. For
 the separate utility score, runtime credit declines to zero at 15 minutes.
 The score cannot override a failed requirement. The archive does not
-establish instrument feasibility or extra wash and equilibration costs.
+establish instrument feasibility or separate wash, equilibration and
+injection times. `cycle-times.csv` gives their combined cost.
 The exported durations and solvent volumes cover the recorded gradient
 in minutes and mL at 0.4 mL/min.
 
@@ -163,6 +170,24 @@ plate model. The signal check uses SciPy half-prominence widths after
 subtracting a line through the two endpoints. The sensitivity analysis
 never replaces a training outcome.
 
+### Unassigned neighbors and cycle times
+
+`neighbor-review.csv` applies the target-only rule and then requires a
+resolution of at least 1.5 from every unnamed feature next to a target.
+Unnamed times and widths come from the 240–280 nm signal, measured above a
+line joining the ends of the study's integration window. Target times and
+widths are the archived values. The target-only decisions must match
+`decisions.csv`.
+
+The Python check searches outward from each target for its nearest feature
+on both sides, where R sorts one merged list. It remeasures the features
+inside the four packaged signals with SciPy. A feature hidden under a
+target has no row in `features.csv`, so neither calculation can flag it.
+
+Cycle times are the differences between start times of consecutively
+numbered experiments. Starts are recorded to the minute, and a difference
+includes any pause between the two runs.
+
 ## External comparators
 
 The width guide loads `comparators.csv` for offline rendering. The CI
@@ -237,7 +262,7 @@ targets. One of the linear failures was an unassigned peak.
 
 ## Rebuild the input tables
 
-The optional extraction uses Python 3.11+ and NumPy for the UV windows. Download
+The optional extraction uses Python 3.11+ and NumPy for the UV signals. Download
 the original archive once (about 1.5 GB). The script checks its SHA-256
 digest before reading the campaign summary, experiment records and
 individual annotated peak tables.
@@ -252,4 +277,9 @@ cmp "$WORK/input/widths.csv" inst/extdata/lc-scouting/widths.csv
 "$WORK/oracle/bin/python" tools/chromatography/scouting/extract_uv.py \
   "$WORK/results.zip" "$WORK/input/uv-windows.csv"
 cmp "$WORK/input/uv-windows.csv" inst/extdata/lc-scouting/uv-windows.csv
+"$WORK/oracle/bin/python" tools/chromatography/scouting/extract_features.py \
+  "$WORK/results.zip" "$WORK/input"
+for file in features early-uv run-times; do
+  cmp "$WORK/input/$file.csv" "inst/extdata/lc-scouting/$file.csv"
+done
 ```

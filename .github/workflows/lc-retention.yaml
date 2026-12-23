@@ -46,6 +46,8 @@ jobs:
         run: python tools/chromatography/scouting/verify_floor.py inst/extdata/lc-scouting "$RUNNER_TEMP"
       - name: Refit Neue–Kuss and rescore the frozen upstream predictions
         run: python tools/chromatography/scouting/verify_benchmark.py inst/extdata/lc-scouting "$RUNNER_TEMP"
+      - name: Rescore unassigned neighbors, early UV widths and cycle times
+        run: python tools/chromatography/scouting/verify_neighbors.py inst/extdata/lc-scouting "$RUNNER_TEMP"
       - uses: actions/upload-artifact@v4
         with:
           name: lc-retention
@@ -74,3 +76,7 @@ jobs:
             ${{ runner.temp }}/benchmark-peaks.csv
             ${{ runner.temp }}/benchmark-panels.csv
             ${{ runner.temp }}/benchmark-scores.csv
+            ${{ runner.temp }}/howto-lc-review.html
+            ${{ runner.temp }}/neighbor-review.csv
+            ${{ runner.temp }}/neighbor-widths.csv
+            ${{ runner.temp }}/cycle-times.csv
