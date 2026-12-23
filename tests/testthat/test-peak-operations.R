@@ -555,3 +555,46 @@ test_that("is_peaks_list and find_peaks_cols work correctly", {
   expect_true(is_peaks_list(result$.peaks))
   expect_equal(find_peaks_cols(result), ".peaks")
 })
+
+test_that("flat-topped peaks are found once, at the midpoint", {
+  detect <- function(value, algorithm) {
+    get_peak_algorithm(algorithm)$algorithm_fn(seq_along(value), value)
+  }
+  for (algorithm in c("prominence", "local_maxima")) {
+    expect_equal(detect(c(0, 3, 9, 9, 9, 3, 0), algorithm)$location, 4)
+    # An even run takes the earlier of the two middle readings.
+    expect_equal(detect(c(0, 3, 9, 9, 3, 0), algorithm)$location, 3)
+    # A pause on the way up, and a run that touches either end, are not peaks.
+    expect_equal(detect(c(0, 4, 4, 9, 4, 4, 0), algorithm)$location, 4)
+    expect_equal(nrow(detect(c(9, 9, 3, 0), algorithm)), 0L)
+    expect_equal(nrow(detect(c(0, 3, 9, 9), algorithm)), 0L)
+    expect_equal(nrow(detect(rep(2, 6), algorithm)), 0L)
+    # A missing reading beside the top leaves the peak undetermined.
+    expect_equal(nrow(detect(c(0, 3, 9, NA, 3, 0), algorithm)), 0L)
+  }
+})
+
+test_that("clipping and rounding do not hide a peak", {
+  x <- seq(4, 6, length.out = 601)
+  signal <- 100 * exp(-0.5 * ((x - 5) / 0.05)^2)
+  area <- function(value) {
+    data <- tibble::tibble(id = 1)
+    data$.measures <- new_measure_list(list(new_measure_tbl(x, value)))
+    peaks <- recipe(~., data) |>
+      step_measure_peaks_detect(min_prominence = 1) |>
+      step_measure_peaks_integrate() |>
+      prep() |>
+      bake(new_data = NULL)
+    peaks <- peaks$.peaks[[1]]
+    expect_equal(nrow(peaks), 1L)
+    expect_equal(peaks$location, 5)
+    peaks$area
+  }
+  expect_equal(area(round(signal)), area(signal), tolerance = 0.005)
+  # The clipped area is that of the recorded signal, so it is too small.
+  expect_equal(
+    area(pmin(signal, 80)),
+    sum(diff(x) * (pmin(signal, 80)[-1] + pmin(signal, 80)[-601]) / 2),
+    tolerance = 1e-3
+  )
+})

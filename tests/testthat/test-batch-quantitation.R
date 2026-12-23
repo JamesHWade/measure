@@ -1433,3 +1433,44 @@ test_that("unspiked blank threshold in ISTD mode honors explicit lloq", {
   expect_equal(summary(batch_explicit_lloq)$outcome[[1L]], "blank_ok")
   expect_equal(summary(batch_explicit_lloq)$qc_status[[1L]], "pass")
 })
+
+test_that("clipped peaks fail a blank and put a sample out of range", {
+  x <- seq(4, 6, length.out = 301)
+  peak <- function(height) height * exp(-0.5 * ((x - 5) / 0.05)^2)
+  signals <- list(
+    peak(10),
+    peak(20),
+    peak(40),
+    pmin(peak(30), 25),
+    pmin(peak(90), 60)
+  )
+  ids <- paste0("INJ-", seq_along(signals))
+  record <- measure_record(
+    samples = tibble::tibble(sample_id = ids),
+    injections = tibble::tibble(injection_id = ids, sample_id = ids),
+    channels = tibble::tibble(channel_id = "uv", channel_name = "UV"),
+    curves = tibble::tibble(
+      curve_id = ids,
+      injection_id = ids,
+      channel_id = "uv",
+      .measures = lapply(signals, function(y) new_measure_tbl(x, y))
+    )
+  )
+  manifest <- tibble::tibble(
+    injection_id = ids,
+    injection_type = c(rep("standard", 3), "blank", "unknown"),
+    nominal_conc = c(1, 2, 4, NA, NA)
+  )
+  # These standards fall exactly on a line, which `summary.lm()` warns about.
+  batch <- suppressWarnings(measure_quantify_batch(
+    record,
+    manifest,
+    window = c(4.5, 5.5),
+    min_prominence = 1
+  ))
+  results <- summary(batch)
+  expect_equal(results$peak_count, rep(1L, 5))
+  expect_equal(results$outcome[4:5], c("blank_interference", "above_uloq"))
+  expect_equal(results$qc_status[4:5], c("fail", "out_of_range"))
+  expect_true(is.na(results$reported_conc[[5]]))
+})

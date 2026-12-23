@@ -83,6 +83,11 @@ persistent peaks. Requires a uniformly spaced axis. See
 Additional algorithms can be registered by technique packs using
 \code{\link[=register_peak_algorithm]{register_peak_algorithm()}}.
 
+Rounded or clipped signals can repeat the highest reading. \code{"prominence"}
+and \code{"local_maxima"} count such a flat top as one peak at its midpoint. If
+the detector saturated, the area is too small. This step can't tell
+saturation from rounding, so check the detector's range.
+
 The detection thresholds are tunable with \code{\link[=peak_min_height]{peak_min_height()}},
 \code{\link[=peak_min_distance]{peak_min_distance()}}, \code{\link[=peak_min_prominence]{peak_min_prominence()}}, and
 \code{\link[=peak_snr_threshold]{peak_snr_threshold()}}. The default search ranges are only starting points:
