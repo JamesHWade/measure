@@ -404,13 +404,7 @@ has_peak_algorithm <- function(name) {
     return(new_peaks_tbl())
   }
 
-  # Find all local maxima (points higher than both neighbors)
-  is_peak <- c(
-    FALSE,
-    value[-c(1, n)] > value[-c(n - 1, n)] & value[-c(1, n)] > value[-c(1, 2)],
-    FALSE
-  )
-  peaks_idx <- which(is_peak)
+  peaks_idx <- .local_maxima(value)
 
   if (length(peaks_idx) == 0) {
     return(new_peaks_tbl())

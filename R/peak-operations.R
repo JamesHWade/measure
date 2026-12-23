@@ -131,6 +131,27 @@ find_peaks_cols <- function(data) {
 # Peak detection algorithms
 # ==============================================================================
 
+#' Find interior local maxima, counting a flat top once at its midpoint
+#'
+#' Clipped, rounded and digitized signals can repeat the highest reading. A run
+#' of equal readings is a maximum when the readings on both sides are lower.
+#' @noRd
+.local_maxima <- function(value) {
+  runs <- rle(value)
+  heights <- runs$values
+  n <- length(heights)
+  if (n < 3) {
+    return(integer())
+  }
+  inner <- seq(2L, n - 1L)
+  top <- inner[which(
+    heights[inner] > heights[inner - 1L] & heights[inner] > heights[inner + 1L]
+  )]
+  last <- cumsum(runs$lengths)[top]
+  first <- last - runs$lengths[top] + 1L
+  (first + last) %/% 2L
+}
+
 #' Detect peaks using derivative method
 #' @noRd
 .detect_peaks_derivative <- function(
@@ -248,14 +269,7 @@ find_peaks_cols <- function(data) {
     return(new_peaks_tbl())
   }
 
-  # Find all local maxima
-  is_peak <- c(
-    FALSE,
-    value[-c(1, n)] > value[-c(n - 1, n)] &
-      value[-c(1, n)] > value[-c(1, 2)],
-    FALSE
-  )
-  peaks_idx <- which(is_peak)
+  peaks_idx <- .local_maxima(value)
 
   if (length(peaks_idx) == 0) {
     return(new_peaks_tbl())
@@ -618,6 +632,11 @@ find_peaks_cols <- function(data) {
 #'
 #' Additional algorithms can be registered by technique packs using
 #' [register_peak_algorithm()].
+#'
+#' Rounded or clipped signals can repeat the highest reading. `"prominence"`
+#' and `"local_maxima"` count such a flat top as one peak at its midpoint. If
+#' the detector saturated, the area is too small. This step can't tell
+#' saturation from rounding, so check the detector's range.
 #'
 #' The detection thresholds are tunable with [peak_min_height()],
 #' [peak_min_distance()], [peak_min_prominence()], and
