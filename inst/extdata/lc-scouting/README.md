@@ -47,6 +47,18 @@ The remaining rows are simulations and are excluded.
   in the first injection and four repeats, plus both peaks of the limiting
   target pair in experiments 124 and 187. These windows support a
   sensitivity analysis only. No refitted widths enter the calibration.
+* `features.csv` contains all 414 features in the 50 `_analysis.csv` files.
+  `annotation` names one of the seven targets and is blank for the 92
+  unnamed features. `reported_time`, `start_min`, `end_min` and
+  `reported_area` are the archived values. The
+  [feature extractor](https://github.com/JamesHWade/measure/blob/main/tools/chromatography/scouting/extract_features.py)
+  measures the three `uv_` columns from the mean 240–280 nm signal, above a
+  line joining the ends of the window. `uv_apex_min` and `uv_fwhm_min` are
+  in minutes and `uv_height` is in the archive's signal units.
+* `early-uv.csv` contains the mean 240–280 nm signal from 0.4 to 1.4
+  minutes in experiments 117, 128, 134 and 196.
+* `run-times.csv` contains the start time of each run, taken from its file
+  names. Times are recorded to the minute, without a time zone.
 * `comparators.csv` holds **new model predictions** calculated from the
   first 30 distinct programs. The archive provides the inputs. See the
   [refit instructions](https://github.com/JamesHWade/measure/tree/main/tools/chromatography/scouting#external-comparators).

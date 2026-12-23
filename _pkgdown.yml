@@ -70,6 +70,8 @@ navbar:
         href: articles/howto-lc-methods.html
       - text: Predict LC Retention and Separation
         href: articles/howto-lc-retention.html
+      - text: Check What an LC Rule Misses
+        href: articles/howto-lc-review.html
       - text: Diagnose LC Retention Time Errors
         href: articles/howto-lc-timing.html
       - text: Compare LC Retention Models
@@ -113,6 +115,7 @@ articles:
   - articles/howto-lc-batch
   - articles/howto-lc-methods
   - articles/howto-lc-retention
+  - articles/howto-lc-review
   - articles/howto-lc-timing
   - articles/howto-lc-models
   - articles/howto-lc-widths

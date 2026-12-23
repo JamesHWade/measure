@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* The new guide "Check what an LC acceptance rule misses" finds a small
+  unnamed feature that changes 4 of 15 passing decisions. It also compares
+  gradient length with the time from one injection to the next (#93).
+
 * `measure_separation_objectives()` can compare the expected analytes with
   peaks that have no assignment. Supply them as `unassigned` to report the
   closest pair. Set `require_unassigned = TRUE` to make that separation an
