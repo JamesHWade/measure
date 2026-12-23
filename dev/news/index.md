@@ -2,6 +2,15 @@
 
 ## measure 0.0.1.9004
 
+- [`step_measure_peaks_detect()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_detect.md)
+  now finds peaks whose highest reading repeats, as in clipped or
+  rounded signals. The `"prominence"` and `"local_maxima"` algorithms
+  used to skip them. In
+  [`measure_quantify_batch()`](https://jameshwade.github.io/measure/dev/reference/measure_quantify_batch.md),
+  a contaminated blank with a flat-topped peak could pass and a
+  saturated sample was reported as a missing peak
+  ([\#282](https://github.com/JamesHWade/measure/issues/282)).
+
 - Compare measured chromatograms with predicted peak times and widths in
   [`vignette("lc-separation")`](https://jameshwade.github.io/measure/dev/articles/lc-separation.md).
   The guides also show how to read an integration window, choose an IR

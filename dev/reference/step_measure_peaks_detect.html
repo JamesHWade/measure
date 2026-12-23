@@ -180,6 +180,10 @@ persistent peaks. Requires a uniformly spaced axis. See
 <a href="peak_detection_cwt.html">peak_detection_cwt</a> for widths, local SNR, missing data, and limits.</p></li>
 </ul><p>Additional algorithms can be registered by technique packs using
 <code><a href="register_peak_algorithm.html">register_peak_algorithm()</a></code>.</p>
+<p>Rounded or clipped signals can repeat the highest reading. <code>"prominence"</code>
+and <code>"local_maxima"</code> count such a flat top as one peak at its midpoint. If
+the detector saturated, the area is too small. This step can't tell
+saturation from rounding, so check the detector's range.</p>
 <p>The detection thresholds are tunable with <code><a href="peak_min_height.html">peak_min_height()</a></code>,
 <code><a href="peak_min_height.html">peak_min_distance()</a></code>, <code><a href="peak_min_height.html">peak_min_prominence()</a></code>, and
 <code><a href="peak_min_height.html">peak_snr_threshold()</a></code>. The default search ranges are only starting points:

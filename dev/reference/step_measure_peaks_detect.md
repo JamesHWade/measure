@@ -118,6 +118,11 @@ column containing the detected peaks for each sample. The original
 Additional algorithms can be registered by technique packs using
 [`register_peak_algorithm()`](https://jameshwade.github.io/measure/dev/reference/register_peak_algorithm.md).
 
+Rounded or clipped signals can repeat the highest reading.
+`"prominence"` and `"local_maxima"` count such a flat top as one peak at
+its midpoint. If the detector saturated, the area is too small. This
+step can't tell saturation from rounding, so check the detector's range.
+
 The detection thresholds are tunable with
 [`peak_min_height()`](https://jameshwade.github.io/measure/dev/reference/peak_min_height.md),
 [`peak_min_distance()`](https://jameshwade.github.io/measure/dev/reference/peak_min_height.md),
