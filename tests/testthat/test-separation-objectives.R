@@ -645,6 +645,26 @@ test_that("an unmeasurable neighbor is unknown unless another is too close", {
   expect_match(short$summary$warnings, "resolution_unknown")
 })
 
+test_that("a neighbor with an unusable width is unknown, not separated", {
+  for (status in c("censored", "censored_peak", "unresolved", "saturated")) {
+    neighbor <- unnamed(2)
+    neighbor$status <- status
+    result <- unassigned_panel(
+      unassigned = neighbor,
+      require_unassigned = TRUE
+    )
+    # The neighbor keeps its place, so the targets on either side are not
+    # compared across it.
+    pairs <- tidy(result, "unassigned_pairs")
+    expect_equal(pairs$peak_1, c("f2", "u1"))
+    expect_equal(pairs$peak_2, c("u1", "f4"))
+    expect_true(all(is.na(pairs$resolution)))
+    expect_identical(result$summary$unassigned_resolution, NA_real_)
+    expect_equal(result$summary$status, "fail_undefined_resolution")
+    expect_false(result$summary$acceptance_pass)
+  }
+})
+
 test_that("an incomplete panel withholds unassigned comparisons", {
   result <- unassigned_panel(.n = 1L, unassigned = unnamed(0.9))
   expect_equal(result$summary$n_unassigned, 1L)

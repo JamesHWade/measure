@@ -324,9 +324,7 @@ measure_separation_objectives <- function(
         "Found duplicate analytes {.val {duplicates}} in {.arg peaks}."
       )
     }
-    censored <- audited$status %in% c("censored", "censored_peak")
-    audited$valid_for_resolution[censored] <- FALSE
-    audited$exclusion_reason[censored] <- "censored"
+    audited <- .exclude_censored_peaks(audited)
     withhold_pairs <- nrow(audited) != length(expected_analytes) ||
       !all(audited$valid_for_resolution)
   }
@@ -1040,7 +1038,15 @@ tidy.measure_separation_objectives <- function(
     )
   }
   others$analyte <- rep(NA_character_, nrow(others))
-  others
+  .exclude_censored_peaks(others)
+}
+
+# A censored width is only a bound, so it can't support a resolution.
+.exclude_censored_peaks <- function(audited) {
+  censored <- audited$status %in% c("censored", "censored_peak")
+  audited$valid_for_resolution[censored] <- FALSE
+  audited$exclusion_reason[censored] <- "censored"
+  audited
 }
 
 # Compare each assigned peak with the unassigned peaks next to it. A withheld
