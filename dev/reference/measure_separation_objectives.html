@@ -41,6 +41,7 @@ instrument/solvent resource costs as distinct results."><meta property="og:image
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-review.html">Check What an LC Rule Misses</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-timing.html">Diagnose LC Retention Time Errors</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-models.html">Compare LC Retention Models</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-widths.html">Diagnose LC Peak Width Errors</a></li>
@@ -105,7 +106,9 @@ instrument/solvent resource costs as distinct results.</p>
 <span>  objective_revision <span class="op">=</span> <span class="st">"obj-v1"</span>,</span>
 <span>  require_complete <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  method_space <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  intended_program <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  intended_program <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  unassigned <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  require_unassigned <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'measure_separation_objectives'</span></span>
@@ -115,7 +118,11 @@ instrument/solvent resource costs as distinct results.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'measure_separation_objectives'</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">x</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"summary"</span>, <span class="st">"pairs"</span>, <span class="st">"peaks"</span>, <span class="st">"resources"</span>, <span class="st">"comparison"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"summary"</span>, <span class="st">"pairs"</span>, <span class="st">"unassigned_pairs"</span>, <span class="st">"peaks"</span>, <span class="st">"resources"</span>, <span class="st">"comparison"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -220,6 +227,27 @@ volume units for comparison. Only the reported program drives acceptance.
 Both are declarations supplied by the caller.</p></dd>
 
 
+<dt id="arg-unassigned">unassigned<a class="anchor" aria-label="anchor" href="#arg-unassigned"></a></dt>
+<dd><p>Optional data frame of peaks detected in the same run
+that have no analyte assignment, with the columns described for <code>peaks</code>.
+Requires <code>require_complete = TRUE</code>. Each expected analyte is compared
+with the unassigned peaks next to it, and the closest pair is reported
+as <code>unassigned_resolution</code>. Pairs of two unassigned peaks are ignored.
+Supply a data frame with no rows to record that none were detected.
+<code>NULL</code> records that they were not examined. Apply any reporting
+threshold before the call. A peak hidden beneath an analyte can't be
+listed here, so a pass doesn't rule out full overlap.</p></dd>
+
+
+<dt id="arg-require-unassigned">require_unassigned<a class="anchor" aria-label="anchor" href="#arg-require-unassigned"></a></dt>
+<dd><p>If <code>TRUE</code>, acceptance also requires
+<code>unassigned_resolution</code> to reach <code>min_resolution</code>. An unassigned
+neighbor without a usable width prevents acceptance. By default a close
+or unmeasurable neighbor adds a warning. Neither setting changes
+<code>critical_resolution</code> or the tier score, which cover the expected
+analytes.</p></dd>
+
+
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A <code>measure_separation_objectives</code> object.</p></dd>
 
@@ -233,8 +261,8 @@ Both are declarations supplied by the caller.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Table to return: <code>"summary"</code> (default), <code>"pairs"</code>, <code>"peaks"</code>,
-<code>"resources"</code> or <code>"comparison"</code>.</p></dd>
+<dd><p>Table to return: <code>"summary"</code> (default), <code>"pairs"</code>,
+<code>"unassigned_pairs"</code>, <code>"peaks"</code>, <code>"resources"</code> or <code>"comparison"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -242,10 +270,13 @@ Both are declarations supplied by the caller.</p></dd>
     <p>A <code>measure_separation_objectives</code> S3 object with components:</p><ul><li><p><code>summary</code>: One-row tibble containing distinct detection, resolution,
 target-separation, resource-cost, hard <code>acceptance_pass</code>, and
 hierarchical <code>tier_1_detection</code>, <code>tier_2_separation</code>, <code>tier_3_runtime</code>,
-<code>tier_score</code> (<code>[0, 3]</code>) fields, plus <code>status</code> and <code>warnings</code>.</p></li>
+<code>tier_score</code> (<code>[0, 3]</code>) fields, plus <code>status</code> and <code>warnings</code>.
+<code>n_unassigned</code> is <code>NA</code> when <code>unassigned</code> was not supplied.</p></li>
 <li><p><code>pairs</code>: Neighboring-peak pairwise resolution table with widths,
 converted baseline widths, <code>width_convention</code>, <code>resolution</code>, <code>resolved</code>,
 and <code>pair_status</code>.</p></li>
+<li><p><code>unassigned_pairs</code>: The same table for each expected analyte and an
+unassigned peak next to it, or <code>NULL</code> if <code>unassigned</code> was not supplied.</p></li>
 <li><p><code>peaks</code>: Ordered, audited peak table with <code>baseline_width</code>,
 <code>valid_for_resolution</code>, and <code>exclusion_reason</code>.</p></li>
 <li><p><code>resources</code>: Distinct resource-cost tibble (<code>gradient_runtime</code>,
@@ -311,6 +342,19 @@ bridging over an intervening peak.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2      3      B         C           4.5   6.2     0.5     0.5              0.5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 5 more variables: baseline_width_2 &lt;dbl&gt;, width_convention &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   resolution &lt;dbl&gt;, resolved &lt;lgl&gt;, pair_status &lt;chr&gt;</span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A small unnamed peak elutes just before A</span></span></span>
+<span class="r-in"><span><span class="va">checked</span> <span class="op">&lt;-</span> <span class="fu">measure_separation_objectives</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">peaks</span>,</span></span>
+<span class="r-in"><span>  expected_analytes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"C"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  require_complete <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  unassigned <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>peak_id <span class="op">=</span> <span class="st">"unknown-1"</span>, location <span class="op">=</span> <span class="fl">2.6</span>, width <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">checked</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"critical_resolution"</span>, <span class="st">"unassigned_resolution"</span>, <span class="st">"warnings"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   critical_resolution unassigned_resolution warnings                            </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                               </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>                3.33                     1 unassigned_neighbor_below_min_resol…</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

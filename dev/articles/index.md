@@ -25,6 +25,8 @@ Task-oriented guides for solving specific problems
   run](https://jameshwade.github.io/measure/dev/articles/howto-lc-methods.md):
 - [Predict LC retention, peak width and
   separation](https://jameshwade.github.io/measure/dev/articles/howto-lc-retention.md):
+- [Check what an LC acceptance rule
+  misses](https://jameshwade.github.io/measure/dev/articles/howto-lc-review.md):
 - [Diagnose LC retention time
   errors](https://jameshwade.github.io/measure/dev/articles/howto-lc-timing.md):
 - [Compare LC retention

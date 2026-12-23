@@ -56,6 +56,7 @@
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-review.html">Check What an LC Rule Misses</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-timing.html">Diagnose LC Retention Time Errors</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-models.html">Compare LC Retention Models</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-widths.html">Diagnose LC Peak Width Errors</a></li>
@@ -1008,10 +1009,13 @@ unknown even on passing rows.</p>
 It uses the study’s fitted-peak analysis. Our calculation assumes
 Gaussian peaks and ignores any unassigned neighbors. Across all 32
 complete injections, the two calculations fall on different sides of 1.5
-in 11 cases. The reported values remain in the export for comparison.
-Runtime and solvent volume cover the recorded gradient only. Additional
-overhead and instrument constraints are unknown. Use this replay to
-identify targets for investigation before ranking methods or accepting a
+in 11 cases. <a href="howto-lc-review.html">Check what the rule
+misses</a> traces ten of them to a small unnamed feature beside
+terpyridine.</p>
+<p>Runtime and solvent volume cover the recorded gradient only. The same
+guide estimates about 11 more minutes per injection from the recorded
+start times. Instrument limits are unknown. Use this replay to identify
+targets for investigation before ranking methods or accepting a
 separation.</p>
 </div>
 <div class="section level2">

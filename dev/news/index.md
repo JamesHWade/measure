@@ -2,6 +2,17 @@
 
 ## measure 0.0.1.9004
 
+- The new guide “Check what an LC acceptance rule misses” finds a small
+  unnamed feature that changes 4 of 15 passing decisions. It also
+  compares gradient length with the time from one injection to the next
+  ([\#93](https://github.com/JamesHWade/measure/issues/93)).
+
+- [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
+  can compare the expected analytes with peaks that have no assignment.
+  Supply them as `unassigned` to report the closest pair. Set
+  `require_unassigned = TRUE` to make that separation an acceptance
+  requirement ([\#93](https://github.com/JamesHWade/measure/issues/93)).
+
 - [`step_measure_peaks_detect()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_detect.md)
   now finds peaks whose highest reading repeats, as in clipped or
   rounded signals. The `"prominence"` and `"local_maxima"` algorithms

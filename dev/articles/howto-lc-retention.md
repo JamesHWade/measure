@@ -605,9 +605,13 @@ The archive’s own critical resolution answers a different question. It
 uses the study’s fitted-peak analysis. Our calculation assumes Gaussian
 peaks and ignores any unassigned neighbors. Across all 32 complete
 injections, the two calculations fall on different sides of 1.5 in 11
-cases. The reported values remain in the export for comparison. Runtime
-and solvent volume cover the recorded gradient only. Additional overhead
-and instrument constraints are unknown. Use this replay to identify
+cases. [Check what the rule
+misses](https://jameshwade.github.io/measure/dev/articles/howto-lc-review.md)
+traces ten of them to a small unnamed feature beside terpyridine.
+
+Runtime and solvent volume cover the recorded gradient only. The same
+guide estimates about 11 more minutes per injection from the recorded
+start times. Instrument limits are unknown. Use this replay to identify
 targets for investigation before ranking methods or accepting a
 separation.
 

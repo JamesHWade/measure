@@ -25,7 +25,9 @@ measure_separation_objectives(
   objective_revision = "obj-v1",
   require_complete = FALSE,
   method_space = NULL,
-  intended_program = NULL
+  intended_program = NULL,
+  unassigned = NULL,
+  require_unassigned = FALSE
 )
 
 # S3 method for class 'measure_separation_objectives'
@@ -35,7 +37,11 @@ print(x, ...)
 summary(object, ...)
 
 # S3 method for class 'measure_separation_objectives'
-tidy(x, type = c("summary", "pairs", "peaks", "resources", "comparison"), ...)
+tidy(
+  x,
+  type = c("summary", "pairs", "unassigned_pairs", "peaks", "resources", "comparison"),
+  ...
+)
 ```
 
 ## Arguments
@@ -144,6 +150,26 @@ tidy(x, type = c("summary", "pairs", "peaks", "resources", "comparison"), ...)
   time and volume units for comparison. Only the reported program drives
   acceptance. Both are declarations supplied by the caller.
 
+- unassigned:
+
+  Optional data frame of peaks detected in the same run that have no
+  analyte assignment, with the columns described for `peaks`. Requires
+  `require_complete = TRUE`. Each expected analyte is compared with the
+  unassigned peaks next to it, and the closest pair is reported as
+  `unassigned_resolution`. Pairs of two unassigned peaks are ignored.
+  Supply a data frame with no rows to record that none were detected.
+  `NULL` records that they were not examined. Apply any reporting
+  threshold before the call. A peak hidden beneath an analyte can't be
+  listed here, so a pass doesn't rule out full overlap.
+
+- require_unassigned:
+
+  If `TRUE`, acceptance also requires `unassigned_resolution` to reach
+  `min_resolution`. An unassigned neighbor without a usable width
+  prevents acceptance. By default a close or unmeasurable neighbor adds
+  a warning. Neither setting changes `critical_resolution` or the tier
+  score, which cover the expected analytes.
+
 - x:
 
   A `measure_separation_objectives` object.
@@ -158,8 +184,8 @@ tidy(x, type = c("summary", "pairs", "peaks", "resources", "comparison"), ...)
 
 - type:
 
-  Table to return: `"summary"` (default), `"pairs"`, `"peaks"`,
-  `"resources"` or `"comparison"`.
+  Table to return: `"summary"` (default), `"pairs"`,
+  `"unassigned_pairs"`, `"peaks"`, `"resources"` or `"comparison"`.
 
 ## Value
 
@@ -169,11 +195,15 @@ A `measure_separation_objectives` S3 object with components:
   target-separation, resource-cost, hard `acceptance_pass`, and
   hierarchical `tier_1_detection`, `tier_2_separation`,
   `tier_3_runtime`, `tier_score` (`[0, 3]`) fields, plus `status` and
-  `warnings`.
+  `warnings`. `n_unassigned` is `NA` when `unassigned` was not supplied.
 
 - `pairs`: Neighboring-peak pairwise resolution table with widths,
   converted baseline widths, `width_convention`, `resolution`,
   `resolved`, and `pair_status`.
+
+- `unassigned_pairs`: The same table for each expected analyte and an
+  unassigned peak next to it, or `NULL` if `unassigned` was not
+  supplied.
 
 - `peaks`: Ordered, audited peak table with `baseline_width`,
   `valid_for_resolution`, and `exclusion_reason`.
@@ -252,4 +282,17 @@ tidy(obj, type = "pairs")
 #> 2 2      3      B         C           4.5   6.2     0.5     0.5              0.5
 #> # ℹ 5 more variables: baseline_width_2 <dbl>, width_convention <chr>,
 #> #   resolution <dbl>, resolved <lgl>, pair_status <chr>
+
+# A small unnamed peak elutes just before A
+checked <- measure_separation_objectives(
+  peaks,
+  expected_analytes = c("A", "B", "C"),
+  require_complete = TRUE,
+  unassigned = data.frame(peak_id = "unknown-1", location = 2.6, width = 0.4)
+)
+summary(checked)[c("critical_resolution", "unassigned_resolution", "warnings")]
+#> # A tibble: 1 × 3
+#>   critical_resolution unassigned_resolution warnings                            
+#>                 <dbl>                 <dbl> <chr>                               
+#> 1                3.33                     1 unassigned_neighbor_below_min_resol…
 ```
