@@ -7,6 +7,7 @@
 step_measure_exclude(
   recipe,
   ranges,
+  mode = c("remove", "mask"),
   measures = NULL,
   role = NA,
   trained = FALSE,
@@ -20,7 +21,15 @@ operations for this recipe.}
 
 \item{ranges}{A list of numeric vectors, each of length 2 specifying ranges
 to exclude as \code{c(min, max)}. Points with location >= min and <= max in
-any range are removed.}
+any range are excluded.}
+
+\item{mode}{How excluded points are handled:
+\itemize{
+\item \code{"remove"} (default): Drop excluded rows from each \code{measure_tbl}.
+\item \code{"mask"}: Retain excluded \code{location} coordinates and set their \code{value}
+to \code{NA_real_} so downstream steps (such as \code{\link[=step_measure_integrals]{step_measure_integrals()}})
+cannot silently bridge across the excluded interval.
+}}
 
 \item{measures}{An optional character vector of measure column names to
 process. If \code{NULL} (the default), all measure columns will be processed.}
@@ -38,20 +47,21 @@ An updated version of \code{recipe} with the new step added.
 }
 \description{
 \code{step_measure_exclude()} creates a \emph{specification} of a recipe step that
-removes measurement points within the specified x-axis range(s).
+removes or masks measurement points within the specified x-axis range(s).
 }
 \details{
-This step removes measurements falling within specified ranges. This is
+This step excludes measurements falling within specified ranges. This is
 useful for:
 \itemize{
-\item Removing solvent peaks in chromatography
+\item Removing or masking solvent peaks in NMR and chromatography
 \item Excluding system peaks or artifacts
-\item Removing detector saturation regions
+\item Masking detector saturation regions
 \item Removing known interference regions in spectroscopy
 }
 
-Multiple ranges can be excluded by providing a list of ranges. Points
-falling within any of the specified ranges are removed.
+Multiple ranges can be excluded by providing a list of ranges. When
+\code{mode = "mask"}, excluded coordinates remain in the spectrum with \code{NA_real_}
+signal values so gaps stay identifiable.
 }
 \examples{
 library(recipes)

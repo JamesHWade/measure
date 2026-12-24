@@ -1,28 +1,39 @@
-#' Read an infrared JCAMP-DX spectrum
+#' Read a continuous 1D JCAMP-DX spectrum
 #'
-#' Import one continuous infrared spectrum into a [measure_record()]. Supply
-#' the identities from your experiment. The file title is descriptive metadata
-#' and may be shared by many acquisitions.
+#' Import one continuous one-dimensional infrared or NMR spectrum into a
+#' [measure_record()]. Supply the identities from your experiment. The file
+#' title is descriptive metadata and may be shared by many acquisitions.
 #'
 #' @param path Path to a local JCAMP-DX text file.
 #' @param sample_id,injection_id,channel_id,curve_id,source_id Single, nonblank
 #'   character identifiers for the sample, injection, detector channel, curve,
 #'   and original file, respectively.
 #' @param max_bytes Maximum input size in bytes. Defaults to 64 MiB.
-#' @details The reader supports a single infrared block with plain numeric
-#'   (AFFN) data, in either `XYPOINTS=(XY..XY)` or `XYDATA=(X++(Y..Y))`
-#'   form. Explicit pairs keep their individual coordinates. For a regular
-#'   grid the first coordinate, last coordinate, and point count define the
-#'   axis. Declared scale factors apply to the stored numbers. An ordinate
-#'   marked `?` becomes `NA_real_`. The record keeps the declared units and
-#'   any explicit `XLABEL` and `YLABEL` axis and response names.
+#' @details The reader supports a single continuous spectrum block:
+#'
+#'   - **Infrared spectra** (`DATA TYPE= INFRARED SPECTRUM`, JCAMP-DX 4.24 to
+#'     5.01) with uncompressed numeric (AFFN) data in `XYPOINTS=(XY..XY)` or
+#'     `XYDATA=(X++(Y..Y))` form.
+#'   - **1D NMR spectra** (`DATA TYPE= NMR SPECTRUM`, JCAMP-DX 4.24 to 6.00) in
+#'     `XYPOINTS`, `XYDATA`, or 1D `NTUPLES` form (`DATA TABLE=(X++(R..R))` or
+#'     `(X++(Y..Y))`), using either AFFN or IUPAC ASDF (`SQZ`, `DIF`, `DUP`)
+#'     compression with line-anchor and DIF checkpoint verification. For
+#'     complex `NTUPLES` files containing real (`R`) and imaginary (`I`) pages,
+#'     the real spectrum page is returned.
+#'
+#'   Explicit pairs keep their individual coordinates. For a regular grid the
+#'   first coordinate, last coordinate, and point count define the axis.
+#'   Declared scale factors apply to the stored numbers. An ordinate marked `?`
+#'   becomes `NA_real_`. The record keeps the declared units and any explicit
+#'   axis and response names (`XLABEL`/`YLABEL` or `NTUPLES` `VAR NAME`).
 #'   The maximum spectrum length is one million points.
 #'
 #'   Use `measure_jcamp_headers()` to inspect declarations such as title,
-#'   origin, owner, acquisition settings, and instrument-specific fields.
-#'   Keep the original file for the complete acquisition metadata. Use
-#'   [measure_write_jcamp()] to exchange one curve and [write_measure_record()]
-#'   to save all five record tables.
+#'   origin, owner, acquisition settings (`.OBSERVE FREQUENCY`, `.OBSERVE
+#'   NUCLEUS`, `.SOLVENT NAME`), and instrument-specific fields. Keep the
+#'   original file for the complete acquisition metadata. Use
+#'   [measure_write_jcamp()] to exchange one infrared curve and
+#'   [write_measure_record()] to save all five record tables.
 #' @return `measure_read_jcamp()` returns a validated `measure_record`. The
 #'   source table contains the input filename and SHA-256 digest of the bytes
 #'   parsed. The source ordinals count spectral points in acquisition order.
@@ -123,10 +134,16 @@ jcamp_block <- function(lines) {
   }
   records <- substring(lines[starts], 3L)
   eq <- regexpr("=", records, fixed = TRUE)
-  if (any(eq < 2L)) {
+  is_private <- startsWith(records, "$")
+  missing_eq <- eq < 2L
+  if (any(missing_eq & !is_private)) {
     cli::cli_abort("Expected a label and '=' in each JCAMP-DX declaration.")
   }
-  labels <- trimws(substr(records, 1L, eq - 1L))
+  labels <- ifelse(
+    missing_eq,
+    trimws(records),
+    trimws(substr(records, 1L, eq - 1L))
+  )
   # JCAMP labels ignore case, spaces, hyphens and underscores.
   keys <- chartr(
     "abcdefghijklmnopqrstuvwxyz",
@@ -136,7 +153,11 @@ jcamp_block <- function(lines) {
   if (!all(nzchar(keys))) {
     cli::cli_abort("JCAMP-DX declarations must have a nonempty label.")
   }
-  values <- trimws(substring(records, eq + 1L))
+  values <- ifelse(
+    missing_eq,
+    "",
+    trimws(substring(records, eq + 1L))
+  )
   if (
     keys[1L] != "TITLE" ||
       sum(keys == "TITLE") != 1L ||
@@ -146,25 +167,52 @@ jcamp_block <- function(lines) {
   ) {
     cli::cli_abort("Expected exactly one JCAMP-DX block from TITLE to END.")
   }
-  tab <- which(keys %in% c("XYPOINTS", "XYDATA"))
-  if (
-    length(tab) != 1L ||
-      any(
-        keys %in%
-          c(
-            "NTUPLES",
-            "DATATABLE",
-            "PEAKTABLE",
-            "PEAKASSIGNMENTS",
-            "BLOCKS",
-            "RADATA"
-          )
-      )
-  ) {
-    cli::cli_abort("Expected one continuous XYPOINTS or XYDATA spectrum.")
+  if (any(keys %in% c("PEAKTABLE", "PEAKASSIGNMENTS", "BLOCKS", "RADATA"))) {
+    cli::cli_abort(
+      "Expected one continuous XYPOINTS, XYDATA, or 1D NTUPLES spectrum."
+    )
   }
 
   ends <- c(starts[-1L] - 1L, length(lines))
+  has_ntuples <- any(keys == "NTUPLES")
+  if (has_ntuples) {
+    tables <- which(keys == "DATATABLE")
+    if (
+      sum(keys == "NTUPLES") != 1L ||
+        !length(tables) ||
+        any(keys %in% c("XYPOINTS", "XYDATA"))
+    ) {
+      cli::cli_abort(
+        "Expected one continuous 1D NTUPLES spectrum with DATA TABLE."
+      )
+    }
+    for (i in which(ends > starts & !(seq_along(starts) %in% tables))) {
+      values[i] <- paste(
+        c(values[i], lines[(starts[i] + 1L):ends[i]]),
+        collapse = "\n"
+      )
+    }
+    table_entries <- lapply(tables, function(tab) {
+      rows <- starts[tab] + seq_len(ends[tab] - starts[tab])
+      list(
+        form = values[tab],
+        lines = lines[rows]
+      )
+    })
+    return(list(
+      headers = stats::setNames(values, keys),
+      labels = labels,
+      lines = character(),
+      mode = "NTUPLES",
+      tables = table_entries
+    ))
+  }
+
+  tab <- which(keys %in% c("XYPOINTS", "XYDATA"))
+  if (length(tab) != 1L || any(keys == "DATATABLE")) {
+    cli::cli_abort("Expected one continuous XYPOINTS or XYDATA spectrum.")
+  }
+
   for (i in which(ends > starts & seq_along(starts) != tab)) {
     values[i] <- paste(
       c(values[i], lines[(starts[i] + 1L):ends[i]]),

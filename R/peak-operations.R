@@ -222,17 +222,33 @@ find_peaks_cols <- function(data) {
   for (i in seq_along(peaks_idx)) {
     pk <- peaks_idx[i]
 
-    # Find left base (search backwards for local minimum)
+    # Find left base (search backwards for local minimum, stopping at NA gaps)
     left_idx <- pk - 1
-    while (left_idx > 1 && value[left_idx] >= value[left_idx - 1]) {
+    while (
+      left_idx > 1 &&
+        !is.na(value[left_idx]) &&
+        !is.na(value[left_idx - 1]) &&
+        value[left_idx] >= value[left_idx - 1]
+    ) {
       left_idx <- left_idx - 1
+    }
+    if (is.na(value[left_idx])) {
+      left_idx <- pk
     }
     left_bases[i] <- left_idx
 
-    # Find right base (search forwards for local minimum)
+    # Find right base (search forwards for local minimum, stopping at NA gaps)
     right_idx <- pk + 1
-    while (right_idx < n && value[right_idx] >= value[right_idx + 1]) {
+    while (
+      right_idx < n &&
+        !is.na(value[right_idx]) &&
+        !is.na(value[right_idx + 1]) &&
+        value[right_idx] >= value[right_idx + 1]
+    ) {
       right_idx <- right_idx + 1
+    }
+    if (is.na(value[right_idx])) {
+      right_idx <- pk
     }
     right_bases[i] <- right_idx
   }
@@ -284,12 +300,12 @@ find_peaks_cols <- function(data) {
     pk <- peaks_idx[i]
     pk_val <- value[pk]
 
-    # Find left contour base (with boundary check)
+    # Find left contour base (with boundary check, stopping at NA gaps)
     left_idx <- pk
     left_min <- pk_val
     if (pk > 1) {
       for (j in (pk - 1):1) {
-        if (value[j] > pk_val) {
+        if (is.na(value[j]) || value[j] > pk_val) {
           break
         }
         if (value[j] < left_min) {
@@ -300,12 +316,12 @@ find_peaks_cols <- function(data) {
     }
     left_bases[i] <- left_idx
 
-    # Find right contour base (with boundary check)
+    # Find right contour base (with boundary check, stopping at NA gaps)
     right_idx <- pk
     right_min <- pk_val
     if (pk < n) {
       for (j in (pk + 1):n) {
-        if (value[j] > pk_val) {
+        if (is.na(value[j]) || value[j] > pk_val) {
           break
         }
         if (value[j] < right_min) {

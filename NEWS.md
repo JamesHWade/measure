@@ -1,5 +1,13 @@
 # measure 0.0.1.9004
 
+* `measure_read_jcamp()` now reads 1D `NMR SPECTRUM` JCAMP-DX files, including
+  1D `NTUPLES` blocks with IUPAC ASDF (`SQZ`/`DIF`/`DUP`) compression and line
+  checkpoint verification. `step_measure_exclude()` gains `mode = "mask"` to
+  retain excluded coordinates as `NA_real_` so integration cannot silently
+  bridge gaps, and peak detection now stops cleanly at `NA` boundaries. A new
+  guide ("Reference and integrate 1D NMR") demonstrates a referenced 400 MHz
+  ¹H NMR workflow on the bundled public-domain `PCRF.jdx` spectrum (#286).
+
 * The new guide "Check what an LC acceptance rule misses" finds a small
   unnamed feature that changes 4 of 15 passing decisions. It also compares
   gradient length with the time from one injection to the next (#93).

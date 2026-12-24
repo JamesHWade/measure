@@ -106,7 +106,7 @@ peak_model_initial_guess.gaussian_peak_model <- function(
   }
 
   # FWHM to sigma: sigma = FWHM / (2 * sqrt(2 * ln(2)))
-  fwhm <- x[right_idx] - x[left_idx]
+  fwhm <- abs(x[right_idx] - x[left_idx])
   width <- fwhm / (2 * sqrt(2 * log(2)))
   width <- max(width, diff(range(x)) / 100)
 
@@ -834,16 +834,17 @@ peak_model_gradient.lorentzian_peak_model <- function(model, x, params) {
 
 #' @export
 peak_model_bounds.lorentzian_peak_model <- function(model, x_range, y_range) {
+  span <- diff(x_range)
   list(
     lower = c(
       height = max(0, y_range[1]),
       center = x_range[1],
-      gamma = 0.001
+      gamma = min(0.001, span / 1000)
     ),
     upper = c(
       height = y_range[2] * 1.5,
       center = x_range[2],
-      gamma = diff(x_range) / 2
+      gamma = span / 2
     )
   )
 }
@@ -875,8 +876,8 @@ peak_model_initial_guess.lorentzian_peak_model <- function(
     right_idx <- right_idx + 1
   }
 
-  gamma <- (x[right_idx] - x[left_idx]) / 2
-  gamma <- max(gamma, diff(range(x)) / 100)
+  gamma <- abs(x[right_idx] - x[left_idx]) / 2
+  gamma <- max(gamma, diff(range(x)) / 1000)
 
   list(
     height = peak_height,

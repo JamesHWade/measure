@@ -3,7 +3,7 @@
 \name{measure_read_jcamp}
 \alias{measure_read_jcamp}
 \alias{measure_jcamp_headers}
-\title{Read an infrared JCAMP-DX spectrum}
+\title{Read a continuous 1D JCAMP-DX spectrum}
 \usage{
 measure_read_jcamp(
   path,
@@ -38,25 +38,36 @@ declarations use a newline between lines. Reading headers does not
 validate the numeric spectrum.
 }
 \description{
-Import one continuous infrared spectrum into a \code{\link[=measure_record]{measure_record()}}. Supply
-the identities from your experiment. The file title is descriptive metadata
-and may be shared by many acquisitions.
+Import one continuous one-dimensional infrared or NMR spectrum into a
+\code{\link[=measure_record]{measure_record()}}. Supply the identities from your experiment. The file
+title is descriptive metadata and may be shared by many acquisitions.
 }
 \details{
-The reader supports a single infrared block with plain numeric
-(AFFN) data, in either \code{XYPOINTS=(XY..XY)} or \code{XYDATA=(X++(Y..Y))}
-form. Explicit pairs keep their individual coordinates. For a regular
-grid the first coordinate, last coordinate, and point count define the
-axis. Declared scale factors apply to the stored numbers. An ordinate
-marked \verb{?} becomes \code{NA_real_}. The record keeps the declared units and
-any explicit \code{XLABEL} and \code{YLABEL} axis and response names.
+The reader supports a single continuous spectrum block:
+\itemize{
+\item \strong{Infrared spectra} (\verb{DATA TYPE= INFRARED SPECTRUM}, JCAMP-DX 4.24 to
+5.01) with uncompressed numeric (AFFN) data in \code{XYPOINTS=(XY..XY)} or
+\code{XYDATA=(X++(Y..Y))} form.
+\item \strong{1D NMR spectra} (\verb{DATA TYPE= NMR SPECTRUM}, JCAMP-DX 4.24 to 6.00) in
+\code{XYPOINTS}, \code{XYDATA}, or 1D \code{NTUPLES} form (\verb{DATA TABLE=(X++(R..R))} or
+\code{(X++(Y..Y))}), using either AFFN or IUPAC ASDF (\code{SQZ}, \code{DIF}, \code{DUP})
+compression with line-anchor and DIF checkpoint verification. For
+complex \code{NTUPLES} files containing real (\code{R}) and imaginary (\code{I}) pages,
+the real spectrum page is returned.
+}
+
+Explicit pairs keep their individual coordinates. For a regular grid the
+first coordinate, last coordinate, and point count define the axis.
+Declared scale factors apply to the stored numbers. An ordinate marked \verb{?}
+becomes \code{NA_real_}. The record keeps the declared units and any explicit
+axis and response names (\code{XLABEL}/\code{YLABEL} or \code{NTUPLES} \verb{VAR NAME}).
 The maximum spectrum length is one million points.
 
 Use \code{measure_jcamp_headers()} to inspect declarations such as title,
-origin, owner, acquisition settings, and instrument-specific fields.
-Keep the original file for the complete acquisition metadata. Use
-\code{\link[=measure_write_jcamp]{measure_write_jcamp()}} to exchange one curve and \code{\link[=write_measure_record]{write_measure_record()}}
-to save all five record tables.
+origin, owner, acquisition settings (\verb{.OBSERVE FREQUENCY}, \verb{.OBSERVE NUCLEUS}, \verb{.SOLVENT NAME}), and instrument-specific fields. Keep the
+original file for the complete acquisition metadata. Use
+\code{\link[=measure_write_jcamp]{measure_write_jcamp()}} to exchange one infrared curve and
+\code{\link[=write_measure_record]{write_measure_record()}} to save all five record tables.
 }
 \examples{
 path <- system.file("extdata", "ir-film.jdx", package = "measure")

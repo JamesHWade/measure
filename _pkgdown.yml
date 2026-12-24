@@ -64,6 +64,8 @@ navbar:
         href: articles/multidimensional-measurements.html
       - text: Measure an Infrared Band
         href: articles/howto-ir-band.html
+      - text: Reference and Integrate 1D NMR
+        href: articles/howto-nmr-1d.html
       - text: Quantify an LC Batch
         href: articles/howto-lc-batch.html
       - text: Plan and Review LC Methods
@@ -112,6 +114,7 @@ articles:
   contents:
   - articles/howto-baseline
   - articles/howto-ir-band
+  - articles/howto-nmr-1d
   - articles/howto-lc-batch
   - articles/howto-lc-methods
   - articles/howto-lc-retention
