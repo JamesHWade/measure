@@ -229,12 +229,12 @@ tidy.step_measure_trim <- function(x, ...) {
 step_measure_exclude <- function(
   recipe,
   ranges,
-  mode = c("remove", "mask"),
   measures = NULL,
   role = NA,
   trained = FALSE,
   skip = FALSE,
-  id = recipes::rand_id("measure_exclude")
+  id = recipes::rand_id("measure_exclude"),
+  mode = c("remove", "mask")
 ) {
   mode <- rlang::arg_match(mode)
 
@@ -276,34 +276,34 @@ step_measure_exclude <- function(
     recipe,
     step_measure_exclude_new(
       ranges = ranges,
-      mode = mode,
       measures = measures,
       role = role,
       trained = trained,
       skip = skip,
-      id = id
+      id = id,
+      mode = mode
     )
   )
 }
 
 step_measure_exclude_new <- function(
   ranges,
-  mode = "remove",
   measures,
   role,
   trained,
   skip,
-  id
+  id,
+  mode = "remove"
 ) {
   recipes::step(
     subclass = "measure_exclude",
     ranges = ranges,
-    mode = mode,
     measures = measures,
     role = role,
     trained = trained,
     skip = skip,
-    id = id
+    id = id,
+    mode = mode
   )
 }
 
@@ -319,12 +319,12 @@ prep.step_measure_exclude <- function(x, training, info = NULL, ...) {
 
   step_measure_exclude_new(
     ranges = x$ranges,
-    mode = x$mode %||% "remove",
     measures = measure_cols,
     role = x$role,
     trained = TRUE,
     skip = x$skip,
-    id = x$id
+    id = x$id,
+    mode = x$mode %||% "remove"
   )
 }
 

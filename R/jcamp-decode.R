@@ -91,7 +91,7 @@ jcamp_decode <- function(block) {
       cli::cli_abort("Coordinates must be strictly ascending or descending.")
     }
     has_asdf <- data_type == "NMR SPECTRUM" &&
-      any(grepl("[@A-Ia-i%J-Rj-rS-Zs]", block$lines, perl = TRUE))
+      !jcamp_is_affn_xydata(block$lines)
     y <- if (has_asdf) {
       jcamp_decode_asdf(block$lines, x, xf, yf, n)
     } else {
@@ -149,6 +149,18 @@ jcamp_decode <- function(block) {
     y_label = get("YLABEL", FALSE),
     title = title
   )
+}
+
+jcamp_is_affn_xydata <- function(lines) {
+  if (!length(lines)) {
+    return(TRUE)
+  }
+  affn_re <- "^(?:\\?|[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)$"
+  tokens <- unlist(
+    strsplit(trimws(lines), "[[:space:]]+", perl = TRUE),
+    use.names = FALSE
+  )
+  length(tokens) > 0L && all(grepl(affn_re, tokens, perl = TRUE))
 }
 
 jcamp_decode_xydata_affn <- function(lines, x, xf, yf, n) {

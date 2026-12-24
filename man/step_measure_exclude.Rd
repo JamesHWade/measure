@@ -7,12 +7,12 @@
 step_measure_exclude(
   recipe,
   ranges,
-  mode = c("remove", "mask"),
   measures = NULL,
   role = NA,
   trained = FALSE,
   skip = FALSE,
-  id = recipes::rand_id("measure_exclude")
+  id = recipes::rand_id("measure_exclude"),
+  mode = c("remove", "mask")
 )
 }
 \arguments{
@@ -22,14 +22,6 @@ operations for this recipe.}
 \item{ranges}{A list of numeric vectors, each of length 2 specifying ranges
 to exclude as \code{c(min, max)}. Points with location >= min and <= max in
 any range are excluded.}
-
-\item{mode}{How excluded points are handled:
-\itemize{
-\item \code{"remove"} (default): Drop excluded rows from each \code{measure_tbl}.
-\item \code{"mask"}: Retain excluded \code{location} coordinates and set their \code{value}
-to \code{NA_real_} so downstream steps (such as \code{\link[=step_measure_integrals]{step_measure_integrals()}})
-cannot silently bridge across the excluded interval.
-}}
 
 \item{measures}{An optional character vector of measure column names to
 process. If \code{NULL} (the default), all measure columns will be processed.}
@@ -41,6 +33,14 @@ process. If \code{NULL} (the default), all measure columns will be processed.}
 \item{skip}{A logical. Should the step be skipped when baking?}
 
 \item{id}{A character string that is unique to this step.}
+
+\item{mode}{How excluded points are handled:
+\itemize{
+\item \code{"remove"} (default): Drop excluded rows from each \code{measure_tbl}.
+\item \code{"mask"}: Retain excluded \code{location} coordinates and set their \code{value}
+to \code{NA_real_} so downstream steps (such as \code{\link[=step_measure_integrals]{step_measure_integrals()}})
+cannot silently bridge across the excluded interval.
+}}
 }
 \value{
 An updated version of \code{recipe} with the new step added.

@@ -121,6 +121,27 @@ test_that("ASDF SQZ/DIF/DUP decoding supports NMR XYDATA and fails closed on cor
     "DUP|NPOINTS"
   )
 
+  # Uncompressed NMR XYDATA with unsigned scientific notation (1E3, 2e2) stays AFFN
+  affn_sci <- c(
+    "##TITLE=AFFN Scientific NMR",
+    "##JCAMP-DX=5.00",
+    "##DATA TYPE=NMR SPECTRUM",
+    "##XUNITS=PPM",
+    "##YUNITS=ARBITRARY UNITS",
+    "##XFACTOR=1",
+    "##YFACTOR=1",
+    "##FIRSTX=5",
+    "##LASTX=3",
+    "##NPOINTS=3",
+    "##XYDATA=(X++(Y..Y))",
+    "5 1E3 2e2 3E+1",
+    "##END="
+  )
+  writeLines(affn_sci, path)
+  rec_sci <- measure_read_jcamp(path, "s1", "i1", "nmr", "c1", "src1")
+  expect_identical(rec_sci$curves$.measures[[1L]]$location, c(5, 4, 3))
+  expect_equal(rec_sci$curves$.measures[[1L]]$value, c(1000, 200, 30))
+
   # 2D NTUPLES rejected cleanly
   ntup_2d <- c(
     "##TITLE=2D test",
@@ -189,6 +210,16 @@ test_that("step_measure_exclude mode = 'mask' keeps coordinates and blocks gap-b
   areas <- recipes::bake(int_rec, new_data = NULL)
   expect_equal(areas$area_clean, 6, tolerance = 1e-12)
   expect_true(is.na(areas$area_bridged))
+
+  # Positional 3rd argument continues to bind to `measures` for backward compatibility
+  pos_rec <- recipes::recipe(~., data = df) |>
+    recipes::update_role(id, new_role = "id") |>
+    step_measure_exclude(list(c(4, 6)), "signal") |>
+    recipes::prep()
+  pos_baked <- recipes::bake(pos_rec, new_data = NULL)
+  expect_false(any(
+    pos_baked$signal[[1L]]$location >= 4 & pos_baked$signal[[1L]]$location <= 6
+  ))
 })
 
 test_that("peak detection handles NA masked gaps and clipped flat-top NMR peaks", {
