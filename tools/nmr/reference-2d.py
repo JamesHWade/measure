@@ -45,8 +45,9 @@ def run_reference() -> dict[str, object]:
 
     f2_sw = float(procs["SW_p"]) / float(procs["SF"])
     f1_sw = float(proc2s["SW_p"]) / float(proc2s["SF"])
-    f2_ppm = np.linspace(float(procs["OFFSET"]), float(procs["OFFSET"]) - f2_sw, si_f2)
-    f1_ppm = np.linspace(float(proc2s["OFFSET"]), float(proc2s["OFFSET"]) - f1_sw, si_f1)
+    # Standard Bruker processed axis: SI bins starting at OFFSET with bin width SW / SI
+    f2_ppm = float(procs["OFFSET"]) - np.arange(si_f2, dtype=float) * (f2_sw / si_f2)
+    f1_ppm = float(proc2s["OFFSET"]) - np.arange(si_f1, dtype=float) * (f1_sw / si_f1)
 
     max_abs = float(np.max(np.abs(mat)))
     thresh = 0.05 * max_abs

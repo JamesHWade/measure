@@ -31,10 +31,10 @@ sample, injection, and source base ID.}
 \code{"HMBC"}, or \code{"NOESY"}.}
 
 \item{sign_convention}{Explicit sign convention (see \code{\link[=measure_nmr_2d_spec]{measure_nmr_2d_spec()}}).
-When \code{"auto"}, chooses \code{"edited_ch_pos_ch2_neg"} if positive peaks dominate
-a signed HSQC, \code{"edited_ch_neg_ch2_pos"} if negative peaks dominate a
-signed HSQC, \code{"phase_sensitive"} for signed NOESY/COSY, and \code{"unsigned"}
-otherwise.}
+When \code{"auto"}, assigns \code{"phase_sensitive"} if the plane contains negative
+intensities and \code{"unsigned"} otherwise; multiplicity-edited HSQC sign
+polarity (\code{"edited_ch_pos_ch2_neg"} or \code{"edited_ch_neg_ch2_pos"}) is never
+inferred from peak amplitude and must be declared explicitly.}
 
 \item{channel_id}{Base channel identifier for the 2D stream. Defaults to
 \code{tolower(experiment)}.}

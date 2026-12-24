@@ -69,7 +69,7 @@ The script verifies the SHA-256 digests of all five files in
 512 x 512 Bruker multiplicity-edited HSQC plane (`hsqcedetgpsisp2.3`, 600.13
 MHz 1H x 150.90 MHz 13C, `CDCl3`), verifies the descending `F2` (`1H`) and
 `F1` (`13C`) ppm scales, and detects all seven protonated Ibuprofen C-H
-cross-peaks (separating the overlapped `44.87 ppm` benzylic `CH2` at `+1` from
+cross-peaks (separating the overlapped `45.08 ppm` benzylic `CH2` at `+1` from
 the alpha-methine `CH` at `-1`).
 
 ## Provenance (Bruker Ibuprofen 2D Edited HSQC)

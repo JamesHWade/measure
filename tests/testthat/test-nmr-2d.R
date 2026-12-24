@@ -61,9 +61,9 @@ test_that("measure_read_bruker_2d imports Ibuprofen edited HSQC into bundle-conf
   )
   expect_equal(dim(pl$matrix), c(512L, 512L))
   expect_equal(pl$f2_ppm[1L], 9.506928, tolerance = 1e-5)
-  expect_equal(pl$f2_ppm[512L], -0.506928, tolerance = 1e-4)
+  expect_equal(pl$f2_ppm[512L], -0.487370, tolerance = 1e-4)
   expect_equal(pl$f1_ppm[1L], 152.827, tolerance = 1e-4)
-  expect_equal(pl$f1_ppm[512L], -12.8425, tolerance = 1e-3)
+  expect_equal(pl$f1_ppm[512L], -12.51896, tolerance = 1e-3)
   expect_equal(min(pl$matrix), -46705538.75, tolerance = 1e-2)
   expect_equal(max(pl$matrix), 17900402.0, tolerance = 1e-2)
 
@@ -79,7 +79,7 @@ test_that("measure_read_bruker_2d imports Ibuprofen edited HSQC into bundle-conf
   expect_equal(decl$profile, "measure-acquisition")
   expect_equal(nrow(decl$source_digests), 5L)
 
-  # Auto sign detection picks edited_ch_neg_ch2_pos on this plane
+  # Auto sign detection stays phase_sensitive (never guesses CH/CH2 polarity from amplitude)
   pl_auto <- measure_read_bruker_2d(
     hsqc_dir,
     sample_id = "ibuprofen-cdcl3",
@@ -88,7 +88,7 @@ test_that("measure_read_bruker_2d imports Ibuprofen edited HSQC into bundle-conf
     experiment = "HSQC",
     sign_convention = "auto"
   )
-  expect_equal(pl_auto$spec$sign_convention, "edited_ch_neg_ch2_pos")
+  expect_equal(pl_auto$spec$sign_convention, "phase_sensitive")
 
   # Verify multi-tile XDIM un-tiling helper on a 4x4 tiled synthetic matrix
   tile_vals <- c(
@@ -257,8 +257,16 @@ test_that("measure_nmr_2d_peaks reproduces all 7 Ibuprofen edited-HSQC peaks, 1D
   expect_true(!any(pks5$flag_t1_noise))
   expect_true(!any(pks5$flag_edge_aliased))
 
-  expected_f2 <- c(0.904, 7.234, 1.512, 7.116, 2.452, 3.726, 1.845)
-  expected_f1 <- c(22.17, 127.21, 17.96, 129.48, 44.87, 44.87, 29.95)
+  expected_f2 <- c(0.9208, 7.2381, 1.5271, 7.1208, 2.4659, 3.7372, 1.8596)
+  expected_f1 <- c(
+    22.4269,
+    127.2647,
+    18.2204,
+    129.5297,
+    45.0771,
+    45.0771,
+    30.1927
+  )
   expected_sign <- c(-1L, -1L, -1L, -1L, 1L, -1L, -1L)
   expected_mult <- c(
     "CH/CH3",

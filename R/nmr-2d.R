@@ -372,10 +372,10 @@ print.measure_nmr_2d_spec <- function(x, ...) {
 #' @param experiment Routine 2D NMR experiment kind: `"HSQC"`, `"COSY"`,
 #'   `"HMBC"`, or `"NOESY"`.
 #' @param sign_convention Explicit sign convention (see [measure_nmr_2d_spec()]).
-#'   When `"auto"`, chooses `"edited_ch_pos_ch2_neg"` if positive peaks dominate
-#'   a signed HSQC, `"edited_ch_neg_ch2_pos"` if negative peaks dominate a
-#'   signed HSQC, `"phase_sensitive"` for signed NOESY/COSY, and `"unsigned"`
-#'   otherwise.
+#'   When `"auto"`, assigns `"phase_sensitive"` if the plane contains negative
+#'   intensities and `"unsigned"` otherwise; multiplicity-edited HSQC sign
+#'   polarity (`"edited_ch_pos_ch2_neg"` or `"edited_ch_neg_ch2_pos"`) is never
+#'   inferred from peak amplitude and must be declared explicitly.
 #' @param channel_id Base channel identifier for the 2D stream. Defaults to
 #'   `tolower(experiment)`.
 #' @param max_bytes Maximum binary file size in bytes. Defaults to 64 MiB.
@@ -542,8 +542,9 @@ measure_read_bruker_2d <- function(
 
   f2_sw_ppm <- f2_sw_p / f2_sf
   f1_sw_ppm <- f1_sw_p / f1_sf
-  f2_ppm <- seq(f2_offset, f2_offset - f2_sw_ppm, length.out = f2_si)
-  f1_ppm <- seq(f1_offset, f1_offset - f1_sw_ppm, length.out = f1_si)
+  # Standard Bruker processed axis: SI bins from OFFSET with step SW / SI
+  f2_ppm <- f2_offset - (seq_len(f2_si) - 1) * (f2_sw_ppm / f2_si)
+  f1_ppm <- f1_offset - (seq_len(f1_si) - 1) * (f1_sw_ppm / f1_si)
 
   f2_nuc <- .bruker_strip_angle(
     p_acqus$params[["$NUC1"]] %||% NA_character_
@@ -562,17 +563,9 @@ measure_read_bruker_2d <- function(
 
   if (sign_convention == "auto") {
     has_neg <- min(mat) < -0.05 * max(abs(mat))
-    if (experiment == "HSQC" && has_neg) {
-      sign_convention <- if (abs(min(mat)) > abs(max(mat))) {
-        "edited_ch_neg_ch2_pos"
-      } else {
-        "edited_ch_pos_ch2_neg"
-      }
-    } else if (has_neg) {
-      sign_convention <- "phase_sensitive"
-    } else {
-      sign_convention <- "unsigned"
-    }
+    # Never infer edited-HSQC CH/CH2 polarity from peak amplitude; retain
+    # phase_sensitive unless an edited convention is explicitly declared
+    sign_convention <- if (has_neg) "phase_sensitive" else "unsigned"
   }
 
   spec <- measure_nmr_2d_spec(

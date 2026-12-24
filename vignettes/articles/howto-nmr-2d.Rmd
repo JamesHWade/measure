@@ -155,14 +155,14 @@ ggplot(grid_df, aes(x = f2_ppm, y = f1_ppm)) +
   theme(legend.position = "bottom")
 ```
 
-## 3. Bounded window zoom on the 44.9 ppm CH / CH2 overlap
+## 3. Bounded window zoom on the 45.08 ppm CH / CH2 overlap
 
 Slice a tight window (`F2: 2.0–4.2 ppm`, `F1: 37–53 ppm`) around the overlapped
-`45.0 ppm` 1D ¹³C resonance. Both cross-peaks share the exact same `F1` row
-(`44.87 ppm`) yet separate by `1.27 ppm` along `F2` (`¹H`) with opposite
+`45.04 ppm` 1D ¹³C resonance. Both cross-peaks share the exact same `F1` row
+(`45.08 ppm`) yet separate by `1.27 ppm` along `F2` (`¹H`) with opposite
 multiplicity-edited signs.
 
-```{r plot-zoom-overlap, fig.alt = "Zoomed 2D edited-HSQC contour window (F2 2.0 to 4.2 ppm, F1 37 to 53 ppm) showing how two Ibuprofen carbons sharing the exact 44.87 ppm 13C chemical shift separate cleanly along 1H into a positive red benzylic CH2 cross-peak at 2.45 ppm and a negative blue alpha-methine CH cross-peak at 3.73 ppm."}
+```{r plot-zoom-overlap, fig.alt = "Zoomed 2D edited-HSQC contour window (F2 2.0 to 4.2 ppm, F1 37 to 53 ppm) showing how two Ibuprofen carbons sharing the exact 45.08 ppm 13C chemical shift separate cleanly along 1H into a positive red benzylic CH2 cross-peak at 2.47 ppm and a negative blue alpha-methine CH cross-peak at 3.74 ppm."}
 win_ov <- measure_nmr_2d_slice(
   pl,
   f2_range = c(2.0, 4.2),
@@ -173,7 +173,7 @@ ov_df <- tibble::as_tibble(win_ov$nd_tbl) |>
   mutate(z_rel = value / max(abs(pl$matrix)))
 
 ggplot(ov_df, aes(x = location_1, y = location_2)) +
-  geom_hline(yintercept = 44.87, linetype = "dashed", color = "#64748b", linewidth = 0.35) +
+  geom_hline(yintercept = 45.08, linetype = "dashed", color = "#64748b", linewidth = 0.35) +
   geom_contour(
     aes(z = z_rel),
     breaks = c(-0.15, -0.10, -0.06, -0.03),
@@ -188,25 +188,25 @@ ggplot(ov_df, aes(x = location_1, y = location_2)) +
   ) +
   annotate(
     "text",
-    x = 3.73,
-    y = 43.3,
-    label = "alpha-CH (-1)\n3.73 / 44.87 ppm",
+    x = 3.74,
+    y = 43.4,
+    label = "alpha-CH (-1)\n3.74 / 45.08 ppm",
     color = "#1d4ed8",
     size = 3.3
   ) +
   annotate(
     "text",
-    x = 2.45,
-    y = 43.3,
-    label = "benzylic CH2 (+1)\n2.45 / 44.87 ppm",
+    x = 2.47,
+    y = 43.4,
+    label = "benzylic CH2 (+1)\n2.47 / 45.08 ppm",
     color = "#dc2626",
     size = 3.3
   ) +
   scale_x_reverse(limits = c(4.15, 2.05)) +
-  scale_y_reverse(limits = c(46.2, 42.4)) +
+  scale_y_reverse(limits = c(46.4, 42.5)) +
   labs(
-    title = "Bounded 2D slice resolving Ibuprofen's overlapped 44.9 ppm 13C shift",
-    subtitle = "Both resonances fall on F1 = 44.87 ppm (dashed line) with opposite edited-HSQC sign",
+    title = "Bounded 2D slice resolving Ibuprofen's overlapped 45.1 ppm 13C shift",
+    subtitle = "Both resonances fall on F1 = 45.08 ppm (dashed line) with opposite edited-HSQC sign",
     x = "F2 1H chemical shift (ppm)",
     y = "F1 13C chemical shift (ppm)"
   ) +
