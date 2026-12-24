@@ -1134,7 +1134,27 @@ measure_nmr_2d_peaks <- function(
       patch <- mat[r_lo:r_hi, c_lo:c_hi, drop = FALSE]
       keep[k] <- if (want_max) val >= max(patch) else val <= min(patch)
     }
-    coords[keep, , drop = FALSE]
+    pts <- coords[keep, , drop = FALSE]
+    if (nrow(pts) <= 1L) {
+      return(pts)
+    }
+    # Collapse flat-topped / equal-height quantized plateaus into one
+    # deterministic representative per neighborhood (strongest |I|, then row, col)
+    p_vals <- mat[cbind(pts[, 1L], pts[, 2L])]
+    ord_p <- order(-abs(p_vals), pts[, 1L], pts[, 2L])
+    pts <- pts[ord_p, , drop = FALSE]
+    kept_idx <- integer()
+    for (k in seq_len(nrow(pts))) {
+      rk <- pts[k, 1L]
+      ck <- pts[k, 2L]
+      too_close <- any(
+        abs(pts[kept_idx, 1L] - rk) <= nb & abs(pts[kept_idx, 2L] - ck) <= nb
+      )
+      if (!too_close) {
+        kept_idx <- c(kept_idx, k)
+      }
+    }
+    pts[kept_idx, , drop = FALSE]
   }
 
   pos_pts <- filter_local_extrema(cand_pos, TRUE)

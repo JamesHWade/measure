@@ -307,4 +307,12 @@ test_that("measure_nmr_2d_peaks reproduces all 7 Ibuprofen edited-HSQC peaks, 1D
   edge_hit <- pks_alias[pks_alias$f1_row == 2L & pks_alias$f2_col == 250L, ]
   expect_equal(nrow(edge_hit), 1L)
   expect_true(isTRUE(edge_hit$flag_edge_aliased))
+
+  # Flat-topped 2D plateau collapses into a single deterministic cross-peak
+  pl_flat <- pl
+  pl_flat$matrix[,] <- 0
+  pl_flat$matrix[100L:101L, 200L:201L] <- 1000
+  pks_flat <- measure_nmr_2d_peaks(pl_flat, threshold_fraction = 0.1)
+  expect_equal(nrow(pks_flat), 1L)
+  expect_false(pks_flat$flag_competing_assignment[1L])
 })
