@@ -28,3 +28,28 @@ and verifies that an integration window overlapping the excluded `1.52` to
 spectrum of a reduced-fat potato chip extract in `CHLOROFORM-D` contributed by
 Bryan Hanson (DePauw NMR, `2016/11/22`) and archived in CRAN `readJDX` 0.6.4
 (`826b309044ab504da1b93538910fd5472c0244f2/inst/extdata/PCRF.jdx`).
+
+# Raw 1D NMR FID reference calculation (Bruker)
+
+Run from the repository root with Python 3 (`nmrglue`, `numpy`, `scipy`):
+
+```sh
+python3 tools/nmr/reference-fid.py
+```
+
+The script verifies the exact SHA-256 checksums of `inst/extdata/aspirin-bruker-1h/acqus`
+(`55190d61d16162df6065386bb16c16dc1e7b12a1afc60012d18ecce0341d9804`) and
+`inst/extdata/aspirin-bruker-1h/fid`
+(`d9a91d9fc8a140a0725ffbd1ccd65727c4f6202b901c0b211b5541193339ec8c`), then runs
+an independent `nmrglue` workflow (Bruker digital-filter removal for
+`DECIM = 24`, `DSPFVS = 10`, exponential line broadening `lb = 0.3 Hz`,
+zero-fill to `32,768` points, complex FFT with Bruker frequency reversal,
+explicit phase replay, and endpoint-baseline trapezoidal region integrals for
+Aspirin's acetyl `CH3` singlet and four aromatic spin systems).
+
+## Provenance (Bruker Aspirin 1D 1H FID)
+
+`inst/extdata/aspirin-bruker-1h/` contains the MIT-licensed 300.13 MHz Bruker
+Avance (`zg30`, `NS = 32`, `CDCl3`) raw 1D 1H FID (`acqus` + `fid`) of Aspirin
+from `cheminfo/bruker-data-test` commit
+`89a722d085f87e4bc56f7bee9f74b007181d4bdc` (`data/zipped/aspirin-1h.zip`).
