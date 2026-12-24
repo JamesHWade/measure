@@ -315,4 +315,48 @@ test_that("measure_nmr_2d_peaks reproduces all 7 Ibuprofen edited-HSQC peaks, 1D
   pks_flat <- measure_nmr_2d_peaks(pl_flat, threshold_fraction = 0.1)
   expect_equal(nrow(pks_flat), 1L)
   expect_false(pks_flat$flag_competing_assignment[1L])
+
+  # Auto sign detection preserves weak negative peaks (< 5% of max |I|)
+  tmp_dir <- withr::local_tempdir()
+  for (fn in c("acqus", "acqu2s", "procs", "proc2s")) {
+    file.copy(file.path(hsqc_dir, fn), file.path(tmp_dir, fn))
+  }
+  f1_si <- pl$spec$f1_processing$si
+  f2_si <- pl$spec$f2_processing$si
+  f1_xd <- pl$spec$f1_processing$xdim
+  f2_xd <- pl$spec$f2_processing$xdim
+  weak_mat <- matrix(0L, nrow = f1_si, ncol = f2_si)
+  weak_mat[100L, 200L] <- 1000L
+  weak_mat[200L, 400L] <- -40L
+  # Tile matrix back into Bruker XDIM submatrices and write uncompressed 2rr
+  n_rf <- f1_si %/% f1_xd
+  n_cf <- f2_si %/% f2_xd
+  tiled <- integer(f1_si * f2_si)
+  pos <- 1L
+  for (br in seq_len(n_rf)) {
+    r_idx <- ((br - 1L) * f1_xd + 1L):(br * f1_xd)
+    for (bc in seq_len(n_cf)) {
+      c_idx <- ((bc - 1L) * f2_xd + 1L):(bc * f2_xd)
+      block <- as.vector(t(weak_mat[r_idx, c_idx, drop = FALSE]))
+      tiled[pos:(pos + length(block) - 1L)] <- block
+      pos <- pos + length(block)
+    }
+  }
+  con_2rr <- file(file.path(tmp_dir, "2rr"), "wb")
+  on.exit(close(con_2rr), add = TRUE)
+  writeBin(tiled, con_2rr, size = 4L, endian = "little")
+  close(con_2rr)
+  on.exit(NULL, add = FALSE)
+
+  pl_weak <- measure_read_bruker_2d(
+    tmp_dir,
+    sample_id = "weak-neg",
+    injection_id = "exp-05",
+    source_id = "bruker-weak-neg",
+    sign_convention = "auto"
+  )
+  expect_identical(pl_weak$spec$sign_convention, "phase_sensitive")
+  pks_weak <- measure_nmr_2d_peaks(pl_weak, threshold_fraction = 0.01)
+  expect_equal(nrow(pks_weak), 2L)
+  expect_setequal(pks_weak$sign, c(1L, -1L))
 })

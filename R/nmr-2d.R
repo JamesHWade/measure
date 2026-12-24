@@ -562,9 +562,11 @@ measure_read_bruker_2d <- function(
   )
 
   if (sign_convention == "auto") {
-    has_neg <- min(mat) < -0.05 * max(abs(mat))
-    # Never infer edited-HSQC CH/CH2 polarity from peak amplitude; retain
-    # phase_sensitive unless an edited convention is explicitly declared
+    # Detect signed planes independently of peak-picking thresholds so weak
+    # negative cross-peaks (< 5% of max |I|) remain recoverable when the caller
+    # lowers threshold_fraction; retain phase_sensitive unless an edited
+    # convention is explicitly declared.
+    has_neg <- any(mat < 0)
     sign_convention <- if (has_neg) "phase_sensitive" else "unsigned"
   }
 
