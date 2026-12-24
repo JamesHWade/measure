@@ -906,11 +906,28 @@ measure_process_nmr_fid <- function(
       call = call
     )
   }
+  if (
+    !identical(
+      record$curves$injection_id[i_re],
+      record$curves$injection_id[i_im]
+    )
+  ) {
+    cli::cli_abort(
+      "Real and imaginary FID curves must belong to the same {.field injection_id}.",
+      call = call
+    )
+  }
   tbl_re <- record$curves$.measures[[i_re]]
   tbl_im <- record$curves$.measures[[i_im]]
   if (nrow(tbl_re) != nrow(tbl_im) || nrow(tbl_re) < 8L) {
     cli::cli_abort(
       "Real and imaginary FID curves must have equal length (>= 8 complex points).",
+      call = call
+    )
+  }
+  if (!isTRUE(all.equal(tbl_re$location, tbl_im$location, tolerance = 1e-12))) {
+    cli::cli_abort(
+      "Real and imaginary FID curves must share matching acquisition-time coordinates.",
       call = call
     )
   }
@@ -1069,11 +1086,17 @@ measure_process_nmr_fid <- function(
 
   # 6. Optional baseline correction on real spectrum
   if (baseline_method == "median") {
-    m_edge <- max(16L, as.integer(floor(0.05 * zf_size)))
+    m_edge <- min(
+      max(2L, as.integer(floor(0.05 * zf_size))),
+      as.integer(floor(zf_size / 2L))
+    )
     edge_idx <- c(seq_len(m_edge), (zf_size - m_edge + 1L):zf_size)
     re_vals <- re_vals - stats::median(re_vals[edge_idx])
   } else if (baseline_method == "polynomial") {
-    m_edge <- max(16L, as.integer(floor(0.05 * zf_size)))
+    m_edge <- min(
+      max(2L, as.integer(floor(0.05 * zf_size))),
+      as.integer(floor(zf_size / 2L))
+    )
     edge_idx <- c(seq_len(m_edge), (zf_size - m_edge + 1L):zf_size)
     fit <- stats::lm.fit(cbind(1, ppm_raw[edge_idx]), re_vals[edge_idx])
     re_vals <- re_vals - (fit$coefficients[1L] + fit$coefficients[2L] * ppm_raw)
@@ -1155,18 +1178,18 @@ measure_process_nmr_fid <- function(
     grpdly_source = gd_info$source,
     grpdly_applied = grpdly_applied,
     grpdly_points_removed = grpdly_skipped,
-    fid_truncation_ratio = round(truncation_ratio, 6),
+    fid_truncation_ratio = as.numeric(truncation_ratio),
     window = window,
     lb_hz = lb_hz,
     gb = gb,
     ssb = ssb,
     zf_size = zf_size,
     phase_method = phase_method,
-    ph0_deg = round(ph0_applied, 6),
-    ph1_deg = round(ph1_applied, 6),
-    pivot_ppm = round(pivot_applied, 6),
+    ph0_deg = as.numeric(ph0_applied),
+    ph1_deg = as.numeric(ph1_applied),
+    pivot_ppm = as.numeric(pivot_applied),
     baseline_method = baseline_method,
-    reference_shift_ppm = round(reference_shift_ppm, 6)
+    reference_shift_ppm = as.numeric(reference_shift_ppm)
   )
   decision_sha256 <- digest::digest(decisions, algo = "sha256")
 

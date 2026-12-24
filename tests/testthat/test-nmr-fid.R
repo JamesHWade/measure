@@ -332,4 +332,105 @@ test_that("measure_process_nmr_fid warns explicitly on digital-filter skip, unph
     ),
     "truncated FID"
   )
+
+  # Short 8-point FID with zf_size = 8 handles both median and polynomial baselines cleanly
+  t8 <- (seq_len(8L) - 1) * acqus$dwell_s
+  s8 <- exp(-50 * t8) * exp(2i * pi * 200 * t8)
+  rec8 <- measure_record(
+    samples = tibble::tibble(sample_id = "s"),
+    injections = tibble::tibble(injection_id = "i", sample_id = "s"),
+    channels = tibble::tibble(channel_id = c("fid-real", "fid-imag")),
+    curves = tibble::tibble(
+      curve_id = c("c-re", "c-im"),
+      injection_id = c("i", "i"),
+      channel_id = c("fid-real", "fid-imag"),
+      axis_unit = c("s", "s"),
+      .measures = list(new_measure_tbl(t8, Re(s8)), new_measure_tbl(t8, Im(s8)))
+    )
+  )
+  for (bm in c("median", "polynomial")) {
+    r8 <- suppressWarnings(measure_process_nmr_fid(
+      rec8,
+      acqus = acqus,
+      grpdly = 0,
+      phase_method = "manual",
+      ph0 = 0,
+      zf_size = 8L,
+      baseline_method = bm
+    ))
+    expect_false(anyNA(r8$spectrum$value))
+  }
+
+  # Mismatched time coordinates or injections between real and imaginary channels fail closed
+  rec_bad_grid <- measure_record(
+    samples = tibble::tibble(sample_id = "s"),
+    injections = tibble::tibble(injection_id = "i", sample_id = "s"),
+    channels = tibble::tibble(channel_id = c("fid-real", "fid-imag")),
+    curves = tibble::tibble(
+      curve_id = c("c-re", "c-im"),
+      injection_id = c("i", "i"),
+      channel_id = c("fid-real", "fid-imag"),
+      axis_unit = c("s", "s"),
+      .measures = list(
+        new_measure_tbl(t8, Re(s8)),
+        new_measure_tbl(t8 + 0.01, Im(s8))
+      )
+    )
+  )
+  expect_error(
+    measure_process_nmr_fid(
+      rec_bad_grid,
+      acqus = acqus,
+      grpdly = 0,
+      phase_method = "manual",
+      ph0 = 0
+    ),
+    "matching acquisition-time coordinates"
+  )
+
+  rec_bad_inj <- measure_record(
+    samples = tibble::tibble(sample_id = "s"),
+    injections = tibble::tibble(
+      injection_id = c("i1", "i2"),
+      sample_id = c("s", "s")
+    ),
+    channels = tibble::tibble(channel_id = c("fid-real", "fid-imag")),
+    curves = tibble::tibble(
+      curve_id = c("c-re", "c-im"),
+      injection_id = c("i1", "i2"),
+      channel_id = c("fid-real", "fid-imag"),
+      axis_unit = c("s", "s"),
+      .measures = list(new_measure_tbl(t8, Re(s8)), new_measure_tbl(t8, Im(s8)))
+    )
+  )
+  expect_error(
+    measure_process_nmr_fid(
+      rec_bad_inj,
+      acqus = acqus,
+      grpdly = 0,
+      phase_method = "manual",
+      ph0 = 0
+    ),
+    "same"
+  )
+
+  # Full-precision reference shift > 6 decimals produces distinct decisions and hashes
+  r_p1 <- measure_process_nmr_fid(
+    raw_rec,
+    acqus = acqus,
+    zf_size = 16384L,
+    phase_method = "manual",
+    ph0 = 0,
+    reference_shift_ppm = 0.12345671
+  )
+  r_p2 <- measure_process_nmr_fid(
+    raw_rec,
+    acqus = acqus,
+    zf_size = 16384L,
+    phase_method = "manual",
+    ph0 = 0,
+    reference_shift_ppm = 0.12345672
+  )
+  expect_false(identical(r_p1$decision_sha256, r_p2$decision_sha256))
+  expect_identical(r_p1$decisions$reference_shift_ppm, 0.12345671)
 })
