@@ -1,0 +1,24 @@
+##TITLE= Parameter file, TopSpin 3.7.0
+##JCAMPDX= 5.0
+##DATATYPE= Parameter Values
+##NPOINTS= 66	$$ modification sequence number
+##ORIGIN= Bruker BioSpin GmbH
+##OWNER= nmrsu
+$$ 2025-05-06 21:16:58.744 +0200  nmrsu@av3-600
+$$ /opt/av3-600/av600/AV600-2505A6/4/acqu2s
+$$ process /opt/topspin3.7.0/prog/mod/go4
+##$ACQT0= 0
+##$BF1= 150.902809
+##$FnILOOP= 0
+##$FnMODE= 6
+##$NUC1= <13C>
+##$NusJSP= 0
+##$NusT2= 1
+##$NusTD= 256
+##$O1= 10562.0291934372
+##$ProjAngle= 0
+##$SFO1= 150.913371029193
+##$SW= 165.657952171541
+##$SW_h= 25000
+##$TD= 64
+##END=

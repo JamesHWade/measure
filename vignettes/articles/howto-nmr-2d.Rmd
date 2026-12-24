@@ -1,0 +1,309 @@
+---
+title: "Represent and verify routine 2D NMR correlation planes"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Represent and verify routine 2D NMR correlation planes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.6,
+  dpi = 144
+)
+```
+
+One-dimensional NMR spectra routinely suffer from accidental signal overlap.
+In the 150 MHz ¹³C NMR spectrum of **Ibuprofen** (`C13H18O2`) in `CDCl3`, both
+the benzylic `CH2` carbon and the alpha-methine `CH(Me)COOH` carbon collapse
+into a single 1D line near `45.0 ppm`. A **multiplicity-edited 2D HSQC** plane
+splits those two carbons along the direct `F2` (`¹H`) axis *and* gives them
+opposite intensity signs (`CH2` versus `CH`/`CH3`).
+
+This guide imports a measured 600.13 MHz × 150.90 MHz Bruker
+`hsqcedetgpsisp2.3` plane of Ibuprofen (`inst/extdata/ibuprofen-bruker-hsqc/`,
+MIT-licensed from `cheminfo/bruker-data-test` commit `89a722d0`), stores it in
+a bundle-conformant `measure_acquisition` (`measure_nd_tbl` + `#232` parser
+declaration), slices a bounded `(F2, F1)` window around the `44.9 ppm` overlap,
+projects both axes, and verifies every cross-peak and artifact flag against the
+independent `nmrglue` reference (`tools/nmr/reference-2d.py`).
+
+```{r setup, message = FALSE}
+library(measure)
+library(dplyr)
+library(ggplot2)
+```
+
+## 1. Conventions and Bruker 2D import
+
+In `measure`, routine 2D NMR correlation planes (`COSY`, `HSQC`, `HMBC`,
+`NOESY`) always map the direct dimension (`F2`) to `location_1` and the
+indirect dimension (`F1`) to `location_2` inside `measure_nd_tbl`, with
+explicit spectrometer frequencies, descending IUPAC ppm directions, and an
+explicit sign convention.
+
+Notice a classic real-world spectrometer detail on this Bruker
+`hsqcedetgpsisp2.3` plane: the vendor processing phased it so **`CH2` peaks are
+positive (`+1`)** and **`CH`/`CH3` peaks are negative (`-1`)**. Recording
+`sign_convention = "edited_ch_neg_ch2_pos"` prevents silent CH/CH2 inversion.
+
+```{r import}
+hsqc_dir <- system.file("extdata", "ibuprofen-bruker-hsqc", package = "measure")
+pl <- measure_read_bruker_2d(
+  hsqc_dir,
+  sample_id = "ibuprofen-cdcl3",
+  injection_id = "exp-04",
+  source_id = "bruker-ibuprofen-hsqc",
+  experiment = "HSQC",
+  sign_convention = "edited_ch_neg_ch2_pos"
+)
+pl
+pl$spec
+measure_parser(pl$acquisition)
+```
+
+## 2. Full multiplicity-edited HSQC contour plane
+
+Extract the active chemical-shift window (`F2: 0.4–7.8 ppm`, `F1: 12–136 ppm`)
+using `measure_nmr_2d_slice()` (within a bounded point budget) and plot signed
+positive (`CH2`, crimson) and negative (`CH`/`CH3`, navy) contours on reversed
+IUPAC chemical-shift axes.
+
+```{r plot-full-hsqc, fig.alt = "Measured 600 MHz multiplicity-edited 2D HSQC contour plot of Ibuprofen in CDCl3 with reversed F2 1H ppm horizontal axis and reversed F1 13C ppm vertical axis: six CH and CH3 cross-peaks appear in navy blue (negative phase) and the single benzylic CH2 cross-peak at F2 2.45 ppm, F1 44.9 ppm appears in crimson red (positive phase)."}
+win_all <- measure_nmr_2d_slice(
+  pl,
+  f2_range = c(0.4, 7.8),
+  f1_range = c(12, 136),
+  max_points = 200000L
+)
+# Subsample 2x2 for crisp, fast contour rendering while preserving exact coordinates
+r_sub <- seq.int(1L, nrow(win_all$matrix), by = 2L)
+c_sub <- seq.int(1L, ncol(win_all$matrix), by = 2L)
+grid_df <- tibble::tibble(
+  f2_ppm = rep(win_all$f2_ppm[c_sub], each = length(r_sub)),
+  f1_ppm = rep(win_all$f1_ppm[r_sub], times = length(c_sub)),
+  z_rel = as.vector(win_all$matrix[r_sub, c_sub]) / max(abs(pl$matrix))
+)
+
+pks <- measure_nmr_2d_peaks(pl, threshold_fraction = 0.05)
+
+pks_lbl <- pks |>
+  mutate(
+    x_lab = case_when(
+      peak_id == "xp-01" ~ f2_ppm + 0.10,
+      peak_id == "xp-02" ~ f2_ppm - 0.55,
+      peak_id == "xp-04" ~ f2_ppm - 0.55,
+      peak_id == "xp-07" ~ f2_ppm - 0.55,
+      TRUE ~ f2_ppm
+    ),
+    y_lab = case_when(
+      peak_id == "xp-01" ~ f1_ppm + 9.0,
+      peak_id == "xp-02" ~ f1_ppm - 7.0,
+      peak_id == "xp-04" ~ f1_ppm + 8.5,
+      peak_id == "xp-05" ~ f1_ppm + 9.0,
+      peak_id == "xp-07" ~ f1_ppm + 8.5,
+      TRUE ~ f1_ppm - 7.5
+    )
+  )
+
+ggplot(grid_df, aes(x = f2_ppm, y = f1_ppm)) +
+  geom_contour(
+    aes(z = z_rel),
+    breaks = c(-0.6, -0.3, -0.15, -0.07),
+    color = "#1d4ed8",
+    linewidth = 0.45
+  ) +
+  geom_contour(
+    aes(z = z_rel),
+    breaks = c(0.07, 0.15, 0.3),
+    color = "#dc2626",
+    linewidth = 0.55
+  ) +
+  geom_point(
+    data = pks,
+    aes(x = f2_ppm, y = f1_ppm, color = multiplicity_class),
+    shape = 1,
+    size = 3.2,
+    stroke = 0.8
+  ) +
+  geom_text(
+    data = pks_lbl,
+    aes(
+      x = x_lab,
+      y = y_lab,
+      label = sprintf("%s (%s)", peak_id, multiplicity_class),
+      color = multiplicity_class
+    ),
+    size = 2.8,
+    show.legend = FALSE
+  ) +
+  scale_color_manual(values = c("CH/CH3" = "#1d4ed8", "CH2" = "#dc2626")) +
+  scale_x_reverse(limits = c(7.9, 0.2)) +
+  scale_y_reverse(limits = c(144, 6)) +
+  labs(
+    title = "Measured 600 MHz edited HSQC of Ibuprofen in CDCl3",
+    subtitle = "Blue negative contours = CH / CH3; red positive contours = CH2 (hsqcedetgpsisp2.3)",
+    x = "F2 1H chemical shift (ppm)",
+    y = "F1 13C chemical shift (ppm)",
+    color = "Edited phase class"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+## 3. Bounded window zoom on the 44.9 ppm CH / CH2 overlap
+
+Slice a tight window (`F2: 2.0–4.2 ppm`, `F1: 37–53 ppm`) around the overlapped
+`45.0 ppm` 1D ¹³C resonance. Both cross-peaks share the exact same `F1` row
+(`44.87 ppm`) yet separate by `1.27 ppm` along `F2` (`¹H`) with opposite
+multiplicity-edited signs.
+
+```{r plot-zoom-overlap, fig.alt = "Zoomed 2D edited-HSQC contour window (F2 2.0 to 4.2 ppm, F1 37 to 53 ppm) showing how two Ibuprofen carbons sharing the exact 44.87 ppm 13C chemical shift separate cleanly along 1H into a positive red benzylic CH2 cross-peak at 2.45 ppm and a negative blue alpha-methine CH cross-peak at 3.73 ppm."}
+win_ov <- measure_nmr_2d_slice(
+  pl,
+  f2_range = c(2.0, 4.2),
+  f1_range = c(37, 53),
+  max_points = 50000L
+)
+ov_df <- tibble::as_tibble(win_ov$nd_tbl) |>
+  mutate(z_rel = value / max(abs(pl$matrix)))
+
+ggplot(ov_df, aes(x = location_1, y = location_2)) +
+  geom_hline(yintercept = 44.87, linetype = "dashed", color = "#64748b", linewidth = 0.35) +
+  geom_contour(
+    aes(z = z_rel),
+    breaks = c(-0.15, -0.10, -0.06, -0.03),
+    color = "#1d4ed8",
+    linewidth = 0.5
+  ) +
+  geom_contour(
+    aes(z = z_rel),
+    breaks = c(0.04, 0.10, 0.20, 0.30),
+    color = "#dc2626",
+    linewidth = 0.55
+  ) +
+  annotate(
+    "text",
+    x = 3.73,
+    y = 43.3,
+    label = "alpha-CH (-1)\n3.73 / 44.87 ppm",
+    color = "#1d4ed8",
+    size = 3.3
+  ) +
+  annotate(
+    "text",
+    x = 2.45,
+    y = 43.3,
+    label = "benzylic CH2 (+1)\n2.45 / 44.87 ppm",
+    color = "#dc2626",
+    size = 3.3
+  ) +
+  scale_x_reverse(limits = c(4.15, 2.05)) +
+  scale_y_reverse(limits = c(46.2, 42.4)) +
+  labs(
+    title = "Bounded 2D slice resolving Ibuprofen's overlapped 44.9 ppm 13C shift",
+    subtitle = "Both resonances fall on F1 = 44.87 ppm (dashed line) with opposite edited-HSQC sign",
+    x = "F2 1H chemical shift (ppm)",
+    y = "F1 13C chemical shift (ppm)"
+  ) +
+  theme_minimal(base_size = 11)
+```
+
+## 4. Linked 1D projections, 1D region mapping, and artifact flags
+
+`measure_nmr_2d_peaks()` links every cross-peak back to 1D `F2` (`¹H`) and
+`F1` (`¹³C`) peak tables and flags three failure modes explicitly:
+
+1. `flag_edge_aliased`: cross-peaks near the spectral-width edge (potential
+   folding/aliasing).
+2. `flag_t1_noise`: weaker ridges along an intense `F2` column or opposite-sign
+   dispersive phase-ringing side-lobes (here caught at the `3%` threshold!).
+3. `flag_competing_assignment`: cross-peaks matching multiple 1D regions or
+   sharing an overlapped 1D `F1` carbon shift (such as `xp-05` and `xp-06` at
+   `45.04 ppm`).
+
+```{r peaks-and-projections}
+f2_1d <- tibble::tribble(
+  ~region_id, ~shift_ppm,
+  "Ar-H(2,6)", 7.248,
+  "Ar-H(3,5)", 7.129,
+  "alpha-CH", 3.733,
+  "benzylic-CH2", 2.471,
+  "iBu-CH", 1.867,
+  "alpha-CH3", 1.524,
+  "iBu-CH3", 0.922
+)
+f1_1d <- tibble::tribble(
+  ~region_id, ~shift_ppm,
+  "C(3,5)-Ar", 129.42,
+  "C(2,6)-Ar", 127.30,
+  "C-45ppm-overlap", 45.04,
+  "C-iBu-CH", 30.21,
+  "C-iBu-CH3", 22.42,
+  "C-alpha-CH3", 18.11
+)
+
+pks_all <- measure_nmr_2d_peaks(
+  pl,
+  threshold_fraction = 0.03,
+  f2_1d_regions = f2_1d,
+  f1_1d_regions = f1_1d
+)
+
+pks_all |>
+  transmute(
+    peak_id,
+    f2_ppm = round(f2_ppm, 3),
+    f1_ppm = round(f1_ppm, 2),
+    sign,
+    class = multiplicity_class,
+    f2_1d = linked_f2_region,
+    f1_1d = linked_f1_region,
+    t1_noise = flag_t1_noise,
+    competing = flag_competing_assignment
+  )
+```
+
+Plot the signed `F2` (`¹H`) skyline projection directly alongside the detected
+peaks so the positive `CH2` resonance at `2.45 ppm`, the six negative `CH`/`CH3`
+resonances, and the weak flagged ringing wings are immediately visible.
+
+```{r plot-projection, fig.alt = "Signed F2 1H skyline projection of the 600 MHz Ibuprofen edited HSQC plane showing the positive benzylic CH2 peak at 2.45 ppm pointing upward and the six CH and CH3 resonances pointing downward, with genuine cross-peaks marked by circles and weak t1-noise or dispersive side-lobes marked by orange triangles."}
+proj_f2 <- tibble::as_tibble(measure_nmr_2d_projections(pl, "skyline_signed")$f2) |>
+  filter(location >= 0.4, location <= 7.8)
+
+pk_marks <- pks_all |>
+  mutate(status = ifelse(flag_t1_noise, "Flagged t1 / ringing side-lobe", "Verified C-H cross-peak"))
+
+ggplot(proj_f2, aes(x = location, y = value / 1e7)) +
+  geom_hline(yintercept = 0, color = "#cbd5e1", linewidth = 0.35) +
+  geom_line(color = "#0f172a", linewidth = 0.45) +
+  geom_point(
+    data = pk_marks,
+    aes(x = f2_ppm, y = intensity / 1e7, color = status, shape = status),
+    size = 2.6
+  ) +
+  scale_x_reverse() +
+  scale_color_manual(values = c(
+    "Verified C-H cross-peak" = "#0f766e",
+    "Flagged t1 / ringing side-lobe" = "#d97706"
+  )) +
+  scale_shape_manual(values = c(
+    "Verified C-H cross-peak" = 16,
+    "Flagged t1 / ringing side-lobe" = 17
+  )) +
+  labs(
+    title = "Signed F2 (1H) skyline projection with verified peaks and artifact flags",
+    subtitle = "Measured Ibuprofen edited HSQC: CH2 projects upward (+), CH/CH3 downward (-)",
+    x = "F2 1H chemical shift (ppm)",
+    y = "Signed skyline intensity (x 10^7, arbitrary units)",
+    color = NULL,
+    shape = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```

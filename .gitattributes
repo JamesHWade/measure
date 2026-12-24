@@ -21,6 +21,11 @@ inst/extdata/SBO.jdx -text whitespace=cr-at-eol
 inst/extdata/PCRF.jdx -text whitespace=cr-at-eol
 inst/extdata/aspirin-bruker-1h/acqus -text
 inst/extdata/aspirin-bruker-1h/fid binary
+inst/extdata/ibuprofen-bruker-hsqc/acqus -text
+inst/extdata/ibuprofen-bruker-hsqc/acqu2s -text
+inst/extdata/ibuprofen-bruker-hsqc/procs -text
+inst/extdata/ibuprofen-bruker-hsqc/proc2s -text
+inst/extdata/ibuprofen-bruker-hsqc/2rr.gz binary
 inst/extdata/lc_batch_control.csv -text
 inst/extdata/lc_batch_manifest.csv -text
 

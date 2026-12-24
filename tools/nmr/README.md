@@ -53,3 +53,29 @@ Aspirin's acetyl `CH3` singlet and four aromatic spin systems).
 Avance (`zg30`, `NS = 32`, `CDCl3`) raw 1D 1H FID (`acqus` + `fid`) of Aspirin
 from `cheminfo/bruker-data-test` commit
 `89a722d085f87e4bc56f7bee9f74b007181d4bdc` (`data/zipped/aspirin-1h.zip`).
+
+# 2D NMR edited-HSQC reference calculation (Bruker)
+
+Run from the repository root with Python 3 (`nmrglue`, `numpy`, `scipy`):
+
+```sh
+python3 tools/nmr/reference-2d.py
+```
+
+The script verifies the SHA-256 digests of all five files in
+`inst/extdata/ibuprofen-bruker-hsqc/` (`acqus`, `acqu2s`, `procs`, `proc2s`,
+`2rr.gz`, plus the uncompressed `2rr` digest
+`6363421f4aad87b7f90d9ae0293633d3355cf40c3474d217d99a5a5610e2430c`), decodes the
+512 x 512 Bruker multiplicity-edited HSQC plane (`hsqcedetgpsisp2.3`, 600.13
+MHz 1H x 150.90 MHz 13C, `CDCl3`), verifies the descending `F2` (`1H`) and
+`F1` (`13C`) ppm scales, and detects all seven protonated Ibuprofen C-H
+cross-peaks (separating the overlapped `44.87 ppm` benzylic `CH2` at `+1` from
+the alpha-methine `CH` at `-1`).
+
+## Provenance (Bruker Ibuprofen 2D Edited HSQC)
+
+`inst/extdata/ibuprofen-bruker-hsqc/` contains the MIT-licensed 600 MHz Bruker
+multiplicity-edited HSQC (`hsqcedetgpsisp2.3`, `CDCl3`) of Ibuprofen from
+`cheminfo/bruker-data-test` commit `89a722d085f87e4bc56f7bee9f74b007181d4bdc`
+(`data/zipped/ibuprofen/processed/hsqc.zip`, with `2rr` losslessly compressed
+using `gzip -n -9`).
