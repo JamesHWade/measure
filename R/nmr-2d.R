@@ -1140,8 +1140,46 @@ measure_nmr_2d_peaks <- function(
     if (nrow(pts) <= 1L) {
       return(pts)
     }
-    # Collapse flat-topped / equal-height quantized plateaus into one
-    # deterministic representative per neighborhood (strongest |I|, then row, col)
+    # 1. Collapse 8-connected equal-height flat plateaus of arbitrary width into
+    #    one deterministic representative per connected component (min row, min col)
+    n_pts <- nrow(pts)
+    p_vals <- mat[cbind(pts[, 1L], pts[, 2L])]
+    visited <- logical(n_pts)
+    rep_idx <- integer()
+    for (start in seq_len(n_pts)) {
+      if (visited[start]) {
+        next
+      }
+      visited[start] <- TRUE
+      val0 <- p_vals[start]
+      comp <- start
+      queue <- start
+      q_head <- 1L
+      while (q_head <= length(queue)) {
+        cur <- queue[q_head]
+        q_head <- q_head + 1L
+        rc <- pts[cur, 1L]
+        cc <- pts[cur, 2L]
+        nbrs <- which(
+          !visited &
+            p_vals == val0 &
+            abs(pts[, 1L] - rc) <= 1L &
+            abs(pts[, 2L] - cc) <= 1L
+        )
+        if (length(nbrs) > 0L) {
+          visited[nbrs] <- TRUE
+          comp <- c(comp, nbrs)
+          queue <- c(queue, nbrs)
+        }
+      }
+      ord_c <- order(pts[comp, 1L], pts[comp, 2L])
+      rep_idx <- c(rep_idx, comp[ord_c[1L]])
+    }
+    pts <- pts[rep_idx, , drop = FALSE]
+    if (nrow(pts) <= 1L) {
+      return(pts)
+    }
+    # 2. Enforce non-maximum suppression within neighborhood radius nb
     p_vals <- mat[cbind(pts[, 1L], pts[, 2L])]
     ord_p <- order(-abs(p_vals), pts[, 1L], pts[, 2L])
     pts <- pts[ord_p, , drop = FALSE]

@@ -931,6 +931,27 @@ measure_process_nmr_fid <- function(
       call = call
     )
   }
+  time_grid <- as.numeric(tbl_re$location)
+  if (!all(is.finite(time_grid))) {
+    cli::cli_abort(
+      "Acquisition-time coordinates must be finite.",
+      call = call
+    )
+  }
+  dt_vec <- diff(time_grid)
+  expected_dt <- 1 / acqus$sw_hz
+  if (any(dt_vec <= 0)) {
+    cli::cli_abort(
+      "Acquisition-time coordinates must be strictly increasing.",
+      call = call
+    )
+  }
+  if (max(abs(dt_vec - expected_dt)) > max(1e-9, 1e-3 * expected_dt)) {
+    cli::cli_abort(
+      "Acquisition-time grid spacing must be uniform and match the acquisition dwell time (1 / sw_hz = {signif(expected_dt, 6)} s).",
+      call = call
+    )
+  }
   if (anyNA(tbl_re$value) || anyNA(tbl_im$value)) {
     cli::cli_abort(
       "Complex FID curves must not contain missing values.",
@@ -968,7 +989,13 @@ measure_process_nmr_fid <- function(
 
   # Truncated-FID diagnostic: ratio of tail RMS (last 5%) to head RMS (first 5%)
   n_work <- length(fid_work)
-  k_edge <- max(4L, as.integer(floor(0.05 * n_work)))
+  if (n_work < 4L) {
+    cli::cli_abort(
+      "Post-filter FID has only {n_work} complex point(s); at least 4 points are required after digital-filter removal.",
+      call = call
+    )
+  }
+  k_edge <- min(n_work, max(4L, as.integer(floor(0.05 * n_work))))
   head_rms <- sqrt(mean(Mod(fid_work[seq_len(k_edge)])^2))
   tail_rms <- sqrt(mean(Mod(fid_work[(n_work - k_edge + 1L):n_work])^2))
   truncation_ratio <- if (head_rms > 0) tail_rms / head_rms else 0
