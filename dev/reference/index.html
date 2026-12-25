@@ -32,6 +32,7 @@
     <li><a class="dropdown-item" href="../articles/howto-ir-band.html">Measure an Infrared Band</a></li>
     <li><a class="dropdown-item" href="../articles/howto-nmr-1d.html">Reference and Integrate 1D NMR</a></li>
     <li><a class="dropdown-item" href="../articles/howto-nmr-fid.html">Import and Process a Raw 1D NMR FID</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-nmr-2d.html">Verify 2D NMR Correlation Planes</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
@@ -2216,6 +2217,48 @@
 
         </dt>
         <dd>Replayably process a raw 1D complex NMR FID into a referenced spectrum</dd>
+
+        <dt>
+
+          <code><a href="measure_nmr_2d_spec.html">measure_nmr_2d_spec()</a></code> <code><a href="measure_nmr_2d_spec.html">print(<i>&lt;measure_nmr_2d_spec&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Declare conventions for a routine 2D NMR correlation plane</dd>
+
+        <dt>
+
+          <code><a href="measure_read_bruker_2d.html">measure_read_bruker_2d()</a></code> <code><a href="measure_read_bruker_2d.html">print(<i>&lt;measure_nmr_2d&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Read a processed Bruker 2D NMR plane into <code>measure_acquisition</code> and <code>measure_nd_tbl</code></dd>
+
+        <dt>
+
+          <code><a href="measure_nmr_2d_slice.html">measure_nmr_2d_slice()</a></code>
+
+        </dt>
+        <dd>Extract a bounded 2D ppm window from a <code>measure_nmr_2d</code> plane</dd>
+
+        <dt>
+
+          <code><a href="measure_nmr_2d_projections.html">measure_nmr_2d_projections()</a></code>
+
+        </dt>
+        <dd>Compute 1D F2 and F1 projections from a <code>measure_nmr_2d</code> plane</dd>
+
+        <dt>
+
+          <code><a href="measure_nmr_2d_peaks.html">measure_nmr_2d_peaks()</a></code>
+
+        </dt>
+        <dd>Pick 2D NMR cross-peaks with sign classification, 1D linkage, and artifact flags</dd>
+
+        <dt>
+
+          <code><a href="measure_export_nmr_evidence.html">measure_export_nmr_evidence()</a></code> <code><a href="measure_export_nmr_evidence.html">print(<i>&lt;measure_nmr_evidence_bundle&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Export a digest-pinned NMR evidence bundle for <code>measure-service</code></dd>
 
         <dt>
 

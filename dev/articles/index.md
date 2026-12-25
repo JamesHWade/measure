@@ -23,6 +23,8 @@ Task-oriented guides for solving specific problems
   spectrum](https://jameshwade.github.io/measure/dev/articles/howto-nmr-1d.md):
 - [Import and replayably process a raw 1D NMR
   FID](https://jameshwade.github.io/measure/dev/articles/howto-nmr-fid.md):
+- [Represent and verify routine 2D NMR correlation
+  planes](https://jameshwade.github.io/measure/dev/articles/howto-nmr-2d.md):
 - [How-to: quantify an externally calibrated scalar chromatography
   batch](https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.md):
 - [Plan and review an LC scouting

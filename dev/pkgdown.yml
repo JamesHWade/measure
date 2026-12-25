@@ -18,6 +18,7 @@ articles:
   articles/howto-lc-widths: howto-lc-widths.html
   articles/howto-ms1-targets: howto-ms1-targets.html
   articles/howto-nmr-1d: howto-nmr-1d.html
+  articles/howto-nmr-2d: howto-nmr-2d.html
   articles/howto-nmr-fid: howto-nmr-fid.html
   articles/howto-technique-packs: howto-technique-packs.html
   articles/howto-tidymodels: howto-tidymodels.html
@@ -28,7 +29,7 @@ articles:
   reference-validation: reference-validation.html
   articles/tutorial-bioreactor: tutorial-bioreactor.html
   articles/tutorial-getting-started: tutorial-getting-started.html
-last_built: 2026-12-25T03:31Z
+last_built: 2026-12-25T03:46Z
 urls:
   reference: https://jameshwade.github.io/measure/reference
   article: https://jameshwade.github.io/measure/articles

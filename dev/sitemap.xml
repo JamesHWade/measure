@@ -22,6 +22,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-widths.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ms1-targets.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-nmr-1d.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/articles/howto-nmr-2d.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-nmr-fid.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-tidymodels.html</loc></url>
@@ -146,6 +147,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_detect_drift.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dim_names.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dim_units.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_export_nmr_evidence.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_fold.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_gage_rr.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.html</loc></url>
@@ -169,6 +171,10 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_targets.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_trace.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ndim.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_peaks.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_projections.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_slice.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_spec.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_pack_applicability.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_packs.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_parser.html</loc></url>
@@ -182,6 +188,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_quality_summary.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_quantify_batch.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_reaction_metrics.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_2d.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_acqus.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_fid.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.html</loc></url>

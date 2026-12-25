@@ -2,6 +2,24 @@
 
 ## measure 0.0.1.9004
 
+- Added routine 2D NMR correlation plane conventions and verification
+  ([`measure_nmr_2d_spec()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_spec.md),
+  [`measure_read_bruker_2d()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_2d.md),
+  [`measure_nmr_2d_slice()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_slice.md),
+  [`measure_nmr_2d_projections()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_projections.md),
+  [`measure_nmr_2d_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_peaks.md))
+  built on `measure_nd_tbl`, `measure_acquisition`, and `#232` parser
+  declarations. Supports `COSY`, multiplicity-edited `HSQC`, `HMBC`, and
+  `NOESY` with explicit `F2`/`F1` nuclei, frequencies, descending ppm
+  axes, phase/sign conventions, bounded window slicing, 1D region
+  linkage, and explicit folding/aliasing, `t1`-noise/ringing, and
+  competing-assignment flags. Bundled an MIT-licensed 600 MHz Bruker
+  multiplicity-edited HSQC of Ibuprofen
+  (`inst/extdata/ibuprofen-bruker-hsqc/`), an independent `nmrglue`
+  oracle (`tools/nmr/reference-2d.py`), and the guide “Represent and
+  verify routine 2D NMR correlation planes”
+  ([\#285](https://github.com/JamesHWade/measure/issues/285)).
+
 - Added raw Bruker 1D NMR FID import
   ([`measure_read_bruker_acqus()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_acqus.md),
   [`measure_read_bruker_fid()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_fid.md))

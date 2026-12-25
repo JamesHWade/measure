@@ -1078,6 +1078,37 @@ Explicit identities and metadata for independent measurement curves
   : Replayably process a raw 1D complex NMR FID into a referenced
   spectrum
 
+- [`measure_nmr_2d_spec()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_spec.md)
+  [`print(`*`<measure_nmr_2d_spec>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_spec.md)
+  : Declare conventions for a routine 2D NMR correlation plane
+
+- [`measure_read_bruker_2d()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_2d.md)
+  [`print(`*`<measure_nmr_2d>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_2d.md)
+  :
+
+  Read a processed Bruker 2D NMR plane into `measure_acquisition` and
+  `measure_nd_tbl`
+
+- [`measure_nmr_2d_slice()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_slice.md)
+  :
+
+  Extract a bounded 2D ppm window from a `measure_nmr_2d` plane
+
+- [`measure_nmr_2d_projections()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_projections.md)
+  :
+
+  Compute 1D F2 and F1 projections from a `measure_nmr_2d` plane
+
+- [`measure_nmr_2d_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_peaks.md)
+  : Pick 2D NMR cross-peaks with sign classification, 1D linkage, and
+  artifact flags
+
+- [`measure_export_nmr_evidence()`](https://jameshwade.github.io/measure/dev/reference/measure_export_nmr_evidence.md)
+  [`print(`*`<measure_nmr_evidence_bundle>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_export_nmr_evidence.md)
+  :
+
+  Export a digest-pinned NMR evidence bundle for `measure-service`
+
 - [`read_measure_record_delim()`](https://jameshwade.github.io/measure/dev/reference/read_measure_record_delim.md)
   : Read one CSV or TSV file into a measurement record
 
@@ -1355,6 +1386,8 @@ Task-oriented guides for solving specific problems
   spectrum](https://jameshwade.github.io/measure/dev/articles/howto-nmr-1d.md):
 - [Import and replayably process a raw 1D NMR
   FID](https://jameshwade.github.io/measure/dev/articles/howto-nmr-fid.md):
+- [Represent and verify routine 2D NMR correlation
+  planes](https://jameshwade.github.io/measure/dev/articles/howto-nmr-2d.md):
 - [How-to: quantify an externally calibrated scalar chromatography
   batch](https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.md):
 - [Plan and review an LC scouting
