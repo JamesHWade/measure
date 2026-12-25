@@ -282,3 +282,25 @@ test_that("unused samples in a run do not stop the import", {
   expect_setequal(record$samples$sample_id, c("PS", "blank"))
   expect_equal(record$injections$sample_id, "PS")
 })
+
+test_that("repeat injections of one declared sample stay one sample", {
+  folder <- withr::local_tempdir()
+  for (name in c("a.csv", "b.csv")) {
+    writeLines(c("t,ri", "1,0", "2,5", "3,0"), file.path(folder, name))
+  }
+  record <- measure_read_folder(folder, reader = function(path) {
+    measure_read_delim(path, "t", "ri", sample_id = "PS")
+  })
+  expect_equal(record$injections$injection_id, c("a", "b"))
+  expect_equal(record$injections$sample_id, c("PS", "PS"))
+  expect_equal(record$samples$sample_id, "PS")
+})
+
+test_that("a quantity without a unit reaches the recipe table", {
+  path <- write_export(c("t,ri", "1,0", "2,5", "3,0"))
+  record <- measure_read_delim(path, "t", "ri")
+  record$curves$value_name <- "absorbance"
+  record$curves$value_unit <- NA_character_
+  column <- measure_record_table(record)[[3]]
+  expect_equal(measure_value_metadata(column)$quantity, "absorbance")
+})

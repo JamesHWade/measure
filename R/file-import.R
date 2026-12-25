@@ -811,7 +811,7 @@ measure_read_folder <- function(
   records <- Map(
     function(file, id) {
       tryCatch(
-        .rename_run(reader(file.path(path, file)), id),
+        .rename_run(reader(file.path(path, file)), id, .file_stem(file)),
         error = function(e) {
           if (on_error == "stop") {
             cli::cli_abort("Could not read {.file {file}}.", parent = e)
@@ -928,7 +928,7 @@ measure_import_problems <- function(x) {
   )
 }
 
-.rename_run <- function(record, id) {
+.rename_run <- function(record, id, stem) {
   if (!is_measure_record(record)) {
     cli::cli_abort("{.arg reader} must return a {.cls measure_record}.")
   }
@@ -937,9 +937,10 @@ measure_import_problems <- function(x) {
       "{.arg reader} must return one injection per file, not {nrow(record$injections)}."
     )
   }
-  # Keep a sample ID that the reader set on purpose.
+  # Readers name the sample after the file unless told otherwise. Any other ID
+  # was set on purpose, so keep it.
   referenced <- record$injections$sample_id
-  own_sample <- referenced != record$injections$injection_id
+  own_sample <- referenced != stem
   sample <- if (own_sample) referenced else id
   old_source <- record$sources$source_id
   new_source <- if (length(old_source) == 1L) {
@@ -1053,12 +1054,13 @@ measure_record_table <- function(x, channels = NULL) {
     column <- new_measure_list(lapply(index, function(i) {
       if (is.na(i)) new_measure_tbl() else part$.measures[[i]]
     }))
-    if (!is.na(part$value_unit[1L])) {
-      name <- part$value_name[1L]
+    name <- part$value_name[1L]
+    unit <- part$value_unit[1L]
+    if (!is.na(name) || !is.na(unit)) {
       column <- set_measure_value_metadata(
         column,
         quantity = if (is.na(name)) "detector_signal" else name,
-        unit = part$value_unit[1L]
+        unit = if (is.na(unit)) NULL else unit
       )
     }
     out[[channel]] <- column
