@@ -1,7 +1,8 @@
 # Exclude Measurement Ranges
 
 `step_measure_exclude()` creates a *specification* of a recipe step that
-removes measurement points within the specified x-axis range(s).
+removes or masks measurement points within the specified x-axis
+range(s).
 
 ## Usage
 
@@ -13,7 +14,8 @@ step_measure_exclude(
   role = NA,
   trained = FALSE,
   skip = FALSE,
-  id = recipes::rand_id("measure_exclude")
+  id = recipes::rand_id("measure_exclude"),
+  mode = c("remove", "mask")
 )
 ```
 
@@ -28,7 +30,7 @@ step_measure_exclude(
 
   A list of numeric vectors, each of length 2 specifying ranges to
   exclude as `c(min, max)`. Points with location \>= min and \<= max in
-  any range are removed.
+  any range are excluded.
 
 - measures:
 
@@ -51,25 +53,37 @@ step_measure_exclude(
 
   A character string that is unique to this step.
 
+- mode:
+
+  How excluded points are handled:
+
+  - `"remove"` (default): Drop excluded rows from each `measure_tbl`.
+
+  - `"mask"`: Retain excluded `location` coordinates and set their
+    `value` to `NA_real_` so downstream steps (such as
+    [`step_measure_integrals()`](https://jameshwade.github.io/measure/dev/reference/step_measure_integrals.md))
+    cannot silently bridge across the excluded interval.
+
 ## Value
 
 An updated version of `recipe` with the new step added.
 
 ## Details
 
-This step removes measurements falling within specified ranges. This is
+This step excludes measurements falling within specified ranges. This is
 useful for:
 
-- Removing solvent peaks in chromatography
+- Removing or masking solvent peaks in NMR and chromatography
 
 - Excluding system peaks or artifacts
 
-- Removing detector saturation regions
+- Masking detector saturation regions
 
 - Removing known interference regions in spectroscopy
 
-Multiple ranges can be excluded by providing a list of ranges. Points
-falling within any of the specified ranges are removed.
+Multiple ranges can be excluded by providing a list of ranges. When
+`mode = "mask"`, excluded coordinates remain in the spectrum with
+`NA_real_` signal values so gaps stay identifiable.
 
 ## See also
 

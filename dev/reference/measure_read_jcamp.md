@@ -1,6 +1,6 @@
-# Read an infrared JCAMP-DX spectrum
+# Read a continuous 1D JCAMP-DX spectrum
 
-Import one continuous infrared spectrum into a
+Import one continuous one-dimensional infrared or NMR spectrum into a
 [`measure_record()`](https://jameshwade.github.io/measure/dev/reference/measure_record.md).
 Supply the identities from your experiment. The file title is
 descriptive metadata and may be shared by many acquisitions.
@@ -50,20 +50,32 @@ validate the numeric spectrum.
 
 ## Details
 
-The reader supports a single infrared block with plain numeric (AFFN)
-data, in either `XYPOINTS=(XY..XY)` or `XYDATA=(X++(Y..Y))` form.
+The reader supports a single continuous spectrum block:
+
+- **Infrared spectra** (`DATA TYPE= INFRARED SPECTRUM`, JCAMP-DX 4.24 to
+  5.01) with uncompressed numeric (AFFN) data in `XYPOINTS=(XY..XY)` or
+  `XYDATA=(X++(Y..Y))` form.
+
+- **1D NMR spectra** (`DATA TYPE= NMR SPECTRUM`, JCAMP-DX 4.24 to 6.00)
+  in `XYPOINTS`, `XYDATA`, or 1D `NTUPLES` form
+  (`DATA TABLE=(X++(R..R))` or `(X++(Y..Y))`), using either AFFN or
+  IUPAC ASDF (`SQZ`, `DIF`, `DUP`) compression with line-anchor and DIF
+  checkpoint verification. For complex `NTUPLES` files containing real
+  (`R`) and imaginary (`I`) pages, the real spectrum page is returned.
+
 Explicit pairs keep their individual coordinates. For a regular grid the
 first coordinate, last coordinate, and point count define the axis.
 Declared scale factors apply to the stored numbers. An ordinate marked
 `?` becomes `NA_real_`. The record keeps the declared units and any
-explicit `XLABEL` and `YLABEL` axis and response names. The maximum
-spectrum length is one million points.
+explicit axis and response names (`XLABEL`/`YLABEL` or `NTUPLES`
+`VAR NAME`). The maximum spectrum length is one million points.
 
 Use `measure_jcamp_headers()` to inspect declarations such as title,
-origin, owner, acquisition settings, and instrument-specific fields.
+origin, owner, acquisition settings (`.OBSERVE FREQUENCY`,
+`.OBSERVE NUCLEUS`, `.SOLVENT NAME`), and instrument-specific fields.
 Keep the original file for the complete acquisition metadata. Use
 [`measure_write_jcamp()`](https://jameshwade.github.io/measure/dev/reference/measure_write_jcamp.md)
-to exchange one curve and
+to exchange one infrared curve and
 [`write_measure_record()`](https://jameshwade.github.io/measure/dev/reference/record-bundle.md)
 to save all five record tables.
 
