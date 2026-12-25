@@ -97,6 +97,25 @@ test_that("missing readings at the start of a trace are kept", {
   expect_equal(curve$value, c(NA, 0.2, 0.3))
 })
 
+test_that("a damaged axis value is an error, not the end of the data", {
+  path <- write_export(c("t,ri", "10,0.1", "11,0.1", "BAD,0.2", "13,0.3"))
+  expect_error(measure_read_delim(path, "t", "ri"), "Line 4.*BAD")
+  path <- write_export(c("t,ri", "10,0.1", "11,0.1", "", "13,0.3"))
+  expect_error(measure_read_delim(path, "t", "ri"), "Line 4")
+
+  # A footer and a second section still end the data.
+  path <- write_export(c("t,ri", "10,0.1", "11,0.1", "Total,0.2"))
+  expect_equal(
+    nrow(measure_read_delim(path, "t", "ri")$curves$.measures[[1]]),
+    2
+  )
+  path <- write_export(c("t,ri", "10,0.1", "11,0.1", "t,uv", "10,5", "11,6"))
+  expect_equal(
+    nrow(measure_read_delim(path, "t", "ri")$curves$.measures[[1]]),
+    2
+  )
+})
+
 test_that("a delimiter inside quotes does not shift the columns", {
   path <- write_export(c(
     "note,t,ri",

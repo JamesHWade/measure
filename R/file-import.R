@@ -360,7 +360,24 @@ measure_read_delim <- function(
   end <- if (is.na(stop_at)) length(on_axis) else stop_at - 1L
   use <- begin:end
 
+  # A footer or a new section ends the data. If the very next line carries the
+  # axis on in the same direction, the break is a damaged row instead.
   problem <- NULL
+  resumes <- end + 2L
+  if (resumes <= length(on_axis) && complete[resumes] && length(use) > 1L) {
+    axis <- numbers[[1L]]
+    if ((axis[resumes] - axis[end]) * (axis[end] - axis[begin]) > 0) {
+      text <- cells[[1L]][end + 1L]
+      return(list(
+        line = as.integer(first + use - 1L),
+        header = header,
+        problem = list(
+          line = first + end,
+          text = if (is.na(text)) "" else text
+        )
+      ))
+    }
+  }
   for (k in seq_along(cells)[-1L]) {
     text <- cells[[k]][use]
     bad <- is.na(numbers[[k]][use]) & !is.na(text) & nzchar(text)
