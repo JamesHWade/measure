@@ -25,7 +25,8 @@
 #' With column names, reading starts below the first line that contains all of
 #' them. Up to three lines without numbers may follow, such as a row of units.
 #' With column positions, it starts at the first line that has a number in every
-#' position. Reading stops at the first line without numbers after the data.
+#' position, or above it where only the signal is blank. Reading stops at the
+#' first line without numbers after the data.
 #'
 #' Nothing is guessed about meaning. Units are stored only when you declare
 #' them, and a cell that is neither blank nor a number is an error.
@@ -231,13 +232,26 @@ measure_read_delim <- function(
 }
 
 .delim_split <- function(lines, delim) {
+  # A delimiter followed by an odd number of quotes sits inside a quoted field.
+  # Swap it for a control character while splitting. Lines with an unmatched
+  # quote are left alone.
+  held <- "\x1f"
+  inside <- paste0(
+    if (identical(delim, " ")) "[ \t]" else paste0("\\Q", delim, "\\E"),
+    '(?=[^"]*"(?:[^"]*"[^"]*")*[^"]*$)'
+  )
+  quotes <- nchar(gsub('[^"]', "", lines))
+  balanced <- quotes > 0L & quotes %% 2L == 0L
+  lines[balanced] <- gsub(inside, held, lines[balanced], perl = TRUE)
+
   fields <- if (identical(delim, " ")) {
     strsplit(trimws(lines), "[ \t]+", perl = TRUE)
   } else {
-    strsplit(lines, delim, fixed = TRUE)
+    # strsplit() drops an empty last field, so close every line with one more.
+    strsplit(paste0(lines, delim), delim, fixed = TRUE)
   }
   lapply(fields, function(x) {
-    x <- trimws(x)
+    x <- gsub(held, delim, trimws(x), fixed = TRUE)
     sub('^"(.*)"$', "\\1", x)
   })
 }
@@ -315,7 +329,31 @@ measure_read_delim <- function(
   on_axis <- !is.na(numbers[[1L]])
   complete <- Reduce(`&`, lapply(numbers, function(x) !is.na(x)))
   begin <- which(complete)[1L]
-  if (is.na(begin) || (columns$by_name && begin > 4L)) {
+  if (is.na(begin)) {
+    return(list(line = integer(), header = header))
+  }
+  # Back up over earlier rows with a number on the axis. A blank signal is a
+  # missing reading. Text is reported below when columns are named. Without a
+  # header it could be a preamble, such as a sample called "14", so it ends the
+  # search instead.
+  reading <- if (columns$by_name) {
+    on_axis
+  } else {
+    on_axis &
+      Reduce(
+        `&`,
+        Map(
+          function(text, number) {
+            !is.na(number) | (!is.na(text) & !nzchar(text))
+          },
+          cells[-1L],
+          numbers[-1L]
+        )
+      )
+  }
+  off_axis <- which(!reading[seq_len(begin)])
+  begin <- if (length(off_axis) > 0L) max(off_axis) + 1L else 1L
+  if (columns$by_name && begin > 4L) {
     return(list(line = integer(), header = header))
   }
   stop_at <- which(!on_axis & seq_along(on_axis) > begin)[1L]

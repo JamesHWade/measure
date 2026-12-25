@@ -74,6 +74,44 @@ test_that("text in a data cell is an error with its line", {
   expect_error(measure_read_delim(path, "t", 2), "both be column")
 })
 
+test_that("missing readings at the start of a trace are kept", {
+  path <- write_export(c("t,ri", "10,", "11,0.2", "12,0.3"))
+  curve <- measure_read_delim(path, "t", "ri")$curves$.measures[[1]]
+  expect_equal(curve$location, c(10, 11, 12))
+  expect_equal(curve$value, c(NA, 0.2, 0.3))
+
+  path <- write_export(c("t,ri", "10,OVER", "11,0.2", "12,0.3"))
+  expect_error(measure_read_delim(path, "t", "ri"), "Line 2.*OVER")
+
+  # Without a header, a numeric sample name can sit right above the data.
+  path <- write_export(c(
+    '"Name"\t"Channel"',
+    '"14"\t"RI"',
+    "10\t0.1",
+    "11\t0.2"
+  ))
+  curve <- measure_read_delim(path)$curves$.measures[[1]]
+  expect_equal(curve$location, c(10, 11))
+  path <- write_export(c("10,", "11,0.2", "12,0.3"))
+  curve <- measure_read_delim(path)$curves$.measures[[1]]
+  expect_equal(curve$value, c(NA, 0.2, 0.3))
+})
+
+test_that("a delimiter inside quotes does not shift the columns", {
+  path <- write_export(c(
+    "note,t,ri",
+    '"batch,1",10,0.1',
+    '"batch,2",11,0.2'
+  ))
+  curve <- measure_read_delim(path, "t", "ri")$curves$.measures[[1]]
+  expect_equal(curve$location, c(10, 11))
+  expect_equal(curve$value, c(0.1, 0.2))
+
+  path <- write_export(c('"t";"ri, mV"', '"10";"0.1"', '"11";"0.2"'))
+  curve <- measure_read_delim(path, "t", "ri, mV")$curves$.measures[[1]]
+  expect_equal(curve$value, c(0.1, 0.2))
+})
+
 test_that("a folder becomes one record and lists what it skipped", {
   dir <- withr::local_tempdir()
   dir.create(file.path(dir, "repeat"))

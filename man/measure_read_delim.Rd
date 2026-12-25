@@ -55,7 +55,8 @@ with a byte-order mark, and Latin-1 files are accepted, with any line ending.
 With column names, reading starts below the first line that contains all of
 them. Up to three lines without numbers may follow, such as a row of units.
 With column positions, it starts at the first line that has a number in every
-position. Reading stops at the first line without numbers after the data.
+position, or above it where only the signal is blank. Reading stops at the
+first line without numbers after the data.
 
 Nothing is guessed about meaning. Units are stored only when you declare
 them, and a cell that is neither blank nor a number is an error.
