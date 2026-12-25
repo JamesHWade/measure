@@ -1,5 +1,13 @@
 # measure 0.0.1.9004
 
+* `step_measure_baseline_airpls()`, `step_measure_baseline_arpls()` and
+  `step_measure_baseline_iarpls()` now use the published weights and match
+  pybaselines. `iarpls` had its weights inverted, so its baseline ran through
+  the peaks and could make total area negative. `airpls` and `arpls` left total
+  peak area 12% and 17% too high in a simulated chromatogram. Results from all
+  three steps change. `arpls(ratio)` is deprecated because it only rescaled
+  `lambda`, and `iarpls` now defaults to `max_iter = 50` and `tol = 1e-3`.
+
 * `step_measure_baseline_als()` and the `"prominence"` peak detector now run in
   compiled code, so installing from source needs a C compiler. For 1,000 traces
   of 4,000 points, ALS takes about 3 seconds instead of 45 and peak detection 2

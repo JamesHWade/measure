@@ -102,17 +102,18 @@ test_that("step_measure_baseline_airpls retains its numerical output", {
     prep() |>
     bake(new_data = NULL)
 
+  # By the third pass the line through readings 3 and 6 carries the fit.
   expect_equal(
     result$.measures[[1]]$value,
     c(
-      1.166605148,
-      1.533284521,
-      -0.000036223338,
-      2.466642646,
-      0.433321437,
-      0.000000209470899
+      1.166666667,
+      1.533333333,
+      0,
+      2.466666667,
+      0.433333333,
+      0
     ),
-    tolerance = 1e-8
+    tolerance = 1e-6
   )
 })
 

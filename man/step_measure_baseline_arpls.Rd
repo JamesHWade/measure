@@ -8,7 +8,7 @@ step_measure_baseline_arpls(
   recipe,
   measures = NULL,
   lambda = 1e+05,
-  ratio = 0.001,
+  ratio = lifecycle::deprecated(),
   max_iter = 50L,
   tol = 0.001,
   role = NA,
@@ -25,7 +25,9 @@ step_measure_baseline_arpls(
 \item{lambda}{Smoothing parameter. Larger values produce smoother baselines.
 Default is 1e5.}
 
-\item{ratio}{Asymmetric weighting ratio. Default is 0.001.}
+\item{ratio}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} It scaled every weight,
+which had the same effect as dividing \code{lambda} by \code{ratio}. Set \code{lambda}
+instead.}
 
 \item{max_iter}{Maximum number of iterations. Default is 50.}
 
@@ -47,9 +49,10 @@ An updated recipe with the new step added.
 that applies arPLS baseline correction using asymmetric weighting.
 }
 \details{
-The arPLS algorithm uses asymmetric least squares with a ratio-based
-weighting scheme. It is robust to peak interference and works well for
-signals with varying baseline curvature.
+arPLS weights each point by how far it lies above the baseline, measured
+against the noise of the points below it. Points within the noise keep
+nearly full weight, so the baseline runs through the middle of the noise and
+not along its lower edge.
 
 Reference: Baek et al. (2015), Analyst 140, 250-257
 }

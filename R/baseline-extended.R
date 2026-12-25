@@ -212,7 +212,8 @@ tidy.step_measure_baseline_rolling <- function(x, ...) {
 #' @param lambda Smoothness parameter. Higher values produce smoother baselines.
 #'   Default is 1e5. Tunable via [baseline_lambda()].
 #' @param max_iter Maximum number of iterations. Default is 50.
-#' @param tol Convergence tolerance for weight changes. Default is 1e-3.
+#' @param tol Stop when the points below the baseline sum to less than this
+#'   fraction of the signal. Default is 1e-3.
 #' @param role Not used.
 #' @param trained Logical indicating if the step has been trained.
 #' @param skip Logical. Should the step be skipped when baking?
@@ -404,40 +405,66 @@ prep.step_measure_baseline_airpls <- function(x, training, info = NULL, ...) {
   )
 }
 
-#' airPLS baseline algorithm
+#' Iterate a Whittaker baseline with published reweighting rules
+#'
+#' @param reweight Function of the residuals, the iteration number and the
+#'   signal. It returns the next weights, or `NULL` to stop.
+#' @param converged Function of the residuals, the old and the new weights.
 #' @noRd
-.airpls_baseline <- function(y, lambda, max_iter, tol) {
-  n <- length(y)
-  w <- rep(1, n)
-
+.reweighted_baseline <- function(
+  y,
+  lambda,
+  max_iter,
+  reweight,
+  converged,
+  w = rep(1, length(y))
+) {
   for (iter in seq_len(max_iter)) {
     z <- .whittaker_smooth(y, w, lambda)
-
-    # Calculate residuals
     d <- y - z
-
-    # Update weights using airPLS formula
-    # Points below baseline get weight 0, above get exponentially decaying weight
-    d_neg <- d[d < 0]
-    if (length(d_neg) == 0) {
+    # With fewer than two points below the baseline there is no estimate of
+    # the baseline noise, and further iterations only push it lower.
+    if (sum(d < 0) < 2) {
       break
     }
-
-    m <- mean(abs(d_neg))
-    w_new <- numeric(n)
-    w_new[d >= 0] <- 0
-    w_new[d < 0] <- exp(iter * d[d < 0] / (2 * m))
-
-    # Check convergence
-    if (sum(abs(w_new - w)) / sum(w) < tol) {
+    w_new <- reweight(d, iter)
+    if (converged(d, w, w_new)) {
       break
     }
-
     w <- w_new
-    w[w < 1e-6] <- 1e-6 # Prevent zero weights
   }
-
   z
+}
+
+.weights_settled <- function(tol) {
+  function(d, w, w_new) {
+    sqrt(sum((w_new - w)^2)) < tol * sqrt(sum(w^2))
+  }
+}
+
+#' airPLS baseline algorithm
+#'
+#' Points above the baseline get no weight. Points below it get
+#' `exp(iter * |d| / sum(|d|))`, with sums over the points below. The sign in
+#' equation 9 of Zhang et al. (2010) is a misprint that the author confirmed
+#' in issue 8 of the zmzhang/airPLS repository.
+#' @noRd
+.airpls_baseline <- function(y, lambda, max_iter, tol) {
+  .reweighted_baseline(
+    y,
+    lambda,
+    max_iter,
+    reweight = function(d, iter) {
+      below <- d < 0
+      w <- numeric(length(d))
+      # The caps keep very late iterations finite.
+      w[below] <- exp(pmin(min(iter, 50) * d[below] / sum(d[below]), 500))
+      w
+    },
+    converged = function(d, w, w_new) {
+      sum(abs(d[d < 0])) < tol * sum(abs(y))
+    }
+  )
 }
 
 #' @export
@@ -688,7 +715,9 @@ tidy.step_measure_baseline_snip <- function(x, ...) {
 #' @param measures An optional character vector of measure column names.
 #' @param lambda Smoothing parameter. Larger values produce smoother baselines.
 #'   Default is 1e5.
-#' @param ratio Asymmetric weighting ratio. Default is 0.001.
+#' @param ratio `r lifecycle::badge("deprecated")` It scaled every weight,
+#'   which had the same effect as dividing `lambda` by `ratio`. Set `lambda`
+#'   instead.
 #' @param max_iter Maximum number of iterations. Default is 50.
 #' @param tol Convergence tolerance. Default is 1e-3.
 #' @param role Not used.
@@ -699,9 +728,10 @@ tidy.step_measure_baseline_snip <- function(x, ...) {
 #' @return An updated recipe with the new step added.
 #'
 #' @details
-#' The arPLS algorithm uses asymmetric least squares with a ratio-based
-#' weighting scheme. It is robust to peak interference and works well for
-#' signals with varying baseline curvature.
+#' arPLS weights each point by how far it lies above the baseline, measured
+#' against the noise of the points below it. Points within the noise keep
+#' nearly full weight, so the baseline runs through the middle of the noise and
+#' not along its lower edge.
 #'
 #' Reference: Baek et al. (2015), Analyst 140, 250-257
 #'
@@ -722,7 +752,7 @@ step_measure_baseline_arpls <- function(
   recipe,
   measures = NULL,
   lambda = 1e5,
-  ratio = 0.001,
+  ratio = lifecycle::deprecated(),
   max_iter = 50L,
   tol = 1e-3,
   role = NA,
@@ -731,8 +761,12 @@ step_measure_baseline_arpls <- function(
   id = recipes::rand_id("measure_baseline_arpls")
 ) {
   lambda <- .check_tunable_positive(lambda, "lambda")
-  if (!is.numeric(ratio) || length(ratio) != 1 || ratio <= 0 || ratio >= 1) {
-    cli::cli_abort("{.arg ratio} must be a number between 0 and 1.")
+  if (lifecycle::is_present(ratio)) {
+    lifecycle::deprecate_warn(
+      "0.0.2",
+      "step_measure_baseline_arpls(ratio)",
+      details = "The value is ignored. Increase `lambda` for a smoother baseline."
+    )
   }
 
   recipes::add_step(
@@ -740,7 +774,6 @@ step_measure_baseline_arpls <- function(
     step_measure_baseline_arpls_new(
       measures = measures,
       lambda = lambda,
-      ratio = ratio,
       max_iter = as.integer(max_iter),
       tol = tol,
       role = role,
@@ -754,7 +787,6 @@ step_measure_baseline_arpls <- function(
 step_measure_baseline_arpls_new <- function(
   measures,
   lambda,
-  ratio,
   max_iter,
   tol,
   role,
@@ -766,7 +798,6 @@ step_measure_baseline_arpls_new <- function(
     subclass = "measure_baseline_arpls",
     measures = measures,
     lambda = lambda,
-    ratio = ratio,
     max_iter = max_iter,
     tol = tol,
     role = role,
@@ -795,7 +826,6 @@ prep.step_measure_baseline_arpls <- function(x, training, info = NULL, ...) {
   step_measure_baseline_arpls_new(
     measures = measure_cols,
     lambda = lambda,
-    ratio = x$ratio,
     max_iter = x$max_iter,
     tol = x$tol,
     role = x$role,
@@ -805,49 +835,35 @@ prep.step_measure_baseline_arpls <- function(x, training, info = NULL, ...) {
   )
 }
 
-#' arPLS baseline estimation
+#' arPLS baseline algorithm
+#'
+#' Weights follow a logistic curve in the residual. It is centred two standard
+#' deviations above the mean of the baseline noise, which is estimated from the
+#' points below the baseline (Baek et al., 2015).
 #' @noRd
-.arpls_baseline <- function(y, lambda, ratio, max_iter, tol) {
-  n <- length(y)
-  w <- rep(1, n)
-  z <- y
-
-  for (iter in seq_len(max_iter)) {
-    z_new <- .whittaker_smooth(y, w, lambda)
-
-    # Check convergence
-    if (sum(abs(z_new - z)) / sum(abs(z)) < tol) {
-      z <- z_new
-      break
-    }
-
-    z <- z_new
-
-    # Update weights using ratio
-    d <- y - z
-    dn <- d[d < 0]
-    m <- mean(dn)
-    s <- stats::sd(dn)
-    if (is.na(s) || s == 0) {
-      s <- 1
-    }
-
-    w <- ifelse(d < 0, ratio, ratio * exp(-(d - m)^2 / (2 * s^2)))
-  }
-
-  z
+.arpls_baseline <- function(y, lambda, max_iter, tol) {
+  .reweighted_baseline(
+    y,
+    lambda,
+    max_iter,
+    reweight = function(d, iter) {
+      below <- d[d < 0]
+      s <- max(stats::sd(below), .Machine$double.eps)
+      stats::plogis(-2 * (d - (2 * s - mean(below))) / s)
+    },
+    converged = .weights_settled(tol)
+  )
 }
 
 #' @export
 bake.step_measure_baseline_arpls <- function(object, new_data, ...) {
   lambda <- object$lambda
-  ratio <- object$ratio
   max_iter <- object$max_iter
   tol <- object$tol
 
   for (col in object$measures) {
     new_data[[col]] <- purrr::map(new_data[[col]], function(m) {
-      baseline <- .arpls_baseline(m$value, lambda, ratio, max_iter, tol)
+      baseline <- .arpls_baseline(m$value, lambda, max_iter, tol)
       m$value <- m$value - baseline
       m
     })
@@ -878,7 +894,6 @@ tidy.step_measure_baseline_arpls <- function(x, ...) {
   tibble::tibble(
     terms = if (is_trained(x)) x$measures else "<all measure columns>",
     lambda = .tidy_step_parameter(x$lambda),
-    ratio = x$ratio,
     id = x$id
   )
 }
@@ -1623,7 +1638,7 @@ bake.step_measure_baseline_auto <- function(object, new_data, ...) {
         method,
         "rolling" = .rolling_ball_baseline(m$value, 100, 50),
         "airpls" = .airpls_baseline(m$value, 1e5, 50, 1e-3),
-        "arpls" = .arpls_baseline(m$value, 1e5, 0.001, 50, 1e-3),
+        "arpls" = .arpls_baseline(m$value, 1e5, 50, 1e-3),
         "snip" = .snip_baseline(m$value, 40, TRUE),
         "tophat" = .morph_open(m$value, 50),
         "morph" = {

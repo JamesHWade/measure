@@ -9,8 +9,8 @@ step_measure_baseline_iarpls(
   measures = NULL,
   lambda = 1e+06,
   lambda_1 = 10000,
-  max_iter = 10L,
-  tol = 1e-05,
+  max_iter = 50L,
+  tol = 0.001,
   role = NA,
   trained = FALSE,
   skip = FALSE,
@@ -26,9 +26,10 @@ step_measure_baseline_iarpls(
 
 \item{lambda_1}{First stage (coarse) smoothness parameter. Default is 1e4.}
 
-\item{max_iter}{Maximum number of iterations. Default is 10.}
+\item{max_iter}{Maximum number of iterations. Default is 50.}
 
-\item{tol}{Convergence tolerance. Default is 1e-5.}
+\item{tol}{Stop when the relative change in the weights falls below this
+value. Default is 1e-3.}
 
 \item{role}{Not used.}
 
@@ -46,15 +47,17 @@ An updated recipe with the new step added.
 that applies Improved arPLS baseline correction using a two-stage approach.
 }
 \details{
-iarpls uses a two-stage approach:
+iarpls runs in two stages:
 \enumerate{
-\item First stage with smaller lambda for coarse baseline estimation
-\item Second stage with larger lambda for refined baseline using weights
-derived from the first stage
+\item A coarse baseline with \code{lambda_1} marks the points that belong to peaks
+\item A baseline with \code{lambda} starts from those weights and is reweighted until
+the weights settle
 }
 
-This approach often provides better results than single-stage arPLS for
-signals with complex baseline patterns.
+Points up to two standard deviations above the baseline keep their weight.
+Later iterations sharpen that limit into a step.
+
+Reference: Ye et al. (2020), Applied Optics 59, 10933-10943
 }
 \examples{
 library(recipes)
