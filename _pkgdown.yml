@@ -519,6 +519,7 @@ reference:
   - measure_nmr_2d_slice
   - measure_nmr_2d_projections
   - measure_nmr_2d_peaks
+  - measure_export_nmr_evidence
   - read_measure_record_delim
   - write_measure_record
   - read_measure_record
