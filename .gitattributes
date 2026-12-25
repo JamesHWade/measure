@@ -19,6 +19,8 @@ tools/acquisition-interchange/input-manifest.json -text
 # Preserve the source spectra and their published file digests.
 inst/extdata/SBO.jdx -text whitespace=cr-at-eol
 inst/extdata/PCRF.jdx -text whitespace=cr-at-eol
+inst/extdata/aspirin-bruker-1h/acqus -text
+inst/extdata/aspirin-bruker-1h/fid binary
 inst/extdata/lc_batch_control.csv -text
 inst/extdata/lc_batch_manifest.csv -text
 

@@ -66,6 +66,8 @@ navbar:
         href: articles/howto-ir-band.html
       - text: Reference and Integrate 1D NMR
         href: articles/howto-nmr-1d.html
+      - text: Import and Process a Raw 1D NMR FID
+        href: articles/howto-nmr-fid.html
       - text: Quantify an LC Batch
         href: articles/howto-lc-batch.html
       - text: Plan and Review LC Methods
@@ -115,6 +117,7 @@ articles:
   - articles/howto-baseline
   - articles/howto-ir-band
   - articles/howto-nmr-1d
+  - articles/howto-nmr-fid
   - articles/howto-lc-batch
   - articles/howto-lc-methods
   - articles/howto-lc-retention
@@ -505,6 +508,9 @@ reference:
   - measure_read_jcamp
   - measure_jcamp_headers
   - measure_write_jcamp
+  - measure_read_bruker_acqus
+  - measure_read_bruker_fid
+  - measure_process_nmr_fid
   - read_measure_record_delim
   - write_measure_record
   - read_measure_record
