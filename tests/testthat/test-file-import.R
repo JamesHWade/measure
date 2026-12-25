@@ -227,3 +227,31 @@ test_that("Agilent folders are read through chromConverter", {
       0
   ))
 })
+
+test_that("compound file names keep distinct run IDs", {
+  folder <- withr::local_tempdir()
+  for (name in c("a.csv", "a.txt", "a.csv.txt")) {
+    writeLines(c("t,ri", "1,0", "2,5", "3,0"), file.path(folder, name))
+  }
+  record <- measure_read_folder(
+    folder,
+    reader = function(path) measure_read_delim(path, "t", "ri")
+  )
+  expect_setequal(
+    record$injections$injection_id,
+    c("a.csv", "a.txt", "a.csv.txt")
+  )
+})
+
+test_that("a reader may return a record without sources", {
+  folder <- withr::local_tempdir()
+  writeLines(c("t,ri", "1,0", "2,5", "3,0"), file.path(folder, "a.csv"))
+  record <- measure_read_folder(folder, reader = function(path) {
+    record <- measure_read_delim(path, "t", "ri")
+    record$sources <- record$sources[0, ]
+    record$curves$source_id <- NA_character_
+    record
+  })
+  expect_equal(nrow(record$sources), 0)
+  expect_equal(record$curves$source_id, NA_character_)
+})

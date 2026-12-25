@@ -796,6 +796,10 @@ measure_read_folder <- function(
   ids <- sub("\\.[^./]+$", "", files)
   repeated <- ids %in% ids[duplicated(ids)]
   ids[repeated] <- files[repeated]
+  if (anyDuplicated(ids)) {
+    # "a.csv.txt" shortens to the full name of "a.csv".
+    ids <- files
+  }
 
   records <- Map(
     function(file, id) {
@@ -933,7 +937,7 @@ measure_import_problems <- function(x) {
   new_source <- if (length(old_source) == 1L) {
     id
   } else {
-    paste(id, seq_along(old_source), sep = "#")
+    sprintf("%s#%d", rep(id, length(old_source)), seq_along(old_source))
   }
 
   record$samples$sample_id <- sample
