@@ -86,10 +86,51 @@
       original_points = as.integer(n)
     ))
   }
-  # Deterministic strictly monotonic stride preserving both endpoints
-  idx <- unique(as.integer(round(seq(1, n, length.out = max_points))))
-  idx[1L] <- 1L
-  idx[length(idx)] <- n
+  # Peak-preserving min-max bucket envelope decimation:
+  # Always retain both endpoints (1 and n) and the local min and max of every
+  # interior bucket so narrow resonances (even single-point impulses) are never
+  # dropped while preserving strict ppm monotonicity and <= max_points length.
+  if (max_points <= 3L) {
+    interior <- seq.int(2L, n - 1L)
+    peak_idx <- interior[which.max(abs(intensity[interior]))]
+    idx <- sort(unique(c(1L, peak_idx, n)))
+  } else {
+    n_buckets <- as.integer(floor((max_points - 2L) / 2L))
+    interior <- seq.int(2L, n - 1L)
+    bucket_id <- as.integer(
+      floor((seq_along(interior) - 1L) * n_buckets / length(interior))
+    ) +
+      1L
+    kept <- integer(2L * n_buckets + 2L)
+    pos <- 1L
+    kept[pos] <- 1L
+    pos <- pos + 1L
+    starts <- match(seq_len(n_buckets), bucket_id)
+    ends <- c(starts[-1L] - 1L, length(interior))
+    for (b in seq_len(n_buckets)) {
+      if (is.na(starts[b])) {
+        next
+      }
+      seg <- interior[starts[b]:ends[b]]
+      vals <- intensity[seg]
+      i_min <- seg[which.min(vals)]
+      i_max <- seg[which.max(vals)]
+      if (i_min < i_max) {
+        kept[pos] <- i_min
+        kept[pos + 1L] <- i_max
+        pos <- pos + 2L
+      } else if (i_max < i_min) {
+        kept[pos] <- i_max
+        kept[pos + 1L] <- i_min
+        pos <- pos + 2L
+      } else {
+        kept[pos] <- i_max
+        pos <- pos + 1L
+      }
+    }
+    kept[pos] <- n
+    idx <- unique(kept[seq_len(pos)])
+  }
   list(
     ppm = as.numeric(ppm[idx]),
     intensity = as.numeric(intensity[idx]),
@@ -364,8 +405,9 @@
 #'   `specimen_id` pairing).
 #' @param excluded_1h_intervals,excluded_13c_intervals Optional list or data
 #'   frame of excluded solvent intervals (`lo_ppm`, `hi_ppm`, `label`).
-#' @param peaks_2d_threshold Relative peak-picking threshold passed to
-#'   [measure_nmr_2d_peaks()] when exporting 2D planes. Defaults to `0.05`.
+#' @param peaks_2d_threshold Relative peak-picking threshold in the open
+#'   interval `(0, 1)` passed to [measure_nmr_2d_peaks()] when exporting 2D
+#'   planes. Defaults to `0.05`.
 #' @param downsample_max_points Maximum points per exported 1D spectrum
 #'   (defaults to `32768L`, matching `measure-service` bounded MCP limits).
 #' @param path Optional file path to write the JSON bundle.
@@ -432,10 +474,10 @@ measure_export_nmr_evidence <- function(
       length(peaks_2d_threshold) != 1L ||
       !is.finite(peaks_2d_threshold) ||
       peaks_2d_threshold <= 0 ||
-      peaks_2d_threshold > 1
+      peaks_2d_threshold >= 1
   ) {
     cli::cli_abort(
-      "{.arg peaks_2d_threshold} must be a finite numeric scalar in (0, 1]."
+      "{.arg peaks_2d_threshold} must be a finite numeric scalar in (0, 1)."
     )
   }
 

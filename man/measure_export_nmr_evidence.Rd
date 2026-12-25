@@ -53,8 +53,9 @@ MHz for \code{spectrum_1h} and \code{spectrum_13c}. Defaults to \code{acqus$sfo1
 \item{excluded_1h_intervals, excluded_13c_intervals}{Optional list or data
 frame of excluded solvent intervals (\code{lo_ppm}, \code{hi_ppm}, \code{label}).}
 
-\item{peaks_2d_threshold}{Relative peak-picking threshold passed to
-\code{\link[=measure_nmr_2d_peaks]{measure_nmr_2d_peaks()}} when exporting 2D planes. Defaults to \code{0.05}.}
+\item{peaks_2d_threshold}{Relative peak-picking threshold in the open
+interval \verb{(0, 1)} passed to \code{\link[=measure_nmr_2d_peaks]{measure_nmr_2d_peaks()}} when exporting 2D
+planes. Defaults to \code{0.05}.}
 
 \item{downsample_max_points}{Maximum points per exported 1D spectrum
 (defaults to \code{32768L}, matching \code{measure-service} bounded MCP limits).}

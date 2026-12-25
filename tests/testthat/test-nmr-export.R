@@ -137,7 +137,32 @@ test_that("measure_export_nmr_evidence exports raw Bruker 1D FID and 2D HSQC wit
   )
   expect_equal(bundle_13c$spectra_1d[["13C"]]$frequency_mhz, 150.9)
 
-  # 3. Validation errors fail cleanly
+  # 4. Validation errors and peak-preserving downsampling
+  # Single-point impulse at index 2 of a 65,536-point spectrum must survive reduction
+  y_imp <- numeric(65536L)
+  y_imp[2L] <- 42.5
+  imp_tbl <- data.frame(
+    location = seq(12, 0, length.out = 65536L),
+    value = y_imp
+  )
+  bundle_imp <- measure_export_nmr_evidence(
+    specimen_id = "spec-impulse",
+    spectrum_1h = imp_tbl,
+    frequency_1h_mhz = 600.0,
+    downsample_max_points = 32768L
+  )
+  expect_lte(length(bundle_imp$spectra_1d[["1H"]]$ppm), 32768L)
+  expect_true(all(diff(bundle_imp$spectra_1d[["1H"]]$ppm) < 0))
+  expect_equal(max(bundle_imp$spectra_1d[["1H"]]$intensity), 42.5)
+
+  expect_error(
+    measure_export_nmr_evidence(
+      specimen_id = "spec-bad-thresh",
+      planes_2d = pl_2d,
+      peaks_2d_threshold = 1
+    ),
+    "\\(0, 1\\)"
+  )
   expect_error(
     measure_export_nmr_evidence(specimen_id = "spec-empty"),
     "At least one"
