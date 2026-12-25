@@ -62,3 +62,28 @@ test_that("arpls reports that ratio no longer has an effect", {
     recipe(data) |> step_measure_baseline_arpls(ratio = 0.01)
   )
 })
+
+test_that("the automatic step can run every method it can select", {
+  data <- tibble::tibble(id = 1)
+  data$.measures <- new_measure_list(list(new_measure_tbl(
+    seq(0, 10, length.out = 300),
+    dnorm(seq(0, 10, length.out = 300), 5, 0.3) + 0.5
+  )))
+  methods <- c(
+    "rolling",
+    "airpls",
+    "arpls",
+    "snip",
+    "tophat",
+    "morph",
+    "minima"
+  )
+  for (method in methods) {
+    trained <- prep(
+      recipe(data) |> step_measure_baseline_auto(methods = method)
+    )
+    expect_equal(trained$steps[[1]]$selected_method, method)
+    baked <- bake(trained, new_data = NULL)
+    expect_length(baked$.measures[[1]]$value, 300)
+  }
+})

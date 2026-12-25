@@ -1638,7 +1638,7 @@ bake.step_measure_baseline_auto <- function(object, new_data, ...) {
         method,
         "rolling" = .rolling_ball_baseline(m$value, 100, 50),
         "airpls" = .airpls_baseline(m$value, 1e5, 50, 1e-3),
-        "arpls" = .arpls_baseline(m$value, 1e5, 0.001, 50, 1e-3),
+        "arpls" = .arpls_baseline(m$value, 1e5, 50, 1e-3),
         "snip" = .snip_baseline(m$value, 40, TRUE),
         "tophat" = .morph_open(m$value, 50),
         "morph" = {
