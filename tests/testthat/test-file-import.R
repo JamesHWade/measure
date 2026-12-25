@@ -260,7 +260,7 @@ test_that("a requested wavelength is checked when only one was recorded", {
   table <- data.frame(rt = 1:3, lambda = 280, intensity = c(0, 1, 0))
   expect_error(.vendor_table(table, "dad", 254), "is 280 nm")
   expect_equal(.vendor_table(table, "dad", 281)[[1]]$channel_id, "uv280")
-  expect_equal(.vendor_table(table, "dad", NULL)[[1]]$channel_id, "dad")
+  expect_equal(.vendor_table(table, "dad", NULL)[[1]]$channel_id, "uv280")
 })
 
 test_that("unused samples in a run do not stop the import", {
