@@ -159,31 +159,14 @@ prep.step_measure_baseline_aspls <- function(x, training, info = NULL, ...) {
   )
 }
 
-#' Create difference matrix for smoothing
+#' Whittaker smoother with a small ridge on the baseline
+#'
+#' Solves `(W + 1e-6 * I + lambda * D'D) z = W y`. The ridge keeps the system
+#' determined when nearly every weight is close to zero.
 #' @noRd
-.create_diff_matrix <- function(n, d = 2) {
-  if (n <= d) {
-    return(matrix(0, nrow = 1, ncol = n))
-  }
-
-  if (d == 2) {
-    D <- matrix(0, n - 2, n)
-    for (i in seq_len(n - 2)) {
-      D[i, i] <- 1
-      D[i, i + 1] <- -2
-      D[i, i + 2] <- 1
-    }
-  } else {
-    D <- diag(n)
-    for (i in seq_len(d)) {
-      D <- diff(D)
-      if (!is.matrix(D)) {
-        D <- matrix(D, nrow = 1)
-      }
-    }
-  }
-
-  D
+.whittaker_ridge <- function(y, w, lambda, ridge = 1e-6) {
+  total <- w + ridge
+  .whittaker_smooth(y * w / total, total, lambda)
 }
 
 #' aspls baseline algorithm
@@ -204,10 +187,6 @@ prep.step_measure_baseline_aspls <- function(x, training, info = NULL, ...) {
   if (any(!is.finite(y) & !is.na(y))) {
     cli::cli_abort("Input contains Inf/-Inf values. Cannot compute baseline.")
   }
-
-  # Create difference matrix
-  D <- .create_diff_matrix(n, d = 2)
-  DTD <- crossprod(D)
 
   # Initialize
   baseline <- y
@@ -246,15 +225,12 @@ prep.step_measure_baseline_aspls <- function(x, training, info = NULL, ...) {
     # Weighted least squares solution with adaptive smoothness
     # Use average local_lambda for global smoothing matrix
     avg_lambda <- mean(local_lambda)
-    W <- diag(w)
-    system_matrix <- W + avg_lambda * DTD
-    diag(system_matrix) <- diag(system_matrix) + 1e-6
 
     baseline <- tryCatch(
-      as.vector(solve(system_matrix, w * y)),
+      .whittaker_ridge(y, w, avg_lambda),
       error = function(e) {
         cli::cli_warn(c(
-          "Matrix solve failed in aspls iteration {iter}.",
+          "Smoothing failed in aspls iteration {iter}.",
           "i" = "Using previous iteration baseline as fallback.",
           "x" = "Error: {conditionMessage(e)}"
         ))
@@ -498,23 +474,16 @@ prep.step_measure_baseline_iarpls <- function(x, training, info = NULL, ...) {
 #' @noRd
 .arpls_simple <- function(y, lambda, max_iter = 5) {
   n <- length(y)
-  D <- .create_diff_matrix(n, d = 2)
-  DTD <- crossprod(D)
-
   w <- rep(1, n)
   baseline <- y
 
   for (iter in seq_len(max_iter)) {
-    W <- diag(w)
-    system_matrix <- W + lambda * DTD
-    diag(system_matrix) <- diag(system_matrix) + 1e-6
-
     baseline_old <- baseline
     baseline <- tryCatch(
-      as.vector(solve(system_matrix, w * y)),
+      .whittaker_ridge(y, w, lambda),
       error = function(e) {
         cli::cli_warn(c(
-          "Matrix solve failed in arpls_simple iteration {iter}.",
+          "Smoothing failed in arpls_simple iteration {iter}.",
           "i" = "Using previous iteration baseline as fallback.",
           "x" = "Error: {conditionMessage(e)}"
         ))
@@ -556,10 +525,6 @@ prep.step_measure_baseline_iarpls <- function(x, training, info = NULL, ...) {
   baseline <- baseline_coarse
   converged <- FALSE
 
-  # Create difference matrix
-  D <- .create_diff_matrix(n, d = 2)
-  DTD <- crossprod(D)
-
   for (iter in seq_len(max_iter)) {
     baseline_old <- baseline
 
@@ -584,15 +549,12 @@ prep.step_measure_baseline_iarpls <- function(x, training, info = NULL, ...) {
     w[very_neg] <- w[very_neg] * 0.01
 
     # Weighted least squares solution
-    W <- diag(w)
-    system_matrix <- W + lambda * DTD
-    diag(system_matrix) <- diag(system_matrix) + 1e-6
 
     baseline <- tryCatch(
-      as.vector(solve(system_matrix, w * y)),
+      .whittaker_ridge(y, w, lambda),
       error = function(e) {
         cli::cli_warn(c(
-          "Matrix solve failed in iarpls iteration {iter}.",
+          "Smoothing failed in iarpls iteration {iter}.",
           "i" = "Using previous iteration baseline as fallback.",
           "x" = "Error: {conditionMessage(e)}"
         ))
@@ -870,9 +832,6 @@ prep.step_measure_baseline_fastchrom <- function(
   }
 
   # Step 2: Iterative refinement with PLS
-  D <- .create_diff_matrix(n, d = 2)
-  DTD <- crossprod(D)
-
   for (iter in seq_len(max_iter)) {
     baseline_old <- baseline
     residuals <- y - baseline
@@ -891,19 +850,11 @@ prep.step_measure_baseline_fastchrom <- function(
     w[w < 1e-6] <- 1e-6
 
     # Solve weighted least squares
-    W <- diag(w)
-    C <- W + lambda * DTD
-
-    # Add regularization if needed
-    if (rcond(C) < 1e-10) {
-      diag(C) <- diag(C) + 1e-6
-    }
-
     baseline <- tryCatch(
-      as.vector(solve(C, w * y)),
+      .whittaker_smooth(y, w, lambda),
       error = function(e) {
         cli::cli_warn(c(
-          "Matrix solve failed in fastchrom iteration {iter}.",
+          "Smoothing failed in fastchrom iteration {iter}.",
           "i" = "Using previous iteration baseline as fallback.",
           "x" = "Error: {conditionMessage(e)}"
         ))

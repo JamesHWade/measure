@@ -8,7 +8,7 @@ whittaker_dense_oracle <- function(y, w, lambda) {
   as.numeric(solve(diag(w) + lambda * crossprod(D), w * y))
 }
 
-test_that("sparse Whittaker smoothing matches the dense objective", {
+test_that("Whittaker smoothing matches the dense objective", {
   withr::local_seed(136L)
 
   for (n in c(3L, 4L, 6L, 20L, 101L)) {
@@ -156,7 +156,7 @@ test_that("mixed Whittaker solution has small backward and affine moments", {
   }
 })
 
-test_that("large sparse Whittaker smoothing stays finite and affine", {
+test_that("large Whittaker smoothing stays finite and affine", {
   n <- 50000L
   y <- 1.5 + 2e-4 * seq_len(n)
 
@@ -168,16 +168,19 @@ test_that("large sparse Whittaker smoothing stays finite and affine", {
   expect_lt(max(abs(result - y)), 1e-7)
 })
 
-test_that("sparse solve failures are reported without a dense fallback", {
-  local_mocked_bindings(
-    solve = function(...) stop("fixture failure", call. = FALSE),
-    .package = "Matrix"
-  )
-
+test_that("a signal without a finite solution is reported", {
   expect_error(
-    .whittaker_smooth(seq_len(10), rep(1, 10), lambda = 1e5),
-    "Sparse Whittaker system solve failed: fixture failure",
-    fixed = TRUE
+    .whittaker_smooth(c(1, NA, 3, 4), rep(1, 4), lambda = 1e5),
+    "non-finite values"
+  )
+  expect_error(
+    .als_single(
+      new_measure_tbl(as.numeric(1:4), c(1, Inf, 3, 4)),
+      lambda = 1e5,
+      p = 0.01,
+      max_iter = 20
+    ),
+    "non-finite values"
   )
 })
 
@@ -191,7 +194,7 @@ test_that("extreme weights either preserve affine signals or fail clearly", {
   if (inherits(result, "error")) {
     expect_match(
       conditionMessage(result),
-      "Sparse Whittaker system solve failed"
+      "non-finite values"
     )
   } else {
     expect_true(all(is.finite(result)))

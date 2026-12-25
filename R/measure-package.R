@@ -55,6 +55,7 @@
 
 ## usethis namespace: start
 #' @import recipes
+#' @useDynLib measure, .registration = TRUE
 #' @importFrom rlang %||% .data .env :=
 #' @importFrom lifecycle badge
 #' @importFrom utils globalVariables

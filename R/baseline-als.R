@@ -237,8 +237,7 @@ required_pkgs.step_measure_baseline_als <- function(x, ...) {
 
 #' Apply ALS baseline correction to a single spectrum
 #'
-#' Implements the Asymmetric Least Squares algorithm using a sparse
-#' Whittaker smoother for efficiency.
+#' The iterations run in compiled code, `measure_als()` in `src/whittaker.c`.
 #'
 #' @param x A measure_tbl with location and value columns.
 #' @param lambda Smoothness parameter.
@@ -261,26 +260,15 @@ required_pkgs.step_measure_baseline_als <- function(x, ...) {
     return(x)
   }
 
-  # Reweight the same second-difference penalty at each iteration.
-  w <- rep(1, n)
-
-  baseline <- y # Initial baseline estimate
-
-  for (iter in seq_len(max_iter)) {
-    # Solve the weighted second-difference system with the shared sparse helper.
-    baseline_new <- .whittaker_smooth(y, w, lambda)
-
-    # Check convergence
-    if (max(abs(baseline_new - baseline)) < 1e-6 * (max(abs(y)) + 1e-10)) {
-      baseline <- baseline_new
-      break
-    }
-
-    baseline <- baseline_new
-
-    # Update weights asymmetrically
-    residuals <- y - baseline
-    w <- ifelse(residuals > 0, p, 1 - p)
+  baseline <- .Call(
+    measure_als,
+    as.double(y),
+    as.double(lambda),
+    as.double(p),
+    as.integer(max_iter)
+  )
+  if (is.null(baseline)) {
+    .abort_whittaker()
   }
 
   # Subtract baseline from original signal

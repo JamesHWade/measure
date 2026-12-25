@@ -329,6 +329,11 @@ prep.step_measure_baseline_airpls <- function(x, training, info = NULL, ...) {
 }
 
 #' Whittaker smoother (2nd derivative penalty)
+#'
+#' Minimizes `sum(w * (y - z)^2) + lambda * sum(diff(z, differences = 2)^2)`.
+#' The compiled solver in `src/whittaker.c` works on the least-squares problem
+#' directly in O(n) time. It does not form the normal equations, which lose
+#' accuracy at large `lambda`.
 #' @noRd
 .whittaker_smooth <- function(y, w, lambda, call = rlang::caller_env()) {
   n <- length(y)
@@ -376,52 +381,27 @@ prep.step_measure_baseline_airpls <- function(x, training, info = NULL, ...) {
     return(as.numeric(y[k] * (1 / n + t * t[k] / sum_t_squared) / denominator))
   }
 
-  # D is sparse with three nonzero entries [1, -2, 1] per row.
-  d_rows <- seq_len(n - 2L)
-  D <- Matrix::sparseMatrix(
-    i = rep(d_rows, each = 3L),
-    j = as.vector(rbind(d_rows, d_rows + 1L, d_rows + 2L)),
-    x = rep(c(1, -2, 1), times = length(d_rows)),
-    dims = c(n - 2L, n)
+  z <- .Call(
+    measure_whittaker,
+    as.double(y),
+    as.double(w),
+    as.double(lambda)
   )
-
-  # Scale the mixed constraints so neither lambda nor its reciprocal appears
-  # directly in both blocks. This is algebraically equivalent to
-  # (W + lambda * D'D) z = W y without forming dense normal equations.
-  if (lambda >= 1) {
-    C <- D
-    a <- 1 / lambda
-  } else {
-    C <- sqrt(lambda) * D
-    a <- 1
+  if (is.null(z)) {
+    .abort_whittaker(call)
   }
-
-  W <- Matrix::Diagonal(n, x = w)
-  constraint <- Matrix::Diagonal(n - 2L, x = rep(-a, n - 2L))
-  system <- rbind(
-    cbind(W, Matrix::t(C)),
-    cbind(C, constraint)
-  )
-  rhs <- c(w * y, numeric(n - 2L))
-
-  solution <- tryCatch(
-    Matrix::solve(system, rhs),
-    error = function(e) {
-      cli::cli_abort(
-        "Sparse Whittaker system solve failed: {conditionMessage(e)}",
-        call = call
-      )
-    }
-  )
-  z <- as.numeric(solution[seq_len(n)])
-  if (length(z) != n || !all(is.finite(z))) {
-    cli::cli_abort(
-      "Sparse Whittaker system solve returned non-finite values.",
-      call = call
-    )
-  }
-
   z
+}
+
+#' @noRd
+.abort_whittaker <- function(call = rlang::caller_env()) {
+  cli::cli_abort(
+    c(
+      "Whittaker smoothing returned non-finite values.",
+      "i" = "Check the signal for missing or infinite values."
+    ),
+    call = call
+  )
 }
 
 #' airPLS baseline algorithm
@@ -829,23 +809,11 @@ prep.step_measure_baseline_arpls <- function(x, training, info = NULL, ...) {
 #' @noRd
 .arpls_baseline <- function(y, lambda, ratio, max_iter, tol) {
   n <- length(y)
-
-  # Create difference matrix for penalized least squares
-  D <- diff(diag(n), differences = 2)
-  H <- lambda * crossprod(D)
-
   w <- rep(1, n)
   z <- y
 
   for (iter in seq_len(max_iter)) {
-    W <- diag(w)
-    A <- W + H
-    b <- w * y
-
-    z_new <- tryCatch(
-      as.vector(solve(A, b)),
-      error = function(e) as.vector(MASS::ginv(A) %*% b)
-    )
+    z_new <- .whittaker_smooth(y, w, lambda)
 
     # Check convergence
     if (sum(abs(z_new - z)) / sum(abs(z)) < tol) {

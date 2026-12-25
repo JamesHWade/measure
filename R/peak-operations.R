@@ -291,51 +291,11 @@ find_peaks_cols <- function(data) {
     return(new_peaks_tbl())
   }
 
-  # Calculate prominence for each peak
-  prominences <- numeric(length(peaks_idx))
-  left_bases <- integer(length(peaks_idx))
-  right_bases <- integer(length(peaks_idx))
-
-  for (i in seq_along(peaks_idx)) {
-    pk <- peaks_idx[i]
-    pk_val <- value[pk]
-
-    # Find left contour base (with boundary check, stopping at NA gaps)
-    left_idx <- pk
-    left_min <- pk_val
-    if (pk > 1) {
-      for (j in (pk - 1):1) {
-        if (is.na(value[j]) || value[j] > pk_val) {
-          break
-        }
-        if (value[j] < left_min) {
-          left_min <- value[j]
-          left_idx <- j
-        }
-      }
-    }
-    left_bases[i] <- left_idx
-
-    # Find right contour base (with boundary check, stopping at NA gaps)
-    right_idx <- pk
-    right_min <- pk_val
-    if (pk < n) {
-      for (j in (pk + 1):n) {
-        if (is.na(value[j]) || value[j] > pk_val) {
-          break
-        }
-        if (value[j] < right_min) {
-          right_min <- value[j]
-          right_idx <- j
-        }
-      }
-    }
-    right_bases[i] <- right_idx
-
-    # Prominence is height above the higher of the two bases
-    base_height <- max(value[left_idx], value[right_idx])
-    prominences[i] <- pk_val - base_height
-  }
+  # Prominence is the height above the higher of the two contour bases
+  bases <- .Call(measure_prominence, as.double(value), as.integer(peaks_idx))
+  left_bases <- bases[[1]]
+  right_bases <- bases[[2]]
+  prominences <- value[peaks_idx] - pmax(value[left_bases], value[right_bases])
 
   # Filter by prominence
   if (min_prominence > 0) {

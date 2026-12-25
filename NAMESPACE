@@ -1109,3 +1109,4 @@ importFrom(stats,
 )
 importFrom(tibble,tibble)
 importFrom(utils,globalVariables)
+useDynLib(measure, .registration = TRUE)
