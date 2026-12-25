@@ -1025,6 +1025,9 @@ measure_import_problems <- function(x) {
     )
   }
   bind <- function(table) dplyr::bind_rows(lapply(records, `[[`, table))
+  # Run "a" with channel "b/ri" and run "a/b" with channel "ri" also clash.
+  curves <- bind("curves")
+  curves$curve_id <- make.unique(curves$curve_id, sep = "~")
   channels <- dplyr::distinct(bind("channels"))
   clash <- unique(channels$channel_id[duplicated(channels$channel_id)])
   if (length(clash) > 0L) {
@@ -1039,7 +1042,7 @@ measure_import_problems <- function(x) {
     samples = dplyr::distinct(bind("samples")),
     injections = bind("injections"),
     channels = channels,
-    curves = bind("curves"),
+    curves = curves,
     sources = bind("sources")
   )
 }

@@ -368,3 +368,22 @@ test_that("Empower exports keep the channel and sample in their header", {
     "not both"
   )
 })
+
+test_that("curves stay apart when run and channel names join to the same text", {
+  folder <- withr::local_tempdir()
+  dir.create(file.path(folder, "a"))
+  writeLines(c("t,x", "1,0", "2,5"), file.path(folder, "a.csv"))
+  writeLines(c("t,x", "1,0", "2,9"), file.path(folder, "a", "b.csv"))
+  record <- measure_read_folder(
+    folder,
+    recursive = TRUE,
+    reader = function(path) {
+      record <- measure_read_delim(path, "t", "x")
+      id <- if (basename(path) == "a.csv") "b/ri" else "ri"
+      record$channels$channel_id <- record$curves$channel_id <- id
+      record
+    }
+  )
+  expect_setequal(record$curves$curve_id, c("a/b/ri", "a/b/ri~1"))
+  expect_setequal(record$curves$injection_id, c("a", "a/b"))
+})
