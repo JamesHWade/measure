@@ -176,13 +176,18 @@ tidy.step_measure_trim <- function(x, ...) {
 #' Exclude Measurement Ranges
 #'
 #' `step_measure_exclude()` creates a *specification* of a recipe step that
-#' removes measurement points within the specified x-axis range(s).
+#' removes or masks measurement points within the specified x-axis range(s).
 #'
 #' @param recipe A recipe object. The step will be added to the sequence of
 #'   operations for this recipe.
 #' @param ranges A list of numeric vectors, each of length 2 specifying ranges
 #'   to exclude as `c(min, max)`. Points with location >= min and <= max in
-#'   any range are removed.
+#'   any range are excluded.
+#' @param mode How excluded points are handled:
+#'   - `"remove"` (default): Drop excluded rows from each `measure_tbl`.
+#'   - `"mask"`: Retain excluded `location` coordinates and set their `value`
+#'     to `NA_real_` so downstream steps (such as [step_measure_integrals()])
+#'     cannot silently bridge across the excluded interval.
 #' @param measures An optional character vector of measure column names to
 #'   process. If `NULL` (the default), all measure columns will be processed.
 #' @param role Not used by this step since no new variables are created.
@@ -193,16 +198,17 @@ tidy.step_measure_trim <- function(x, ...) {
 #' @return An updated version of `recipe` with the new step added.
 #'
 #' @details
-#' This step removes measurements falling within specified ranges. This is
+#' This step excludes measurements falling within specified ranges. This is
 #' useful for:
 #'
-#' - Removing solvent peaks in chromatography
+#' - Removing or masking solvent peaks in NMR and chromatography
 #' - Excluding system peaks or artifacts
-#' - Removing detector saturation regions
+#' - Masking detector saturation regions
 #' - Removing known interference regions in spectroscopy
 #'
-#' Multiple ranges can be excluded by providing a list of ranges. Points
-#' falling within any of the specified ranges are removed.
+#' Multiple ranges can be excluded by providing a list of ranges. When
+#' `mode = "mask"`, excluded coordinates remain in the spectrum with `NA_real_`
+#' signal values so gaps stay identifiable.
 #'
 #' @family region-operations
 #' @seealso [step_measure_trim()] for keeping specific ranges,
@@ -227,8 +233,11 @@ step_measure_exclude <- function(
   role = NA,
   trained = FALSE,
   skip = FALSE,
-  id = recipes::rand_id("measure_exclude")
+  id = recipes::rand_id("measure_exclude"),
+  mode = c("remove", "mask")
 ) {
+  mode <- rlang::arg_match(mode)
+
   if (missing(ranges)) {
     cli::cli_abort("{.arg ranges} must be provided.")
   }
@@ -271,7 +280,8 @@ step_measure_exclude <- function(
       role = role,
       trained = trained,
       skip = skip,
-      id = id
+      id = id,
+      mode = mode
     )
   )
 }
@@ -282,7 +292,8 @@ step_measure_exclude_new <- function(
   role,
   trained,
   skip,
-  id
+  id,
+  mode = "remove"
 ) {
   recipes::step(
     subclass = "measure_exclude",
@@ -291,7 +302,8 @@ step_measure_exclude_new <- function(
     role = role,
     trained = trained,
     skip = skip,
-    id = id
+    id = id,
+    mode = mode
   )
 }
 
@@ -311,13 +323,15 @@ prep.step_measure_exclude <- function(x, training, info = NULL, ...) {
     role = x$role,
     trained = TRUE,
     skip = x$skip,
-    id = x$id
+    id = x$id,
+    mode = x$mode %||% "remove"
   )
 }
 
 #' @export
 bake.step_measure_exclude <- function(object, new_data, ...) {
   ranges <- object$ranges
+  mode <- object$mode %||% "remove"
 
   for (col in object$measures) {
     result <- purrr::map(new_data[[col]], function(m) {
@@ -330,10 +344,19 @@ bake.step_measure_exclude <- function(object, new_data, ...) {
         keep[in_range] <- FALSE
       }
 
-      new_measure_tbl(
-        location = m$location[keep],
-        value = m$value[keep]
-      )
+      if (identical(mode, "mask")) {
+        masked_value <- m$value
+        masked_value[!keep] <- NA_real_
+        new_measure_tbl(
+          location = m$location,
+          value = masked_value
+        )
+      } else {
+        new_measure_tbl(
+          location = m$location[keep],
+          value = m$value[keep]
+        )
+      }
     })
     new_data[[col]] <- new_measure_list(result)
   }
@@ -348,6 +371,7 @@ print.step_measure_exclude <- function(
   ...
 ) {
   n_ranges <- length(x$ranges)
+  verb <- if (identical(x$mode, "mask")) "Mask" else "Exclude"
   ranges_str <- paste(
     vapply(
       x$ranges,
@@ -357,7 +381,8 @@ print.step_measure_exclude <- function(
     collapse = ", "
   )
   title <- paste0(
-    "Exclude ",
+    verb,
+    " ",
     n_ranges,
     " range",
     if (n_ranges > 1) "s",
@@ -366,7 +391,7 @@ print.step_measure_exclude <- function(
   )
 
   if (nchar(title) > width) {
-    title <- paste0("Exclude ", n_ranges, " range", if (n_ranges > 1) "s")
+    title <- paste0(verb, " ", n_ranges, " range", if (n_ranges > 1) "s")
   }
 
   print_measure_step(title, x, width)
@@ -391,6 +416,7 @@ tidy.step_measure_exclude <- function(x, ...) {
     terms = rep(terms, nrow(ranges_df)),
     range_min = ranges_df$range_min,
     range_max = ranges_df$range_max,
+    mode = rep(x$mode %||% "remove", nrow(ranges_df)),
     id = x$id
   )
 }

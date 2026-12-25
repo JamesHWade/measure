@@ -1,0 +1,30 @@
+# 1D NMR processed-spectrum reference calculation
+
+Run from the repository root with Python 3:
+
+```sh
+python3 tools/nmr/reference-1d.py
+```
+
+The script reads `inst/extdata/PCRF.jdx` directly from raw file bytes, verifies
+its SHA-256 digest (`ec4bab2b5f8fdd1949918162af4bf46ecf9a4377735f1aafed7fe79e1fe70bea`),
+decodes the real 1D `NTUPLES` ASDF (`SQZ`/`DIF`/`DUP`) spectrum page in 60-digit
+decimal arithmetic, checks every line anchor and DIF checkpoint, locates the
+TMS reference peak near 0 ppm, shifts the ppm axis so TMS sits at 0 ppm, and
+evaluates endpoint-baseline trapezoidal region integrals and multiplet spacings
+in Hz for:
+
+- Acyl alpha-CH2 triplet (`2.22` to `2.40` ppm)
+- Bis-allylic CH2 triplet (`2.68` to `2.86` ppm)
+- Glycerol sn-1,3 CH2 doublets of doublets (`4.06` to `4.38` ppm)
+
+It also checks acquisition-order invariance (ascending versus descending ppm)
+and verifies that an integration window overlapping the excluded `1.52` to
+`1.68` ppm interval fails closed rather than bridging the gap.
+
+## Provenance
+
+`inst/extdata/PCRF.jdx` is the public-domain 400 MHz JEOL `DELTA2_NMR` 1H NMR
+spectrum of a reduced-fat potato chip extract in `CHLOROFORM-D` contributed by
+Bryan Hanson (DePauw NMR, `2016/11/22`) and archived in CRAN `readJDX` 0.6.4
+(`826b309044ab504da1b93538910fd5472c0244f2/inst/extdata/PCRF.jdx`).
