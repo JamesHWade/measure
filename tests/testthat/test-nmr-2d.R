@@ -359,4 +359,18 @@ test_that("measure_nmr_2d_peaks reproduces all 7 Ibuprofen edited-HSQC peaks, 1D
   pks_weak <- measure_nmr_2d_peaks(pl_weak, threshold_fraction = 0.01)
   expect_equal(nrow(pks_weak), 2L)
   expect_setequal(pks_weak$sign, c(1L, -1L))
+
+  # Wide 3-cell flat-topped plateau collapses to a single deterministic peak even with neighborhood = 1
+  plat_obj <- pl_weak
+  plat_obj$matrix[] <- 0
+  plat_obj$matrix[8L, 6:8] <- 100
+  plat_obj$spec$sign_convention <- "unsigned"
+  pks_plat <- measure_nmr_2d_peaks(
+    plat_obj,
+    threshold_fraction = 0.5,
+    neighborhood = 1L
+  )
+  expect_equal(nrow(pks_plat), 1L)
+  expect_equal(unname(pks_plat$f1_row), 8L)
+  expect_equal(unname(pks_plat$f2_col), 6L)
 })
