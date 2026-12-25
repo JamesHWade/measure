@@ -578,12 +578,15 @@ measure_read_chromatogram <- function(
   ) {
     return(list(name))
   }
-  if (
-    "lambda" %in%
-      fields &&
-      (length(unique(x$lambda)) > 1L || !is.null(wavelength))
-  ) {
-    return(.vendor_wavelengths(x, wavelength))
+  if ("lambda" %in% fields) {
+    recorded <- unique(as.numeric(x$lambda))
+    if (is.null(wavelength) && length(recorded) == 1L && !is.na(recorded)) {
+      # Name the channel after it, so that runs at other wavelengths differ.
+      wavelength <- recorded
+    }
+    if (length(recorded) > 1L || !is.null(wavelength)) {
+      return(.vendor_wavelengths(x, wavelength))
+    }
   }
   by <- intersect(c("name", "channel", "detector"), fields)
   if (length(by) > 0L && length(unique(x[[by[1L]]])) > 1L) {
