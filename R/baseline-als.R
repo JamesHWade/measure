@@ -260,6 +260,16 @@ required_pkgs.step_measure_baseline_als <- function(x, ...) {
     return(x)
   }
 
+  baseline <- .als_baseline(y, lambda, p, max_iter)
+
+  # Subtract baseline from original signal
+  x$value <- y - baseline
+  x
+}
+
+#' ALS baseline of a numeric vector with at least three points
+#' @noRd
+.als_baseline <- function(y, lambda, p, max_iter) {
   baseline <- .Call(
     measure_als,
     as.double(y),
@@ -270,8 +280,5 @@ required_pkgs.step_measure_baseline_als <- function(x, ...) {
   if (is.null(baseline)) {
     .abort_whittaker()
   }
-
-  # Subtract baseline from original signal
-  x$value <- y - baseline
-  x
+  baseline
 }

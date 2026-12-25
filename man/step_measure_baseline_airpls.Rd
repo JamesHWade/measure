@@ -26,7 +26,8 @@ Default is 1e5. Tunable via \code{\link[=baseline_lambda]{baseline_lambda()}}.}
 
 \item{max_iter}{Maximum number of iterations. Default is 50.}
 
-\item{tol}{Convergence tolerance for weight changes. Default is 1e-3.}
+\item{tol}{Stop when the points below the baseline sum to less than this
+fraction of the signal. Default is 1e-3.}
 
 \item{role}{Not used.}
 

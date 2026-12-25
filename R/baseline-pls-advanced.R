@@ -340,8 +340,9 @@ tunable.step_measure_baseline_aspls <- function(x, ...) {
 #' @param measures An optional character vector of measure column names.
 #' @param lambda Final smoothness parameter. Default is 1e6.
 #' @param lambda_1 First stage (coarse) smoothness parameter. Default is 1e4.
-#' @param max_iter Maximum number of iterations. Default is 10.
-#' @param tol Convergence tolerance. Default is 1e-5.
+#' @param max_iter Maximum number of iterations. Default is 50.
+#' @param tol Stop when the relative change in the weights falls below this
+#'   value. Default is 1e-3.
 #' @param role Not used.
 #' @param trained Logical indicating if the step has been trained.
 #' @param skip Logical. Should the step be skipped when baking?
@@ -350,13 +351,15 @@ tunable.step_measure_baseline_aspls <- function(x, ...) {
 #' @return An updated recipe with the new step added.
 #'
 #' @details
-#' iarpls uses a two-stage approach:
-#' 1. First stage with smaller lambda for coarse baseline estimation
-#' 2. Second stage with larger lambda for refined baseline using weights
-#'    derived from the first stage
+#' iarpls runs in two stages:
+#' 1. A coarse baseline with `lambda_1` marks the points that belong to peaks
+#' 2. A baseline with `lambda` starts from those weights and is reweighted until
+#'    the weights settle
 #'
-#' This approach often provides better results than single-stage arPLS for
-#' signals with complex baseline patterns.
+#' Points up to two standard deviations above the baseline keep their weight.
+#' Later iterations sharpen that limit into a step.
+#'
+#' Reference: Ye et al. (2020), Applied Optics 59, 10933-10943
 #'
 #' @family measure-baseline
 #' @export
@@ -378,8 +381,8 @@ step_measure_baseline_iarpls <- function(
   measures = NULL,
   lambda = 1e6,
   lambda_1 = 1e4,
-  max_iter = 10L,
-  tol = 1e-5,
+  max_iter = 50L,
+  tol = 1e-3,
   role = NA,
   trained = FALSE,
   skip = FALSE,
@@ -471,36 +474,18 @@ prep.step_measure_baseline_iarpls <- function(x, training, info = NULL, ...) {
   )
 }
 
-#' Simple arPLS for first stage
+#' iarpls weights
 #' @noRd
-.arpls_simple <- function(y, lambda, max_iter = 5) {
-  n <- length(y)
-  w <- rep(1, n)
-  baseline <- y
-
-  for (iter in seq_len(max_iter)) {
-    baseline_old <- baseline
-    baseline <- tryCatch(
-      .whittaker_ridge(y, w, lambda),
-      error = function(e) {
-        cli::cli_warn(c(
-          "Smoothing failed in arpls_simple iteration {iter}.",
-          "i" = "Using previous iteration baseline as fallback.",
-          "x" = "Error: {conditionMessage(e)}"
-        ))
-        baseline_old
-      }
-    )
-
-    # Update weights for next iteration
-    residuals <- y - baseline
-    w <- ifelse(residuals > 0, 0.001, 1)
-  }
-
-  baseline
+.iarpls_weights <- function(d, iter) {
+  s <- max(stats::sd(d[d < 0]), .Machine$double.eps)
+  scaled <- exp(min(iter, 100)) * (d - 2 * s) / s
+  (1 - scaled / sqrt(1 + scaled^2)) / 2
 }
 
 #' iarpls baseline algorithm
+#'
+#' The weights turn from a smooth curve into a step at two standard deviations
+#' above the baseline as iterations proceed (Ye et al., 2020).
 #' @noRd
 .iarpls_baseline <- function(y, lambda, lambda_1, max_iter, tol) {
   n <- length(y)
@@ -520,72 +505,16 @@ prep.step_measure_baseline_iarpls <- function(x, training, info = NULL, ...) {
     cli::cli_abort("Input contains Inf/-Inf values. Cannot compute baseline.")
   }
 
-  # First stage: coarse baseline with smaller lambda
-  baseline_coarse <- .arpls_simple(y, lambda_1, max_iter = 5)
-
-  # Initialize refined baseline
-  baseline <- baseline_coarse
-  converged <- FALSE
-
-  for (iter in seq_len(max_iter)) {
-    baseline_old <- baseline
-
-    # Update residuals and mask
-    residuals <- y - baseline
-    neg_mask <- residuals < 0
-
-    # Improved weight function
-    mad_val <- stats::mad(residuals[neg_mask], na.rm = TRUE)
-    if (is.na(mad_val) || mad_val == 0) {
-      mad_val <- stats::mad(residuals, na.rm = TRUE)
-    }
-    if (mad_val == 0) {
-      mad_val <- 1
-    }
-
-    w <- rep(1, n)
-    w[neg_mask] <- exp(-abs(residuals[neg_mask]) / mad_val)
-
-    # Additional weight adjustment
-    very_neg <- residuals < -2 * mad_val
-    w[very_neg] <- w[very_neg] * 0.01
-
-    # Weighted least squares solution
-
-    baseline <- tryCatch(
-      .whittaker_ridge(y, w, lambda),
-      error = function(e) {
-        cli::cli_warn(c(
-          "Smoothing failed in iarpls iteration {iter}.",
-          "i" = "Using previous iteration baseline as fallback.",
-          "x" = "Error: {conditionMessage(e)}"
-        ))
-        baseline_old
-      }
-    )
-
-    # Check convergence
-    if (!anyNA(baseline) && !anyNA(baseline_old)) {
-      if (max(abs(baseline - baseline_old)) < tol) {
-        converged <- TRUE
-        break
-      }
-    }
-  }
-
-  if (!converged) {
-    final_change <- if (!anyNA(baseline) && !anyNA(baseline_old)) {
-      max(abs(baseline - baseline_old))
-    } else {
-      NA
-    }
-    cli::cli_warn(c(
-      "iarpls did not converge after {max_iter} iterations.",
-      "i" = "Final change: {format(final_change, digits = 3)} (tol: {tol})"
-    ))
-  }
-
-  baseline
+  # The coarse stage only supplies starting weights.
+  coarse <- .als_baseline(y, lambda_1, p = 0.001, max_iter = 5L)
+  .reweighted_baseline(
+    y,
+    lambda,
+    max_iter,
+    w = ifelse(y > coarse, 0.001, 1),
+    reweight = .iarpls_weights,
+    converged = .weights_settled(tol)
+  )
 }
 
 #' @export
