@@ -387,3 +387,22 @@ test_that("curves stay apart when run and channel names join to the same text", 
   expect_setequal(record$curves$curve_id, c("a/b/ri", "a/b/ri~1"))
   expect_setequal(record$curves$injection_id, c("a", "a/b"))
 })
+
+test_that("detectors are separated before a wavelength is chosen", {
+  table <- data.frame(
+    rt = rep(1:3, 3),
+    intensity = c(0, 1, 0, 0, 2, 0, 0, 3, 0),
+    channel = rep(c("A", "B", "ri"), each = 3),
+    lambda = rep(c(280, 280, NA), each = 3)
+  )
+  attr(table, "time_unit") <- "Minutes"
+  for (wavelength in list(NULL, 280)) {
+    traces <- .vendor_table(table, "signal", wavelength)
+    expect_equal(
+      vapply(traces, `[[`, "", "channel_id"),
+      c("A_uv280", "B_uv280", "ri")
+    )
+    expect_equal(vapply(traces, function(x) max(x$curve$value), 0), 1:3)
+    expect_equal(traces[[1]]$axis_unit, "min")
+  }
+})

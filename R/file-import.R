@@ -618,27 +618,43 @@ measure_read_chromatogram <- function(
   ) {
     return(list(name))
   }
-  if ("lambda" %in% fields) {
+  by <- intersect(c("name", "channel", "detector"), fields)
+  keys <- if (length(by) > 0L) as.character(x[[by[1L]]])
+  if (length(unique(keys)) > 1L) {
+    # Split first: each detector has its own times and perhaps wavelengths.
+    split <- lapply(unique(keys), function(key) {
+      part <- x[keys %in% key, , drop = FALSE]
+      kept <- setdiff(names(attributes(x)), names(attributes(part)))
+      attributes(part)[kept] <- attributes(x)[kept]
+      traces <- .vendor_table(part, name, wavelength)
+      if (!.vendor_has_wavelengths(part)) {
+        return(traces)
+      }
+      lapply(traces, function(trace) {
+        trace$channel_id <- paste(key, trace$channel_id, sep = "_")
+        trace$label <- paste(key, trace$label)
+        trace
+      })
+    })
+    return(unlist(split, recursive = FALSE))
+  }
+  if (.vendor_has_wavelengths(x)) {
     recorded <- unique(as.numeric(x$lambda))
-    if (is.null(wavelength) && length(recorded) == 1L && !is.na(recorded)) {
+    if (is.null(wavelength) && length(recorded) == 1L) {
       # Name the channel after it, so that runs at other wavelengths differ.
       wavelength <- recorded
     }
-    if (length(recorded) > 1L || !is.null(wavelength)) {
-      return(.vendor_wavelengths(x, wavelength))
-    }
+    return(.vendor_wavelengths(x, wavelength))
   }
-  by <- intersect(c("name", "channel", "detector"), fields)
-  keys <- if (length(by) > 0L) as.character(x[[by[1L]]])
-  if (length(unique(keys)) == 1L && !is.na(.vendor_text(keys[1L]))) {
+  if (length(keys) > 0L && !is.na(.vendor_text(keys[1L]))) {
     # One named detector keeps its name, so it lines up with other runs.
     name <- keys[1L]
-  } else if (length(unique(keys)) > 1L) {
-    return(lapply(unique(keys), function(key) {
-      .vendor_trace(x[keys == key, , drop = FALSE], key, x)
-    }))
   }
   list(.vendor_trace(x, name, x))
+}
+
+.vendor_has_wavelengths <- function(x) {
+  "lambda" %in% names(x) && !all(is.na(as.numeric(x$lambda)))
 }
 
 .vendor_wavelengths <- function(x, wavelength) {
