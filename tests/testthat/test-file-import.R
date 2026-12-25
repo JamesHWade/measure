@@ -262,3 +262,23 @@ test_that("a requested wavelength is checked when only one was recorded", {
   expect_equal(.vendor_table(table, "dad", 281)[[1]]$channel_id, "uv280")
   expect_equal(.vendor_table(table, "dad", NULL)[[1]]$channel_id, "dad")
 })
+
+test_that("unused samples in a run do not stop the import", {
+  folder <- withr::local_tempdir()
+  writeLines(c("t,ri", "1,0", "2,5", "3,0"), file.path(folder, "a.csv"))
+  record <- measure_read_folder(folder, reader = function(path) {
+    record <- measure_read_delim(
+      path,
+      "t",
+      "ri",
+      sample_id = "PS",
+      injection_id = "run"
+    )
+    unused <- record$samples
+    unused$sample_id <- "blank"
+    record$samples <- rbind(record$samples, unused)
+    record
+  })
+  expect_setequal(record$samples$sample_id, c("PS", "blank"))
+  expect_equal(record$injections$sample_id, "PS")
+})

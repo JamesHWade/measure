@@ -935,8 +935,9 @@ measure_import_problems <- function(x) {
     )
   }
   # Keep a sample ID that the reader set on purpose.
-  own_sample <- record$samples$sample_id != record$injections$injection_id
-  sample <- if (own_sample) record$samples$sample_id else id
+  referenced <- record$injections$sample_id
+  own_sample <- referenced != record$injections$injection_id
+  sample <- if (own_sample) referenced else id
   old_source <- record$sources$source_id
   new_source <- if (length(old_source) == 1L) {
     id
@@ -944,7 +945,8 @@ measure_import_problems <- function(x) {
     sprintf("%s#%d", rep(id, length(old_source)), seq_along(old_source))
   }
 
-  record$samples$sample_id <- sample
+  # A record can list samples that no injection uses. Leave those alone.
+  record$samples$sample_id[record$samples$sample_id == referenced] <- sample
   record$injections$sample_id <- sample
   record$injections$injection_id <- id
   record$curves$injection_id <- rep(id, nrow(record$curves))
