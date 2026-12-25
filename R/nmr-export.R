@@ -123,6 +123,51 @@
   list(raw = as.character(decl))
 }
 
+.nmr_export_extract_source_sha <- function(obj) {
+  if (is.null(obj) || !is.list(obj)) {
+    return(NULL)
+  }
+  candidates <- list(
+    obj$sources,
+    if (is.list(obj$record)) obj$record$sources else NULL
+  )
+  for (tbl in candidates) {
+    if (!is.data.frame(tbl) || nrow(tbl) == 0L) {
+      next
+    }
+    col <- if ("source_sha256" %in% names(tbl)) {
+      tbl$source_sha256
+    } else if ("sha256" %in% names(tbl)) {
+      tbl$sha256
+    } else {
+      NULL
+    }
+    if (!is.null(col)) {
+      vals <- as.character(col)
+      vals <- vals[!is.na(vals) & nzchar(trimws(vals))]
+      if (length(vals) > 0L) {
+        return(trimws(vals[1L]))
+      }
+    }
+  }
+  NULL
+}
+
+.nmr_export_check_frequency <- function(val, arg) {
+  if (
+    !is.numeric(val) ||
+      length(val) != 1L ||
+      !is.finite(val) ||
+      val <= 1 ||
+      val > 2000
+  ) {
+    cli::cli_abort(
+      "{.arg {arg}} must be a finite numeric spectrometer frequency in MHz between 1 and 2000."
+    )
+  }
+  as.numeric(val)
+}
+
 .nmr_export_build_1d_entry <- function(
   obj,
   nucleus,
@@ -133,25 +178,30 @@
   excluded_intervals = list(),
   downsample_max_points = 32768L
 ) {
+  freq_arg <- if (identical(nucleus, "13C")) {
+    "frequency_13c_mhz"
+  } else {
+    "frequency_1h_mhz"
+  }
+
   if (inherits(obj, "measure_nmr_fid_result")) {
     spec_tbl <- obj$spectrum
     acqus <- obj$acqus
     rec <- obj$record
     nuc <- as.character(acqus$nucleus %||% nucleus)
     solv <- as.character(solvent_override %||% acqus$solvent %||% "CDCl3")
-    freq <- as.numeric(frequency_override %||% acqus$sfo1_mhz %||% 600.0)
-    src_sha <- if (
-      !is.null(rec$sources) &&
-        nrow(rec$sources) > 0L &&
-        "sha256" %in% names(rec$sources)
-    ) {
-      as.character(rec$sources$sha256[1L])
-    } else {
+    raw_freq <- frequency_override %||% acqus$sfo1_mhz
+    if (is.null(raw_freq)) {
+      cli::cli_abort(
+        "Spectrometer frequency missing from {.cls measure_nmr_fid_result}; supply {.arg {freq_arg}}."
+      )
+    }
+    freq <- .nmr_export_check_frequency(raw_freq, freq_arg)
+    src_sha <- .nmr_export_extract_source_sha(rec) %||%
       digest::digest(
         list(ppm = spec_tbl$location, intensity = spec_tbl$value),
         algo = "sha256"
       )
-    }
     pdecl <- .nmr_export_extract_parser_decl(rec)
     proc_settings <- c(
       obj$decisions,
@@ -168,10 +218,15 @@
         "1D spectrum data must be a {.cls measure_nmr_fid_result} or contain {.field location} and {.field value}."
       )
     }
+    if (is.null(frequency_override)) {
+      cli::cli_abort(
+        "{.arg {freq_arg}} must be supplied when exporting a bare 1D {nucleus} spectrum without acquisition metadata."
+      )
+    }
     spec_tbl <- obj
     nuc <- nucleus
     solv <- as.character(solvent_override %||% "CDCl3")
-    freq <- as.numeric(frequency_override %||% 600.0)
+    freq <- .nmr_export_check_frequency(frequency_override, freq_arg)
     src_sha <- digest::digest(
       list(ppm = spec_tbl$location, intensity = spec_tbl$value),
       algo = "sha256"
@@ -249,16 +304,10 @@
   }
 
   acq <- plane$acquisition
-  src_sha <- if (
-    !is.null(acq$sources) &&
-      nrow(acq$sources) > 0L &&
-      "sha256" %in% names(acq$sources)
-  ) {
-    as.character(acq$sources$sha256[1L])
-  } else {
+  src_sha <- .nmr_export_extract_source_sha(acq) %||%
     digest::digest(cross_peaks, algo = "sha256")
-  }
-  pdecl <- .nmr_export_extract_parser_decl(acq)
+  pdecl <- .nmr_export_extract_parser_decl(acq) %||%
+    if (is.list(acq)) .nmr_export_extract_parser_decl(acq$record) else NULL
 
   list(
     title = sprintf(
@@ -306,6 +355,10 @@
 #'   [measure_read_bruker_2d()]) or list of `measure_nmr_2d` objects.
 #' @param solvent Optional solvent override (e.g., `"CDCl3"`, `"DMSO-d6"`).
 #'   Defaults to the solvent parsed from the Bruker `acqus` / 2D metadata.
+#' @param frequency_1h_mhz,frequency_13c_mhz Optional spectrometer frequencies in
+#'   MHz for `spectrum_1h` and `spectrum_13c`. Defaults to `acqus$sfo1_mhz` for
+#'   [measure_process_nmr_fid()] results; required when supplying a bare
+#'   `measure_tbl` or data frame without acquisition metadata.
 #' @param aliquot_id Optional aliquot identifier recorded on 2D planes.
 #' @param material_label Optional descriptive label (never substitutes for
 #'   `specimen_id` pairing).
@@ -327,6 +380,8 @@ measure_export_nmr_evidence <- function(
   spectrum_13c = NULL,
   planes_2d = NULL,
   solvent = NULL,
+  frequency_1h_mhz = NULL,
+  frequency_13c_mhz = NULL,
   aliquot_id = NULL,
   material_label = NULL,
   excluded_1h_intervals = NULL,
@@ -391,6 +446,7 @@ measure_export_nmr_evidence <- function(
       nucleus = "1H",
       specimen_id = specimen_id,
       solvent_override = solvent,
+      frequency_override = frequency_1h_mhz,
       excluded_intervals = excluded_1h_intervals,
       downsample_max_points = max_pts
     )
@@ -401,6 +457,7 @@ measure_export_nmr_evidence <- function(
       nucleus = "13C",
       specimen_id = specimen_id,
       solvent_override = solvent,
+      frequency_override = frequency_13c_mhz,
       excluded_intervals = excluded_13c_intervals,
       downsample_max_points = max_pts
     )

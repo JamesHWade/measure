@@ -49,7 +49,27 @@ test_that("measure_export_nmr_evidence exports raw Bruker 1D FID and 2D HSQC wit
     bundle_1d$spectra_1d[["1H"]]$processing_settings$decision_sha256,
     proc_1h$decision_sha256
   )
-  expect_true(nzchar(bundle_1d$spectra_1d[["1H"]]$source_sha256))
+  # Original raw FID source_sha256 is preserved regardless of processing settings
+  expect_identical(
+    bundle_1d$spectra_1d[["1H"]]$source_sha256,
+    proc_1h$record$sources$source_sha256[1L]
+  )
+  proc_1h_lb1 <- measure_process_nmr_fid(
+    fid_rec,
+    acqus,
+    lb_hz = 1.0,
+    phase_method = "auto",
+    baseline_method = "median"
+  )
+  bundle_1d_lb1 <- measure_export_nmr_evidence(
+    specimen_id = "spec-aspirin-fid-01",
+    spectrum_1h = proc_1h_lb1,
+    solvent = "CDCl3"
+  )
+  expect_identical(
+    bundle_1d_lb1$spectra_1d[["1H"]]$source_sha256,
+    bundle_1d$spectra_1d[["1H"]]$source_sha256
+  )
   expect_false(is.null(bundle_1d$spectra_1d[["1H"]]$parser_declaration))
   expect_true(file.exists(tmp_json_1d))
 
@@ -85,8 +105,37 @@ test_that("measure_export_nmr_evidence exports raw Bruker 1D FID and 2D HSQC wit
   expect_identical(p0$sign_convention, "edited_ch_neg_ch2_pos")
   expect_equal(length(p0$cross_peaks), 7L)
   expect_false(is.null(p0$parser_declaration))
-  expect_true(nzchar(p0$source_sha256))
+  expect_identical(
+    p0$source_sha256,
+    pl_2d$acquisition$record$sources$source_sha256[1L]
+  )
+  # Changing peak threshold does not mutate the preserved raw 2D source_sha256
+  bundle_2d_hi <- measure_export_nmr_evidence(
+    specimen_id = "spec-ibuprofen-hsqc-01",
+    planes_2d = pl_2d,
+    peaks_2d_threshold = 0.25
+  )
+  expect_identical(bundle_2d_hi$planes_2d[[1L]]$source_sha256, p0$source_sha256)
   expect_output(print(bundle_2d), "measure_nmr_evidence_bundle")
+
+  # 3. Bare 1D spectra require explicit spectrometer frequency (never invent 600 MHz)
+  bare_13c <- data.frame(
+    location = seq(200, 10, length.out = 20),
+    value = rep(1.0, 20)
+  )
+  expect_error(
+    measure_export_nmr_evidence(
+      specimen_id = "spec-bare-13c",
+      spectrum_13c = bare_13c
+    ),
+    "frequency_13c_mhz"
+  )
+  bundle_13c <- measure_export_nmr_evidence(
+    specimen_id = "spec-bare-13c",
+    spectrum_13c = bare_13c,
+    frequency_13c_mhz = 150.9
+  )
+  expect_equal(bundle_13c$spectra_1d[["13C"]]$frequency_mhz, 150.9)
 
   # 3. Validation errors fail cleanly
   expect_error(

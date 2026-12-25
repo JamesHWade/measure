@@ -11,6 +11,8 @@ measure_export_nmr_evidence(
   spectrum_13c = NULL,
   planes_2d = NULL,
   solvent = NULL,
+  frequency_1h_mhz = NULL,
+  frequency_13c_mhz = NULL,
   aliquot_id = NULL,
   material_label = NULL,
   excluded_1h_intervals = NULL,
@@ -37,6 +39,11 @@ specimen (enforced across every linked 1D and 2D artifact).}
 
 \item{solvent}{Optional solvent override (e.g., \code{"CDCl3"}, \code{"DMSO-d6"}).
 Defaults to the solvent parsed from the Bruker \code{acqus} / 2D metadata.}
+
+\item{frequency_1h_mhz, frequency_13c_mhz}{Optional spectrometer frequencies in
+MHz for \code{spectrum_1h} and \code{spectrum_13c}. Defaults to \code{acqus$sfo1_mhz} for
+\code{\link[=measure_process_nmr_fid]{measure_process_nmr_fid()}} results; required when supplying a bare
+\code{measure_tbl} or data frame without acquisition metadata.}
 
 \item{aliquot_id}{Optional aliquot identifier recorded on 2D planes.}
 
