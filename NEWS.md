@@ -1,5 +1,18 @@
 # measure 0.0.1.9004
 
+* Added routine 2D NMR correlation plane conventions and verification
+  (`measure_nmr_2d_spec()`, `measure_read_bruker_2d()`,
+  `measure_nmr_2d_slice()`, `measure_nmr_2d_projections()`,
+  `measure_nmr_2d_peaks()`) built on `measure_nd_tbl`, `measure_acquisition`,
+  and `#232` parser declarations. Supports `COSY`, multiplicity-edited `HSQC`,
+  `HMBC`, and `NOESY` with explicit `F2`/`F1` nuclei, frequencies, descending
+  ppm axes, phase/sign conventions, bounded window slicing, 1D region linkage,
+  and explicit folding/aliasing, `t1`-noise/ringing, and competing-assignment
+  flags. Bundled an MIT-licensed 600 MHz Bruker multiplicity-edited HSQC of
+  Ibuprofen (`inst/extdata/ibuprofen-bruker-hsqc/`), an independent `nmrglue`
+  oracle (`tools/nmr/reference-2d.py`), and the guide "Represent and verify
+  routine 2D NMR correlation planes" (#285).
+
 * Added raw Bruker 1D NMR FID import (`measure_read_bruker_acqus()`,
   `measure_read_bruker_fid()`) with explicit `#232` parser declarations and
   source SHA-256 digests, plus replayable complex FID processing

@@ -68,6 +68,8 @@ navbar:
         href: articles/howto-nmr-1d.html
       - text: Import and Process a Raw 1D NMR FID
         href: articles/howto-nmr-fid.html
+      - text: Verify 2D NMR Correlation Planes
+        href: articles/howto-nmr-2d.html
       - text: Quantify an LC Batch
         href: articles/howto-lc-batch.html
       - text: Plan and Review LC Methods
@@ -118,6 +120,7 @@ articles:
   - articles/howto-ir-band
   - articles/howto-nmr-1d
   - articles/howto-nmr-fid
+  - articles/howto-nmr-2d
   - articles/howto-lc-batch
   - articles/howto-lc-methods
   - articles/howto-lc-retention
@@ -511,6 +514,11 @@ reference:
   - measure_read_bruker_acqus
   - measure_read_bruker_fid
   - measure_process_nmr_fid
+  - measure_nmr_2d_spec
+  - measure_read_bruker_2d
+  - measure_nmr_2d_slice
+  - measure_nmr_2d_projections
+  - measure_nmr_2d_peaks
   - read_measure_record_delim
   - write_measure_record
   - read_measure_record
