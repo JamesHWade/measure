@@ -62,16 +62,19 @@ Nothing is guessed about meaning. Units are stored only when you declare
 them, and a cell that is neither blank nor a number is an error.
 }
 \examples{
+# Write a small export. The two detector signals are simulated.
+volume <- seq(8, 16, by = 0.05)
+ri <- 40 * exp(-0.5 * ((volume - 12) / 0.6)^2) + 2
+uv <- 25 * exp(-0.5 * ((volume - 11.9) / 0.6)^2) + 0.5
 path <- tempfile(fileext = ".txt")
 writeLines(c(
   "Sample:\tPS 100k",
   "Flow:\t1.0 mL/min",
   "Volume\tRI\tUV",
   "mL\tmV\tmAU",
-  "10.0\t0.1\t0.0",
-  "10.1\t0.4\t1.2",
-  "10.2\t0.2\t0.6"
+  sprintf("\%.2f\t\%.3f\t\%.3f", volume, ri, uv)
 ), path)
+
 record <- measure_read_delim(
   path,
   location = "Volume",
@@ -80,6 +83,19 @@ record <- measure_read_delim(
   value_unit = c(ri = "mV", uv = "mAU")
 )
 measure_record_table(record)
+
+# Check the import by eye: both peaks should sit near 12 mL, and the lines
+# should start and end at the volumes in the file.
+curves <- record$curves$.measures
+plot(
+  curves[[1]]$location, curves[[1]]$value,
+  type = "l",
+  xlab = "Elution volume (mL)",
+  ylab = "Signal (RI in mV, UV in mAU)",
+  main = "Simulated SEC export, as imported"
+)
+lines(curves[[2]]$location, curves[[2]]$value, lty = 2)
+legend("topright", c("RI", "UV"), lty = 1:2, bty = "n")
 }
 \seealso{
 \code{\link[=measure_read_folder]{measure_read_folder()}} for many files, \code{\link[=measure_record_table]{measure_record_table()}} to
