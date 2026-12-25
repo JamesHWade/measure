@@ -433,4 +433,83 @@ test_that("measure_process_nmr_fid warns explicitly on digital-filter skip, unph
   )
   expect_false(identical(r_p1$decision_sha256, r_p2$decision_sha256))
   expect_identical(r_p1$decisions$reference_shift_ppm, 0.12345671)
+
+  # Decimated / wrong-dwell shared time grid is rejected cleanly
+  t8_decimated <- t8 * 2
+  rec_decimated <- measure_record(
+    samples = tibble::tibble(sample_id = "s"),
+    injections = tibble::tibble(injection_id = "i", sample_id = "s"),
+    channels = tibble::tibble(channel_id = c("fid-real", "fid-imag")),
+    curves = tibble::tibble(
+      curve_id = c("c-re", "c-im"),
+      injection_id = c("i", "i"),
+      channel_id = c("fid-real", "fid-imag"),
+      axis_unit = c("s", "s"),
+      .measures = list(
+        new_measure_tbl(t8_decimated, Re(s8)),
+        new_measure_tbl(t8_decimated, Im(s8))
+      )
+    )
+  )
+  expect_error(
+    measure_process_nmr_fid(
+      rec_decimated,
+      acqus = acqus,
+      grpdly = 0,
+      phase_method = "manual",
+      ph0 = 0
+    ),
+    "dwell time"
+  )
+
+  # Reversed shared time grid is rejected cleanly
+  rec_rev <- measure_record(
+    samples = tibble::tibble(sample_id = "s"),
+    injections = tibble::tibble(injection_id = "i", sample_id = "s"),
+    channels = tibble::tibble(channel_id = c("fid-real", "fid-imag")),
+    curves = tibble::tibble(
+      curve_id = c("c-re", "c-im"),
+      injection_id = c("i", "i"),
+      channel_id = c("fid-real", "fid-imag"),
+      axis_unit = c("s", "s"),
+      .measures = list(
+        new_measure_tbl(rev(t8), Re(s8)),
+        new_measure_tbl(rev(t8), Im(s8))
+      )
+    )
+  )
+  expect_error(
+    measure_process_nmr_fid(
+      rec_rev,
+      acqus = acqus,
+      grpdly = 0,
+      phase_method = "manual",
+      ph0 = 0
+    ),
+    "strictly increasing"
+  )
+
+  # Short 8-point FID with grpdly = 5 leaves < 4 post-filter points -> fails cleanly
+  rec_short8 <- measure_record(
+    samples = tibble::tibble(sample_id = "s"),
+    injections = tibble::tibble(injection_id = "i", sample_id = "s"),
+    channels = tibble::tibble(channel_id = c("fid-real", "fid-imag")),
+    curves = tibble::tibble(
+      curve_id = c("c-re", "c-im"),
+      injection_id = c("i", "i"),
+      channel_id = c("fid-real", "fid-imag"),
+      axis_unit = c("s", "s"),
+      .measures = list(new_measure_tbl(t8, Re(s8)), new_measure_tbl(t8, Im(s8)))
+    )
+  )
+  expect_error(
+    measure_process_nmr_fid(
+      rec_short8,
+      acqus = acqus,
+      grpdly = 5,
+      phase_method = "manual",
+      ph0 = 0
+    ),
+    "at least 4 points"
+  )
 })
