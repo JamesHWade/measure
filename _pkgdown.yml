@@ -511,6 +511,8 @@ reference:
   - measure_read_folder
   - measure_read_chromatogram
   - measure_read_delim
+  - measure_read_omnisec
+  - measure_omnisec_settings
   - measure_import_problems
   - measure_record_table
   - measure_read_jcamp
