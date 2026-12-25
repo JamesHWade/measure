@@ -155,6 +155,20 @@ test_that("measure_export_nmr_evidence exports raw Bruker 1D FID and 2D HSQC wit
   expect_true(all(diff(bundle_imp$spectra_1d[["1H"]]$ppm) < 0))
   expect_equal(max(bundle_imp$spectra_1d[["1H"]]$intensity), 42.5)
 
+  # Downsampling with downsample_max_points = 5 preserves at least 5 points even on flat spectra
+  flat_tbl <- data.frame(
+    location = seq(10, 0, length.out = 20L),
+    value = rep(0.0, 20L)
+  )
+  bundle_flat5 <- measure_export_nmr_evidence(
+    specimen_id = "spec-flat5",
+    spectrum_1h = flat_tbl,
+    frequency_1h_mhz = 600.0,
+    downsample_max_points = 5L
+  )
+  expect_equal(length(bundle_flat5$spectra_1d[["1H"]]$ppm), 5L)
+  expect_true(all(diff(bundle_flat5$spectra_1d[["1H"]]$ppm) < 0))
+
   expect_error(
     measure_export_nmr_evidence(
       specimen_id = "spec-bad-thresh",

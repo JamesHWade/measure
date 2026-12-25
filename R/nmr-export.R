@@ -131,6 +131,20 @@
     kept[pos] <- n
     idx <- unique(kept[seq_len(pos)])
   }
+  target_min <- min(max_points, 5L)
+  if (length(idx) < target_min) {
+    remaining <- setdiff(seq_len(n), idx)
+    need <- target_min - length(idx)
+    fill_pos <- unique(as.integer(round(seq(
+      1,
+      length(remaining),
+      length.out = need
+    ))))
+    if (length(fill_pos) < need) {
+      fill_pos <- seq_len(need)
+    }
+    idx <- sort(unique(c(idx, remaining[fill_pos])))
+  }
   list(
     ppm = as.numeric(ppm[idx]),
     intensity = as.numeric(intensity[idx]),
