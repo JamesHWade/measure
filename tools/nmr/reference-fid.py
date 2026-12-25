@@ -52,7 +52,8 @@ def run_reference() -> dict[str, object]:
 
     # 3. FFT + Bruker reverse so downfield (high ppm) is on the left
     spec = ng.proc_base.rev(ng.proc_base.fft(data_zf))
-    ppm = center_ppm + sw_ppm / 2.0 - np.arange(zf_size, dtype=float) * (sw_ppm / zf_size)
+    freq_hz = np.fft.fftshift(np.fft.fftfreq(zf_size, d=1.0 / sw_h))[::-1]
+    ppm = center_ppm + freq_hz / bf1
 
     # 4. Deterministic manual phase angles matching ACME minimum-entropy optimum
     ph0_deg = -44.72

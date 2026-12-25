@@ -1036,16 +1036,23 @@ measure_process_nmr_fid <- function(
 
   # 4. Complex FFT + fftshift + Bruker reverse (downfield high-ppm on left)
   fft_raw <- stats::fft(fid_zf)
-  half <- as.integer(zf_size %/% 2L)
-  fft_shifted <- c(fft_raw[(half + 1L):zf_size], fft_raw[seq_len(half)])
+  split <- as.integer(ceiling(zf_size / 2))
+  fft_shifted <- c(fft_raw[(split + 1L):zf_size], fft_raw[seq_len(split)])
   spec_unphased <- rev(fft_shifted)
 
-  # Exact Bruker ppm axis: center = (SFO1 - BF1) / BF1 * 1e6
+  # Exact Bruker ppm axis derived from the actual reordered FFT frequency bins
+  # (matches np.fft.fftshift(np.fft.fftfreq(zf_size, d = 1 / sw_hz))[::-1] for
+  # both even and odd FFT sizes so DC/zero-frequency lands at exact center_ppm).
   center_ppm <- (acqus$sfo1_mhz - acqus$bf1_mhz) / acqus$bf1_mhz * 1e6
   sw_ppm <- acqus$sw_hz / acqus$bf1_mhz
-  ppm_raw <- center_ppm +
-    sw_ppm / 2 -
-    (seq_len(zf_size) - 1) * (sw_ppm / zf_size)
+  idx_k <- seq.int(0L, zf_size - 1L)
+  freq_raw_hz <- ifelse(idx_k < split, idx_k, idx_k - zf_size) *
+    (acqus$sw_hz / zf_size)
+  freq_shifted_hz <- c(
+    freq_raw_hz[(split + 1L):zf_size],
+    freq_raw_hz[seq_len(split)]
+  )
+  ppm_raw <- center_ppm + rev(freq_shifted_hz) / acqus$bf1_mhz
 
   # 5. Phase correction (auto, manual override, or none)
   pivot_frac <- 0
@@ -1187,8 +1194,7 @@ measure_process_nmr_fid <- function(
       .measures = list(
         new_measure_tbl(ppm_cal, re_vals),
         new_measure_tbl(ppm_cal, im_vals)
-      ),
-      .source_rows = list(seq_len(zf_size), seq_len(zf_size))
+      )
     ),
     sources = record$sources
   )
