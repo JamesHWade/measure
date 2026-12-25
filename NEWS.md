@@ -1,5 +1,14 @@
 # measure 0.0.1.9004
 
+* New readers take instrument files to a `measure_record()` and store the
+  SHA-256 digest of each file. `measure_read_chromatogram()` reads Agilent,
+  Waters, Shimadzu, Chromeleon, Varian, ANDI and Allotrope chromatograms with
+  the chromConverter package. `measure_read_delim()` reads text exports with a
+  preamble, a unit row, UTF-16 text or decimal commas. `measure_read_folder()`
+  reads every run in a folder and lists the files it had to skip in
+  `measure_import_problems()`. `measure_record_table()` then gives one row per
+  injection with a measure column for each channel, ready for a recipe.
+
 * `step_measure_baseline_airpls()`, `step_measure_baseline_arpls()` and
   `step_measure_baseline_iarpls()` now use the published weights and match
   pybaselines. `iarpls` had its weights inverted, so its baseline ran through

@@ -41,6 +41,7 @@ Imports:
     vctrs,
     withr (>= 3.0.0)
 Suggests:
+    chromConverter,
     covr,
     dtw,
     knitr,
