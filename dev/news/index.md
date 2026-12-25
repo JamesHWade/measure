@@ -2,6 +2,28 @@
 
 ## measure 0.0.1.9004
 
+- [`step_measure_baseline_airpls()`](https://jameshwade.github.io/measure/dev/reference/step_measure_baseline_airpls.md),
+  [`step_measure_baseline_arpls()`](https://jameshwade.github.io/measure/dev/reference/step_measure_baseline_arpls.md)
+  and
+  [`step_measure_baseline_iarpls()`](https://jameshwade.github.io/measure/dev/reference/step_measure_baseline_iarpls.md)
+  now use the published weights and match pybaselines. `iarpls` had its
+  weights inverted, so its baseline ran through the peaks and could make
+  total area negative. `airpls` and `arpls` left total peak area 12% and
+  17% too high in a simulated chromatogram. Results from all three steps
+  change. `arpls(ratio)` is deprecated because it only rescaled
+  `lambda`, and `iarpls` now defaults to `max_iter = 50` and
+  `tol = 1e-3`.
+
+- [`step_measure_baseline_als()`](https://jameshwade.github.io/measure/dev/reference/step_measure_baseline_als.md)
+  and the `"prominence"` peak detector now run in compiled code, so
+  installing from source needs a C compiler. For 1,000 traces of 4,000
+  points, ALS takes about 3 seconds instead of 45 and peak detection 2
+  seconds instead of 53. The `airpls`, `arpls`, `aspls`, `iarpls` and
+  `fastchrom` baselines share the solver. Their cost now grows in
+  proportion to trace length; all but `airpls` used to build dense
+  matrices, with a cost that grew with its cube. Results are unchanged
+  apart from rounding. The Matrix package is no longer needed.
+
 - Added routine 2D NMR correlation plane conventions and verification
   ([`measure_nmr_2d_spec()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_spec.md),
   [`measure_read_bruker_2d()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_2d.md),

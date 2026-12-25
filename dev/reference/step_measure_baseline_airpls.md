@@ -43,7 +43,8 @@ step_measure_baseline_airpls(
 
 - tol:
 
-  Convergence tolerance for weight changes. Default is 1e-3.
+  Stop when the points below the baseline sum to less than this fraction
+  of the signal. Default is 1e-3.
 
 - role:
 

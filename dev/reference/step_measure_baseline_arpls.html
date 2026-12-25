@@ -89,7 +89,7 @@ that applies arPLS baseline correction using asymmetric weighting.</p>
 <span>  <span class="va">recipe</span>,</span>
 <span>  measures <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  lambda <span class="op">=</span> <span class="fl">1e+05</span>,</span>
-<span>  ratio <span class="op">=</span> <span class="fl">0.001</span>,</span>
+<span>  ratio <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  max_iter <span class="op">=</span> <span class="fl">50L</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">0.001</span>,</span>
 <span>  role <span class="op">=</span> <span class="cn">NA</span>,</span>
@@ -117,7 +117,9 @@ Default is 1e5.</p></dd>
 
 
 <dt id="arg-ratio">ratio<a class="anchor" aria-label="anchor" href="#arg-ratio"></a></dt>
-<dd><p>Asymmetric weighting ratio. Default is 0.001.</p></dd>
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> It scaled every weight,
+which had the same effect as dividing <code>lambda</code> by <code>ratio</code>. Set <code>lambda</code>
+instead.</p></dd>
 
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
@@ -150,9 +152,10 @@ Default is 1e5.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The arPLS algorithm uses asymmetric least squares with a ratio-based
-weighting scheme. It is robust to peak interference and works well for
-signals with varying baseline curvature.</p>
+    <p>arPLS weights each point by how far it lies above the baseline, measured
+against the noise of the points below it. Points within the noise keep
+nearly full weight, so the baseline runs through the middle of the noise and
+not along its lower edge.</p>
 <p>Reference: Baek et al. (2015), Analyst 140, 250-257</p>
     </div>
     <div class="section level2">
