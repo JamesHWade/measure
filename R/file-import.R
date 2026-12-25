@@ -441,6 +441,10 @@ measure_read_delim <- function(
 #'   nearest recorded wavelength is used and must lie within 2 nm.
 #' @param sample_id,injection_id Identifiers. Both default to the file name
 #'   without its extension.
+#' @param use_sample_name Whether to use the sample name stored in the file as
+#'   the `sample_id`. Repeat injections, or detectors exported to separate
+#'   files, then share one sample. Leave it off if different samples can carry
+#'   the same name.
 #'
 #' @return A [measure_record()] with one injection and one curve per channel.
 #' @seealso [measure_read_folder()], [measure_read_delim()]
@@ -459,10 +463,17 @@ measure_read_chromatogram <- function(
   format = NULL,
   wavelength = NULL,
   sample_id = NULL,
-  injection_id = sample_id
+  injection_id = sample_id,
+  use_sample_name = FALSE
 ) {
   rlang::check_string(path)
   rlang::check_string(format, allow_null = TRUE)
+  rlang::check_bool(use_sample_name)
+  if (use_sample_name && !is.null(sample_id)) {
+    cli::cli_abort(
+      "Use either {.arg sample_id} or {.arg use_sample_name}, not both."
+    )
+  }
   if (
     !is.null(wavelength) &&
       (!is.numeric(wavelength) ||
@@ -513,9 +524,30 @@ measure_read_chromatogram <- function(
   }
 
   stem <- .file_stem(path)
+  if (use_sample_name) {
+    injection_id <- injection_id %||% stem
+    sample_id <- .vendor_sample_name(parsed, path)
+  }
   sample_id <- sample_id %||% stem
   injection_id <- injection_id %||% sample_id
   .vendor_record(traces$found, path, sample_id, injection_id)
+}
+
+.vendor_sample_name <- function(parsed, path) {
+  collect <- function(x) {
+    recorded <- .vendor_text(attr(x, "sample_name"))
+    below <- if (is.list(x) && !is.data.frame(x)) unlist(lapply(x, collect))
+    c(recorded, below)
+  }
+  recorded <- unique(trimws(collect(parsed)))
+  recorded <- recorded[!is.na(recorded)]
+  if (length(recorded) != 1L) {
+    cli::cli_abort(c(
+      "{.file {basename(path)}} records {length(recorded)} sample names, not one.",
+      "i" = "Give {.arg sample_id} instead."
+    ))
+  }
+  recorded
 }
 
 .vendor_format <- function(path) {
@@ -535,7 +567,15 @@ measure_read_chromatogram <- function(
   items <- lapply(parsed, function(item) {
     if (is.data.frame(item)) {
       detector <- .vendor_text(attr(item, "detector"))
-      name <- if (is.na(detector)) "signal" else tolower(detector)
+      descriptor <- .vendor_text(attr(item, "signal_descriptor"))
+      name <- if (!is.na(detector)) {
+        tolower(detector)
+      } else if (!is.na(descriptor)) {
+        # Empower exports name only the channel, such as "2475ChA ex280/em350".
+        gsub("[^A-Za-z0-9.-]+", "_", trimws(descriptor))
+      } else {
+        "signal"
+      }
       return(.vendor_walk(item, name, wavelength))
     }
     if (is.list(item) && "chroms" %in% names(item)) {
@@ -589,8 +629,11 @@ measure_read_chromatogram <- function(
     }
   }
   by <- intersect(c("name", "channel", "detector"), fields)
-  if (length(by) > 0L && length(unique(x[[by[1L]]])) > 1L) {
-    keys <- x[[by[1L]]]
+  keys <- if (length(by) > 0L) as.character(x[[by[1L]]])
+  if (length(unique(keys)) == 1L && !is.na(.vendor_text(keys[1L]))) {
+    # One named detector keeps its name, so it lines up with other runs.
+    name <- keys[1L]
+  } else if (length(unique(keys)) > 1L) {
     return(lapply(unique(keys), function(key) {
       .vendor_trace(x[keys == key, , drop = FALSE], key, x)
     }))
@@ -632,6 +675,9 @@ measure_read_chromatogram <- function(
 .vendor_trace <- function(data, name, whole) {
   unit <- if ("units" %in% names(data)) unique(data$units) else NULL
   detector <- .vendor_text(attr(whole, "detector"))
+  if (is.na(detector)) {
+    detector <- .vendor_text(attr(whole, "signal_descriptor"))
+  }
   wavelength <- .vendor_text(attr(whole, "wavelength"))
   label <- if (is.na(wavelength)) {
     detector
@@ -963,6 +1009,21 @@ measure_import_problems <- function(x) {
 }
 
 .combine_records <- function(records) {
+  # A run called "a#1" can clash with the first of several sources of "a".
+  old <- lapply(records, function(x) x$sources$source_id)
+  if (anyDuplicated(unlist(old))) {
+    new <- utils::relist(make.unique(unlist(old), sep = "~"), old)
+    records <- Map(
+      function(record, old, new) {
+        record$curves$source_id <- new[match(record$curves$source_id, old)]
+        record$sources$source_id <- new
+        record
+      },
+      records,
+      old,
+      new
+    )
+  }
   bind <- function(table) dplyr::bind_rows(lapply(records, `[[`, table))
   channels <- dplyr::distinct(bind("channels"))
   clash <- unique(channels$channel_id[duplicated(channels$channel_id)])

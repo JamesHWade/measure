@@ -9,7 +9,8 @@ measure_read_chromatogram(
   format = NULL,
   wavelength = NULL,
   sample_id = NULL,
-  injection_id = sample_id
+  injection_id = sample_id,
+  use_sample_name = FALSE
 )
 }
 \arguments{
@@ -23,6 +24,11 @@ nearest recorded wavelength is used and must lie within 2 nm.}
 
 \item{sample_id, injection_id}{Identifiers. Both default to the file name
 without its extension.}
+
+\item{use_sample_name}{Whether to use the sample name stored in the file as
+the \code{sample_id}. Repeat injections, or detectors exported to separate
+files, then share one sample. Leave it off if different samples can carry
+the same name.}
 }
 \value{
 A \code{\link[=measure_record]{measure_record()}} with one injection and one curve per channel.

@@ -304,3 +304,67 @@ test_that("a quantity without a unit reaches the recipe table", {
   column <- measure_record_table(record)[[3]]
   expect_equal(measure_value_metadata(column)$quantity, "absorbance")
 })
+
+test_that("a single named detector keeps its name", {
+  table <- data.frame(rt = 1:3, intensity = c(0, 1, 0), channel = "uv")
+  expect_equal(.vendor_table(table, "signal", NULL)[[1]]$channel_id, "uv")
+  table$channel <- NA
+  expect_equal(.vendor_table(table, "signal", NULL)[[1]]$channel_id, "signal")
+})
+
+test_that("sources stay apart when a run is named like another's source", {
+  folder <- withr::local_tempdir()
+  for (name in c("a.csv", "a#1.csv")) {
+    writeLines(c("t,ri", "1,0", "2,5", "3,0"), file.path(folder, name))
+  }
+  record <- measure_read_folder(folder, reader = function(path) {
+    record <- measure_read_delim(path, "t", "ri")
+    if (basename(path) == "a.csv") {
+      extra <- record$sources
+      extra$source_id <- "extra"
+      record$sources <- rbind(record$sources, extra)
+    }
+    record
+  })
+  expect_equal(nrow(record$sources), 3)
+  expect_equal(anyDuplicated(record$sources$source_id), 0)
+  expect_true(all(record$curves$source_id %in% record$sources$source_id))
+})
+
+test_that("Empower exports keep the channel and sample in their header", {
+  skip_if_not_installed("chromConverter")
+  folder <- withr::local_tempdir()
+  export <- function(file, channel) {
+    header <- c(
+      '"SampleName"\t"Channel"\t"Sample Set Name"\t"Instrument Method Name"',
+      sprintf('"PS 100k"\t"%s"\t"Set 1"\t"Method 1"', channel)
+    )
+    data <- sprintf("%.4f\t%.4f", seq(0, 1, by = 0.01), 0.5)
+    # Empower ends lines with a bare carriage return.
+    cat(paste0(c(header, data), "\r"), file = file.path(folder, file), sep = "")
+  }
+  export("results1.arw", "2475ChA ex280/em350")
+  export("results2.arw", "2475ChB ex488/em509")
+
+  record <- measure_read_folder(folder)
+  expect_equal(
+    record$channels$channel_id,
+    c("2475ChA_ex280_em350", "2475ChB_ex488_em509")
+  )
+  expect_equal(record$channels$channel_name[1], "2475ChA ex280/em350")
+  expect_equal(record$samples$sample_id, c("results1", "results2"))
+
+  record <- measure_read_folder(folder, reader = function(path) {
+    measure_read_chromatogram(path, use_sample_name = TRUE)
+  })
+  expect_equal(record$samples$sample_id, "PS 100k")
+  expect_equal(record$injections$injection_id, c("results1", "results2"))
+  expect_error(
+    measure_read_chromatogram(
+      file.path(folder, "results1.arw"),
+      sample_id = "x",
+      use_sample_name = TRUE
+    ),
+    "not both"
+  )
+})
