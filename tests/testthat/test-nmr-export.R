@@ -116,6 +116,19 @@ test_that("measure_export_nmr_evidence exports raw Bruker 1D FID and 2D HSQC wit
     peaks_2d_threshold = 0.25
   )
   expect_identical(bundle_2d_hi$planes_2d[[1L]]$source_sha256, p0$source_sha256)
+  # Named list of planes_2d still serializes as a JSON array (not an object)
+  tmp_json_named <- withr::local_tempfile(fileext = ".json")
+  bundle_2d_named <- measure_export_nmr_evidence(
+    specimen_id = "spec-ibuprofen-named",
+    planes_2d = list(hsqc = pl_2d),
+    path = tmp_json_named
+  )
+  expect_null(names(bundle_2d_named$planes_2d))
+  raw_named_json <- paste(
+    readLines(tmp_json_named, warn = FALSE),
+    collapse = ""
+  )
+  expect_true(grepl('"planes_2d"\\s*:\\s*\\[', raw_named_json))
   expect_output(print(bundle_2d), "measure_nmr_evidence_bundle")
 
   # 3. Bare 1D spectra require explicit spectrometer frequency (never invent 600 MHz)

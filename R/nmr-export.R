@@ -530,7 +530,7 @@ measure_export_nmr_evidence <- function(
         "{.arg planes_2d} must be a {.cls measure_nmr_2d} object or a list of them."
       )
     }
-    planes_list <- lapply(planes_in, function(pl) {
+    planes_list <- unname(lapply(unname(planes_in), function(pl) {
       .nmr_export_build_2d_entry(
         pl,
         specimen_id = specimen_id,
@@ -539,7 +539,7 @@ measure_export_nmr_evidence <- function(
         material_label = material_label,
         threshold_fraction = peaks_2d_threshold
       )
-    })
+    }))
   }
 
   payload <- list(
