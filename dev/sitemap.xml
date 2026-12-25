@@ -22,6 +22,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-widths.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ms1-targets.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-nmr-1d.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/articles/howto-nmr-fid.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-technique-packs.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-tidymodels.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/index.html</loc></url>
@@ -175,11 +176,14 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_passing_bablok.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_plot_summary.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_predict_separation.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_process_nmr_fid.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_proficiency_score.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_project.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_quality_summary.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_quantify_batch.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_reaction_metrics.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_acqus.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_fid.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record.html</loc></url>

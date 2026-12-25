@@ -776,21 +776,46 @@ Explicit identities and metadata for independent measurement curves
 - [`measure_record()`](https://jameshwade.github.io/measure/dev/reference/measure_record.md)
   [`print(`*`<measure_record>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_record.md)
   : Create and validate an analytical measurement record
+
 - [`is_measure_record()`](https://jameshwade.github.io/measure/dev/reference/is_measure_record.md)
   : Test whether an object is a measurement record
+
 - [`validate_measure_record()`](https://jameshwade.github.io/measure/dev/reference/validate_measure_record.md)
   : Validate a measurement record
+
 - [`measure_record_curves()`](https://jameshwade.github.io/measure/dev/reference/measure_record_curves.md)
   : Extract a provenance-linked curve table from a measurement record
+
 - [`measure_record_from_long()`](https://jameshwade.github.io/measure/dev/reference/measure_record_from_long.md)
   : Import a measurement record from a long table
+
 - [`measure_read_jcamp()`](https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.md)
   [`measure_jcamp_headers()`](https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.md)
   : Read a continuous 1D JCAMP-DX spectrum
+
 - [`measure_write_jcamp()`](https://jameshwade.github.io/measure/dev/reference/measure_write_jcamp.md)
   : Write one measurement-record curve as a JCAMP-DX IR spectrum
+
+- [`measure_read_bruker_acqus()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_acqus.md)
+  [`print(`*`<measure_bruker_acqus>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_acqus.md)
+  :
+
+  Read a Bruker 1D acquisition parameter file (`acqus`)
+
+- [`measure_read_bruker_fid()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_fid.md)
+  :
+
+  Read a raw Bruker 1D complex NMR FID into a `measure_record`
+
+- [`measure_process_nmr_fid()`](https://jameshwade.github.io/measure/dev/reference/measure_process_nmr_fid.md)
+  [`print(`*`<measure_nmr_fid_result>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_process_nmr_fid.md)
+  [`tidy(`*`<measure_nmr_fid_result>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_process_nmr_fid.md)
+  : Replayably process a raw 1D complex NMR FID into a referenced
+  spectrum
+
 - [`read_measure_record_delim()`](https://jameshwade.github.io/measure/dev/reference/read_measure_record_delim.md)
   : Read one CSV or TSV file into a measurement record
+
 - [`write_measure_record()`](https://jameshwade.github.io/measure/dev/reference/record-bundle.md)
   [`read_measure_record()`](https://jameshwade.github.io/measure/dev/reference/record-bundle.md)
   : Read and write native measurement record bundles

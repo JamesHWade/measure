@@ -21,6 +21,8 @@ Task-oriented guides for solving specific problems
   band](https://jameshwade.github.io/measure/dev/articles/howto-ir-band.md):
 - [How-to: report a referenced 1D NMR
   spectrum](https://jameshwade.github.io/measure/dev/articles/howto-nmr-1d.md):
+- [Import and replayably process a raw 1D NMR
+  FID](https://jameshwade.github.io/measure/dev/articles/howto-nmr-fid.md):
 - [How-to: quantify an externally calibrated scalar chromatography
   batch](https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.md):
 - [Plan and review an LC scouting

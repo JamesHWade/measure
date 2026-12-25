@@ -2,6 +2,21 @@
 
 ## measure 0.0.1.9004
 
+- Added raw Bruker 1D NMR FID import
+  ([`measure_read_bruker_acqus()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_acqus.md),
+  [`measure_read_bruker_fid()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_fid.md))
+  with explicit `#232` parser declarations and source SHA-256 digests,
+  plus replayable complex FID processing
+  ([`measure_process_nmr_fid()`](https://jameshwade.github.io/measure/dev/reference/measure_process_nmr_fid.md))
+  supporting Bruker digital-filter group-delay removal, apodization,
+  zero-filling, complex FFT, auto/manual phase correction with pivot
+  support, baseline correction, chemical-shift referencing, and
+  decision-digest provenance. Bundled an MIT-licensed 300 MHz Bruker ¹H
+  Aspirin FID fixture (`inst/extdata/aspirin-bruker-1h/`), an
+  independent `nmrglue` oracle (`tools/nmr/reference-fid.py`), and the
+  guide “Import and replayably process a raw 1D NMR FID”
+  ([\#284](https://github.com/JamesHWade/measure/issues/284)).
+
 - [`measure_read_jcamp()`](https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.md)
   now reads 1D `NMR SPECTRUM` JCAMP-DX files, including 1D `NTUPLES`
   blocks with IUPAC ASDF (`SQZ`/`DIF`/`DUP`) compression and line
