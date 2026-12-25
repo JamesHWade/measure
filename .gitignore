@@ -13,3 +13,8 @@ tests/testthat/_problems/
 tools/acquisition-interchange/__pycache__/
 tools/mzml/__pycache__/
 tools/chromatography/scouting/__pycache__/
+
+# Compiled objects
+src/*.o
+src/*.so
+src/*.dll

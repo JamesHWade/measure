@@ -1,5 +1,14 @@
 # measure 0.0.1.9004
 
+* `step_measure_baseline_als()` and the `"prominence"` peak detector now run in
+  compiled code, so installing from source needs a C compiler. For 1,000 traces
+  of 4,000 points, ALS takes about 3 seconds instead of 45 and peak detection 2
+  seconds instead of 53. The `airpls`, `arpls`, `aspls`, `iarpls` and
+  `fastchrom` baselines share the solver. Their cost now grows in proportion to
+  trace length; all but `airpls` used to build dense matrices, with a cost that
+  grew with its cube. Results are unchanged apart from rounding. The Matrix
+  package is no longer needed.
+
 * Added routine 2D NMR correlation plane conventions and verification
   (`measure_nmr_2d_spec()`, `measure_read_bruker_2d()`,
   `measure_nmr_2d_slice()`, `measure_nmr_2d_projections()`,

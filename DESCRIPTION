@@ -30,7 +30,6 @@ Imports:
     IDPmisc,
     jsonlite,
     lifecycle,
-    Matrix,
     MASS,
     pracma,
     purrr,
