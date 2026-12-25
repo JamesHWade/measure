@@ -183,6 +183,7 @@ prep.step_measure_baseline_aspls <- function(x, training, info = NULL, ...) {
     cli::cli_warn(
       "Input contains {sum(is.na(y))} NA value{?s}. NA values will propagate."
     )
+    return(rep(NA_real_, n))
   }
   if (any(!is.finite(y) & !is.na(y))) {
     cli::cli_abort("Input contains Inf/-Inf values. Cannot compute baseline.")
@@ -513,6 +514,7 @@ prep.step_measure_baseline_iarpls <- function(x, training, info = NULL, ...) {
     cli::cli_warn(
       "Input contains {sum(is.na(y))} NA value{?s}. NA values will propagate."
     )
+    return(rep(NA_real_, n))
   }
   if (any(!is.finite(y) & !is.na(y))) {
     cli::cli_abort("Input contains Inf/-Inf values. Cannot compute baseline.")
@@ -802,6 +804,7 @@ prep.step_measure_baseline_fastchrom <- function(
     cli::cli_warn(
       "Input contains {sum(is.na(y))} NA value{?s}. NA values will propagate."
     )
+    return(rep(NA_real_, n))
   }
   if (any(!is.finite(y) & !is.na(y))) {
     cli::cli_abort("Input contains Inf/-Inf values. Cannot compute baseline.")

@@ -87,3 +87,14 @@ test_that("ridge smoothing solves the documented system", {
     tolerance = 1e-8
   )
 })
+
+test_that("a missing reading makes the whole advanced baseline missing", {
+  y <- c(1, 2, NA, 4, 3, 2, 1, 1, 1, 1, 1, 1)
+  missing <- rep(NA_real_, 12)
+  expect_warning(aspls <- .aspls_baseline(y, 10, 0.5, 5, 1e-3), "NA value")
+  expect_equal(aspls, missing)
+  expect_warning(iarpls <- .iarpls_baseline(y, 10, 10, 5, 1e-3), "NA value")
+  expect_equal(iarpls, missing)
+  expect_warning(fastchrom <- .fastchrom_baseline(y, 10, 5, 3), "NA value")
+  expect_equal(fastchrom, missing)
+})
