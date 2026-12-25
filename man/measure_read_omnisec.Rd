@@ -45,8 +45,8 @@ the file does not have are left out.
 
 OmniSEC lists the two viscometer signals without units and on different
 scales: the differential pressure \code{dp} in mV, where 1 mV is 1 Pa, and the
-inlet pressure \code{ip} in kPa. Both are returned in kPa, so that their ratio is
-the specific viscosity. The scale was checked against the specific viscosities
+inlet pressure \code{ip} in kPa. Both are returned in kPa. After a baseline is
+subtracted from \code{dp}, the specific viscosity is \code{4 * dp / (ip - 2 * dp)}. The scale was checked against the specific viscosities
 that OmniSEC reports in one of its own exports, which agree within 0.01\%.
 
 A long export, saved after an analysis, also holds OmniSEC's
