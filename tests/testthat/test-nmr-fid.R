@@ -139,8 +139,8 @@ test_that("measure_process_nmr_fid matches independent nmrglue oracle on Aspirin
   expect_s3_class(res_man, "measure_nmr_fid_result")
   expect_no_error(validate_measure_record(res_man$record))
   expect_equal(nrow(res_man$spectrum), 32768L)
-  expect_equal(res_man$spectrum$location[1L], 15.478663, tolerance = 1e-5)
-  expect_equal(res_man$spectrum$location[32768L], -0.478176, tolerance = 1e-5)
+  expect_equal(res_man$spectrum$location[1L], 15.478176, tolerance = 1e-5)
+  expect_equal(res_man$spectrum$location[32768L], -0.478663, tolerance = 1e-5)
   expect_equal(res_man$decisions$grpdly_applied, 61)
   expect_equal(res_man$decisions$grpdly_points_removed, 63L)
   expect_output(print(res_man), "measure_nmr_fid_result")
@@ -167,10 +167,10 @@ test_that("measure_process_nmr_fid matches independent nmrglue oracle on Aspirin
     sum(0.5 * (yy[-1L] + yy[-length(yy)]) * diff(x))
   }
   a_ch3 <- trap_ep(2.18, 2.42)
-  expect_equal(3 * trap_ep(7.95, 8.15) / a_ch3, 0.9137, tolerance = 0.001)
-  expect_equal(3 * trap_ep(7.44, 7.62) / a_ch3, 0.9526, tolerance = 0.001)
-  expect_equal(3 * trap_ep(7.18, 7.38) / a_ch3, 1.0365, tolerance = 0.001)
-  expect_equal(3 * trap_ep(6.98, 7.16) / a_ch3, 0.9401, tolerance = 0.001)
+  expect_equal(3 * trap_ep(7.95, 8.15) / a_ch3, 0.9155, tolerance = 0.001)
+  expect_equal(3 * trap_ep(7.44, 7.62) / a_ch3, 0.9540, tolerance = 0.001)
+  expect_equal(3 * trap_ep(7.18, 7.38) / a_ch3, 1.0370, tolerance = 0.001)
+  expect_equal(3 * trap_ep(6.98, 7.16) / a_ch3, 0.9416, tolerance = 0.001)
 
   # 2. Auto phase gives matching aromatic/acetyl relative integrals within 0.01 H
   res_auto <- measure_process_nmr_fid(
@@ -512,4 +512,41 @@ test_that("measure_process_nmr_fid warns explicitly on digital-filter skip, unph
     ),
     "at least 4 points"
   )
+
+  # Constant 8-point (even) and 9-point (odd) complex FIDs peak at exact center_ppm,
+  # and transformed FFT curves do not fabricate raw source-row ordinals.
+  center_expected <- (acqus$sfo1_mhz - acqus$bf1_mhz) / acqus$bf1_mhz * 1e6
+  for (n_dc in c(8L, 9L)) {
+    t_dc <- (seq_len(n_dc) - 1) * acqus$dwell_s
+    rec_dc <- measure_record(
+      samples = tibble::tibble(sample_id = "s"),
+      injections = tibble::tibble(injection_id = "i", sample_id = "s"),
+      channels = tibble::tibble(channel_id = c("fid-real", "fid-imag")),
+      curves = tibble::tibble(
+        curve_id = c("c-re", "c-im"),
+        injection_id = c("i", "i"),
+        channel_id = c("fid-real", "fid-imag"),
+        axis_unit = c("s", "s"),
+        .measures = list(
+          new_measure_tbl(t_dc, rep(1, n_dc)),
+          new_measure_tbl(t_dc, rep(0, n_dc))
+        )
+      )
+    )
+    res_dc <- suppressWarnings(
+      measure_process_nmr_fid(
+        rec_dc,
+        acqus = acqus,
+        grpdly = 0,
+        window = "none",
+        zf_size = n_dc,
+        phase_method = "manual",
+        ph0 = 0,
+        baseline_method = "none"
+      )
+    )
+    pk_ppm <- res_dc$spectrum$location[which.max(res_dc$spectrum$value)]
+    expect_equal(pk_ppm, center_expected, tolerance = 1e-10)
+    expect_true(all(is.na(res_dc$record$curves$.source_rows[[1L]])))
+  }
 })
