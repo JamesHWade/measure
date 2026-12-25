@@ -255,3 +255,10 @@ test_that("a reader may return a record without sources", {
   expect_equal(nrow(record$sources), 0)
   expect_equal(record$curves$source_id, NA_character_)
 })
+
+test_that("a requested wavelength is checked when only one was recorded", {
+  table <- data.frame(rt = 1:3, lambda = 280, intensity = c(0, 1, 0))
+  expect_error(.vendor_table(table, "dad", 254), "is 280 nm")
+  expect_equal(.vendor_table(table, "dad", 281)[[1]]$channel_id, "uv280")
+  expect_equal(.vendor_table(table, "dad", NULL)[[1]]$channel_id, "dad")
+})

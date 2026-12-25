@@ -578,7 +578,11 @@ measure_read_chromatogram <- function(
   ) {
     return(list(name))
   }
-  if ("lambda" %in% fields && length(unique(x$lambda)) > 1L) {
+  if (
+    "lambda" %in%
+      fields &&
+      (length(unique(x$lambda)) > 1L || !is.null(wavelength))
+  ) {
     return(.vendor_wavelengths(x, wavelength))
   }
   by <- intersect(c("name", "channel", "detector"), fields)
