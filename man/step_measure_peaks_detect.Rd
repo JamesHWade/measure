@@ -167,6 +167,7 @@ rec2 <- recipe(water + fat + protein ~ ., data = meats_long) |>
 \code{\link[=peak_algorithms]{peak_algorithms()}}, \code{\link[=register_peak_algorithm]{register_peak_algorithm()}}
 
 Other peak-operations:
+\code{\link[=measure_peak_sst]{measure_peak_sst()}},
 \code{\link[=step_measure_peaks_deconvolve]{step_measure_peaks_deconvolve()}},
 \code{\link[=step_measure_peaks_filter]{step_measure_peaks_filter()}},
 \code{\link[=step_measure_peaks_integrate]{step_measure_peaks_integrate()}},

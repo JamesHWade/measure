@@ -164,6 +164,7 @@ result$.peaks[[1]]
 \code{\link[=peak_models]{peak_models()}}, \code{\link[=gaussian_peak_model]{gaussian_peak_model()}}
 
 Other peak-operations:
+\code{\link[=measure_peak_sst]{measure_peak_sst()}},
 \code{\link[=step_measure_peaks_detect]{step_measure_peaks_detect()}},
 \code{\link[=step_measure_peaks_filter]{step_measure_peaks_filter()}},
 \code{\link[=step_measure_peaks_integrate]{step_measure_peaks_integrate()}},

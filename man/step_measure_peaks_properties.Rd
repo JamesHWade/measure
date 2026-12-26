@@ -8,6 +8,9 @@ step_measure_peaks_properties(
   recipe,
   properties = c("prominence", "fwhm"),
   measures = NULL,
+  dead_time = NULL,
+  noise_window = NULL,
+  saturation_tolerance = 1e-06,
   role = NA,
   trained = FALSE,
   skip = FALSE,
@@ -17,10 +20,26 @@ step_measure_peaks_properties(
 \arguments{
 \item{recipe}{A recipe object.}
 
-\item{properties}{Character vector of peak properties to calculate. Supported
-values are \code{"prominence"} and \code{"fwhm"}.}
+\item{properties}{Character vector of peak properties to calculate. Default
+is \code{c("prominence", "fwhm")}. Use \code{"sst"} to calculate the complete
+USP <621> / EP 2.2.46 system suitability suite, or choose any subset of
+\code{"prominence"}, \code{"fwhm"}, \code{"width_05"}, \code{"width_10"}, \code{"width_base"},
+\code{"tailing_factor"}, \code{"asymmetry"}, \code{"plates"}, \code{"plates_tangent"},
+\code{"plates_foley_dorsey"}, \code{"resolution"}, \code{"peak_valley_ratio"},
+\code{"retention_factor"}, \code{"selectivity"}, \code{"snr"}, \code{"snr_mad"}, and
+\code{"saturated"}.}
 
 \item{measures}{Optional character vector of measure column names.}
+
+\item{dead_time}{Optional positive column dead time (\eqn{t_0}) in axis
+units, used for \code{retention_factor} (\eqn{k'}) and \code{selectivity}
+(\eqn{\alpha}).}
+
+\item{noise_window}{Optional length-2 numeric vector \code{c(min, max)} defining
+a peak-free baseline window for USP/EP \code{snr} (\eqn{2H/h}).}
+
+\item{saturation_tolerance}{Non-negative relative tolerance for flat-top
+saturation detection. Default is \code{1e-6}.}
 
 \item{role}{Not used.}
 
@@ -35,24 +54,22 @@ An updated recipe with the new step added.
 }
 \description{
 \code{step_measure_peaks_properties()} creates a \emph{specification} of a recipe step
-that calculates derived peak metrics from the measured signal and stores them
-in the \code{.peaks} tibble.
+that calculates derived peak metrics and compendial USP <621> / EP 2.2.46
+chromatographic system suitability descriptors from the measured signal and
+stores them in the \code{.peaks} tibble.
 }
 \details{
-This step calculates additional peak metrics from the observed signal for
-each detected peak:
-\itemize{
-\item \code{"prominence"}: Peak height above the higher of the left and right base
-intensities.
-\item \code{"fwhm"}: Full width at half maximum, estimated with linear interpolation
-after subtracting a local linear baseline between the left and right bases.
-}
+This step calculates peak shape and compendial chromatographic system
+suitability metrics for each detected or deconvolved peak. See
+\code{\link[=measure_peak_sst]{measure_peak_sst()}} for full formula definitions aligned with USP <621>,
+EP 2.2.46, and Foley-Dorsey (1983).
 
 The calculated properties are added as new columns in the \code{.peaks} tibble and
 can be exported later with \code{\link[=step_measure_peaks_to_table]{step_measure_peaks_to_table()}}.
 
-For fitted peaks, prominence uses the original detected minima, while FWHM
-is calculated from the stored component model without a baseline correction.
+For fitted peaks, prominence uses the original detected minima, while peak
+widths, tailing, asymmetry, and plates are calculated from the stored
+component model without a baseline correction.
 }
 \examples{
 library(recipes)
@@ -68,7 +85,10 @@ result <- bake(rec, new_data = NULL)
 result$.peaks[[1]]
 }
 \seealso{
+\code{\link[=measure_peak_sst]{measure_peak_sst()}}, \code{\link[=measure_system_suitability]{measure_system_suitability()}}
+
 Other peak-operations:
+\code{\link[=measure_peak_sst]{measure_peak_sst()}},
 \code{\link[=step_measure_peaks_deconvolve]{step_measure_peaks_deconvolve()}},
 \code{\link[=step_measure_peaks_detect]{step_measure_peaks_detect()}},
 \code{\link[=step_measure_peaks_filter]{step_measure_peaks_filter()}},

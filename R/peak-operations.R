@@ -1282,13 +1282,27 @@ tidy.step_measure_peaks_integrate <- function(x, ...) {
 #' Calculate Peak Properties
 #'
 #' `step_measure_peaks_properties()` creates a *specification* of a recipe step
-#' that calculates derived peak metrics from the measured signal and stores them
-#' in the `.peaks` tibble.
+#' that calculates derived peak metrics and compendial USP <621> / EP 2.2.46
+#' chromatographic system suitability descriptors from the measured signal and
+#' stores them in the `.peaks` tibble.
 #'
 #' @param recipe A recipe object.
-#' @param properties Character vector of peak properties to calculate. Supported
-#'   values are `"prominence"` and `"fwhm"`.
+#' @param properties Character vector of peak properties to calculate. Default
+#'   is `c("prominence", "fwhm")`. Use `"sst"` to calculate the complete
+#'   USP <621> / EP 2.2.46 system suitability suite, or choose any subset of
+#'   `"prominence"`, `"fwhm"`, `"width_05"`, `"width_10"`, `"width_base"`,
+#'   `"tailing_factor"`, `"asymmetry"`, `"plates"`, `"plates_tangent"`,
+#'   `"plates_foley_dorsey"`, `"resolution"`, `"peak_valley_ratio"`,
+#'   `"retention_factor"`, `"selectivity"`, `"snr"`, `"snr_mad"`, and
+#'   `"saturated"`.
 #' @param measures Optional character vector of measure column names.
+#' @param dead_time Optional positive column dead time (\eqn{t_0}) in axis
+#'   units, used for `retention_factor` (\eqn{k'}) and `selectivity`
+#'   (\eqn{\alpha}).
+#' @param noise_window Optional length-2 numeric vector `c(min, max)` defining
+#'   a peak-free baseline window for USP/EP `snr` (\eqn{2H/h}).
+#' @param saturation_tolerance Non-negative relative tolerance for flat-top
+#'   saturation detection. Default is `1e-6`.
 #' @param role Not used.
 #' @param trained Logical indicating if the step has been trained.
 #' @param skip Logical. Should the step be skipped when baking?
@@ -1297,22 +1311,20 @@ tidy.step_measure_peaks_integrate <- function(x, ...) {
 #' @return An updated recipe with the new step added.
 #'
 #' @details
-#' This step calculates additional peak metrics from the observed signal for
-#' each detected peak:
-#'
-#' - `"prominence"`: Peak height above the higher of the left and right base
-#'   intensities.
-#'
-#' - `"fwhm"`: Full width at half maximum, estimated with linear interpolation
-#'   after subtracting a local linear baseline between the left and right bases.
+#' This step calculates peak shape and compendial chromatographic system
+#' suitability metrics for each detected or deconvolved peak. See
+#' [measure_peak_sst()] for full formula definitions aligned with USP <621>,
+#' EP 2.2.46, and Foley-Dorsey (1983).
 #'
 #' The calculated properties are added as new columns in the `.peaks` tibble and
 #' can be exported later with [step_measure_peaks_to_table()].
 #'
-#' For fitted peaks, prominence uses the original detected minima, while FWHM
-#' is calculated from the stored component model without a baseline correction.
+#' For fitted peaks, prominence uses the original detected minima, while peak
+#' widths, tailing, asymmetry, and plates are calculated from the stored
+#' component model without a baseline correction.
 #'
 #' @family peak-operations
+#' @seealso [measure_peak_sst()], [measure_system_suitability()]
 #' @export
 #'
 #' @examples
@@ -1331,32 +1343,25 @@ step_measure_peaks_properties <- function(
   recipe,
   properties = c("prominence", "fwhm"),
   measures = NULL,
+  dead_time = NULL,
+  noise_window = NULL,
+  saturation_tolerance = 1e-6,
   role = NA,
   trained = FALSE,
   skip = FALSE,
   id = recipes::rand_id("measure_peaks_properties")
 ) {
-  valid_properties <- c("prominence", "fwhm")
-
-  if (!is.character(properties) || length(properties) == 0) {
-    cli::cli_abort("{.arg properties} must be a non-empty character vector.")
-  }
-
-  invalid_properties <- setdiff(properties, valid_properties)
-  if (length(invalid_properties) > 0) {
-    cli::cli_abort(
-      c(
-        "Unknown peak properties requested: {.val {invalid_properties}}.",
-        "i" = "Supported properties: {.val {valid_properties}}"
-      )
-    )
-  }
+  properties <- .expand_peak_properties(properties)
+  .validate_sst_args(dead_time, noise_window, saturation_tolerance)
 
   recipes::add_step(
     recipe,
     step_measure_peaks_properties_new(
-      properties = unique(properties),
+      properties = properties,
       measures = measures,
+      dead_time = dead_time,
+      noise_window = noise_window,
+      saturation_tolerance = saturation_tolerance,
       role = role,
       trained = trained,
       skip = skip,
@@ -1368,6 +1373,9 @@ step_measure_peaks_properties <- function(
 step_measure_peaks_properties_new <- function(
   properties,
   measures,
+  dead_time = NULL,
+  noise_window = NULL,
+  saturation_tolerance = 1e-6,
   role,
   trained,
   skip,
@@ -1377,6 +1385,9 @@ step_measure_peaks_properties_new <- function(
     subclass = "measure_peaks_properties",
     properties = properties,
     measures = measures,
+    dead_time = dead_time,
+    noise_window = noise_window,
+    saturation_tolerance = saturation_tolerance,
     role = role,
     trained = trained,
     skip = skip,
@@ -1405,6 +1416,9 @@ prep.step_measure_peaks_properties <- function(x, training, info = NULL, ...) {
   step_measure_peaks_properties_new(
     properties = x$properties,
     measures = measure_cols,
+    dead_time = x$dead_time,
+    noise_window = x$noise_window,
+    saturation_tolerance = x$saturation_tolerance %||% 1e-6,
     role = x$role,
     trained = TRUE,
     skip = x$skip,
@@ -1494,147 +1508,26 @@ prep.step_measure_peaks_properties <- function(x, training, info = NULL, ...) {
 }
 
 #' @noRd
-.calculate_peak_fwhm <- function(
-  location,
-  value,
-  peak_location,
-  left_base,
-  right_base
+.add_peak_properties <- function(
+  peaks,
+  measures,
+  properties,
+  dead_time = NULL,
+  noise_window = NULL,
+  saturation_tolerance = 1e-6
 ) {
-  if (!all(is.finite(c(peak_location, left_base, right_base)))) {
-    return(NA_real_)
-  }
-
-  # Support descending axes (e.g. IR wavenumber 4000 -> 400 cm-1)
-  lo <- min(left_base, right_base)
-  hi <- max(left_base, right_base)
-  if (lo == hi) {
-    return(NA_real_)
-  }
-
-  region_idx <- which(location >= lo & location <= hi)
-  if (length(region_idx) < 2) {
-    return(NA_real_)
-  }
-
-  region_x <- sort(unique(c(
-    lo,
-    location[region_idx],
-    peak_location,
-    hi
-  )))
-  region_y <- .peak_signal_at(location, value, region_x)
-
-  boundary_y <- .peak_signal_at(location, value, c(lo, hi))
-  baseline_y <- boundary_y[1] +
-    (boundary_y[2] - boundary_y[1]) *
-      (region_x - lo) /
-      (hi - lo)
-  corrected_y <- region_y - baseline_y
-
-  # Use corrected maximum rather than original peak location, since baseline
-  # subtraction can shift the true peak on sloped backgrounds
-  peak_idx <- which.max(corrected_y)
-  peak_height <- corrected_y[peak_idx]
-  if (!is.finite(peak_height) || peak_height <= 0) {
-    return(NA_real_)
-  }
-
-  target <- peak_height / 2
-
-  left_cross <- .find_crossing(
-    region_x[seq_len(peak_idx)],
-    corrected_y[seq_len(peak_idx)],
-    target,
-    side = "left"
-  )
-  right_cross <- .find_crossing(
-    region_x[peak_idx:length(region_x)],
-    corrected_y[peak_idx:length(region_x)],
-    target,
-    side = "right"
-  )
-
-  if (!all(is.finite(c(left_cross, right_cross))) || right_cross < left_cross) {
-    return(NA_real_)
-  }
-
-  right_cross - left_cross
-}
-
-#' @noRd
-.calculate_fitted_peak_fwhm <- function(
-  model,
-  params,
-  apex_location,
-  location
-) {
-  domain <- range(location[is.finite(location)])
-  if (
-    length(domain) != 2L ||
-      !all(is.finite(domain)) ||
-      domain[1] == domain[2]
-  ) {
-    return(NA_real_)
-  }
-
-  apex_location <- min(max(apex_location, domain[1]), domain[2])
-  if (apex_location == domain[1] || apex_location == domain[2]) {
-    return(NA_real_)
-  }
-
-  apex_height <- peak_model_value(model, apex_location, params)
-  if (!is.finite(apex_height) || apex_height <= 0) {
-    return(NA_real_)
-  }
-  target <- apex_height / 2
-  component_minus_target <- function(x) {
-    peak_model_value(model, x, params) - target
-  }
-
-  left_value <- component_minus_target(domain[1])
-  right_value <- component_minus_target(domain[2])
-  if (
-    !is.finite(left_value) ||
-      !is.finite(right_value) ||
-      left_value > 0 ||
-      right_value > 0
-  ) {
-    return(NA_real_)
-  }
-
-  left_crossing <- tryCatch(
-    stats::uniroot(
-      component_minus_target,
-      c(domain[1], apex_location),
-      tol = .Machine$double.eps^0.75
-    )$root,
-    error = function(error) NA_real_
-  )
-  right_crossing <- tryCatch(
-    stats::uniroot(
-      component_minus_target,
-      c(apex_location, domain[2]),
-      tol = .Machine$double.eps^0.75
-    )$root,
-    error = function(error) NA_real_
-  )
-
-  if (!all(is.finite(c(left_crossing, right_crossing)))) {
-    return(NA_real_)
-  }
-  right_crossing - left_crossing
-}
-
-#' @noRd
-.add_peak_properties <- function(peaks, measures, properties) {
   if (nrow(peaks) == 0) {
     for (property in properties) {
-      peaks[[property]] <- numeric()
+      peaks[[property]] <- if (identical(property, "saturated")) {
+        logical()
+      } else {
+        numeric()
+      }
     }
     return(peaks)
   }
 
+  n_peaks <- nrow(peaks)
   loc <- measures$location
   val <- measures$value
 
@@ -1655,7 +1548,7 @@ prep.step_measure_peaks_properties <- function(x, training, info = NULL, ...) {
     }
 
     peaks$prominence <- vapply(
-      seq_len(nrow(peaks)),
+      seq_len(n_peaks),
       function(i) {
         .calculate_peak_prominence(
           loc,
@@ -1669,29 +1562,328 @@ prep.step_measure_peaks_properties <- function(x, training, info = NULL, ...) {
     )
   }
 
-  if ("fwhm" %in% properties) {
-    peaks$fwhm <- vapply(
-      seq_len(nrow(peaks)),
+  need_profile <- any(
+    properties %in%
+      c(
+        "fwhm",
+        "width_05",
+        "width_10",
+        "width_base",
+        "tailing_factor",
+        "asymmetry",
+        "plates",
+        "plates_tangent",
+        "plates_foley_dorsey",
+        "resolution",
+        "peak_valley_ratio",
+        "snr",
+        "snr_mad"
+      )
+  )
+
+  components <- if (need_profile) {
+    lapply(seq_len(n_peaks), function(i) .peak_fit_metadata(peaks, i))
+  } else {
+    NULL
+  }
+
+  profiles <- if (need_profile) {
+    lapply(seq_len(n_peaks), function(i) {
+      .peak_local_profile(
+        loc,
+        val,
+        peaks$location[i],
+        peaks$left_base[i],
+        peaks$right_base[i]
+      )
+    })
+  } else {
+    NULL
+  }
+
+  calc_hw <- function(fraction) {
+    mat <- t(vapply(
+      seq_len(n_peaks),
       function(i) {
-        component <- .peak_fit_metadata(peaks, i)
-        if (is.null(component)) {
-          .calculate_peak_fwhm(
-            loc,
-            val,
-            peaks$location[i],
-            peaks$left_base[i],
-            peaks$right_base[i]
-          )
+        comp <- components[[i]]
+        if (is.null(comp)) {
+          .peak_half_widths_observed(profiles[[i]], fraction)
         } else {
-          .calculate_fitted_peak_fwhm(
-            component$model,
-            component$params,
+          .peak_half_widths_fitted(
+            comp$model,
+            comp$params,
             peaks$location[i],
-            loc
+            loc,
+            fraction
           )
         }
       },
+      numeric(3)
+    ))
+    colnames(mat) <- c("left", "right", "width")
+    rownames(mat) <- NULL
+    mat
+  }
+
+  need_50 <- any(properties %in% c("fwhm", "plates", "resolution", "snr"))
+  need_10 <- any(
+    properties %in% c("width_10", "asymmetry", "plates_foley_dorsey")
+  )
+  need_05 <- any(properties %in% c("width_05", "tailing_factor"))
+  need_base <- any(properties %in% c("width_base", "plates_tangent"))
+
+  hw50 <- if (need_50) calc_hw(0.5) else NULL
+  hw10 <- if (need_10) calc_hw(0.1) else NULL
+  hw05 <- if (need_05) calc_hw(0.05) else NULL
+
+  fwhm_vals <- if (need_50) unname(hw50[, "width"]) else NULL
+
+  if ("fwhm" %in% properties) {
+    peaks$fwhm <- fwhm_vals
+  }
+
+  if ("width_05" %in% properties) {
+    peaks$width_05 <- unname(hw05[, "width"])
+  }
+
+  if ("width_10" %in% properties) {
+    peaks$width_10 <- unname(hw10[, "width"])
+  }
+
+  wb_vals <- if (need_base) {
+    vapply(
+      seq_len(n_peaks),
+      function(i) {
+        .peak_tangent_width(
+          profiles[[i]],
+          component = components[[i]],
+          apex_location = peaks$location[i],
+          location = loc
+        )
+      },
       numeric(1)
+    )
+  } else {
+    NULL
+  }
+
+  if ("width_base" %in% properties) {
+    peaks$width_base <- unname(wb_vals)
+  }
+
+  if ("tailing_factor" %in% properties) {
+    # Harmonized USP <621> / EP 2.2.46 symmetry/tailing factor: Tf = W_0.05 / (2 * f)
+    f05 <- unname(hw05[, "left"])
+    w05 <- unname(hw05[, "width"])
+    peaks$tailing_factor <- ifelse(
+      is.finite(w05) & is.finite(f05) & f05 > 0,
+      w05 / (2 * f05),
+      NA_real_
+    )
+  }
+
+  asym_vals <- if (need_10) {
+    a10 <- unname(hw10[, "left"])
+    b10 <- unname(hw10[, "right"])
+    ifelse(is.finite(a10) & is.finite(b10) & a10 > 0, b10 / a10, NA_real_)
+  } else {
+    NULL
+  }
+
+  if ("asymmetry" %in% properties) {
+    peaks$asymmetry <- asym_vals
+  }
+
+  tr <- peaks$location
+
+  if ("plates" %in% properties) {
+    # Harmonized USP <621> / EP 2.2.46: N = 5.54 * (tR / W_0.5)^2
+    peaks$plates <- ifelse(
+      is.finite(tr) & tr > 0 & is.finite(fwhm_vals) & fwhm_vals > 0,
+      5.54 * (tr / fwhm_vals)^2,
+      NA_real_
+    )
+  }
+
+  if ("plates_tangent" %in% properties) {
+    peaks$plates_tangent <- ifelse(
+      is.finite(tr) & tr > 0 & is.finite(wb_vals) & wb_vals > 0,
+      16 * (tr / wb_vals)^2,
+      NA_real_
+    )
+  }
+
+  if ("plates_foley_dorsey" %in% properties) {
+    w10 <- unname(hw10[, "width"])
+    peaks$plates_foley_dorsey <- ifelse(
+      is.finite(tr) &
+        tr > 0 &
+        is.finite(w10) &
+        w10 > 0 &
+        is.finite(asym_vals) &
+        asym_vals > 0,
+      41.7 * (tr / w10)^2 / (asym_vals + 1.25),
+      NA_real_
+    )
+  }
+
+  ord <- order(tr)
+
+  if ("resolution" %in% properties) {
+    # Harmonized USP <621> / EP 2.2.46 half-height resolution relative to previous peak
+    res <- rep(NA_real_, n_peaks)
+    if (n_peaks >= 2L) {
+      for (k in seq.int(2L, n_peaks)) {
+        i_prev <- ord[k - 1L]
+        i_curr <- ord[k]
+        w_sum <- fwhm_vals[i_prev] + fwhm_vals[i_curr]
+        dt <- tr[i_curr] - tr[i_prev]
+        if (is.finite(dt) && is.finite(w_sum) && w_sum > 0) {
+          res[i_curr] <- 1.18 * dt / w_sum
+        }
+      }
+    }
+    peaks$resolution <- res
+  }
+
+  if ("peak_valley_ratio" %in% properties) {
+    pv <- rep(NA_real_, n_peaks)
+    if (n_peaks >= 2L) {
+      valid_xy <- is.finite(loc) & is.finite(val)
+      sx <- loc[valid_xy]
+      sy <- val[valid_xy]
+      sord <- order(sx)
+      sx <- sx[sord]
+      sy <- sy[sord]
+
+      for (k in seq.int(2L, n_peaks)) {
+        i_prev <- ord[k - 1L]
+        i_curr <- ord[k]
+        t1 <- tr[i_prev]
+        t2 <- tr[i_curr]
+        p1 <- profiles[[i_prev]]
+        p2 <- profiles[[i_curr]]
+        if (!is.finite(t1) || !is.finite(t2) || is.null(p1) || is.null(p2)) {
+          next
+        }
+        between <- which(sx >= t1 & sx <= t2)
+        if (length(between) < 2L) {
+          next
+        }
+        # Baseline connecting outer bounds of the adjacent pair
+        lo_pair <- min(peaks$left_base[i_prev], peaks$right_base[i_prev])
+        hi_pair <- max(peaks$left_base[i_curr], peaks$right_base[i_curr])
+        if (!all(is.finite(c(lo_pair, hi_pair))) || hi_pair <= lo_pair) {
+          next
+        }
+        by_ends <- .peak_signal_at(sx, sy, c(lo_pair, hi_pair))
+        base_fn <- function(x_eval) {
+          by_ends[1] +
+            (by_ends[2] - by_ends[1]) * (x_eval - lo_pair) / (hi_pair - lo_pair)
+        }
+        hv_vals <- sy[between] - base_fn(sx[between])
+        hv <- min(hv_vals)
+        hp1 <- .peak_signal_at(sx, sy, t1) - base_fn(t1)
+        hp2 <- .peak_signal_at(sx, sy, t2) - base_fn(t2)
+        hp <- min(hp1, hp2)
+        if (!is.finite(hp) || hp <= 0) {
+          next
+        }
+        pv[i_curr] <- if (!is.finite(hv)) {
+          NA_real_
+        } else if (hv <= 0) {
+          Inf
+        } else {
+          hp / hv
+        }
+      }
+    }
+    peaks$peak_valley_ratio <- pv
+  }
+
+  k_prime <- if (any(properties %in% c("retention_factor", "selectivity"))) {
+    if (is.null(dead_time)) {
+      rep(NA_real_, n_peaks)
+    } else {
+      ifelse(is.finite(tr), (tr - dead_time) / dead_time, NA_real_)
+    }
+  } else {
+    NULL
+  }
+
+  if ("retention_factor" %in% properties) {
+    peaks$retention_factor <- k_prime
+  }
+
+  if ("selectivity" %in% properties) {
+    alpha <- rep(NA_real_, n_peaks)
+    if (!is.null(dead_time) && n_peaks >= 2L) {
+      for (k in seq.int(2L, n_peaks)) {
+        i_prev <- ord[k - 1L]
+        i_curr <- ord[k]
+        k1 <- k_prime[i_prev]
+        k2 <- k_prime[i_curr]
+        if (is.finite(k1) && is.finite(k2) && k1 > 0 && k2 > 0) {
+          alpha[i_curr] <- k2 / k1
+        }
+      }
+    }
+    peaks$selectivity <- alpha
+  }
+
+  if (any(properties %in% c("snr", "snr_mad"))) {
+    peak_heights <- vapply(
+      seq_len(n_peaks),
+      function(i) {
+        if (!is.null(profiles[[i]])) {
+          profiles[[i]]$apex_height
+        } else if ("height" %in% names(peaks)) {
+          peaks$height[i]
+        } else {
+          NA_real_
+        }
+      },
+      numeric(1)
+    )
+
+    if ("snr" %in% properties) {
+      h_noise <- .chrom_peak_to_peak_noise(
+        loc,
+        val,
+        peaks,
+        noise_window = noise_window,
+        fwhm = fwhm_vals
+      )
+      peaks$snr <- if (is.finite(h_noise) && h_noise > 0) {
+        2 * peak_heights / h_noise
+      } else {
+        rep(NA_real_, n_peaks)
+      }
+    }
+
+    if ("snr_mad" %in% properties) {
+      sigma_mad <- .chrom_mad_noise(val)
+      peaks$snr_mad <- if (is.finite(sigma_mad) && sigma_mad > 0) {
+        peak_heights / sigma_mad
+      } else {
+        rep(NA_real_, n_peaks)
+      }
+    }
+  }
+
+  if ("saturated" %in% properties) {
+    peaks$saturated <- vapply(
+      seq_len(n_peaks),
+      function(i) {
+        .peak_is_saturated(
+          loc,
+          val,
+          peaks$left_base[i],
+          peaks$right_base[i],
+          saturation_tolerance = saturation_tolerance
+        )
+      },
+      logical(1)
     )
   }
 
@@ -1711,7 +1903,14 @@ bake.step_measure_peaks_properties <- function(object, new_data, ...) {
       new_data[[peaks_col]],
       new_data[[measure_col]],
       function(peaks, measures) {
-        .add_peak_properties(peaks, measures, object$properties)
+        .add_peak_properties(
+          peaks,
+          measures,
+          object$properties,
+          dead_time = object$dead_time,
+          noise_window = object$noise_window,
+          saturation_tolerance = object$saturation_tolerance %||% 1e-6
+        )
       }
     )
 
@@ -2577,12 +2776,20 @@ bake.step_measure_peaks_deconvolve <- function(object, new_data, ...) {
         width = width
       )
 
-      # Add extra params for EMG/bigaussian
+      # Add extra params for asymmetric / Lorentzian models
       if (models[[i]]$name == "emg") {
         params$tau <- width * 0.5
+      } else if (models[[i]]$name == "bemg") {
+        params$tau_left <- width * 0.25
+        params$tau_right <- width * 0.5
+      } else if (models[[i]]$name == "fraser_suzuki") {
+        params$asymmetry <- 0.1
       } else if (models[[i]]$name == "bigaussian") {
         params$width_left <- width
         params$width_right <- width
+        params$width <- NULL
+      } else if (models[[i]]$name == "lorentzian") {
+        params$gamma <- width
         params$width <- NULL
       }
 
@@ -2695,11 +2902,21 @@ bake.step_measure_peaks_deconvolve <- function(object, new_data, ...) {
   if (inherits(model, "emg_peak_model")) {
     return(.fitted_emg_apex(model, params, x))
   }
+  if (inherits(model, "bemg_peak_model")) {
+    location <- min(max(.bemg_peak_mode(params), min(x)), max(x))
+    return(list(
+      location = location,
+      height = peak_model_value(model, location, params)
+    ))
+  }
 
   if (all(c("center", "height") %in% names(params))) {
     axis_range <- range(x[is.finite(x)])
     location <- min(max(params$center, axis_range[1]), axis_range[2])
-    if (model$name %in% c("gaussian", "bigaussian", "lorentzian")) {
+    if (
+      model$name %in%
+        c("gaussian", "bigaussian", "lorentzian", "fraser_suzuki")
+    ) {
       height <- peak_model_value(model, location, params)
     } else {
       height <- params$height
