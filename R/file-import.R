@@ -377,12 +377,14 @@ measure_read_delim <- function(
   use <- begin:end
 
   # A footer or a new section ends the data. If the very next line carries the
-  # axis on in the same direction, the break is a damaged row instead.
+  # axis on in the same direction, the break is a damaged row instead. A single
+  # reading has no direction, and is no curve, so any reading after it counts.
   problem <- NULL
   resumes <- end + 2L
-  if (resumes <= length(on_axis) && complete[resumes] && length(use) > 1L) {
+  if (resumes <= length(on_axis) && complete[resumes]) {
     axis <- numbers[[1L]]
-    if ((axis[resumes] - axis[end]) * (axis[end] - axis[begin]) > 0) {
+    onward <- (axis[resumes] - axis[end]) * (axis[end] - axis[begin]) > 0
+    if (length(use) == 1L || onward) {
       text <- cells[[1L]][end + 1L]
       return(list(
         line = as.integer(first + use - 1L),

@@ -21,6 +21,14 @@
 
 .applicability_ndims <- c("1d", "nd")
 .applicability_axis_spacings <- c("any", "regular")
+.applicability_axis_domains <- c(
+  "ft_frequency",
+  "time_domain",
+  "chromatographic",
+  "wavelength",
+  "mass_charge",
+  "other"
+)
 .applicability_value_domains <- c("any", "positive", "transmittance")
 .applicability_roles <- c(
   "blank",
@@ -58,6 +66,13 @@
 #' @param ndim Character vector of supported measurement dimensionalities:
 #'   subset of `c("1d", "nd")`.
 #' @param axis_spacing Required coordinate spacing: `"any"` or `"regular"`.
+#' @param excluded_axis_domains Optional character vector of axis domains for
+#'   which the step is physically inapplicable (subset of `"ft_frequency"`,
+#'   `"time_domain"`, `"chromatographic"`, `"wavelength"`, `"mass_charge"`,
+#'   `"other"`). For example, nonlinear time-warping steps declare
+#'   `excluded_axis_domains = "ft_frequency"` because warping a Fourier-transform
+#'   frequency axis (`ppm`, `Hz`, `cm^-1`) distorts scalar couplings,
+#'   lineshapes, and quantitative integrals.
 #' @param min_points Positive integer minimum number of observed points per
 #'   measurement.
 #' @param min_channels Positive integer minimum number of measurement channels
@@ -105,6 +120,7 @@ measure_step_applicability <- function(
   data_format = "measure_list",
   ndim = "1d",
   axis_spacing = c("any", "regular"),
+  excluded_axis_domains = character(),
   min_points = 1L,
   min_channels = 1L,
   min_samples = 1L,
@@ -122,6 +138,14 @@ measure_step_applicability <- function(
   axis_spacing <- rlang::arg_match(axis_spacing, error_call = call)
   value_domain <- rlang::arg_match(value_domain, error_call = call)
   maturity <- rlang::arg_match(maturity, error_call = call)
+
+  excluded_axis_domains <- .app_check_enum_vec(
+    excluded_axis_domains,
+    .applicability_axis_domains,
+    "excluded_axis_domains",
+    allow_empty = TRUE,
+    call = call
+  )
 
   data_format <- .app_check_enum_vec(
     data_format,
@@ -189,6 +213,7 @@ measure_step_applicability <- function(
         data_format = data_format,
         ndim = ndim,
         axis_spacing = axis_spacing,
+        excluded_axis_domains = excluded_axis_domains,
         min_points = min_points,
         min_channels = min_channels,
         min_samples = min_samples,
@@ -307,6 +332,12 @@ measure_pack_applicability <- function(
 #' @param axis_spacing Optional explicit axis spacing declaration (`"regular"`
 #'   or `"irregular"`). When `NULL`, determined via [measure_axis_info()] for
 #'   ingested measurements or left undetermined for raw tabular inputs.
+#' @param axis_domain Optional explicit axis physical domain declaration
+#'   (one of `"ft_frequency"`, `"time_domain"`, `"chromatographic"`,
+#'   `"wavelength"`, `"mass_charge"`, or `"other"`). When `NULL`, inferred from
+#'   explicit metadata (`axis_unit`/`axis_name` on `measure_record`, recipe
+#'   location column names, or wide spectral column prefixes) without guessing
+#'   from raw numeric ranges.
 #' @param packs Optional character vector of pack names to filter by.
 #' @param categories Optional character vector of step categories to filter by.
 #' @param techniques Optional character vector of techniques to filter by.
@@ -345,6 +376,7 @@ measure_applicable_steps <- function(
   data,
   roles = NULL,
   axis_spacing = NULL,
+  axis_domain = NULL,
   packs = NULL,
   categories = NULL,
   techniques = NULL,
@@ -367,6 +399,13 @@ measure_applicable_steps <- function(
       error_call = call
     )
   }
+  if (!is.null(axis_domain)) {
+    axis_domain <- rlang::arg_match(
+      axis_domain,
+      .applicability_axis_domains,
+      error_call = call
+    )
+  }
   if (
     !is.logical(check_packages) ||
       length(check_packages) != 1L ||
@@ -382,6 +421,7 @@ measure_applicable_steps <- function(
     data = data,
     roles = roles,
     axis_spacing = axis_spacing,
+    axis_domain = axis_domain,
     call = call
   )
 
@@ -472,6 +512,7 @@ measure_applicable_packs <- function(
   data,
   roles = NULL,
   axis_spacing = NULL,
+  axis_domain = NULL,
   check_packages = TRUE
 ) {
   call <- rlang::current_env()
@@ -479,6 +520,7 @@ measure_applicable_packs <- function(
     data = data,
     roles = roles,
     axis_spacing = axis_spacing,
+    axis_domain = axis_domain,
     call = call
   )
   packs <- measure_packs(include_applicability = TRUE)
@@ -486,6 +528,7 @@ measure_applicable_packs <- function(
     data = data,
     roles = roles,
     axis_spacing = axis_spacing,
+    axis_domain = axis_domain,
     check_packages = check_packages
   )
 
@@ -841,17 +884,147 @@ summary.measure_applicability_tbl <- function(object, ...) {
   )
 }
 
+.app_classify_axis_domain <- function(
+  axis_names = character(),
+  axis_units = character(),
+  col_types = character()
+) {
+  clean <- function(x) {
+    if (is.null(x) || length(x) == 0L) {
+      return(character())
+    }
+    x <- tolower(trimws(as.character(stats::na.omit(x))))
+    x[nzchar(x)]
+  }
+  u <- clean(axis_units)
+  nm <- clean(axis_names)
+  ct <- clean(col_types)
+
+  ft_units <- c(
+    "ppm",
+    "hz",
+    "khz",
+    "mhz",
+    "1/cm",
+    "cm-1",
+    "cm^-1",
+    "cm**-1",
+    "cm\u207b\u00b9",
+    "wavenumber",
+    "wavenumbers",
+    "kaiser"
+  )
+  ft_names <- c(
+    "ppm",
+    "chemical_shift",
+    "chemical shift",
+    "chemical_shift_ppm",
+    "shift_ppm",
+    "delta_ppm",
+    "wavenumber",
+    "wavenumbers",
+    "cm_1",
+    "cm1",
+    "frequency",
+    "frequency_hz",
+    "freq_hz",
+    "hz",
+    "raman_shift",
+    "raman shift"
+  )
+  if (
+    any(u %in% ft_units) ||
+      any(nm %in% ft_names) ||
+      any(ct %in% c("ppm", "wavenumber"))
+  ) {
+    return("ft_frequency")
+  }
+
+  td_names <- c(
+    "acquisition_time",
+    "acquisition time",
+    "fid_time",
+    "time_domain",
+    "interferogram",
+    "optical_path_difference"
+  )
+  if (any(nm %in% td_names)) {
+    return("time_domain")
+  }
+
+  chrom_names <- c(
+    "retention_time",
+    "retention time",
+    "rt",
+    "elution_time",
+    "elution_volume",
+    "migration_time"
+  )
+  if (any(nm %in% chrom_names) || any(ct %in% c("retention_time"))) {
+    return("chromatographic")
+  }
+
+  wl_units <- c("nm", "um", "micrometer", "micrometers", "angstrom")
+  wl_names <- c("wavelength", "wavelength_nm")
+  if (
+    any(u %in% wl_units) ||
+      any(nm %in% wl_names) ||
+      any(ct %in% c("wavelength"))
+  ) {
+    return("wavelength")
+  }
+
+  mz_units <- c("m/z", "mz", "da", "dalton", "th", "thomson")
+  mz_names <- c("mz", "m_z", "mass_charge", "mass_to_charge")
+  if (
+    any(u %in% mz_units) ||
+      any(nm %in% mz_names) ||
+      any(ct %in% c("mz"))
+  ) {
+    return("mass_charge")
+  }
+
+  NA_character_
+}
+
+.app_axis_domain_from_attr <- function(x) {
+  dom <- attr(x, "measure_axis_domain", exact = TRUE)
+  if (
+    is.character(dom) &&
+      length(dom) == 1L &&
+      dom %in% .applicability_axis_domains
+  ) {
+    return(dom)
+  }
+  .app_classify_axis_domain(
+    axis_names = attr(x, "axis_name", exact = TRUE),
+    axis_units = attr(x, "axis_unit", exact = TRUE)
+  )
+}
+
 .app_inspect_data <- function(
   data,
   roles = NULL,
   axis_spacing = NULL,
+  axis_domain = NULL,
   call = rlang::caller_env()
 ) {
+  if (inherits(data, "measure_nmr_fid_result")) {
+    return(.app_inspect_data(
+      data = data$record,
+      roles = roles,
+      axis_spacing = axis_spacing,
+      axis_domain = axis_domain %||% "ft_frequency",
+      call = call
+    ))
+  }
+
   explicit_roles <- !is.null(roles)
   profile <- list(
     data_formats = character(),
     ndim = NA_character_,
     axis_spacing = axis_spacing %||% NA_character_,
+    axis_domain = axis_domain %||% NA_character_,
     n_points_min = NA_integer_,
     n_channels = NA_integer_,
     n_samples = NA_integer_,
@@ -983,6 +1156,9 @@ summary.measure_applicability_tbl <- function(object, ...) {
       profile$all_positive <- base_prof$all_positive
       profile$min_value <- base_prof$min_value
       profile$axis_spacing <- axis_spacing %||% base_prof$axis_spacing
+      if (is.na(profile$axis_domain)) {
+        profile$axis_domain <- base_prof$axis_domain %||% NA_character_
+      }
       profile$has_peaks <- base_prof$has_peaks
     }
 
@@ -1020,6 +1196,11 @@ summary.measure_applicability_tbl <- function(object, ...) {
           data$template,
           var_info
         )
+        if (is.na(profile$axis_domain) && length(loc_cols) > 0L) {
+          profile$axis_domain <- .app_classify_axis_domain(
+            axis_names = loc_cols
+          )
+        }
         val_cols <- .app_eval_recipe_selector(st$terms, data$template, var_info)
         consumed_cols <- unique(c(consumed_cols, loc_cols, val_cols))
         is_nd <- if (length(loc_cols) > 0L) {
@@ -1133,6 +1314,19 @@ summary.measure_applicability_tbl <- function(object, ...) {
         if (length(wide_cols) == 0L && is.data.frame(data$template)) {
           col_info <- measure_identify_columns(data$template)
           wide_cols <- col_info$column[col_info$type != "other"]
+        }
+        if (
+          is.na(profile$axis_domain) &&
+            is.data.frame(data$template) &&
+            length(wide_cols) > 0L
+        ) {
+          w_info <- measure_identify_columns(data$template[,
+            wide_cols,
+            drop = FALSE
+          ])
+          profile$axis_domain <- .app_classify_axis_domain(
+            col_types = w_info$type
+          )
         }
         consumed_cols <- unique(c(consumed_cols, wide_cols))
         m1_cols <- unique(c(m1_cols, col_out))
@@ -1488,6 +1682,12 @@ summary.measure_applicability_tbl <- function(object, ...) {
     profile$n_samples <- nrow(data$record$samples)
     profile$n_channels <- nrow(data$record$channels)
     if (nrow(data$record$curves) > 0L) {
+      if (is.na(profile$axis_domain)) {
+        profile$axis_domain <- .app_classify_axis_domain(
+          axis_names = data$record$curves$axis_name,
+          axis_units = data$record$curves$axis_unit
+        )
+      }
       m_info <- .app_inspect_measure_list(
         data$record$curves$.measures,
         axis_spacing = axis_spacing
@@ -1509,6 +1709,12 @@ summary.measure_applicability_tbl <- function(object, ...) {
     profile$n_samples <- nrow(data$samples)
     profile$n_channels <- nrow(data$channels)
     if (nrow(data$curves) > 0L) {
+      if (is.na(profile$axis_domain)) {
+        profile$axis_domain <- .app_classify_axis_domain(
+          axis_names = data$curves$axis_name,
+          axis_units = data$curves$axis_unit
+        )
+      }
       m_info <- .app_inspect_measure_list(
         data$curves$.measures,
         axis_spacing = axis_spacing
@@ -1560,6 +1766,9 @@ summary.measure_applicability_tbl <- function(object, ...) {
 
   # Case 5: standalone measure_tbl or measure_list
   if (is_measure_tbl(data) || is_measure_list(data)) {
+    if (is.na(profile$axis_domain)) {
+      profile$axis_domain <- .app_axis_domain_from_attr(data)
+    }
     ml <- if (is_measure_tbl(data)) new_measure_list(list(data)) else data
     profile$data_formats <- "measure_list"
     profile$ndim <- "1d"
@@ -1580,6 +1789,9 @@ summary.measure_applicability_tbl <- function(object, ...) {
     profile$data_formats <- df_prof$data_formats
     profile$ndim <- df_prof$ndim
     profile$axis_spacing <- axis_spacing %||% df_prof$axis_spacing
+    if (is.na(profile$axis_domain)) {
+      profile$axis_domain <- df_prof$axis_domain %||% NA_character_
+    }
     profile$n_points_min <- df_prof$n_points_min
     profile$n_channels <- df_prof$n_channels
     profile$n_samples <- df_prof$n_samples
@@ -1617,6 +1829,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
     data_formats = character(),
     ndim = NA_character_,
     axis_spacing = axis_spacing %||% NA_character_,
+    axis_domain = NA_character_,
     n_points_min = NA_integer_,
     n_channels = 0L,
     n_samples = nrow(data),
@@ -1690,6 +1903,13 @@ summary.measure_applicability_tbl <- function(object, ...) {
     }
     out$ndim <- "1d"
     out$n_channels <- length(m_cols)
+    for (col in m_cols) {
+      col_dom <- .app_axis_domain_from_attr(data[[col]])
+      if (!is.na(col_dom)) {
+        out$axis_domain <- col_dom
+        break
+      }
+    }
     m_infos <- lapply(
       m_cols,
       function(col) {
@@ -1754,6 +1974,9 @@ summary.measure_applicability_tbl <- function(object, ...) {
   has_long_val <- any(lower_names %in% long_val_hints)
 
   if (length(spectral_cols) >= 2L) {
+    out$axis_domain <- .app_classify_axis_domain(
+      col_types = col_info$type[col_info$type != "other"]
+    )
     extra_feats <- setdiff(scalar_feats, spectral_cols)
     out$data_formats <- if (length(extra_feats) > 0L) {
       c("tabular_wide", "tabular_features")
@@ -1769,6 +1992,8 @@ summary.measure_applicability_tbl <- function(object, ...) {
     out$all_positive <- length(finite_vals) > 0L && all(finite_vals > 0)
     out$min_value <- .app_safe_min(finite_vals)
   } else if (has_long_loc && has_long_val) {
+    loc_hits <- names(data)[lower_names %in% long_loc_hints]
+    out$axis_domain <- .app_classify_axis_domain(axis_names = loc_hits)
     out$data_formats <- "tabular_long"
     out$ndim <- "1d"
     out$n_channels <- 1L
@@ -2049,6 +2274,34 @@ summary.measure_applicability_tbl <- function(object, ...) {
         "."
       ),
       deciding_declaration = "input_structure.ndim"
+    ))
+  }
+
+  # 3b. Excluded physical axis domains (e.g., no time warping on FT frequency axes)
+  excl_domains <- inp$excluded_axis_domains %||% character()
+  if (
+    length(excl_domains) > 0L &&
+      !is.na(profile$axis_domain) &&
+      profile$axis_domain %in% excl_domains
+  ) {
+    reason <- if (identical(profile$axis_domain, "ft_frequency")) {
+      paste0(
+        "Step is not applicable to Fourier-transform frequency-domain axes ",
+        "(ppm, Hz, cm^-1): nonlinear warping distorts J-couplings, Lorentzian ",
+        "lineshapes, and quantitative integrals. Use rigid chemical-shift ",
+        "referencing (measure_reference_nmr() or step_measure_align_shift()) instead."
+      )
+    } else {
+      paste0(
+        "Step excludes axis_domain '",
+        profile$axis_domain,
+        "'."
+      )
+    }
+    return(list(
+      status = "not_applicable",
+      reason = reason,
+      deciding_declaration = "input_structure.excluded_axis_domains"
     ))
   }
 

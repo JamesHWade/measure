@@ -550,3 +550,283 @@ test_that("measure_process_nmr_fid warns explicitly on digital-filter skip, unph
     expect_true(all(is.na(res_dc$record$curves$.source_rows[[1L]])))
   }
 })
+
+test_that("exact_phase digital filter, causal first-point scaling, and arPLS/poly_robust baselines recover exact shifts, J-couplings, and integrals", {
+  # Synthetic multi-spin 400 MHz 1H FID with fractional Bruker group delay (67.35 pts):
+  # - Doublet at 8.000 ppm (J = 7.80 Hz, 1H)
+  # - Triplet at 2.300 ppm (J = 6.90 Hz, 2H)
+  # - Singlet at 1.250 ppm (3H)
+  # - Residual CHCl3 lock peak at 7.295 ppm (unreferenced offset +0.035 ppm -> true 7.260)
+  n_pts <- 8192L
+  sw_hz <- 4800.0
+  bf1 <- 400.0
+  center_ppm <- 5.0
+  sfo1 <- bf1 + center_ppm * bf1 / 1e6
+  gd <- 67.35
+  t_all <- (seq.int(0L, n_pts - 1L) - gd) / sw_hz
+
+  offset_ppm <- 0.035
+  lines_ppm <- c(
+    8.000 + offset_ppm + 3.90 / bf1,
+    8.000 + offset_ppm - 3.90 / bf1,
+    7.260 + offset_ppm,
+    2.300 + offset_ppm + 6.90 / bf1,
+    2.300 + offset_ppm,
+    2.300 + offset_ppm - 6.90 / bf1,
+    1.250 + offset_ppm
+  )
+  amps <- c(0.5, 0.5, 0.25, 0.5, 1.0, 0.5, 3.0)
+  r2 <- 2.5
+  fid <- complex(length.out = n_pts)
+  causal <- t_all >= 0
+  for (j in seq_along(lines_ppm)) {
+    fj <- (lines_ppm[j] - center_ppm) * bf1
+    fid[causal] <- fid[causal] +
+      amps[j] * exp((-r2 + 2i * pi * fj) * t_all[causal])
+  }
+
+  t_grid <- seq.int(0L, n_pts - 1L) / sw_hz
+  synth_rec <- measure_record(
+    samples = tibble::tibble(sample_id = "synth-1h"),
+    injections = tibble::tibble(
+      injection_id = "inj-1",
+      sample_id = "synth-1h"
+    ),
+    channels = tibble::tibble(channel_id = c("1h-fid-real", "1h-fid-imag")),
+    curves = tibble::tibble(
+      curve_id = c("c-re", "c-im"),
+      injection_id = c("inj-1", "inj-1"),
+      channel_id = c("1h-fid-real", "1h-fid-imag"),
+      axis_name = c("acquisition_time", "acquisition_time"),
+      axis_unit = c("s", "s"),
+      .measures = list(
+        new_measure_tbl(t_grid, Re(fid)),
+        new_measure_tbl(t_grid, Im(fid))
+      )
+    )
+  )
+  synth_acqus <- structure(
+    list(
+      title = "synthetic_fractional_grpdly",
+      nucleus = "1H",
+      solvent = "CDCl3",
+      pulprog = "zg30",
+      sfo1_mhz = sfo1,
+      bf1_mhz = bf1,
+      o1_hz = (sfo1 - bf1) * 1e6,
+      sw_ppm = sw_hz / bf1,
+      sw_hz = sw_hz,
+      td = 2L * n_pts,
+      n_complex = n_pts,
+      dwell_s = 1 / sw_hz,
+      decim = NA_integer_,
+      dspfvs = NA_integer_,
+      grpdly = gd,
+      bytorda = 0L,
+      dtypa = 2L,
+      ns = 1L,
+      rg = 1,
+      te_k = 298,
+      acqus_sha256 = "synthetic",
+      acqus_path = "",
+      raw_params = tibble::tibble(key = character(), value = character())
+    ),
+    class = "measure_bruker_acqus"
+  )
+
+  # Exact fractional phase compensation requires zero manual ph1 adjustment
+  for (bm in c("arpls", "poly_robust")) {
+    res <- measure_process_nmr_fid(
+      synth_rec,
+      acqus = synth_acqus,
+      digital_filter_method = "exact_phase",
+      first_point_scale = 0.5,
+      window = "none",
+      zf_size = 32768L,
+      phase_method = "manual",
+      ph0 = 0,
+      ph1 = 0,
+      baseline_method = bm
+    )
+    expect_equal(res$decisions$digital_filter_method, "exact_phase")
+    expect_equal(res$decisions$first_point_scale, 0.5)
+    expect_equal(
+      res$decisions$fractional_time_offset_pts,
+      0.65,
+      tolerance = 1e-9
+    )
+    expect_equal(res$decisions$baseline_method, bm)
+
+    # Pure absorption lineshape without any manual ph1
+    expect_lt(
+      abs(min(res$spectrum$value)) / max(res$spectrum$value),
+      0.01
+    )
+
+    # Rigid referencing on residual CDCl3 lock peak recovers exact 0.035 ppm offset
+    ref <- measure_reference_nmr(res, solvent = "CDCl3")
+    ref_info <- attr(ref, "reference_info")
+    expect_equal(ref_info$shift_ppm, -0.035, tolerance = 1e-4)
+    expect_equal(
+      ref$decisions$reference_shift_ppm,
+      -0.035,
+      tolerance = 1e-4
+    )
+
+    # Extract multiplets in Hz space (excluding CDCl3 solvent peak)
+    mult <- measure_nmr_extract_multiplets(
+      ref,
+      exclude_intervals = "auto",
+      reference_protons = 6
+    )
+    expect_equal(nrow(mult), 3L)
+    expect_equal(mult$center_ppm, c(8.000, 2.300, 1.250), tolerance = 1e-3)
+    expect_equal(mult$multiplicity, c("d", "t", "s"))
+    expect_equal(mult$j_hz[[1L]], 7.80, tolerance = 0.08)
+    expect_equal(mult$j_hz[[2L]], 6.90, tolerance = 0.08)
+    expect_equal(mult$rel_integral, c(1.0, 2.0, 3.0), tolerance = 0.06)
+  }
+})
+
+test_that("rigid FT-NMR referencing preserves J-couplings and integrals while nonlinear COW time warping distorts them", {
+  # Two 400 MHz 1H spectra of the same doublet (J = 8.0 Hz) + singlet,
+  # where sample 2 has a 0.15 ppm calibration shift plus a nearby solvent peak
+  freq <- 400.0
+  ppm <- seq(9.0, 0.0, length.out = 2000L)
+  lor <- function(x, x0, hwhm = 0.004) {
+    1 / (1 + ((x - x0) / hwhm)^2)
+  }
+  make_spec <- function(shift, peak2_shift = shift) {
+    # Doublet at 7.50 +/- 4.0/400 (J = 8.0 Hz) + singlet at 2.00 + extra shifted peak at 5.0
+    0.5 *
+      lor(ppm, 7.50 + shift + 4.0 / freq) +
+      0.5 * lor(ppm, 7.50 + shift - 4.0 / freq) +
+      1.5 * lor(ppm, 2.00 + peak2_shift)
+  }
+  s_ref <- make_spec(0.0, 0.0)
+  s_shifted <- make_spec(0.15, 0.05)
+
+  # 1. Rigid referencing preserves doublet J-coupling identically
+  tbl_shifted <- new_measure_tbl(ppm, s_shifted)
+  m_before <- measure_nmr_extract_multiplets(
+    tbl_shifted,
+    frequency_mhz = freq,
+    snr_threshold = 5
+  )
+  tbl_rigid <- measure_reference_nmr(tbl_shifted, shift_ppm = -0.15)
+  m_after_rigid <- measure_nmr_extract_multiplets(
+    tbl_rigid,
+    frequency_mhz = freq,
+    snr_threshold = 5
+  )
+  expect_equal(m_before$j_hz[[1L]], 8.00, tolerance = 0.15)
+  expect_equal(m_after_rigid$j_hz[[1L]], m_before$j_hz[[1L]], tolerance = 1e-9)
+  expect_equal(m_after_rigid$area[[1L]], m_before$area[[1L]], tolerance = 1e-9)
+
+  # 2. Nonlinear time warping (COW) emits FT warning and distorts the doublet J / area
+  df_ft <- tibble::tibble(
+    id = c("ref", "shifted"),
+    .measures = new_measure_list(list(
+      new_measure_tbl(ppm, s_ref),
+      new_measure_tbl(ppm, s_shifted)
+    ))
+  )
+  expect_warning(
+    rec_cow <- recipes::recipe(~., data = df_ft) |>
+      recipes::update_role(id, new_role = "id") |>
+      step_measure_align_cow(
+        reference = "first",
+        segment_length = 40L,
+        slack = 5L
+      ) |>
+      recipes::prep(),
+    class = "measure_ft_warping_warning"
+  )
+  baked_cow <- recipes::bake(rec_cow, new_data = NULL)
+  m_cow <- measure_nmr_extract_multiplets(
+    baked_cow$.measures[[2L]],
+    frequency_mhz = freq,
+    snr_threshold = 5
+  )
+  # COW either collapses/distorts the doublet or corrupts its J/area relative to ground truth
+  j_err_cow <- if (nrow(m_cow) >= 1L && length(m_cow$j_hz[[1L]]) == 1L) {
+    abs(m_cow$j_hz[[1L]] - 8.0)
+  } else {
+    Inf
+  }
+  area_ratio_cow <- if (nrow(m_cow) >= 2L) {
+    abs(
+      m_cow$area[[1L]] /
+        m_cow$area[[2L]] -
+        m_before$area[[1L]] / m_before$area[[2L]]
+    )
+  } else {
+    Inf
+  }
+  expect_true(j_err_cow > 0.2 || area_ratio_cow > 0.05)
+})
+
+test_that("measure_reference_nmr and measure_nmr_extract_multiplets work on bundled Bruker Aspirin 1H FID", {
+  fid_dir <- system.file("extdata", "aspirin-bruker-1h", package = "measure")
+  skip_if_not(
+    dir.exists(fid_dir),
+    "Bundled Bruker Aspirin FID fixture not available"
+  )
+
+  raw_rec <- measure_read_bruker_fid(
+    fid_dir,
+    sample_id = "aspirin-01",
+    injection_id = "scan-01",
+    channel_id = "1h-fid",
+    source_id = "bruker-aspirin"
+  )
+  res <- measure_process_nmr_fid(
+    raw_rec,
+    acqus = fid_dir,
+    digital_filter_method = "exact_phase",
+    first_point_scale = 0.5,
+    window = "exponential",
+    lb_hz = 0.3,
+    zf_size = 32768L,
+    phase_method = "auto",
+    baseline_method = "arpls"
+  )
+  mult <- measure_nmr_extract_multiplets(
+    res,
+    exclude_intervals = list(
+      list(lo_ppm = -0.2, hi_ppm = 0.2, label = "TMS")
+    ),
+    min_relative_height = 0.03,
+    reference_protons = 7
+  )
+  # Aspirin 1H has 4 aromatic resonances (~8.03, 7.53, 7.28, 7.08 ppm) and acetyl CH3 (~2.29 ppm)
+  expect_gte(nrow(mult), 5L)
+  expect_true(any(abs(mult$center_ppm - 8.03) < 0.05))
+  expect_true(any(abs(mult$center_ppm - 2.29) < 0.05))
+  expect_s3_class(measure_nmr_solvent_shifts(), "tbl_df")
+  expect_true("CDCl3" %in% measure_nmr_solvent_shifts()$solvent)
+
+  # Rigid referencing must preserve valid measure_record / measure_list invariants
+  # and remain compatible with measure_applicable_steps() (blocking DTW/PTW/COW)
+  ref <- measure_reference_nmr(res, shift_ppm = 0.02)
+  expect_s3_class(ref$record$curves$.measures, "measure_list")
+  expect_no_error(validate_measure_record(ref$record))
+  ref_rec <- measure_reference_nmr(res$record, shift_ppm = 0.02)
+  expect_s3_class(ref_rec$curves$.measures, "measure_list")
+  expect_no_error(validate_measure_record(ref_rec))
+
+  app <- measure_applicable_steps(ref)
+  warp_rows <- app[
+    app$step_name %in%
+      c(
+        "step_measure_align_dtw",
+        "step_measure_align_ptw",
+        "step_measure_align_cow"
+      ),
+  ]
+  expect_equal(nrow(warp_rows), 3L)
+  expect_true(all(warp_rows$status == "not_applicable"))
+  expect_true(all(
+    warp_rows$deciding_declaration == "input_structure.excluded_axis_domains"
+  ))
+})

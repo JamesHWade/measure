@@ -8,6 +8,7 @@ measure_step_applicability(
   data_format = "measure_list",
   ndim = "1d",
   axis_spacing = c("any", "regular"),
+  excluded_axis_domains = character(),
   min_points = 1L,
   min_channels = 1L,
   min_samples = 1L,
@@ -31,6 +32,14 @@ subset of \code{"tabular_wide"}, \code{"tabular_long"}, \code{"tabular_features"
 subset of \code{c("1d", "nd")}.}
 
 \item{axis_spacing}{Required coordinate spacing: \code{"any"} or \code{"regular"}.}
+
+\item{excluded_axis_domains}{Optional character vector of axis domains for
+which the step is physically inapplicable (subset of \code{"ft_frequency"},
+\code{"time_domain"}, \code{"chromatographic"}, \code{"wavelength"}, \code{"mass_charge"},
+\code{"other"}). For example, nonlinear time-warping steps declare
+\code{excluded_axis_domains = "ft_frequency"} because warping a Fourier-transform
+frequency axis (\code{ppm}, \code{Hz}, \code{cm^-1}) distorts scalar couplings,
+lineshapes, and quantitative integrals.}
 
 \item{min_points}{Positive integer minimum number of observed points per
 measurement.}
