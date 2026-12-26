@@ -446,7 +446,7 @@ bake.step_measure_align_icoshift <- function(object, new_data, ...) {
       co_shift = object$co_shift,
       fill = object$fill
     )
-    new_data[[col]] <- new_measure_list(aligned)
+    new_data[[col]] <- .measure_operation_result(new_data[[col]], aligned)
   }
   tibble::as_tibble(new_data)
 }

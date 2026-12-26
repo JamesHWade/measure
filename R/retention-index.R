@@ -204,12 +204,25 @@ measure_retention_index <- function(
       "{.arg standards} must contain either a {.field carbon} or {.field index} column."
     )
   }
-  idx_vals <- if (has_index) {
-    as.numeric(standards$index)
-  } else {
-    100 * as.numeric(standards$carbon)
+  idx_col <- if (has_index) "index" else "carbon"
+  raw_idx <- standards[[idx_col]]
+  raw_loc <- standards$location
+  if (is.factor(raw_idx) || !is.numeric(raw_idx)) {
+    cli::cli_abort(
+      "Standard column {.field {idx_col}} must be numeric (factors are not allowed)."
+    )
   }
-  loc_vals <- as.numeric(standards$location)
+  if (is.factor(raw_loc) || !is.numeric(raw_loc)) {
+    cli::cli_abort(
+      "Standard column {.field location} must be numeric (factors are not allowed)."
+    )
+  }
+  idx_vals <- if (has_index) {
+    as.numeric(raw_idx)
+  } else {
+    100 * as.numeric(raw_idx)
+  }
+  loc_vals <- as.numeric(raw_loc)
   if (!all(is.finite(loc_vals)) || !all(is.finite(idx_vals))) {
     cli::cli_abort("All standard locations and indices must be finite numbers.")
   }
