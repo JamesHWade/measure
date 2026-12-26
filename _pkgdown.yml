@@ -293,6 +293,7 @@ reference:
   - step_measure_align_dtw
   - step_measure_align_ptw
   - step_measure_align_cow
+  - step_measure_align_icoshift
 - title: Quality Control
   desc: Quality metrics and data cleaning
   contents:
@@ -417,6 +418,8 @@ reference:
   - measure_retention_width_fit
   - measure_predict_separation
   - measure_retention_track
+  - measure_retention_index
+  - step_measure_retention_index
   - measure_separation_objectives
   - is_measure_separation_objectives
 - title: Precision & Accuracy
