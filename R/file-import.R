@@ -628,29 +628,32 @@ measure_read_chromatogram <- function(
       part <- x[keys %in% key, , drop = FALSE]
       kept <- setdiff(names(attributes(x)), names(attributes(part)))
       attributes(part)[kept] <- attributes(x)[kept]
-      traces <- .vendor_table(part, name, wavelength)
-      if (!.vendor_has_wavelengths(part)) {
-        return(traces)
-      }
-      lapply(traces, function(trace) {
-        trace$channel_id <- paste(key, trace$channel_id, sep = "_")
-        trace$label <- paste(key, trace$label)
-        trace
-      })
+      .vendor_table(part, name, wavelength)
     })
     return(unlist(split, recursive = FALSE))
   }
+  detector <- if (length(keys) > 0L) .vendor_text(keys[1L]) else NA_character_
   if (.vendor_has_wavelengths(x)) {
     recorded <- unique(as.numeric(x$lambda))
     if (is.null(wavelength) && length(recorded) == 1L) {
       # Name the channel after it, so that runs at other wavelengths differ.
       wavelength <- recorded
     }
-    return(.vendor_wavelengths(x, wavelength))
+    traces <- .vendor_wavelengths(x, wavelength)
+    if (is.na(detector)) {
+      return(traces)
+    }
+    # Keep the detector in the name even when it is the only one, so that two
+    # detectors at one wavelength never share a channel.
+    return(lapply(traces, function(trace) {
+      trace$channel_id <- paste(detector, trace$channel_id, sep = "_")
+      trace$label <- paste(detector, trace$label)
+      trace
+    }))
   }
-  if (length(keys) > 0L && !is.na(.vendor_text(keys[1L]))) {
+  if (!is.na(detector)) {
     # One named detector keeps its name, so it lines up with other runs.
-    name <- keys[1L]
+    name <- detector
   }
   list(.vendor_trace(x, name, x))
 }
@@ -730,7 +733,7 @@ measure_read_chromatogram <- function(
   # several. Use the detector file every time, so that runs line up.
   if (dir.exists(path) && length(traces) == 1L) {
     file <- traces[[1L]]$source_file
-    if (!is.na(file) && !startsWith(channel_id, "uv")) {
+    if (!is.na(file) && !grepl("(^|_)uv[0-9.]+$", channel_id)) {
       channel_id <- .file_stem(file)
     }
   }

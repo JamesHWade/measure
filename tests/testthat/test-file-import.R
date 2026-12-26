@@ -415,3 +415,18 @@ test_that("a damaged axis value after the first reading is an error", {
     "Line 3 has \"BAD\""
   )
 })
+
+test_that("a single detector keeps its name beside its wavelength", {
+  ids <- function(channel) {
+    table <- data.frame(rt = 1:3, intensity = 1:3, lambda = 280)
+    table$channel <- rep(channel, 3)
+    vapply(
+      .vendor_table(table, "signal", NULL),
+      function(x) x$channel_id,
+      character(1)
+    )
+  }
+  expect_equal(ids("A"), "A_uv280")
+  expect_equal(ids("B"), "B_uv280")
+  expect_equal(ids(NA_character_), "uv280")
+})
