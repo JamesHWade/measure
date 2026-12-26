@@ -425,7 +425,8 @@ measure_read_delim <- function(
 #' package and returns a [measure_record()]. A file with several detectors
 #' gives one channel for each.
 #'
-#' Channel IDs are the detector or channel names in the file. Units are those
+#' Channel IDs are the detector or channel names in the file. A wavelength taken
+#' from diode-array data is added to the name, as in `dad_uv280`. Units are those
 #' that chromConverter reports, with `"Minutes"` and `"Seconds"` written as
 #' `"min"` and `"s"`. A unit that is not in the file stays missing.
 #'
@@ -640,6 +641,10 @@ measure_read_chromatogram <- function(
       wavelength <- recorded
     }
     traces <- .vendor_wavelengths(x, wavelength)
+    if (is.na(detector) && nzchar(name) && name != "signal") {
+      # The file or list named the detector instead of a column.
+      detector <- name
+    }
     if (is.na(detector)) {
       return(traces)
     }

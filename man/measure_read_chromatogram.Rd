@@ -40,7 +40,8 @@ package and returns a \code{\link[=measure_record]{measure_record()}}. A file wi
 gives one channel for each.
 }
 \details{
-Channel IDs are the detector or channel names in the file. Units are those
+Channel IDs are the detector or channel names in the file. A wavelength taken
+from diode-array data is added to the name, as in \code{dad_uv280}. Units are those
 that chromConverter reports, with \code{"Minutes"} and \code{"Seconds"} written as
 \code{"min"} and \code{"s"}. A unit that is not in the file stays missing.
 
