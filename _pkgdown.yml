@@ -271,6 +271,11 @@ reference:
   - add_param_jitter
   - assess_deconv_quality
   - check_quality_gates
+- title: 2D DAD/PDA Spectral Purity & Deconvolution
+  desc: Noise-calibrated spectral purity, EFA, and multi-component 2D DAD deconvolution
+  contents:
+  - measure_dad_purity
+  - measure_dad_deconvolve
 - title: Smoothing & Noise Reduction
   desc: Noise reduction and spike removal steps
   contents:
