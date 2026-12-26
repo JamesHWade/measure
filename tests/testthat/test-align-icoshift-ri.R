@@ -105,3 +105,27 @@ test_that("measure_retention_index matches exact Kovats and Van den Dool-Kratz f
   expect_equal(pk$retention_index, c(1100, 1475), tolerance = 1.0)
   expect_equal(pk$ri_bracketed, c(TRUE, TRUE))
 })
+
+test_that("step_measure_align_icoshift rejects overlapping intervals and deduplicates shared boundary points", {
+  df <- tibble::tibble(
+    id = 1L,
+    .measures = new_measure_list(list(new_measure_tbl(
+      seq(0, 10, by = 0.5),
+      rep(1, 21)
+    )))
+  )
+  expect_error(
+    step_measure_align_icoshift(
+      recipes::recipe(~., data = df),
+      intervals = list(c(0, 6), c(4, 10))
+    ),
+    "disjoint"
+  )
+  # Touching intervals share boundary x = 5: must be assigned to only one segment
+  ivs <- .icoshift_resolve_intervals(
+    seq(0, 10, by = 0.5),
+    list(c(5, 10), c(0, 5))
+  )
+  expect_equal(length(ivs), 2L)
+  expect_lt(ivs[[1]][2], ivs[[2]][1])
+})

@@ -61,11 +61,38 @@ ladder (most commonly n-alkanes). Supports both isothermal logarithmic
 Dool-Kratz} retention indices.
 }
 \examples{
+# Illustrative temperature-programmed n-alkane ladder (C8-C16) and three
+# analyte retention times (min); the last analyte (16.0 min) elutes past C16
+# and is therefore flagged as unbracketed (NA) unless extrapolation is enabled.
 alkanes <- data.frame(
   carbon = c(8, 10, 12, 14, 16),
   location = c(3.2, 5.8, 8.9, 12.1, 15.0)
 )
-measure_retention_index(c(4.5, 10.5, 16.0), standards = alkanes, method = "linear")
+analyte_rt <- c(4.5, 10.5, 16.0)
+ri <- measure_retention_index(analyte_rt, standards = alkanes, method = "linear")
+
+# Inspect the alkane calibration ladder and where each analyte falls
+plot(
+  alkanes$location,
+  alkanes$carbon * 100,
+  type = "b",
+  pch = 16,
+  xlim = c(2.5, 16.5),
+  ylim = c(750, 1700),
+  xlab = "Retention time (min)",
+  ylab = "Retention index (IU)",
+  main = "Illustrative n-alkane ladder and Van den Dool-Kratz indices"
+)
+points(ri$location[ri$bracketed], ri$retention_index[ri$bracketed], pch = 17, col = "steelblue", cex = 1.3)
+abline(v = ri$location[!ri$bracketed], col = "firebrick", lty = 2)
+legend(
+  "topleft",
+  legend = c("Illustrative n-alkane ladder", "Bracketed analytes", "Unbracketed analyte (NA)"),
+  pch = c(16, 17, NA),
+  lty = c(1, NA, 2),
+  col = c("black", "steelblue", "firebrick"),
+  bty = "n"
+)
 }
 \references{
 Kovats, E. (1958). Gas-chromatographische Charakterisierung organischer

@@ -132,6 +132,18 @@ step_measure_align_icoshift <- function(
         )
       }
     }
+    starts <- vapply(intervals, function(iv) iv[1], numeric(1))
+    ends <- vapply(intervals, function(iv) iv[2], numeric(1))
+    iv_ord <- order(starts, ends)
+    if (length(intervals) > 1L) {
+      for (k in seq.int(2L, length(intervals))) {
+        if (starts[iv_ord[k]] < ends[iv_ord[k - 1L]]) {
+          cli::cli_abort(
+            "Explicit {.arg intervals} must be disjoint (overlapping interiors are not allowed)."
+          )
+        }
+      }
+    }
   } else {
     cli::cli_abort(
       "{.arg intervals} must be a positive integer or a non-empty list of numeric pairs."
@@ -301,11 +313,29 @@ step_measure_align_icoshift_new <- function(
     }
     return(out)
   }
+  starts <- vapply(intervals, function(iv) iv[1], numeric(1))
+  ends <- vapply(intervals, function(iv) iv[2], numeric(1))
+  iv_ord <- order(starts, ends)
+  if (length(intervals) > 1L) {
+    for (k in seq.int(2L, length(intervals))) {
+      if (starts[iv_ord[k]] < ends[iv_ord[k - 1L]]) {
+        cli::cli_abort(
+          "Explicit {.arg intervals} must be disjoint (overlapping interiors are not allowed)."
+        )
+      }
+    }
+  }
+
   out <- list()
-  for (iv in intervals) {
+  prev_end <- 0L
+  for (iv in intervals[iv_ord]) {
     idx <- which(locations >= iv[1] & locations <= iv[2])
+    idx <- idx[idx > prev_end]
     if (length(idx) >= 3L) {
-      out[[length(out) + 1L]] <- c(min(idx), max(idx))
+      lo_i <- min(idx)
+      hi_i <- max(idx)
+      out[[length(out) + 1L]] <- c(lo_i, hi_i)
+      prev_end <- hi_i
     }
   }
   if (length(out) == 0L) {
