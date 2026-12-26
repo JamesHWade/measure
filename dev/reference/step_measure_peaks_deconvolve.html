@@ -99,6 +99,9 @@ peaks to have been detected first using <code><a href="step_measure_peaks_detect
 <span>  quality_threshold <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  store_components <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  smart_init <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  cluster_gap <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  cluster_pad <span class="op">=</span> <span class="fl">0.25</span>,</span>
 <span>  peaks_col <span class="op">=</span> <span class="st">".peaks"</span>,</span>
 <span>  measures_col <span class="op">=</span> <span class="st">".measures"</span>,</span>
 <span>  role <span class="op">=</span> <span class="cn">NA</span>,</span>
@@ -117,10 +120,13 @@ peaks to have been detected first using <code><a href="step_measure_peaks_detect
 
 
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>Peak model to use. Either a character string naming a registered
-model (<code>"gaussian"</code>, <code>"emg"</code>, <code>"bigaussian"</code>, <code>"lorentzian"</code>), or a
-<code>peak_model</code> object created directly. Use <code><a href="peak_models.html">peak_models()</a></code> to see
-all registered models. Default is <code>"gaussian"</code>.</p></dd>
+<dd><p>Peak model to use. Either a single character string naming a
+registered model (<code>"gaussian"</code>, <code>"emg"</code>, <code>"bemg"</code>, <code>"fraser_suzuki"</code>,
+<code>"bigaussian"</code>, <code>"lorentzian"</code>), <code>"auto"</code> (selects the best shape by small-
+sample corrected AICc across <code>"gaussian"</code>, <code>"emg"</code>, <code>"bemg"</code>,
+<code>"fraser_suzuki"</code>, and <code>"bigaussian"</code>), a character vector of candidate
+model names for AICc selection, or a <code>peak_model</code> object created directly.
+Use <code><a href="peak_models.html">peak_models()</a></code> to see all registered models. Default is <code>"gaussian"</code>.</p></dd>
 
 
 <dt id="arg-optimizer">optimizer<a class="anchor" aria-label="anchor" href="#arg-optimizer"></a></dt>
@@ -163,6 +169,26 @@ for subsequent component integration. Default is <code>FALSE</code>.</p></dd>
 <dt id="arg-smart-init">smart_init<a class="anchor" aria-label="anchor" href="#arg-smart-init"></a></dt>
 <dd><p>Logical. If <code>TRUE</code>, use smart initialization based on
 peak properties. Default is <code>TRUE</code>.</p></dd>
+
+
+<dt id="arg-cluster">cluster<a class="anchor" aria-label="anchor" href="#arg-cluster"></a></dt>
+<dd><p>Logical. If <code>TRUE</code>, partition peaks into independent
+overlapping clusters based on their <code>[left_base, right_base]</code> intervals
+and deconvolve each cluster on its local axis window. Recommended for
+multi-peak chromatograms. Default is <code>FALSE</code> for backwards compatibility.</p></dd>
+
+
+<dt id="arg-cluster-gap">cluster_gap<a class="anchor" aria-label="anchor" href="#arg-cluster-gap"></a></dt>
+<dd><p>Non-negative gap tolerance (in axis units) used to merge
+nearby peaks into the same cluster when <code>cluster = TRUE</code>. Default is <code>0</code>
+(merge touching or overlapping intervals).</p></dd>
+
+
+<dt id="arg-cluster-pad">cluster_pad<a class="anchor" aria-label="anchor" href="#arg-cluster-pad"></a></dt>
+<dd><p>Non-negative padding fraction of each cluster's width
+added on both sides of the local fitting window when <code>cluster = TRUE</code>.
+Default is <code>0.25</code>.
+<code><a href="peak_min_height.html">peak_fit_r_squared()</a></code>.</p></dd>
 
 
 <dt id="arg-peaks-col">peaks_col<a class="anchor" aria-label="anchor" href="#arg-peaks-col"></a></dt>
@@ -236,11 +262,13 @@ each component over this interval without adding a physical baseline.</p>
     <div class="dont-index"><p><code><a href="optimize_deconvolution.html">optimize_deconvolution()</a></code>, <code><a href="assess_deconv_quality.html">assess_deconv_quality()</a></code>,
 <code><a href="peak_models.html">peak_models()</a></code>, <code><a href="gaussian_peak_model.html">gaussian_peak_model()</a></code></p>
 <p>Other peak-operations:
+<code><a href="measure_peak_sst.html">measure_peak_sst()</a></code>,
 <code><a href="step_measure_peaks_detect.html">step_measure_peaks_detect()</a></code>,
 <code><a href="step_measure_peaks_filter.html">step_measure_peaks_filter()</a></code>,
 <code><a href="step_measure_peaks_integrate.html">step_measure_peaks_integrate()</a></code>,
 <code><a href="step_measure_peaks_properties.html">step_measure_peaks_properties()</a></code>,
-<code><a href="step_measure_peaks_to_table.html">step_measure_peaks_to_table()</a></code></p></div>
+<code><a href="step_measure_peaks_to_table.html">step_measure_peaks_to_table()</a></code>,
+<code><a href="step_measure_retention_index.html">step_measure_retention_index()</a></code></p></div>
     </div>
 
     <div class="section level2">

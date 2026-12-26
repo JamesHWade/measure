@@ -10,6 +10,8 @@ step_measure_peaks_integrate(
   recipe,
   method = c("trapezoid", "simpson"),
   baseline = c("local", "none", "global"),
+  skim = c("none", "tangent", "exponential"),
+  skim_ratio = 10,
   measures = NULL,
   role = NA,
   trained = FALSE,
@@ -33,6 +35,20 @@ step_measure_peaks_integrate(
   Baseline handling. One of `"local"` (linear interpolation between peak
   bases), `"none"` (integrate to zero), or `"global"` (use minimum value
   as baseline).
+
+- skim:
+
+  Rider-peak skimming mode for minor peaks eluting on the tail of a
+  larger parent peak: `"none"` (default), `"tangent"` (straight tangent
+  chord from valley to rider right base), or `"exponential"`
+  (exponential decay matched to the parent peak's trailing tail).
+  Skimmed tail area is credited to the parent peak so total
+  chromatographic area is conserved.
+
+- skim_ratio:
+
+  Minimum parent-to-rider height ratio (greater than 1) required to
+  trigger skimming when `skim != "none"`. Default is `10`.
 
 - measures:
 
@@ -107,11 +123,13 @@ observed signal.
 ## See also
 
 Other peak-operations:
+[`measure_peak_sst()`](https://jameshwade.github.io/measure/dev/reference/measure_peak_sst.md),
 [`step_measure_peaks_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_deconvolve.md),
 [`step_measure_peaks_detect()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_detect.md),
 [`step_measure_peaks_filter()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_filter.md),
 [`step_measure_peaks_properties()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_properties.md),
-[`step_measure_peaks_to_table()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_to_table.md)
+[`step_measure_peaks_to_table()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_to_table.md),
+[`step_measure_retention_index()`](https://jameshwade.github.io/measure/dev/reference/step_measure_retention_index.md)
 
 ## Examples
 

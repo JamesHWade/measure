@@ -89,6 +89,8 @@ that calculates the area under each detected peak.</p>
 <span>  <span class="va">recipe</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"trapezoid"</span>, <span class="st">"simpson"</span><span class="op">)</span>,</span>
 <span>  baseline <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"local"</span>, <span class="st">"none"</span>, <span class="st">"global"</span><span class="op">)</span>,</span>
+<span>  skim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"tangent"</span>, <span class="st">"exponential"</span><span class="op">)</span>,</span>
+<span>  skim_ratio <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  measures <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  role <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  trained <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -114,6 +116,19 @@ that calculates the area under each detected peak.</p>
 <dd><p>Baseline handling. One of <code>"local"</code> (linear interpolation
 between peak bases), <code>"none"</code> (integrate to zero), or <code>"global"</code> (use
 minimum value as baseline).</p></dd>
+
+
+<dt id="arg-skim">skim<a class="anchor" aria-label="anchor" href="#arg-skim"></a></dt>
+<dd><p>Rider-peak skimming mode for minor peaks eluting on the tail of a
+larger parent peak: <code>"none"</code> (default), <code>"tangent"</code> (straight tangent chord
+from valley to rider right base), or <code>"exponential"</code> (exponential decay
+matched to the parent peak's trailing tail). Skimmed tail area is credited
+to the parent peak so total chromatographic area is conserved.</p></dd>
+
+
+<dt id="arg-skim-ratio">skim_ratio<a class="anchor" aria-label="anchor" href="#arg-skim-ratio"></a></dt>
+<dd><p>Minimum parent-to-rider height ratio (greater than 1)
+required to trigger skimming when <code>skim != "none"</code>. Default is <code>10</code>.</p></dd>
 
 
 <dt id="arg-measures">measures<a class="anchor" aria-label="anchor" href="#arg-measures"></a></dt>
@@ -175,11 +190,13 @@ component or the observed signal.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other peak-operations:
+<code><a href="measure_peak_sst.html">measure_peak_sst()</a></code>,
 <code><a href="step_measure_peaks_deconvolve.html">step_measure_peaks_deconvolve()</a></code>,
 <code><a href="step_measure_peaks_detect.html">step_measure_peaks_detect()</a></code>,
 <code><a href="step_measure_peaks_filter.html">step_measure_peaks_filter()</a></code>,
 <code><a href="step_measure_peaks_properties.html">step_measure_peaks_properties()</a></code>,
-<code><a href="step_measure_peaks_to_table.html">step_measure_peaks_to_table()</a></code></p></div>
+<code><a href="step_measure_peaks_to_table.html">step_measure_peaks_to_table()</a></code>,
+<code><a href="step_measure_retention_index.html">step_measure_retention_index()</a></code></p></div>
     </div>
 
     <div class="section level2">

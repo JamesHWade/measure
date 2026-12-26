@@ -112,6 +112,7 @@ of Chromatography A, 805, 17-35.
 
 Other measure-align:
 [`step_measure_align_dtw()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_dtw.md),
+[`step_measure_align_icoshift()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_icoshift.md),
 [`step_measure_align_ptw()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_ptw.md),
 [`step_measure_align_reference()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_reference.md),
 [`step_measure_align_shift()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_shift.md)

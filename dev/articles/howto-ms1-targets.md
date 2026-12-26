@@ -67,9 +67,9 @@ copy$record$sources
 ```
 
     ## # A tibble: 1 × 3
-    ##   source_id   source_name          source_sha256                                
-    ##   <chr>       <chr>                <chr>                                        
-    ## 1 shared-copy file3619208949e.mzML e6d2b7cd376e81686680d49b49900244933ac9232dce…
+    ##   source_id   source_name           source_sha256                               
+    ##   <chr>       <chr>                 <chr>                                       
+    ## 1 shared-copy file36452d30ac10.mzML e6d2b7cd376e81686680d49b49900244933ac9232dc…
 
 ``` r
 

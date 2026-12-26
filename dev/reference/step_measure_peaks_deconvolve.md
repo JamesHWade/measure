@@ -19,6 +19,9 @@ step_measure_peaks_deconvolve(
   quality_threshold = 0.8,
   store_components = FALSE,
   smart_init = TRUE,
+  cluster = FALSE,
+  cluster_gap = 0,
+  cluster_pad = 0.25,
   peaks_col = ".peaks",
   measures_col = ".measures",
   role = NA,
@@ -36,9 +39,13 @@ step_measure_peaks_deconvolve(
 
 - model:
 
-  Peak model to use. Either a character string naming a registered model
-  (`"gaussian"`, `"emg"`, `"bigaussian"`, `"lorentzian"`), or a
-  `peak_model` object created directly. Use
+  Peak model to use. Either a single character string naming a
+  registered model (`"gaussian"`, `"emg"`, `"bemg"`, `"fraser_suzuki"`,
+  `"bigaussian"`, `"lorentzian"`), `"auto"` (selects the best shape by
+  small- sample corrected AICc across `"gaussian"`, `"emg"`, `"bemg"`,
+  `"fraser_suzuki"`, and `"bigaussian"`), a character vector of
+  candidate model names for AICc selection, or a `peak_model` object
+  created directly. Use
   [`peak_models()`](https://jameshwade.github.io/measure/dev/reference/peak_models.md)
   to see all registered models. Default is `"gaussian"`.
 
@@ -82,6 +89,27 @@ step_measure_peaks_deconvolve(
 
   Logical. If `TRUE`, use smart initialization based on peak properties.
   Default is `TRUE`.
+
+- cluster:
+
+  Logical. If `TRUE`, partition peaks into independent overlapping
+  clusters based on their `[left_base, right_base]` intervals and
+  deconvolve each cluster on its local axis window. Recommended for
+  multi-peak chromatograms. Default is `FALSE` for backwards
+  compatibility.
+
+- cluster_gap:
+
+  Non-negative gap tolerance (in axis units) used to merge nearby peaks
+  into the same cluster when `cluster = TRUE`. Default is `0` (merge
+  touching or overlapping intervals).
+
+- cluster_pad:
+
+  Non-negative padding fraction of each cluster's width added on both
+  sides of the local fitting window when `cluster = TRUE`. Default is
+  `0.25`.
+  [`peak_fit_r_squared()`](https://jameshwade.github.io/measure/dev/reference/peak_min_height.md).
 
 - peaks_col:
 
@@ -188,11 +216,13 @@ baseline.
 [`gaussian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/gaussian_peak_model.md)
 
 Other peak-operations:
+[`measure_peak_sst()`](https://jameshwade.github.io/measure/dev/reference/measure_peak_sst.md),
 [`step_measure_peaks_detect()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_detect.md),
 [`step_measure_peaks_filter()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_filter.md),
 [`step_measure_peaks_integrate()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_integrate.md),
 [`step_measure_peaks_properties()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_properties.md),
-[`step_measure_peaks_to_table()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_to_table.md)
+[`step_measure_peaks_to_table()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_to_table.md),
+[`step_measure_retention_index()`](https://jameshwade.github.io/measure/dev/reference/step_measure_retention_index.md)
 
 ## Examples
 

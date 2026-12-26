@@ -230,6 +230,10 @@ Core peak shape models for deconvolution
   : Create Gaussian Peak Model
 - [`emg_peak_model()`](https://jameshwade.github.io/measure/dev/reference/emg_peak_model.md)
   : Create EMG Peak Model
+- [`bemg_peak_model()`](https://jameshwade.github.io/measure/dev/reference/bemg_peak_model.md)
+  : Create Bi-Exponentially Modified Gaussian (BEMG) Peak Model
+- [`fraser_suzuki_peak_model()`](https://jameshwade.github.io/measure/dev/reference/fraser_suzuki_peak_model.md)
+  : Create Fraser-Suzuki Skewed Gaussian Peak Model
 - [`bigaussian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/bigaussian_peak_model.md)
   : Create Bi-Gaussian Peak Model
 - [`lorentzian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/lorentzian_peak_model.md)
@@ -249,6 +253,16 @@ Optimization, initialization, and quality assessment helpers
   : Assess Deconvolution Quality
 - [`check_quality_gates()`](https://jameshwade.github.io/measure/dev/reference/check_quality_gates.md)
   : Check if Fit Passes Quality Gates
+
+## 2D DAD/PDA Spectral Purity & Deconvolution
+
+Noise-calibrated spectral purity, EFA, and multi-component 2D DAD
+deconvolution
+
+- [`measure_dad_purity()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_purity.md)
+  : Assess DAD/PDA Chromatographic Spectral Purity and Local Rank (EFA)
+- [`measure_dad_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.md)
+  : 2D DAD/PDA Multi-Component Chromatographic Deconvolution
 
 ## Smoothing & Noise Reduction
 
@@ -281,6 +295,8 @@ Spectral alignment and shift correction
   : Parametric Time Warping Alignment
 - [`step_measure_align_cow()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_cow.md)
   : Correlation Optimized Warping Alignment
+- [`step_measure_align_icoshift()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_icoshift.md)
+  : Interval-Correlated Shifting (icoshift) Alignment
 
 ## Quality Control
 
@@ -599,6 +615,11 @@ objectives
   : Which peaks will be hardest to separate on a new LC gradient?
 - [`measure_retention_track()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_track.md)
   : Prepare one correspondence track for retention-model fitting
+- [`measure_retention_index()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_index.md)
+  : Calculate Chromatographic Retention Indices (Kovats & Van den
+  Dool-Kratz)
+- [`step_measure_retention_index()`](https://jameshwade.github.io/measure/dev/reference/step_measure_retention_index.md)
+  : Annotate Detected Peaks with Retention Indices
 - [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
   [`print(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
   [`summary(`*`<measure_separation_objectives>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md)
@@ -655,6 +676,8 @@ Statistical process control and system suitability
   : Generate Control Chart
 - [`measure_system_suitability()`](https://jameshwade.github.io/measure/dev/reference/measure_system_suitability.md)
   : System Suitability Check
+- [`measure_peak_sst()`](https://jameshwade.github.io/measure/dev/reference/measure_peak_sst.md)
+  : Compute Compendial Chromatographic Peak System Suitability Metrics
 
 ## Method Comparison
 

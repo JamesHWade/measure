@@ -14,6 +14,9 @@ tidy(x, ...)
 # S3 method for class 'measure_carryover'
 tidy(x, ...)
 
+# S3 method for class 'step_measure_align_icoshift'
+tidy(x, ...)
+
 # S3 method for class 'step_measure_align_shift'
 tidy(x, ...)
 
@@ -276,6 +279,9 @@ tidy(x, ...)
 tidy(x, ...)
 
 # S3 method for class 'step_measure_interpolate'
+tidy(x, ...)
+
+# S3 method for class 'step_measure_retention_index'
 tidy(x, ...)
 
 # S3 method for class 'step_measure_savitzky_golay'

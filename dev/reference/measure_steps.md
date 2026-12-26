@@ -67,7 +67,7 @@ A tibble with columns:
 ``` r
 # List all steps
 measure_steps()
-#> # A tibble: 101 × 5
+#> # A tibble: 103 × 5
 #>    step_name                    pack_name category  description        technique
 #>    <chr>                        <chr>     <chr>     <chr>              <chr>    
 #>  1 step_measure_input_long      measure   io        Convert long data… general  
@@ -80,7 +80,7 @@ measure_steps()
 #>  8 step_measure_smooth_gaussian measure   smoothing Gaussian smoothing general  
 #>  9 step_measure_smooth_wavelet  measure   smoothing Wavelet smoothing  general  
 #> 10 step_measure_filter_fourier  measure   smoothing Fourier filtering  general  
-#> # ℹ 91 more rows
+#> # ℹ 93 more rows
 
 # List only baseline correction steps
 measure_steps(categories = "baseline")

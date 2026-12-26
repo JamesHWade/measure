@@ -21,7 +21,9 @@ sides of the peak, providing flexible asymmetry.
 ## See also
 
 Other peak-models:
+[`bemg_peak_model()`](https://jameshwade.github.io/measure/dev/reference/bemg_peak_model.md),
 [`emg_peak_model()`](https://jameshwade.github.io/measure/dev/reference/emg_peak_model.md),
+[`fraser_suzuki_peak_model()`](https://jameshwade.github.io/measure/dev/reference/fraser_suzuki_peak_model.md),
 [`gaussian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/gaussian_peak_model.md),
 [`lorentzian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/lorentzian_peak_model.md)
 
