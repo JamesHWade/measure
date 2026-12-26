@@ -58,7 +58,18 @@ An updated recipe with the new step added.
 
 Parametric Time Warping optimizes polynomial warping coefficients to
 maximize the correlation between each sample and the reference spectrum.
-This corrects for smooth, continuous distortions in the x-axis.
+This corrects for smooth, continuous distortions in chromatographic
+retention time.
+
+**Not for Fourier-transform spectroscopy**: Do not apply nonlinear time
+warping to FT frequency-domain spectra (NMR ppm/Hz, FT-IR
+\\\text{cm}^{-1}\\), where stretching the frequency axis corrupts scalar
+\\J\\-couplings, lineshapes, and quantitative integrals. Use rigid
+referencing
+([`measure_reference_nmr()`](https://jameshwade.github.io/measure/dev/reference/measure_reference_nmr.md)
+or
+[`step_measure_align_shift()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_shift.md))
+instead.
 
 Requires the `ptw` package to be installed.
 

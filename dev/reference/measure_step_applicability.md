@@ -12,6 +12,7 @@ measure_step_applicability(
   data_format = "measure_list",
   ndim = "1d",
   axis_spacing = c("any", "regular"),
+  excluded_axis_domains = character(),
   min_points = 1L,
   min_channels = 1L,
   min_samples = 1L,
@@ -43,6 +44,16 @@ measure_step_applicability(
 - axis_spacing:
 
   Required coordinate spacing: `"any"` or `"regular"`.
+
+- excluded_axis_domains:
+
+  Optional character vector of axis domains for which the step is
+  physically inapplicable (subset of `"ft_frequency"`, `"time_domain"`,
+  `"chromatographic"`, `"wavelength"`, `"mass_charge"`, `"other"`). For
+  example, nonlinear time-warping steps declare
+  `excluded_axis_domains = "ft_frequency"` because warping a
+  Fourier-transform frequency axis (`ppm`, `Hz`, `cm^-1`) distorts
+  scalar couplings, lineshapes, and quantitative integrals.
 
 - min_points:
 
@@ -144,6 +155,9 @@ measure_step_applicability(
 #> 
 #> $input_structure$axis_spacing
 #> [1] "regular"
+#> 
+#> $input_structure$excluded_axis_domains
+#> character(0)
 #> 
 #> $input_structure$min_points
 #> [1] 5

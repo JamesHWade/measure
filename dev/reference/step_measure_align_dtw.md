@@ -80,7 +80,18 @@ This is useful for:
 
 - Correcting non-linear retention time shifts
 
-- Aligning spectra with complex distortions
+**Not for Fourier-transform spectroscopy**: Do not apply nonlinear time
+warping to FT frequency-domain spectra such as NMR (chemical shift in
+ppm / Hz) or FT-IR (wavenumber in \\\text{cm}^{-1}\\). Nonlinear
+stretching or compression of a frequency axis destroys \\B_0\\-invariant
+scalar \\J\\-couplings, distorts Lorentzian lineshapes, and corrupts
+quantitative peak integrals. Use rigid chemical-shift referencing
+([`measure_reference_nmr()`](https://jameshwade.github.io/measure/dev/reference/measure_reference_nmr.md)
+or
+[`step_measure_align_shift()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_shift.md))
+and proper time-domain FID processing
+([`measure_process_nmr_fid()`](https://jameshwade.github.io/measure/dev/reference/measure_process_nmr_fid.md))
+instead.
 
 Requires the `dtw` package to be installed.
 

@@ -155,8 +155,15 @@ non-linear distortions in the x-axis.</p>
 minimizing a distance measure while allowing warping of the time/x-axis.</p>
 <p>This is useful for:</p><ul><li><p>Chromatographic peak alignment</p></li>
 <li><p>Correcting non-linear retention time shifts</p></li>
-<li><p>Aligning spectra with complex distortions</p></li>
-</ul><p>Requires the <code>dtw</code> package to be installed.</p>
+</ul><p><strong>Not for Fourier-transform spectroscopy</strong>: Do not apply nonlinear time
+warping to FT frequency-domain spectra such as NMR (chemical shift in ppm /
+Hz) or FT-IR (wavenumber in \(\text{cm}^{-1}\)). Nonlinear stretching or
+compression of a frequency axis destroys \(B_0\)-invariant scalar
+\(J\)-couplings, distorts Lorentzian lineshapes, and corrupts quantitative
+peak integrals. Use rigid chemical-shift referencing
+(<code><a href="measure_reference_nmr.html">measure_reference_nmr()</a></code> or <code><a href="step_measure_align_shift.html">step_measure_align_shift()</a></code>) and proper
+time-domain FID processing (<code><a href="measure_process_nmr_fid.html">measure_process_nmr_fid()</a></code>) instead.</p>
+<p>Requires the <code>dtw</code> package to be installed.</p>
     </div>
     <div class="section level2">
     <h2 id="coordinate-grid">Coordinate grid<a class="anchor" aria-label="anchor" href="#coordinate-grid"></a></h2>

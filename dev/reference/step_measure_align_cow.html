@@ -159,7 +159,14 @@ maximizes correlation with the reference spectrum.</p>
 allow more local corrections but increase computation.</p></li>
 <li><p><code>slack</code>: Controls how much each segment can stretch or compress.
 Larger values allow more flexibility but may introduce artifacts.</p></li>
-</ul><p>This is a pure R implementation based on Nielsen et al. (1998).</p>
+</ul><p>This is a pure R implementation based on Nielsen et al. (1998), designed
+for chromatographic profiles.</p>
+<p><strong>Not for Fourier-transform spectroscopy</strong>: Do not apply piecewise-linear
+time warping to FT frequency-domain spectra (NMR ppm/Hz, FT-IR
+\(\text{cm}^{-1}\)). Segment stretching/compression alters inter-line
+frequency differences (\(J\)-couplings in Hz), distorts Lorentzian
+lineshapes, and biases quantitative integrals. Use rigid referencing
+(<code><a href="measure_reference_nmr.html">measure_reference_nmr()</a></code> or <code><a href="step_measure_align_shift.html">step_measure_align_shift()</a></code>) instead.</p>
     </div>
     <div class="section level2">
     <h2 id="coordinate-grid">Coordinate grid<a class="anchor" aria-label="anchor" href="#coordinate-grid"></a></h2>

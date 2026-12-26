@@ -152,13 +152,13 @@ res_auto
 #> <measure_nmr_fid_result>
 #>   Nucleus: 1H | Solvent: CDCl3 | Points: 32768 (15.478 to -0.479 ppm)
 #>   Phase: auto (ph0=-45.30 deg, ph1=-59.29 deg) | Window: exponential (lb=0.3 Hz)
-#>   Decision SHA-256: b204b1e48f017af3fdce4798810872e184d0634b9fcd26d9fcc94183076605f1
+#>   Decision SHA-256: 3e4b671256878268d61d65f3247e17be0ca6f0c860c03a6c84f8185ccca07839
 tidy(res_auto)
 #> # A tibble: 7 × 3
 #>   step_order stage                      summary                                 
 #>        <int> <chr>                      <chr>                                   
-#> 1          1 digital_filter_removal     remove=TRUE, grpdly=61.0000 (dsp_table_…
-#> 2          2 apodization                window=exponential, lb_hz=0.3           
+#> 1          1 digital_filter_removal     remove=TRUE, method=bruker_fsh, grpdly=…
+#> 2          2 apodization                window=exponential, lb_hz=0.3, first_po…
 #> 3          3 zero_filling               zf_size=32768 (from 8129 post-filter co…
 #> 4          4 fft_and_axis_calibration   SFO1=300.132251 MHz, BF1=300.130000 MHz…
 #> 5          5 phase_correction           method=auto, ph0=-45.3033 deg, ph1=-59.…
@@ -271,9 +271,9 @@ tibble::tibble(
 #> # A tibble: 3 × 4
 #>   run                            ph0_deg ph1_deg decision_sha256
 #>   <chr>                            <dbl>   <dbl> <chr>          
-#> 1 Auto phase                       -45.3   -59.3 b204b1e48f01   
-#> 2 Manual replay (nmrglue oracle)   -44.7   -60.0 597ae31c2de3   
-#> 3 Manual override (+20 deg ph0)    -24.7   -60.0 339a9491cabb
+#> 1 Auto phase                       -45.3   -59.3 3e4b67125687   
+#> 2 Manual replay (nmrglue oracle)   -44.7   -60.0 a7a907080798   
+#> 3 Manual override (+20 deg ph0)    -24.7   -60.0 5e39166c0f84
 ```
 
 ``` r

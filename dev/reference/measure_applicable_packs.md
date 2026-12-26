@@ -11,6 +11,7 @@ measure_applicable_packs(
   data,
   roles = NULL,
   axis_spacing = NULL,
+  axis_domain = NULL,
   check_packages = TRUE
 )
 ```
@@ -45,6 +46,15 @@ measure_applicable_packs(
   `"irregular"`). When `NULL`, determined via
   [`measure_axis_info()`](https://jameshwade.github.io/measure/dev/reference/measure_axis_info.md)
   for ingested measurements or left undetermined for raw tabular inputs.
+
+- axis_domain:
+
+  Optional explicit axis physical domain declaration (one of
+  `"ft_frequency"`, `"time_domain"`, `"chromatographic"`,
+  `"wavelength"`, `"mass_charge"`, or `"other"`). When `NULL`, inferred
+  from explicit metadata (`axis_unit`/`axis_name` on `measure_record`,
+  recipe location column names, or wide spectral column prefixes)
+  without guessing from raw numeric ranges.
 
 - check_packages:
 

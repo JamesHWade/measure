@@ -175,6 +175,8 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_projections.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_slice.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_spec.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_nmr_extract_multiplets.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_nmr_solvent_shifts.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_pack_applicability.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_packs.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_parser.html</loc></url>
@@ -196,6 +198,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record_curves.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record_from_long.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_reference_nmr.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_repeatability.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_report_sections.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_reproducibility.html</loc></url>

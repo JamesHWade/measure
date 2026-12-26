@@ -92,6 +92,7 @@ and maturity of a recipe step registered via <code><a href="register_measure_ste
 <span>  data_format <span class="op">=</span> <span class="st">"measure_list"</span>,</span>
 <span>  ndim <span class="op">=</span> <span class="st">"1d"</span>,</span>
 <span>  axis_spacing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"any"</span>, <span class="st">"regular"</span><span class="op">)</span>,</span>
+<span>  excluded_axis_domains <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  min_points <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  min_channels <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  min_samples <span class="op">=</span> <span class="fl">1L</span>,</span>
@@ -124,6 +125,16 @@ subset of <code>c("1d", "nd")</code>.</p></dd>
 
 <dt id="arg-axis-spacing">axis_spacing<a class="anchor" aria-label="anchor" href="#arg-axis-spacing"></a></dt>
 <dd><p>Required coordinate spacing: <code>"any"</code> or <code>"regular"</code>.</p></dd>
+
+
+<dt id="arg-excluded-axis-domains">excluded_axis_domains<a class="anchor" aria-label="anchor" href="#arg-excluded-axis-domains"></a></dt>
+<dd><p>Optional character vector of axis domains for
+which the step is physically inapplicable (subset of <code>"ft_frequency"</code>,
+<code>"time_domain"</code>, <code>"chromatographic"</code>, <code>"wavelength"</code>, <code>"mass_charge"</code>,
+<code>"other"</code>). For example, nonlinear time-warping steps declare
+<code>excluded_axis_domains = "ft_frequency"</code> because warping a Fourier-transform
+frequency axis (<code>ppm</code>, <code>Hz</code>, <code>cm^-1</code>) distorts scalar couplings,
+lineshapes, and quantitative integrals.</p></dd>
 
 
 <dt id="arg-min-points">min_points<a class="anchor" aria-label="anchor" href="#arg-min-points"></a></dt>
@@ -224,6 +235,9 @@ a given dataset without ranking methods or claiming scientific superiority.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $input_structure$axis_spacing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "regular"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $input_structure$excluded_axis_domains</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> character(0)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $input_structure$min_points</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 5</span>

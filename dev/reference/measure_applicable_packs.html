@@ -92,6 +92,7 @@ declaration) against <code>data</code>.</p>
 <span>  <span class="va">data</span>,</span>
 <span>  roles <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  axis_spacing <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  axis_domain <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  check_packages <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -122,6 +123,15 @@ require them).</p></dd>
 <dd><p>Optional explicit axis spacing declaration (<code>"regular"</code>
 or <code>"irregular"</code>). When <code>NULL</code>, determined via <code><a href="measure_axis_info.html">measure_axis_info()</a></code> for
 ingested measurements or left undetermined for raw tabular inputs.</p></dd>
+
+
+<dt id="arg-axis-domain">axis_domain<a class="anchor" aria-label="anchor" href="#arg-axis-domain"></a></dt>
+<dd><p>Optional explicit axis physical domain declaration
+(one of <code>"ft_frequency"</code>, <code>"time_domain"</code>, <code>"chromatographic"</code>,
+<code>"wavelength"</code>, <code>"mass_charge"</code>, or <code>"other"</code>). When <code>NULL</code>, inferred from
+explicit metadata (<code>axis_unit</code>/<code>axis_name</code> on <code>measure_record</code>, recipe
+location column names, or wide spectral column prefixes) without guessing
+from raw numeric ranges.</p></dd>
 
 
 <dt id="arg-check-packages">check_packages<a class="anchor" aria-label="anchor" href="#arg-check-packages"></a></dt>

@@ -104,8 +104,10 @@ optional baseline correction, and chemical-shift referencing.</p>
 <span>  <span class="va">record</span>,</span>
 <span>  <span class="va">acqus</span>,</span>
 <span>  remove_digital_filter <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  digital_filter_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bruker_fsh"</span>, <span class="st">"exact_phase"</span><span class="op">)</span>,</span>
 <span>  truncate_grpdly <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  grpdly <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  first_point_scale <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"exponential"</span>, <span class="st">"gaussian"</span>, <span class="st">"sine_bell"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  lb_hz <span class="op">=</span> <span class="fl">0.3</span>,</span>
 <span>  gb <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -115,7 +117,9 @@ optional baseline correction, and chemical-shift referencing.</p>
 <span>  ph0 <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ph1 <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  pivot_ppm <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  baseline_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"median"</span>, <span class="st">"polynomial"</span><span class="op">)</span>,</span>
+<span>  baseline_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"median"</span>, <span class="st">"polynomial"</span>, <span class="st">"poly_robust"</span>, <span class="st">"arpls"</span><span class="op">)</span>,</span>
+<span>  baseline_lambda <span class="op">=</span> <span class="fl">1e+06</span>,</span>
+<span>  baseline_poly_degree <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>  reference_shift_ppm <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  reference_observed_ppm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reference_target_ppm <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -151,14 +155,37 @@ experiment directory.</p></dd>
 digital-filter group delay prior to apodization and FFT.</p></dd>
 
 
+<dt id="arg-digital-filter-method">digital_filter_method<a class="anchor" aria-label="anchor" href="#arg-digital-filter-method"></a></dt>
+<dd><p>Digital-filter group-delay compensation
+strategy:</p><ul><li><p><code>"bruker_fsh"</code> (default): circular frequency-shift + FIR pre-echo
+foldback matching <code>nmrglue.bruker.remove_digital_filter()</code>.</p></li>
+<li><p><code>"exact_phase"</code>: strictly causal integer sample shift
+(<code>ceiling(grpdly)</code>, zero circular wraparound) paired with exact
+post-FFT analytical fractional linear phase correction
+\(\exp(-i 2\pi \delta_t f_k / \mathrm{SW}_h)\), where
+\(\delta_t = \lceil d \rceil - d \in [0, 1)\).</p></li>
+</ul></dd>
+
+
 <dt id="arg-truncate-grpdly">truncate_grpdly<a class="anchor" aria-label="anchor" href="#arg-truncate-grpdly"></a></dt>
 <dd><p>Logical; if <code>TRUE</code> (default), truncate <code>grpdly</code> to
-an integer before frequency-shifting (matches <code>nmrglue.bruker.remove_digital_filter</code>).</p></dd>
+an integer before frequency-shifting when
+<code>digital_filter_method = "bruker_fsh"</code> (matches
+<code>nmrglue.bruker.remove_digital_filter</code>). Ignored by <code>"exact_phase"</code>, which
+always compensates the exact fractional group delay analytically.</p></dd>
 
 
 <dt id="arg-grpdly">grpdly<a class="anchor" aria-label="anchor" href="#arg-grpdly"></a></dt>
 <dd><p>Optional nonnegative numeric override for group delay in
 complex points.</p></dd>
+
+
+<dt id="arg-first-point-scale">first_point_scale<a class="anchor" aria-label="anchor" href="#arg-first-point-scale"></a></dt>
+<dd><p>Multiplicative scaling factor in <code>(0, 1]</code> applied
+to the first complex FID point (<code>t = 0</code>) prior to FFT. Defaults to <code>1</code> for
+compatibility with <code>nmrglue.proc_base.fft()</code>; set to <code>0.5</code> for exact
+causal trapezoidal FT quadrature that eliminates the constant
+\(+\frac{1}{2} s[0]\) DC baseline offset.</p></dd>
 
 
 <dt id="arg-window">window<a class="anchor" aria-label="anchor" href="#arg-window"></a></dt>
@@ -210,8 +237,20 @@ rotates (defaults to the left/downfield edge <code>ppm[1]</code>, matching
 
 <dt id="arg-baseline-method">baseline_method<a class="anchor" aria-label="anchor" href="#arg-baseline-method"></a></dt>
 <dd><p>Post-FFT baseline correction: <code>"none"</code> (default),
-<code>"median"</code> (subtract edge-region median), or <code>"polynomial"</code> (subtract
-linear fit across the outer 5% spectral margins).</p></dd>
+<code>"median"</code> (subtract edge-region median), <code>"polynomial"</code> (subtract linear
+fit across the outer 5% spectral margins), <code>"poly_robust"</code> (iteratively
+sigma-clipped polynomial fit to signal-free baseline regions), or
+<code>"arpls"</code> (asymmetrically reweighted penalized least squares).</p></dd>
+
+
+<dt id="arg-baseline-lambda">baseline_lambda<a class="anchor" aria-label="anchor" href="#arg-baseline-lambda"></a></dt>
+<dd><p>Smoothness parameter passed to arPLS when
+<code>baseline_method = "arpls"</code>. Defaults to <code>1e6</code>.</p></dd>
+
+
+<dt id="arg-baseline-poly-degree">baseline_poly_degree<a class="anchor" aria-label="anchor" href="#arg-baseline-poly-degree"></a></dt>
+<dd><p>Polynomial degree (<code>&gt;= 1</code>) used when
+<code>baseline_method = "poly_robust"</code>. Defaults to <code>3L</code>.</p></dd>
 
 
 <dt id="arg-reference-shift-ppm">reference_shift_ppm<a class="anchor" aria-label="anchor" href="#arg-reference-shift-ppm"></a></dt>
@@ -290,7 +329,7 @@ leaves an auditable record.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;measure_nmr_fid_result&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Nucleus: 1H | Solvent: CDCl3 | Points: 32768 (15.478 to -0.479 ppm)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Phase: auto (ph0=-45.30 deg, ph1=-59.29 deg) | Window: exponential (lb=0.3 Hz)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Decision SHA-256: 8d9900880608b3826d6828b240995180c29fd39ae754a313bf8b1f5e0c6c6865</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Decision SHA-256: 8284796bd7bd250cd16fb721d3276f866358e3abb1d641601e250f4866a479dc</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

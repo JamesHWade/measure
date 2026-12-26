@@ -80,7 +80,19 @@ Key parameters:
 - `slack`: Controls how much each segment can stretch or compress.
   Larger values allow more flexibility but may introduce artifacts.
 
-This is a pure R implementation based on Nielsen et al. (1998).
+This is a pure R implementation based on Nielsen et al. (1998), designed
+for chromatographic profiles.
+
+**Not for Fourier-transform spectroscopy**: Do not apply
+piecewise-linear time warping to FT frequency-domain spectra (NMR
+ppm/Hz, FT-IR \\\text{cm}^{-1}\\). Segment stretching/compression alters
+inter-line frequency differences (\\J\\-couplings in Hz), distorts
+Lorentzian lineshapes, and biases quantitative integrals. Use rigid
+referencing
+([`measure_reference_nmr()`](https://jameshwade.github.io/measure/dev/reference/measure_reference_nmr.md)
+or
+[`step_measure_align_shift()`](https://jameshwade.github.io/measure/dev/reference/step_measure_align_shift.md))
+instead.
 
 ## Coordinate grid
 

@@ -255,13 +255,13 @@ hashing them into <code>$decision_sha256</code>.</p>
 <span><span class="co">#&gt; &lt;measure_nmr_fid_result&gt;</span></span>
 <span><span class="co">#&gt;   Nucleus: 1H | Solvent: CDCl3 | Points: 32768 (15.478 to -0.479 ppm)</span></span>
 <span><span class="co">#&gt;   Phase: auto (ph0=-45.30 deg, ph1=-59.29 deg) | Window: exponential (lb=0.3 Hz)</span></span>
-<span><span class="co">#&gt;   Decision SHA-256: b204b1e48f017af3fdce4798810872e184d0634b9fcd26d9fcc94183076605f1</span></span>
+<span><span class="co">#&gt;   Decision SHA-256: 3e4b671256878268d61d65f3247e17be0ca6f0c860c03a6c84f8185ccca07839</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">res_auto</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 7 × 3</span></span></span>
 <span><span class="co">#&gt;   step_order stage                      summary                                 </span></span>
 <span><span class="co">#&gt;        <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>          1 digital_filter_removal     remove=TRUE, grpdly=61.0000 (dsp_table_…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>          2 apodization                window=exponential, lb_hz=0.3           </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>          1 digital_filter_removal     remove=TRUE, method=bruker_fsh, grpdly=…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>          2 apodization                window=exponential, lb_hz=0.3, first_po…</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>          3 zero_filling               zf_size=32768 (from 8129 post-filter co…</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>          4 fft_and_axis_calibration   SFO1=300.132251 MHz, BF1=300.130000 MHz…</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span>          5 phase_correction           method=auto, ph0=-45.3033 deg, ph1=-59.…</span></span>
@@ -364,9 +364,9 @@ phase decision.</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
 <span><span class="co">#&gt;   run                            ph0_deg ph1_deg decision_sha256</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Auto phase                       -<span style="color: #BB0000;">45.3</span>   -<span style="color: #BB0000;">59.3</span> b204b1e48f01   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Manual replay (nmrglue oracle)   -<span style="color: #BB0000;">44.7</span>   -<span style="color: #BB0000;">60.0</span> 597ae31c2de3   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Manual override (+20 deg ph0)    -<span style="color: #BB0000;">24.7</span>   -<span style="color: #BB0000;">60.0</span> 339a9491cabb</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Auto phase                       -<span style="color: #BB0000;">45.3</span>   -<span style="color: #BB0000;">59.3</span> 3e4b67125687   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Manual replay (nmrglue oracle)   -<span style="color: #BB0000;">44.7</span>   -<span style="color: #BB0000;">60.0</span> a7a907080798   </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Manual override (+20 deg ph0)    -<span style="color: #BB0000;">24.7</span>   -<span style="color: #BB0000;">60.0</span> 5e39166c0f84</span></span></code></pre></div>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lbl_ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Manual replay ("</span>, <span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">res_manual_ref</span><span class="op">$</span><span class="va">decision_sha256</span>, <span class="fl">1</span>, <span class="fl">8</span><span class="op">)</span>, <span class="st">")"</span><span class="op">)</span></span>
 <span><span class="va">lbl_tilt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"+20 deg ph0 override ("</span>, <span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">res_manual_tilted</span><span class="op">$</span><span class="va">decision_sha256</span>, <span class="fl">1</span>, <span class="fl">8</span><span class="op">)</span>, <span class="st">")"</span><span class="op">)</span></span>

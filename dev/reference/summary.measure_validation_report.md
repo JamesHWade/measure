@@ -46,7 +46,7 @@ summary(report)
 #> 
 #> ── Validation Report Summary ───────────────────────────────────────────────────
 #> Method: Not specified
-#> Date: 2026-12-25
+#> Date: 2026-12-26
 #> 
 #> # A tibble: 1 × 4
 #>   section                 status n_results notes

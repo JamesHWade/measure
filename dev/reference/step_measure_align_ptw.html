@@ -142,7 +142,14 @@ polynomial warping functions to correct for shifts and distortions.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Parametric Time Warping optimizes polynomial warping coefficients to
 maximize the correlation between each sample and the reference spectrum.
-This corrects for smooth, continuous distortions in the x-axis.</p>
+This corrects for smooth, continuous distortions in chromatographic
+retention time.</p>
+<p><strong>Not for Fourier-transform spectroscopy</strong>: Do not apply nonlinear time
+warping to FT frequency-domain spectra (NMR ppm/Hz, FT-IR
+\(\text{cm}^{-1}\)), where stretching the frequency axis corrupts scalar
+\(J\)-couplings, lineshapes, and quantitative integrals. Use rigid
+referencing (<code><a href="measure_reference_nmr.html">measure_reference_nmr()</a></code> or <code><a href="step_measure_align_shift.html">step_measure_align_shift()</a></code>)
+instead.</p>
 <p>Requires the <code>ptw</code> package to be installed.</p>
     </div>
     <div class="section level2">

@@ -18,8 +18,10 @@ measure_process_nmr_fid(
   record,
   acqus,
   remove_digital_filter = TRUE,
+  digital_filter_method = c("bruker_fsh", "exact_phase"),
   truncate_grpdly = TRUE,
   grpdly = NULL,
+  first_point_scale = 1,
   window = c("exponential", "gaussian", "sine_bell", "none"),
   lb_hz = 0.3,
   gb = 0,
@@ -29,7 +31,9 @@ measure_process_nmr_fid(
   ph0 = NULL,
   ph1 = NULL,
   pivot_ppm = NULL,
-  baseline_method = c("none", "median", "polynomial"),
+  baseline_method = c("none", "median", "polynomial", "poly_robust", "arpls"),
+  baseline_lambda = 1e+06,
+  baseline_poly_degree = 3L,
   reference_shift_ppm = 0,
   reference_observed_ppm = NULL,
   reference_target_ppm = NULL,
@@ -63,15 +67,39 @@ tidy(x, ...)
   Logical; if `TRUE` (default), remove the Bruker digital-filter group
   delay prior to apodization and FFT.
 
+- digital_filter_method:
+
+  Digital-filter group-delay compensation strategy:
+
+  - `"bruker_fsh"` (default): circular frequency-shift + FIR pre-echo
+    foldback matching `nmrglue.bruker.remove_digital_filter()`.
+
+  - `"exact_phase"`: strictly causal integer sample shift
+    (`ceiling(grpdly)`, zero circular wraparound) paired with exact
+    post-FFT analytical fractional linear phase correction \\\exp(-i
+    2\pi \delta_t f_k / \mathrm{SW}\_h)\\, where \\\delta_t = \lceil d
+    \rceil - d \in \[0, 1)\\.
+
 - truncate_grpdly:
 
   Logical; if `TRUE` (default), truncate `grpdly` to an integer before
-  frequency-shifting (matches `nmrglue.bruker.remove_digital_filter`).
+  frequency-shifting when `digital_filter_method = "bruker_fsh"`
+  (matches `nmrglue.bruker.remove_digital_filter`). Ignored by
+  `"exact_phase"`, which always compensates the exact fractional group
+  delay analytically.
 
 - grpdly:
 
   Optional nonnegative numeric override for group delay in complex
   points.
+
+- first_point_scale:
+
+  Multiplicative scaling factor in `(0, 1]` applied to the first complex
+  FID point (`t = 0`) prior to FFT. Defaults to `1` for compatibility
+  with `nmrglue.proc_base.fft()`; set to `0.5` for exact causal
+  trapezoidal FT quadrature that eliminates the constant \\+\frac{1}{2}
+  s\[0\]\\ DC baseline offset.
 
 - window:
 
@@ -123,8 +151,20 @@ tidy(x, ...)
 - baseline_method:
 
   Post-FFT baseline correction: `"none"` (default), `"median"` (subtract
-  edge-region median), or `"polynomial"` (subtract linear fit across the
-  outer 5% spectral margins).
+  edge-region median), `"polynomial"` (subtract linear fit across the
+  outer 5% spectral margins), `"poly_robust"` (iteratively sigma-clipped
+  polynomial fit to signal-free baseline regions), or `"arpls"`
+  (asymmetrically reweighted penalized least squares).
+
+- baseline_lambda:
+
+  Smoothness parameter passed to arPLS when `baseline_method = "arpls"`.
+  Defaults to `1e6`.
+
+- baseline_poly_degree:
+
+  Polynomial degree (`>= 1`) used when
+  `baseline_method = "poly_robust"`. Defaults to `3L`.
 
 - reference_shift_ppm:
 
@@ -209,5 +249,5 @@ res
 #> <measure_nmr_fid_result>
 #>   Nucleus: 1H | Solvent: CDCl3 | Points: 32768 (15.478 to -0.479 ppm)
 #>   Phase: auto (ph0=-45.30 deg, ph1=-59.29 deg) | Window: exponential (lb=0.3 Hz)
-#>   Decision SHA-256: 8d9900880608b3826d6828b240995180c29fd39ae754a313bf8b1f5e0c6c6865
+#>   Decision SHA-256: 8284796bd7bd250cd16fb721d3276f866358e3abb1d641601e250f4866a479dc
 ```

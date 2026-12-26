@@ -1078,6 +1078,16 @@ Explicit identities and metadata for independent measurement curves
   : Replayably process a raw 1D complex NMR FID into a referenced
   spectrum
 
+- [`measure_nmr_solvent_shifts()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_solvent_shifts.md)
+  : Standard NMR residual solvent and TMS chemical-shift reference table
+
+- [`measure_reference_nmr()`](https://jameshwade.github.io/measure/dev/reference/measure_reference_nmr.md)
+  : Rigidly reference a 1D FT-NMR chemical-shift axis
+
+- [`measure_nmr_extract_multiplets()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_extract_multiplets.md)
+  : Extract FT-NMR multiplets, scalar J-couplings, and quantitative
+  integrals
+
 - [`measure_nmr_2d_spec()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_spec.md)
   [`print(`*`<measure_nmr_2d_spec>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_2d_spec.md)
   : Declare conventions for a routine 2D NMR correlation plane
