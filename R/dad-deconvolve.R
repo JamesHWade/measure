@@ -884,6 +884,10 @@ measure_dad_deconvolve <- function(
     wavelengths = w_vec,
     baseline = "none"
   )
+  if (!is.null(ext$saturated)) {
+    purity$saturated_scans <- sum(rowSums(ext$saturated) > 0L)
+  }
+  purity$blank_subtracted <- ext$blank_subtracted
   noise_floor <- sqrt(mean(purity$noise_sd^2))
 
   fit_for_k <- function(k) {
@@ -1304,7 +1308,12 @@ measure_dad_deconvolve <- function(
   params_list <- lapply(seq_len(k), function(j) {
     off <- (j - 1L) * n_free
     pj <- as.list(stats::setNames(theta_hat[off + seq_len(n_free)], free_names))
-    pj$height <- max(C_hat[, j]) * sqrt(sum(S_hat[j, ]^2))
+    pj_unit <- pj
+    pj_unit$height <- 1
+    col_val <- peak_model_value(model_obj, times, pj_unit)
+    col_val[!is.finite(col_val)] <- 0
+    cnorm <- sqrt(sum(col_val^2))
+    pj$height <- if (cnorm > 1e-12) sqrt(sum(S_hat[j, ]^2)) / cnorm else 0
     pj
   })
 

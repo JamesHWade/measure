@@ -155,3 +155,69 @@ test_that("measure_dad_deconvolve explicitly flags unidentifiable collinear spec
   expect_equal(res_auto$n_components, 1L)
   expect_equal(res_auto$status, "single_component")
 })
+
+test_that("parametric BEMG params reproduce profiles and saturated acquisitions warn", {
+  times <- seq(0, 10, by = 0.08)
+  wls <- seq(220, 320, by = 10)
+  bemg <- bemg_peak_model()
+  c1 <- peak_model_value(
+    bemg,
+    times,
+    list(
+      height = 2.0,
+      center = 4.2,
+      width = 0.25,
+      tau_left = 0.05,
+      tau_right = 0.5
+    )
+  )
+  s1 <- exp(-0.5 * ((wls - 250) / 18)^2)
+  s1 <- s1 / sqrt(sum(s1^2))
+  D <- outer(c1, s1)
+
+  res <- measure_dad_deconvolve(
+    D,
+    times = times,
+    wavelengths = wls,
+    n_components = 1L,
+    method = "parametric",
+    shape = "bemg"
+  )
+  re_eval <- peak_model_value(bemg, res$times, res$components$params[[1]])
+  expect_equal(re_eval, res$profiles[, 1], tolerance = 1e-6)
+
+  # Saturated acquisition array carries saturated_scans and warning into deconvolve
+  grid <- expand.grid(time = times, wavelength = wls)
+  sat_flag <- grid$time >= 4.2 & grid$time <= 4.5 & grid$wavelength == 250
+  arr_tbl <- new_measure_nd_tbl(
+    location_1 = grid$time,
+    location_2 = grid$wavelength,
+    value = as.vector(D),
+    dim_names = c("time", "wavelength"),
+    dim_units = c("min", "nm")
+  )
+  acq <- structure(
+    list(
+      arrays = tibble::tibble(
+        array_id = "dad-sat",
+        stream_id = "s1",
+        .measures = list(arr_tbl),
+        .saturated = list(sat_flag)
+      ),
+      streams = tibble::tibble(
+        stream_id = "s1",
+        value_unit = "mAU"
+      )
+    ),
+    class = "measure_acquisition"
+  )
+  res_sat <- measure_dad_deconvolve(
+    acq,
+    array_id = "dad-sat",
+    n_components = 1L,
+    method = "parametric",
+    shape = "bemg"
+  )
+  expect_gt(res_sat$purity$saturated_scans, 0L)
+  expect_true(any(grepl("saturated", res_sat$warnings, ignore.case = TRUE)))
+})
