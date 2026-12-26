@@ -22,10 +22,23 @@
   if (p == 0L) {
     return(numeric())
   }
+  a_scale <- max(abs(A))
+  b_scale <- max(abs(b))
+  if (
+    !is.finite(a_scale) ||
+      a_scale <= 0 ||
+      !is.finite(b_scale) ||
+      b_scale <= 0
+  ) {
+    return(numeric(p))
+  }
+  A <- A / a_scale
+  b <- b / b_scale
+
   if (p == 1L) {
     denom <- sum(A[, 1L]^2)
     val <- if (denom > 0) sum(A[, 1L] * b) / denom else 0
-    return(max(0, val))
+    return(max(0, val) * (b_scale / a_scale))
   }
   if (is.null(max_iter)) {
     max_iter <- max(5L * p, 50L)
@@ -78,7 +91,7 @@
       passive[x <= tol] <- FALSE
     }
   }
-  pmax(x, 0)
+  pmax(x, 0) * (b_scale / a_scale)
 }
 
 #' Solve min_{S >= 0} ||D - C %*% S||_F^2 column-by-column via NNLS
@@ -271,6 +284,12 @@
     )
     ti <- match(t_raw, times)
     wi <- match(w_raw, wavelengths)
+    cell_key <- (ti - 1L) * length(wavelengths) + wi
+    if (anyDuplicated(cell_key)) {
+      cli::cli_abort(
+        "The DAD array contains duplicate (time, wavelength) coordinate pairs; deduplicate or aggregate coordinates before analysis."
+      )
+    }
     mat[cbind(ti, wi)] <- v_raw
     if (length(sat) == length(v_raw)) {
       saturated_mat[cbind(ti, wi)] <- isTRUE_vec <- !is.na(sat) &

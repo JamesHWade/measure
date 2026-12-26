@@ -220,4 +220,33 @@ test_that("parametric BEMG params reproduce profiles and saturated acquisitions 
   )
   expect_gt(res_sat$purity$saturated_scans, 0L)
   expect_true(any(grepl("saturated", res_sat$warnings, ignore.case = TRUE)))
+
+  # Scale-invariant NNLS on low-amplitude (1e-6) inputs
+  C_low <- cbind(c(1e-6, 0, 0), c(0, 0, 1e-6))
+  expect_equal(.nnls_vec(C_low, c(1e-6, 0, 0)), c(1, 0), tolerance = 1e-10)
+
+  # Duplicate (time, wavelength) coordinates in measure_acquisition are rejected
+  dup_tbl <- new_measure_nd_tbl(
+    location_1 = c(grid$time, grid$time[1]),
+    location_2 = c(grid$wavelength, grid$wavelength[1]),
+    value = c(as.vector(D), as.vector(D)[1]),
+    dim_names = c("time", "wavelength"),
+    dim_units = c("min", "nm")
+  )
+  acq_dup <- structure(
+    list(
+      arrays = tibble::tibble(
+        array_id = "dad-dup",
+        stream_id = "s1",
+        .measures = list(dup_tbl),
+        .saturated = list(logical(nrow(dup_tbl)))
+      ),
+      streams = tibble::tibble(stream_id = "s1", value_unit = "mAU")
+    ),
+    class = "measure_acquisition"
+  )
+  expect_error(
+    measure_dad_deconvolve(acq_dup, array_id = "dad-dup", n_components = 1L),
+    "duplicate"
+  )
 })
