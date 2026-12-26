@@ -951,3 +951,144 @@ test_that("PR #237 review hardenings: metadata, recipe state propagation, roles,
     "not_applicable"
   )
 })
+
+test_that("nonlinear time-warping steps are marked not_applicable on FT frequency-domain axes (NMR ppm, FT-IR cm^-1) but remain applicable on chromatographic retention time", {
+  # 1. Processed FT-NMR record (axis_name = "chemical_shift", axis_unit = "ppm")
+  nmr_rec <- measure_record(
+    samples = tibble::tibble(sample_id = c("s1", "s2")),
+    injections = tibble::tibble(
+      injection_id = c("i1", "i2"),
+      sample_id = c("s1", "s2")
+    ),
+    channels = tibble::tibble(channel_id = "1h", channel_name = "1H NMR"),
+    curves = tibble::tibble(
+      curve_id = c("c1", "c2"),
+      injection_id = c("i1", "i2"),
+      channel_id = c("1h", "1h"),
+      axis_name = c("chemical_shift", "chemical_shift"),
+      axis_unit = c("ppm", "ppm"),
+      .measures = list(
+        new_measure_tbl(
+          seq(10, 0, length.out = 20L),
+          stats::dnorm(seq(10, 0, length.out = 20L), 5, 0.5)
+        ),
+        new_measure_tbl(
+          seq(10, 0, length.out = 20L),
+          stats::dnorm(seq(10, 0, length.out = 20L), 5, 0.5)
+        )
+      )
+    )
+  )
+  app_nmr <- measure_applicable_steps(
+    nmr_rec,
+    categories = "alignment",
+    check_packages = FALSE
+  )
+  for (warp_step in c(
+    "step_measure_align_dtw",
+    "step_measure_align_ptw",
+    "step_measure_align_cow"
+  )) {
+    expect_identical(
+      app_nmr$status[app_nmr$step_name == warp_step],
+      "not_applicable",
+      info = warp_step
+    )
+    expect_identical(
+      app_nmr$deciding_declaration[app_nmr$step_name == warp_step],
+      "input_structure.excluded_axis_domains",
+      info = warp_step
+    )
+  }
+  # Rigid shift alignment remains applicable on FT-NMR axes
+  expect_identical(
+    app_nmr$status[app_nmr$step_name == "step_measure_align_shift"],
+    "applicable"
+  )
+
+  # 2. FT-IR recipe with wavenumber location column excludes nonlinear warping
+  ir_long <- tibble::tibble(
+    id = rep(c("S1", "S2"), each = 15L),
+    wavenumber = rep(seq(4000, 500, length.out = 15L), times = 2L),
+    absorbance = rep(seq(0.1, 0.5, length.out = 15L), times = 2L)
+  )
+  rec_ir <- recipes::recipe(~., data = ir_long) |>
+    recipes::update_role(id, new_role = "id") |>
+    step_measure_input_long(absorbance, location = dplyr::vars(wavenumber))
+  app_ir <- measure_applicable_steps(
+    rec_ir,
+    axis_spacing = "regular",
+    categories = "alignment",
+    check_packages = FALSE
+  )
+  expect_identical(
+    app_ir$status[app_ir$step_name == "step_measure_align_cow"],
+    "not_applicable"
+  )
+  expect_identical(
+    app_ir$deciding_declaration[app_ir$step_name == "step_measure_align_cow"],
+    "input_structure.excluded_axis_domains"
+  )
+  expect_identical(
+    app_ir$status[app_ir$step_name == "step_measure_align_shift"],
+    "applicable"
+  )
+
+  # 3. Chromatographic retention-time recipe keeps COW/DTW/PTW applicable
+  chrom_long <- tibble::tibble(
+    id = rep(c("S1", "S2"), each = 15L),
+    retention_time = rep(seq(0, 14, by = 1), times = 2L),
+    signal = rep(seq(0.1, 0.5, length.out = 15L), times = 2L)
+  )
+  rec_chrom <- recipes::recipe(~., data = chrom_long) |>
+    recipes::update_role(id, new_role = "id") |>
+    step_measure_input_long(signal, location = dplyr::vars(retention_time))
+  app_chrom <- measure_applicable_steps(
+    rec_chrom,
+    axis_spacing = "regular",
+    categories = "alignment",
+    check_packages = FALSE
+  )
+  expect_identical(
+    app_chrom$status[app_chrom$step_name == "step_measure_align_cow"],
+    "applicable"
+  )
+  expect_identical(
+    app_chrom$status[app_chrom$step_name == "step_measure_align_dtw"],
+    "applicable"
+  )
+
+  # 4. Bundled Bruker Aspirin FID result is directly recognized as ft_frequency
+  fid_dir <- system.file("extdata", "aspirin-bruker-1h", package = "measure")
+  if (dir.exists(fid_dir)) {
+    raw_rec <- measure_read_bruker_fid(
+      fid_dir,
+      "aspirin",
+      "scan-01",
+      "1h-fid",
+      "bruker-aspirin"
+    )
+    res <- measure_process_nmr_fid(
+      raw_rec,
+      acqus = fid_dir,
+      zf_size = 16384L,
+      phase_method = "manual",
+      ph0 = 0
+    )
+    app_fid <- measure_applicable_steps(
+      res,
+      categories = "alignment",
+      check_packages = FALSE
+    )
+    expect_identical(
+      app_fid$status[app_fid$step_name == "step_measure_align_cow"],
+      "not_applicable"
+    )
+    expect_identical(
+      app_fid$deciding_declaration[
+        app_fid$step_name == "step_measure_align_cow"
+      ],
+      "input_structure.excluded_axis_domains"
+    )
+  }
+})

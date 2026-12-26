@@ -61,7 +61,15 @@ allow more local corrections but increase computation.
 Larger values allow more flexibility but may introduce artifacts.
 }
 
-This is a pure R implementation based on Nielsen et al. (1998).
+This is a pure R implementation based on Nielsen et al. (1998), designed
+for chromatographic profiles.
+
+\strong{Not for Fourier-transform spectroscopy}: Do not apply piecewise-linear
+time warping to FT frequency-domain spectra (NMR ppm/Hz, FT-IR
+\eqn{\text{cm}^{-1}}). Segment stretching/compression alters inter-line
+frequency differences (\eqn{J}-couplings in Hz), distorts Lorentzian
+lineshapes, and biases quantitative integrals. Use rigid referencing
+(\code{\link[=measure_reference_nmr]{measure_reference_nmr()}} or \code{\link[=step_measure_align_shift]{step_measure_align_shift()}}) instead.
 }
 \section{Coordinate grid}{
 

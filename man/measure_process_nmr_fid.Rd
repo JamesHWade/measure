@@ -10,8 +10,10 @@ measure_process_nmr_fid(
   record,
   acqus,
   remove_digital_filter = TRUE,
+  digital_filter_method = c("bruker_fsh", "exact_phase"),
   truncate_grpdly = TRUE,
   grpdly = NULL,
+  first_point_scale = 1,
   window = c("exponential", "gaussian", "sine_bell", "none"),
   lb_hz = 0.3,
   gb = 0,
@@ -21,7 +23,9 @@ measure_process_nmr_fid(
   ph0 = NULL,
   ph1 = NULL,
   pivot_ppm = NULL,
-  baseline_method = c("none", "median", "polynomial"),
+  baseline_method = c("none", "median", "polynomial", "poly_robust", "arpls"),
+  baseline_lambda = 1e+06,
+  baseline_poly_degree = 3L,
   reference_shift_ppm = 0,
   reference_observed_ppm = NULL,
   reference_target_ppm = NULL,
@@ -45,11 +49,32 @@ experiment directory.}
 \item{remove_digital_filter}{Logical; if \code{TRUE} (default), remove the Bruker
 digital-filter group delay prior to apodization and FFT.}
 
+\item{digital_filter_method}{Digital-filter group-delay compensation
+strategy:
+\itemize{
+\item \code{"bruker_fsh"} (default): circular frequency-shift + FIR pre-echo
+foldback matching \code{nmrglue.bruker.remove_digital_filter()}.
+\item \code{"exact_phase"}: strictly causal integer sample shift
+(\code{ceiling(grpdly)}, zero circular wraparound) paired with exact
+post-FFT analytical fractional linear phase correction
+\eqn{\exp(-i 2\pi \delta_t f_k / \mathrm{SW}_h)}, where
+\eqn{\delta_t = \lceil d \rceil - d \in [0, 1)}.
+}}
+
 \item{truncate_grpdly}{Logical; if \code{TRUE} (default), truncate \code{grpdly} to
-an integer before frequency-shifting (matches \code{nmrglue.bruker.remove_digital_filter}).}
+an integer before frequency-shifting when
+\code{digital_filter_method = "bruker_fsh"} (matches
+\code{nmrglue.bruker.remove_digital_filter}). Ignored by \code{"exact_phase"}, which
+always compensates the exact fractional group delay analytically.}
 
 \item{grpdly}{Optional nonnegative numeric override for group delay in
 complex points.}
+
+\item{first_point_scale}{Multiplicative scaling factor in \verb{(0, 1]} applied
+to the first complex FID point (\code{t = 0}) prior to FFT. Defaults to \code{1} for
+compatibility with \code{nmrglue.proc_base.fft()}; set to \code{0.5} for exact
+causal trapezoidal FT quadrature that eliminates the constant
+\eqn{+\frac{1}{2} s[0]} DC baseline offset.}
 
 \item{window}{Apodization window: \code{"exponential"} (default), \code{"gaussian"},
 \code{"sine_bell"}, or \code{"none"}.}
@@ -81,8 +106,16 @@ rotates (defaults to the left/downfield edge \code{ppm[1]}, matching
 \code{nmrglue.proc_base.ps()}).}
 
 \item{baseline_method}{Post-FFT baseline correction: \code{"none"} (default),
-\code{"median"} (subtract edge-region median), or \code{"polynomial"} (subtract
-linear fit across the outer 5\% spectral margins).}
+\code{"median"} (subtract edge-region median), \code{"polynomial"} (subtract linear
+fit across the outer 5\% spectral margins), \code{"poly_robust"} (iteratively
+sigma-clipped polynomial fit to signal-free baseline regions), or
+\code{"arpls"} (asymmetrically reweighted penalized least squares).}
+
+\item{baseline_lambda}{Smoothness parameter passed to arPLS when
+\code{baseline_method = "arpls"}. Defaults to \code{1e6}.}
+
+\item{baseline_poly_degree}{Polynomial degree (\verb{>= 1}) used when
+\code{baseline_method = "poly_robust"}. Defaults to \code{3L}.}
 
 \item{reference_shift_ppm}{Explicit additive chemical-shift offset in ppm
 applied to the calibrated axis (\code{ppm + reference_shift_ppm}). Defaults to

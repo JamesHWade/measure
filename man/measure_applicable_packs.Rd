@@ -8,6 +8,7 @@ measure_applicable_packs(
   data,
   roles = NULL,
   axis_spacing = NULL,
+  axis_domain = NULL,
   check_packages = TRUE
 )
 }
@@ -29,6 +30,13 @@ require them).}
 \item{axis_spacing}{Optional explicit axis spacing declaration (\code{"regular"}
 or \code{"irregular"}). When \code{NULL}, determined via \code{\link[=measure_axis_info]{measure_axis_info()}} for
 ingested measurements or left undetermined for raw tabular inputs.}
+
+\item{axis_domain}{Optional explicit axis physical domain declaration
+(one of \code{"ft_frequency"}, \code{"time_domain"}, \code{"chromatographic"},
+\code{"wavelength"}, \code{"mass_charge"}, or \code{"other"}). When \code{NULL}, inferred from
+explicit metadata (\code{axis_unit}/\code{axis_name} on \code{measure_record}, recipe
+location column names, or wide spectral column prefixes) without guessing
+from raw numeric ranges.}
 
 \item{check_packages}{Logical. If \code{TRUE} (default), steps declaring
 \code{optional_packages} that are not installed are marked \code{"not_applicable"}.}
