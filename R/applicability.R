@@ -1600,6 +1600,7 @@ summary.measure_applicability_tbl <- function(object, ...) {
             "step_measure_align_dtw",
             "step_measure_align_ptw",
             "step_measure_align_cow",
+            "step_measure_align_icoshift",
             "step_measure_channel_align"
           )
       ) {
