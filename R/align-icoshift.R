@@ -327,15 +327,12 @@ step_measure_align_icoshift_new <- function(
   }
 
   out <- list()
-  prev_end <- 0L
+  used <- logical(n)
   for (iv in intervals[iv_ord]) {
-    idx <- which(locations >= iv[1] & locations <= iv[2])
-    idx <- idx[idx > prev_end]
+    idx <- which(locations >= iv[1] & locations <= iv[2] & !used)
     if (length(idx) >= 3L) {
-      lo_i <- min(idx)
-      hi_i <- max(idx)
-      out[[length(out) + 1L]] <- c(lo_i, hi_i)
-      prev_end <- hi_i
+      used[idx] <- TRUE
+      out[[length(out) + 1L]] <- c(min(idx), max(idx))
     }
   }
   if (length(out) == 0L) {

@@ -128,4 +128,18 @@ test_that("step_measure_align_icoshift rejects overlapping intervals and dedupli
   )
   expect_equal(length(ivs), 2L)
   expect_lt(ivs[[1]][2], ivs[[2]][1])
+
+  # Descending coordinate grids (e.g. NMR ppm) resolve both intervals disjointly
+  ivs_desc <- .icoshift_resolve_intervals(
+    seq(10, 0, by = -0.5),
+    list(c(0, 5), c(5, 10))
+  )
+  expect_equal(length(ivs_desc), 2L)
+  expect_equal(
+    length(intersect(
+      seq.int(ivs_desc[[1]][1], ivs_desc[[1]][2]),
+      seq.int(ivs_desc[[2]][1], ivs_desc[[2]][2])
+    )),
+    0L
+  )
 })
