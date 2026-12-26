@@ -2937,7 +2937,13 @@ bake.step_measure_peaks_deconvolve <- function(object, new_data, ...) {
 
       in_win <- which(x >= win_lo & x <= win_hi)
       if (length(in_win) < 4L) {
-        in_win <- seq_along(x)
+        in_win <- which(x >= left_limit & x <= right_limit)
+      }
+      if (length(in_win) < 4L) {
+        cli::cli_warn(
+          "Skipping sparse cluster {cid} in row {row_idx}: fewer than 4 samples within neighboring-cluster bounds."
+        )
+        next
       }
       xc <- x[in_win]
       yc <- y[in_win]
