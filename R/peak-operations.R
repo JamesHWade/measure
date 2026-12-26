@@ -927,6 +927,13 @@ tidy.step_measure_peaks_detect <- function(x, ...) {
 #' @param baseline Baseline handling. One of `"local"` (linear interpolation
 #'   between peak bases), `"none"` (integrate to zero), or `"global"` (use
 #'   minimum value as baseline).
+#' @param skim Rider-peak skimming mode for minor peaks eluting on the tail of a
+#'   larger parent peak: `"none"` (default), `"tangent"` (straight tangent chord
+#'   from valley to rider right base), or `"exponential"` (exponential decay
+#'   matched to the parent peak's trailing tail). Skimmed tail area is credited
+#'   to the parent peak so total chromatographic area is conserved.
+#' @param skim_ratio Minimum parent-to-rider height ratio (greater than 1)
+#'   required to trigger skimming when `skim != "none"`. Default is `10`.
 #' @param measures Optional character vector of measure column names.
 #' @param role Not used.
 #' @param trained Logical indicating if the step has been trained.
@@ -995,6 +1002,8 @@ step_measure_peaks_integrate <- function(
   recipe,
   method = c("trapezoid", "simpson"),
   baseline = c("local", "none", "global"),
+  skim = c("none", "tangent", "exponential"),
+  skim_ratio = 10,
   measures = NULL,
   role = NA,
   trained = FALSE,
@@ -1003,12 +1012,25 @@ step_measure_peaks_integrate <- function(
 ) {
   method <- rlang::arg_match(method)
   baseline <- rlang::arg_match(baseline)
+  skim <- rlang::arg_match(skim)
+  if (
+    !is.numeric(skim_ratio) ||
+      length(skim_ratio) != 1L ||
+      !is.finite(skim_ratio) ||
+      skim_ratio <= 1
+  ) {
+    cli::cli_abort(
+      "{.arg skim_ratio} must be a single finite number greater than 1."
+    )
+  }
 
   recipes::add_step(
     recipe,
     step_measure_peaks_integrate_new(
       method = method,
       baseline = baseline,
+      skim = skim,
+      skim_ratio = skim_ratio,
       measures = measures,
       role = role,
       trained = trained,
@@ -1021,6 +1043,8 @@ step_measure_peaks_integrate <- function(
 step_measure_peaks_integrate_new <- function(
   method,
   baseline,
+  skim = "none",
+  skim_ratio = 10,
   measures,
   role,
   trained,
@@ -1031,6 +1055,8 @@ step_measure_peaks_integrate_new <- function(
     subclass = "measure_peaks_integrate",
     method = method,
     baseline = baseline,
+    skim = skim,
+    skim_ratio = skim_ratio,
     measures = measures,
     role = role,
     trained = trained,
@@ -1061,6 +1087,8 @@ prep.step_measure_peaks_integrate <- function(x, training, info = NULL, ...) {
   step_measure_peaks_integrate_new(
     method = x$method,
     baseline = x$baseline,
+    skim = x$skim %||% "none",
+    skim_ratio = x$skim_ratio %||% 10,
     measures = measure_cols,
     role = x$role,
     trained = TRUE,
@@ -1201,6 +1229,8 @@ prep.step_measure_peaks_integrate <- function(x, training, info = NULL, ...) {
 bake.step_measure_peaks_integrate <- function(object, new_data, ...) {
   method <- object$method
   baseline <- object$baseline
+  skim <- object$skim %||% "none"
+  skim_ratio <- object$skim_ratio %||% 10
 
   peaks_cols <- find_peaks_cols(new_data)
   measure_cols <- object$measures
@@ -1235,6 +1265,20 @@ bake.step_measure_peaks_integrate <- function(object, new_data, ...) {
             areas[j] <- fitted_area
             area_basis[j] <- "fitted_component"
           }
+        }
+        if (!identical(skim, "none") && nrow(peaks) >= 2L) {
+          skimmed <- .apply_rider_skimming(
+            location = measures$location,
+            value = measures$value,
+            peaks = peaks,
+            areas = areas,
+            area_basis = area_basis,
+            skim = skim,
+            skim_ratio = skim_ratio,
+            baseline_type = baseline
+          )
+          areas <- skimmed$areas
+          area_basis <- skimmed$area_basis
         }
         peaks$area <- areas
         peaks$area_basis <- area_basis
@@ -2402,10 +2446,13 @@ tidy.step_measure_peaks_to_table <- function(x, ...) {
 #' peaks to have been detected first using [step_measure_peaks_detect()].
 #'
 #' @param recipe A recipe object.
-#' @param model Peak model to use. Either a character string naming a registered
-#'   model (`"gaussian"`, `"emg"`, `"bigaussian"`, `"lorentzian"`), or a
-#'   `peak_model` object created directly. Use [peak_models()] to see
-#'   all registered models. Default is `"gaussian"`.
+#' @param model Peak model to use. Either a single character string naming a
+#'   registered model (`"gaussian"`, `"emg"`, `"bemg"`, `"fraser_suzuki"`,
+#'   `"bigaussian"`, `"lorentzian"`), `"auto"` (selects the best shape by small-
+#'   sample corrected AICc across `"gaussian"`, `"emg"`, `"bemg"`,
+#'   `"fraser_suzuki"`, and `"bigaussian"`), a character vector of candidate
+#'   model names for AICc selection, or a `peak_model` object created directly.
+#'   Use [peak_models()] to see all registered models. Default is `"gaussian"`.
 #' @param optimizer Optimization method: `"auto"` (default), `"lbfgsb"`,
 #'   `"multistart"`, or `"nelder_mead"`. Auto-selection chooses based on problem
 #'   complexity and signal-to-noise ratio.
@@ -2418,6 +2465,17 @@ tidy.step_measure_peaks_to_table <- function(x, ...) {
 #'   maintain their relative ordering. Default is `TRUE`.
 #' @param quality_threshold Minimum R-squared to accept fit. Fits below this
 #'   threshold trigger a warning. Default is 0.8. Tune this with
+#'   [peak_fit_r_squared()].
+#' @param cluster Logical. If `TRUE`, partition peaks into independent
+#'   overlapping clusters based on their `[left_base, right_base]` intervals
+#'   and deconvolve each cluster on its local axis window. Recommended for
+#'   multi-peak chromatograms. Default is `FALSE` for backwards compatibility.
+#' @param cluster_gap Non-negative gap tolerance (in axis units) used to merge
+#'   nearby peaks into the same cluster when `cluster = TRUE`. Default is `0`
+#'   (merge touching or overlapping intervals).
+#' @param cluster_pad Non-negative padding fraction of each cluster's width
+#'   added on both sides of the local fitting window when `cluster = TRUE`.
+#'   Default is `0.25`.
 #'   [peak_fit_r_squared()].
 #' @param store_components Logical. If \code{TRUE}, also store sampled fitted peak
 #'   curves for diagnostics. Fitted models and parameters are always retained
@@ -2525,6 +2583,9 @@ step_measure_peaks_deconvolve <- function(
   quality_threshold = 0.8,
   store_components = FALSE,
   smart_init = TRUE,
+  cluster = FALSE,
+  cluster_gap = 0,
+  cluster_pad = 0.25,
   peaks_col = ".peaks",
   measures_col = ".measures",
   role = NA,
@@ -2532,25 +2593,54 @@ step_measure_peaks_deconvolve <- function(
   skip = FALSE,
   id = recipes::rand_id("measure_peaks_deconvolve")
 ) {
-  # Validate model - can be character or peak_model object
+  # Validate model - character (single, "auto", or candidate vector) or peak_model
   if (is.character(model)) {
-    if (length(model) != 1) {
+    if (length(model) == 0L || anyNA(model)) {
       cli::cli_abort(
-        "{.arg model} must be a single string or peak_model object."
+        "{.arg model} must be a non-empty character vector or {.cls peak_model} object."
       )
     }
-    if (!has_peak_model(model)) {
-      available <- peak_models()$name
-      cli::cli_abort(
-        c(
-          "Unknown peak model {.val {model}}.",
-          "i" = "Available models: {.val {available}}"
+    if (length(model) == 1L && identical(model, "auto")) {
+      # Resolved dynamically against registered models during bake
+    } else {
+      unknown <- model[!vapply(model, has_peak_model, logical(1))]
+      if (length(unknown) > 0L) {
+        available <- peak_models()$name
+        cli::cli_abort(
+          c(
+            "Unknown peak model{?s} {.val {unknown}}.",
+            "i" = "Available models: {.val {available}} (or {.val auto})"
+          )
         )
-      )
+      }
     }
   } else if (!is_peak_model(model)) {
     cli::cli_abort(
       "{.arg model} must be a character string or {.cls peak_model} object."
+    )
+  }
+
+  if (!is.logical(cluster) || length(cluster) != 1L || is.na(cluster)) {
+    cli::cli_abort("{.arg cluster} must be a single `TRUE` or `FALSE` value.")
+  }
+  if (
+    !is.numeric(cluster_gap) ||
+      length(cluster_gap) != 1L ||
+      !is.finite(cluster_gap) ||
+      cluster_gap < 0
+  ) {
+    cli::cli_abort(
+      "{.arg cluster_gap} must be a single non-negative finite number."
+    )
+  }
+  if (
+    !is.numeric(cluster_pad) ||
+      length(cluster_pad) != 1L ||
+      !is.finite(cluster_pad) ||
+      cluster_pad < 0
+  ) {
+    cli::cli_abort(
+      "{.arg cluster_pad} must be a single non-negative finite number."
     )
   }
 
@@ -2584,6 +2674,9 @@ step_measure_peaks_deconvolve <- function(
       quality_threshold = quality_threshold,
       store_components = store_components,
       smart_init = smart_init,
+      cluster = cluster,
+      cluster_gap = cluster_gap,
+      cluster_pad = cluster_pad,
       peaks_col = peaks_col,
       measures_col = measures_col,
       role = role,
@@ -2604,6 +2697,9 @@ step_measure_peaks_deconvolve_new <- function(
   quality_threshold,
   store_components,
   smart_init,
+  cluster = FALSE,
+  cluster_gap = 0,
+  cluster_pad = 0.25,
   peaks_col,
   measures_col,
   role,
@@ -2622,6 +2718,9 @@ step_measure_peaks_deconvolve_new <- function(
     quality_threshold = quality_threshold,
     store_components = store_components,
     smart_init = smart_init,
+    cluster = cluster,
+    cluster_gap = cluster_gap,
+    cluster_pad = cluster_pad,
     peaks_col = peaks_col,
     measures_col = measures_col,
     role = role,
@@ -2656,6 +2755,9 @@ prep.step_measure_peaks_deconvolve <- function(x, training, info = NULL, ...) {
     quality_threshold = x$quality_threshold,
     store_components = x$store_components,
     smart_init = x$smart_init,
+    cluster = x$cluster %||% FALSE,
+    cluster_gap = x$cluster_gap %||% 0,
+    cluster_pad = x$cluster_pad %||% 0.25,
     peaks_col = x$peaks_col,
     measures_col = x$measures_col,
     role = x$role,
@@ -2676,6 +2778,9 @@ bake.step_measure_peaks_deconvolve <- function(object, new_data, ...) {
   quality_threshold <- object$quality_threshold
   store_components <- object$store_components
   smart_init <- object$smart_init
+  cluster <- object$cluster %||% FALSE
+  cluster_gap <- object$cluster_gap %||% 0
+  cluster_pad <- object$cluster_pad %||% 0.25
   peaks_col <- object$peaks_col
   measures_col <- object$measures_col
 
@@ -2702,6 +2807,9 @@ bake.step_measure_peaks_deconvolve <- function(object, new_data, ...) {
         quality_threshold = quality_threshold,
         store_components = store_components,
         smart_init = smart_init,
+        cluster = cluster,
+        cluster_gap = cluster_gap,
+        cluster_pad = cluster_pad,
         row_idx = row_idx
       )
 
@@ -2730,6 +2838,9 @@ bake.step_measure_peaks_deconvolve <- function(object, new_data, ...) {
   quality_threshold,
   store_components,
   smart_init,
+  cluster = FALSE,
+  cluster_gap = 0,
+  cluster_pad = 0.25,
   row_idx
 ) {
   n_peaks <- nrow(peaks_tbl)
@@ -2737,91 +2848,218 @@ bake.step_measure_peaks_deconvolve <- function(object, new_data, ...) {
     return(peaks_tbl)
   }
 
-  # Create peak model objects
-  if (is.character(model_spec)) {
-    models <- lapply(seq_len(n_peaks), function(i) {
-      create_peak_model(model_spec)
-    })
+  candidate_models <- if (is.character(model_spec)) {
+    if (length(model_spec) == 1L && identical(model_spec, "auto")) {
+      as.list(.auto_deconv_candidates)
+    } else {
+      as.list(unique(model_spec))
+    }
   } else {
-    # Use provided peak_model object for all peaks
-    models <- lapply(seq_len(n_peaks), function(i) model_spec)
+    list(model_spec)
   }
 
-  # Initialize parameters
-  if (smart_init) {
-    # Get peak indices from detected peaks
-    peak_indices <- vapply(
-      peaks_tbl$location,
-      function(loc) which.min(abs(x - loc)),
-      integer(1)
-    )
-
-    init_params <- initialize_peak_params(
-      x,
-      y,
-      n_peaks = n_peaks,
-      models = models,
-      peak_indices = peak_indices,
-      smooth = TRUE
-    )
-  } else {
-    # Basic initialization from peak properties
-    init_params <- lapply(seq_len(n_peaks), function(i) {
-      width <- (peaks_tbl$right_base[i] - peaks_tbl$left_base[i]) / 4
-      width <- max(width, diff(range(x)) / 100)
-
-      params <- list(
-        height = peaks_tbl$height[i],
-        center = peaks_tbl$location[i],
-        width = width
-      )
-
-      # Add extra params for asymmetric / Lorentzian models
-      if (models[[i]]$name == "emg") {
-        params$tau <- width * 0.5
-      } else if (models[[i]]$name == "bemg") {
-        params$tau_left <- width * 0.25
-        params$tau_right <- width * 0.5
-      } else if (models[[i]]$name == "fraser_suzuki") {
-        params$asymmetry <- 0.1
-      } else if (models[[i]]$name == "bigaussian") {
-        params$width_left <- width
-        params$width_right <- width
-        params$width <- NULL
-      } else if (models[[i]]$name == "lorentzian") {
-        params$gamma <- width
-        params$width <- NULL
-      }
-
-      params
-    })
-  }
-
-  # Run optimization
-  opt_result <- tryCatch(
-    optimize_deconvolution(
+  if (isTRUE(cluster)) {
+    cluster_ids <- .partition_peak_clusters(
+      peaks_tbl,
       x = x,
       y = y,
-      models = models,
-      init_params = init_params,
-      optimizer = optimizer,
-      max_iter = max_iter,
-      tol = tol,
-      constrain_positions = constrain_positions,
-      n_starts = n_starts
-    ),
-    error = function(e) {
-      cli::cli_warn(
-        "Deconvolution failed for row {row_idx}: {e$message}"
-      )
-      NULL
-    }
-  )
+      cluster_gap = cluster_gap
+    )
+    unique_clusters <- sort(unique(cluster_ids))
 
-  if (is.null(opt_result)) {
-    # Return original peaks if optimization failed
+    if (!"detected_left_base" %in% names(peaks_tbl)) {
+      peaks_tbl$detected_left_base <- peaks_tbl$left_base
+    }
+    if (!"detected_right_base" %in% names(peaks_tbl)) {
+      peaks_tbl$detected_right_base <- peaks_tbl$right_base
+    }
+
+    integration_range <- range(x[is.finite(x)])
+    fit_models_all <- vector("list", n_peaks)
+    fit_params_all <- vector("list", n_peaks)
+    fit_model_names <- rep(NA_character_, n_peaks)
+    fit_areas <- peaks_tbl$area
+    area_basis <- if ("area_basis" %in% names(peaks_tbl)) {
+      peaks_tbl$area_basis
+    } else {
+      rep("observed_signal", n_peaks)
+    }
+    fit_r2_all <- rep(NA_real_, n_peaks)
+    fit_qual_all <- rep(NA_character_, n_peaks)
+    purity_all <- rep(NA_real_, n_peaks)
+    overlap_all <- rep(NA_real_, n_peaks)
+    components_all <- if (store_components) vector("list", n_peaks) else NULL
+    fitted_total <- numeric(length(x))
+
+    # Precompute ordered cluster extents so padding stays strictly clear of
+    # neighboring clusters and never absorbs an adjacent cluster's peak.
+    n_clusters <- length(unique_clusters)
+    cluster_bounds <- lapply(unique_clusters, function(cid) {
+      idx_c <- which(cluster_ids == cid)
+      sub_p <- peaks_tbl[idx_c, , drop = FALSE]
+      c(
+        lo = min(
+          pmin(sub_p$detected_left_base, sub_p$detected_right_base),
+          na.rm = TRUE
+        ),
+        hi = max(
+          pmax(sub_p$detected_left_base, sub_p$detected_right_base),
+          na.rm = TRUE
+        )
+      )
+    })
+    c_lo_all <- vapply(cluster_bounds, function(b) b[["lo"]], numeric(1))
+    c_hi_all <- vapply(cluster_bounds, function(b) b[["hi"]], numeric(1))
+    c_ord <- order(c_lo_all)
+    unique_clusters <- unique_clusters[c_ord]
+    c_lo_all <- c_lo_all[c_ord]
+    c_hi_all <- c_hi_all[c_ord]
+
+    for (ci in seq_len(n_clusters)) {
+      cid <- unique_clusters[[ci]]
+      idx_c <- which(cluster_ids == cid)
+      sub_peaks <- peaks_tbl[idx_c, , drop = FALSE]
+      c_lo <- c_lo_all[[ci]]
+      c_hi <- c_hi_all[[ci]]
+      c_span <- max(c_hi - c_lo, diff(integration_range) / 50)
+      left_limit <- if (ci > 1L) {
+        max(integration_range[1], min(c_lo, c_hi_all[[ci - 1L]]))
+      } else {
+        integration_range[1]
+      }
+      right_limit <- if (ci < n_clusters) {
+        min(integration_range[2], max(c_hi, c_lo_all[[ci + 1L]]))
+      } else {
+        integration_range[2]
+      }
+      win_lo <- max(left_limit, c_lo - cluster_pad * c_span)
+      win_hi <- min(right_limit, c_hi + cluster_pad * c_span)
+
+      in_win <- which(x >= win_lo & x <= win_hi)
+      if (length(in_win) < 4L) {
+        in_win <- which(x >= left_limit & x <= right_limit)
+      }
+      if (length(in_win) < 4L) {
+        cli::cli_warn(
+          "Skipping sparse cluster {cid} in row {row_idx}: fewer than 4 samples within neighboring-cluster bounds."
+        )
+        next
+      }
+      xc <- x[in_win]
+      yc <- y[in_win]
+
+      best <- .fit_peak_group(
+        x = xc,
+        y = yc,
+        peaks_tbl = sub_peaks,
+        candidate_models = candidate_models,
+        optimizer = optimizer,
+        max_iter = max_iter,
+        tol = tol,
+        n_starts = n_starts,
+        constrain_positions = constrain_positions,
+        smart_init = smart_init,
+        row_idx = row_idx
+      )
+      if (is.null(best)) {
+        cli::cli_warn(
+          "Deconvolution failed for row {row_idx}, cluster {cid}."
+        )
+        next
+      }
+
+      qual_c <- assess_deconv_quality(xc, yc, best$opt_result, best$models)
+      r2_c <- qual_c$goodness_of_fit$r_squared
+      if (!is.na(r2_c) && r2_c < quality_threshold) {
+        cli::cli_warn(
+          c(
+            "Deconvolution quality below threshold for row {row_idx}, cluster {cid}.",
+            "i" = "R-squared = {round(r2_c, 3)}, threshold = {quality_threshold}"
+          )
+        )
+      }
+
+      for (j in seq_along(idx_c)) {
+        g_idx <- idx_c[j]
+        mdl <- best$models[[j]]
+        prm <- best$opt_result$parameters[[j]]
+        apex <- .fitted_component_apex(mdl, prm, x)
+        win_p <- .fitted_component_window(
+          peaks_tbl$detected_left_base[g_idx],
+          peaks_tbl$detected_right_base[g_idx],
+          apex$location,
+          integration_range
+        )
+        peaks_tbl$location[g_idx] <- apex$location
+        peaks_tbl$height[g_idx] <- apex$height
+        peaks_tbl$left_base[g_idx] <- win_p[1]
+        peaks_tbl$right_base[g_idx] <- win_p[2]
+
+        fit_models_all[[g_idx]] <- mdl
+        fit_params_all[[g_idx]] <- prm
+        fit_model_names[g_idx] <- best$model_name
+        fit_areas[g_idx] <- peak_model_area(mdl, prm, x_range = win_p)
+        area_basis[g_idx] <- "fitted_component"
+        fit_r2_all[g_idx] <- r2_c
+        fit_qual_all[g_idx] <- qual_c$overall_grade
+        if (
+          !is.null(qual_c$peak_quality) &&
+            nrow(qual_c$peak_quality) == length(idx_c)
+        ) {
+          purity_all[g_idx] <- qual_c$peak_quality$purity[j]
+          overlap_all[g_idx] <- qual_c$peak_quality$overlap_degree[j]
+        }
+        if (store_components) {
+          comp_vals <- peak_model_value(mdl, x, prm)
+          components_all[[g_idx]] <- comp_vals
+          fitted_total <- fitted_total + comp_vals
+        }
+      }
+    }
+
+    peaks_tbl$cluster_id <- cluster_ids
+    peaks_tbl$fit_model_name <- fit_model_names
+    peaks_tbl$fit_model <- fit_models_all
+    peaks_tbl$fit_params <- fit_params_all
+    peaks_tbl$area <- fit_areas
+    peaks_tbl$area_basis <- area_basis
+    peaks_tbl$fit_r_squared <- fit_r2_all
+    peaks_tbl$fit_quality <- fit_qual_all
+    peaks_tbl$purity <- purity_all
+    peaks_tbl$overlap_degree <- overlap_all
+
+    if (store_components) {
+      attr(peaks_tbl, "fitted_components") <- components_all
+      attr(peaks_tbl, "fitted_total") <- fitted_total
+      attr(peaks_tbl, "residuals") <- y - fitted_total
+    }
+
+    class(peaks_tbl) <- c("peaks_tbl", class(tibble::tibble()))
     return(peaks_tbl)
   }
+
+  # Global fitting (single model or AICc candidate selection across full chromatogram)
+  best <- .fit_peak_group(
+    x = x,
+    y = y,
+    peaks_tbl = peaks_tbl,
+    candidate_models = candidate_models,
+    optimizer = optimizer,
+    max_iter = max_iter,
+    tol = tol,
+    n_starts = n_starts,
+    constrain_positions = constrain_positions,
+    smart_init = smart_init,
+    row_idx = row_idx
+  )
+
+  if (is.null(best)) {
+    cli::cli_warn("Deconvolution failed for row {row_idx}.")
+    return(peaks_tbl)
+  }
+
+  models <- best$models
+  opt_result <- best$opt_result
 
   # Assess quality
   quality <- assess_deconv_quality(x, y, opt_result, models)
@@ -2871,6 +3109,9 @@ bake.step_measure_peaks_deconvolve <- function(object, new_data, ...) {
 
   peaks_tbl$fit_model <- models
   peaks_tbl$fit_params <- opt_result$parameters
+  if (length(candidate_models) > 1L) {
+    peaks_tbl$fit_model_name <- rep(best$model_name, n_peaks)
+  }
   peaks_tbl$area <- fit_areas
   peaks_tbl$area_basis <- rep("fitted_component", n_peaks)
 
@@ -2963,7 +3204,11 @@ print.step_measure_peaks_deconvolve <- function(
   width = max(20, options()$width - 30),
   ...
 ) {
-  model_name <- if (is.character(x$model)) x$model else x$model$name
+  model_name <- if (is.character(x$model)) {
+    paste(x$model, collapse = "/")
+  } else {
+    x$model$name
+  }
   title <- paste0("Deconvolve peaks (", model_name, ", ", x$optimizer, ")")
   peaks_col <- x$peaks_col %||% ".peaks"
   print_measure_step(
@@ -2979,7 +3224,11 @@ print.step_measure_peaks_deconvolve <- function(
 #' @export
 #' @keywords internal
 tidy.step_measure_peaks_deconvolve <- function(x, ...) {
-  model_name <- if (is.character(x$model)) x$model else x$model$name
+  model_name <- if (is.character(x$model)) {
+    paste(x$model, collapse = ",")
+  } else {
+    x$model$name
+  }
   tibble::tibble(
     model = model_name,
     optimizer = x$optimizer,

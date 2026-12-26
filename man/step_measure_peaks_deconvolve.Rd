@@ -15,6 +15,9 @@ step_measure_peaks_deconvolve(
   quality_threshold = 0.8,
   store_components = FALSE,
   smart_init = TRUE,
+  cluster = FALSE,
+  cluster_gap = 0,
+  cluster_pad = 0.25,
   peaks_col = ".peaks",
   measures_col = ".measures",
   role = NA,
@@ -26,10 +29,13 @@ step_measure_peaks_deconvolve(
 \arguments{
 \item{recipe}{A recipe object.}
 
-\item{model}{Peak model to use. Either a character string naming a registered
-model (\code{"gaussian"}, \code{"emg"}, \code{"bigaussian"}, \code{"lorentzian"}), or a
-\code{peak_model} object created directly. Use \code{\link[=peak_models]{peak_models()}} to see
-all registered models. Default is \code{"gaussian"}.}
+\item{model}{Peak model to use. Either a single character string naming a
+registered model (\code{"gaussian"}, \code{"emg"}, \code{"bemg"}, \code{"fraser_suzuki"},
+\code{"bigaussian"}, \code{"lorentzian"}), \code{"auto"} (selects the best shape by small-
+sample corrected AICc across \code{"gaussian"}, \code{"emg"}, \code{"bemg"},
+\code{"fraser_suzuki"}, and \code{"bigaussian"}), a character vector of candidate
+model names for AICc selection, or a \code{peak_model} object created directly.
+Use \code{\link[=peak_models]{peak_models()}} to see all registered models. Default is \code{"gaussian"}.}
 
 \item{optimizer}{Optimization method: \code{"auto"} (default), \code{"lbfgsb"},
 \code{"multistart"}, or \code{"nelder_mead"}. Auto-selection chooses based on problem
@@ -56,6 +62,20 @@ for subsequent component integration. Default is \code{FALSE}.}
 
 \item{smart_init}{Logical. If \code{TRUE}, use smart initialization based on
 peak properties. Default is \code{TRUE}.}
+
+\item{cluster}{Logical. If \code{TRUE}, partition peaks into independent
+overlapping clusters based on their \verb{[left_base, right_base]} intervals
+and deconvolve each cluster on its local axis window. Recommended for
+multi-peak chromatograms. Default is \code{FALSE} for backwards compatibility.}
+
+\item{cluster_gap}{Non-negative gap tolerance (in axis units) used to merge
+nearby peaks into the same cluster when \code{cluster = TRUE}. Default is \code{0}
+(merge touching or overlapping intervals).}
+
+\item{cluster_pad}{Non-negative padding fraction of each cluster's width
+added on both sides of the local fitting window when \code{cluster = TRUE}.
+Default is \code{0.25}.
+\code{\link[=peak_fit_r_squared]{peak_fit_r_squared()}}.}
 
 \item{peaks_col}{Name of the peaks column. Default is ".peaks".}
 
