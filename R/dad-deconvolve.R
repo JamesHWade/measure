@@ -586,11 +586,30 @@ measure_dad_purity <- function(
   n_t <- nrow(D)
   n_w <- ncol(D)
 
-  noise_sd <- .dad_wavelength_noise(
-    D,
-    t_vec,
-    noise_time_range = noise_time_range
-  )
+  noise_sd <- if (!is.null(noise_time_range) && !is.null(time_range)) {
+    ext_noise <- .extract_dad_matrix(
+      data = data,
+      times = times,
+      wavelengths = wavelengths,
+      array_id = array_id,
+      time_axis = time_axis,
+      time_range = noise_time_range,
+      wavelength_range = wavelength_range,
+      blank = blank,
+      baseline = "none"
+    )
+    .dad_wavelength_noise(
+      ext_noise$matrix,
+      ext_noise$times,
+      noise_time_range = noise_time_range
+    )
+  } else {
+    .dad_wavelength_noise(
+      D,
+      t_vec,
+      noise_time_range = noise_time_range
+    )
+  }
   noise_norm <- sqrt(sum(noise_sd^2))
 
   row_norms <- sqrt(rowSums(D^2))
