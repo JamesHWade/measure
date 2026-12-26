@@ -943,6 +943,584 @@ peak_model_area.lorentzian_peak_model <- function(
 }
 
 # ==============================================================================
+# Bi-Exponentially Modified Gaussian (BEMG) Model
+# ==============================================================================
+
+#' Create Bi-Exponentially Modified Gaussian (BEMG) Peak Model
+#'
+#' Creates a Bi-Exponentially Modified Gaussian peak model with five parameters:
+#' height, center, width (Gaussian sigma), `tau_left` (fronting exponential time
+#' constant), and `tau_right` (tailing exponential time constant).
+#'
+#' @return A `bemg_peak_model` object.
+#'
+#' @details
+#' The BEMG distribution is the convolution of a Gaussian
+#' \eqn{\mathcal{N}(c, \sigma^2)} with an asymmetric Laplace kernel having
+#' fronting decay \eqn{\tau_{\mathrm{left}} \ge 0} and tailing decay
+#' \eqn{\tau_{\mathrm{right}} \ge 0}. It models symmetric, fronting, tailing,
+#' and doubly asymmetric chromatographic peaks within a single smooth family:
+#'
+#' \deqn{f(x) = \frac{\tau_{\mathrm{left}}}{\tau_{\mathrm{left}} + \tau_{\mathrm{right}}}
+#'   f_{\mathrm{EMG}}(-x; -c, \sigma, \tau_{\mathrm{left}}) +
+#'   \frac{\tau_{\mathrm{right}}}{\tau_{\mathrm{left}} + \tau_{\mathrm{right}}}
+#'   f_{\mathrm{EMG}}(x; c, \sigma, \tau_{\mathrm{right}})}
+#'
+#' When \eqn{\tau_{\mathrm{left}} = 0}, the model reduces to the right-tailing
+#' EMG ([emg_peak_model()]); when \eqn{\tau_{\mathrm{right}} = 0}, it reduces to
+#' a left-fronting reflected EMG; when both are zero, it reduces to a symmetric
+#' Gaussian ([gaussian_peak_model()]). The total area over
+#' \eqn{(-\infty, \infty)} is \eqn{h \sigma \sqrt{2\pi}}.
+#'
+#' @references
+#' Haas, C. P., et al. (2024). MOCCA2: automated chromatogram analysis with
+#' bi-exponentially modified Gaussian deconvolution. *Digital Discovery*, 3.
+#'
+#' Lan, K., & Jorgenson, J. W. (2001). A hybrid of exponential and Gaussian
+#' functions as a simple model of asymmetric chromatographic peaks.
+#' *Journal of Chromatography A*, 915(1-2), 1-13.
+#'
+#' @examples
+#' model <- bemg_peak_model()
+#' x <- seq(0, 10, by = 0.05)
+#' params <- list(
+#'   height = 1,
+#'   center = 5,
+#'   width = 0.3,
+#'   tau_left = 0.1,
+#'   tau_right = 0.5
+#' )
+#' y <- peak_model_value(model, x, params)
+#' plot(x, y, type = "l")
+#'
+#' @family peak-models
+#' @export
+bemg_peak_model <- function() {
+  new_peak_model(
+    name = "bemg",
+    n_params = 5L,
+    param_names = c("height", "center", "width", "tau_left", "tau_right"),
+    description = "Bi-Exponentially Modified Gaussian (fronting and tailing)"
+  )
+}
+
+#' @export
+peak_model_value.bemg_peak_model <- function(model, x, params) {
+  tau_left <- params$tau_left
+  tau_right <- params$tau_right
+
+  if (!is.finite(tau_left) || !is.finite(tau_right)) {
+    return(rep(NA_real_, length(x)))
+  }
+
+  tau_left <- max(0, tau_left)
+  tau_right <- max(0, tau_right)
+  tau_sum <- tau_left + tau_right
+
+  if (tau_sum <= 0) {
+    return(params$height * exp(-0.5 * ((x - params$center) / params$width)^2))
+  }
+
+  emg <- emg_peak_model()
+  out <- numeric(length(x))
+
+  if (tau_left > 0) {
+    w_left <- tau_left / tau_sum
+    left_params <- list(
+      height = params$height,
+      center = -params$center,
+      width = params$width,
+      tau = tau_left
+    )
+    out <- out + w_left * peak_model_value(emg, -x, left_params)
+  }
+
+  if (tau_right > 0) {
+    w_right <- tau_right / tau_sum
+    right_params <- list(
+      height = params$height,
+      center = params$center,
+      width = params$width,
+      tau = tau_right
+    )
+    out <- out + w_right * peak_model_value(emg, x, right_params)
+  }
+
+  out
+}
+
+.bemg_peak_mode <- function(params) {
+  tau_left <- max(0, params$tau_left)
+  tau_right <- max(0, params$tau_right)
+  if (tau_left <= 0 && tau_right <= 0) {
+    return(params$center)
+  }
+  if (tau_left <= 0) {
+    return(.emg_peak_mode(list(
+      height = params$height,
+      center = params$center,
+      width = params$width,
+      tau = tau_right
+    )))
+  }
+  if (tau_right <= 0) {
+    return(
+      -.emg_peak_mode(list(
+        height = params$height,
+        center = -params$center,
+        width = params$width,
+        tau = tau_left
+      ))
+    )
+  }
+
+  # Mode of a unimodal convolution lies strictly between the left-EMG mode
+  # and the right-EMG mode.
+  left_mode <- -.emg_peak_mode(list(
+    height = 1,
+    center = -params$center,
+    width = params$width,
+    tau = tau_left
+  ))
+  right_mode <- .emg_peak_mode(list(
+    height = 1,
+    center = params$center,
+    width = params$width,
+    tau = tau_right
+  ))
+  model <- bemg_peak_model()
+  unit_params <- params
+  unit_params$height <- 1
+  stats::optimize(
+    function(x) peak_model_value(model, x, unit_params),
+    interval = sort(c(left_mode, right_mode)),
+    maximum = TRUE,
+    tol = 1e-12
+  )$maximum
+}
+
+#' @export
+peak_model_bounds.bemg_peak_model <- function(model, x_range, y_range) {
+  span <- diff(x_range)
+  min_width <- min(0.001, span / 1000)
+  list(
+    lower = c(
+      height = 0,
+      center = x_range[1],
+      width = min_width,
+      tau_left = 0,
+      tau_right = 0
+    ),
+    upper = c(
+      height = Inf,
+      center = x_range[2],
+      width = span / 2,
+      tau_left = span,
+      tau_right = span
+    )
+  )
+}
+
+#' @export
+peak_model_initial_guess.bemg_peak_model <- function(model, x, y, peak_idx) {
+  peak_height <- abs(y[peak_idx])
+  peak_center <- x[peak_idx]
+  half_height <- peak_height / 2
+
+  left_idx <- peak_idx
+  while (
+    left_idx > 1 && !is.na(y[left_idx]) && abs(y[left_idx]) > half_height
+  ) {
+    left_idx <- left_idx - 1L
+  }
+  right_idx <- peak_idx
+  n <- length(y)
+  while (
+    right_idx < n && !is.na(y[right_idx]) && abs(y[right_idx]) > half_height
+  ) {
+    right_idx <- right_idx + 1L
+  }
+
+  left_hw <- abs(peak_center - x[left_idx])
+  right_hw <- abs(x[right_idx] - peak_center)
+  span <- diff(range(x, na.rm = TRUE))
+  min_scale <- max(span / 200, 1e-4)
+
+  narrow_hw <- max(min(left_hw, right_hw), min_scale)
+  width_est <- max(narrow_hw / sqrt(2 * log(2)), min_scale)
+
+  tau_right <- max(right_hw - left_hw, min_scale * 0.5)
+  tau_left <- max(left_hw - right_hw, min_scale * 0.5)
+  tau_right <- min(tau_right, span / 3)
+  tau_left <- min(tau_left, span / 3)
+
+  list(
+    height = peak_height * 1.2,
+    center = peak_center,
+    width = width_est,
+    tau_left = tau_left,
+    tau_right = tau_right
+  )
+}
+
+#' @export
+peak_model_area.bemg_peak_model <- function(model, params, x_range = NULL) {
+  if (!is.finite(params$width) || params$width <= 0) {
+    cli::cli_abort("{.arg width} must be a finite, positive number.")
+  }
+  if (!is.finite(params$tau_left) || !is.finite(params$tau_right)) {
+    cli::cli_abort("{.arg tau_left} and {.arg tau_right} must be finite.")
+  }
+
+  if (is.null(x_range)) {
+    return(params$height * params$width * sqrt(2 * pi))
+  }
+
+  bounds <- .validate_peak_area_range(x_range)
+  if (params$height == 0 || bounds[1] == bounds[2]) {
+    return(0)
+  }
+
+  tau_left <- max(0, params$tau_left)
+  tau_right <- max(0, params$tau_right)
+  tau_sum <- tau_left + tau_right
+
+  if (tau_sum <= 0) {
+    return(.gaussian_peak_area(
+      height = params$height,
+      center = params$center,
+      width = params$width,
+      lower = bounds[1],
+      upper = bounds[2]
+    ))
+  }
+
+  emg <- emg_peak_model()
+  area <- 0
+
+  if (tau_left > 0) {
+    w_left <- tau_left / tau_sum
+    left_params <- list(
+      height = params$height,
+      center = -params$center,
+      width = params$width,
+      tau = tau_left
+    )
+    area <- area +
+      w_left *
+        peak_model_area(emg, left_params, x_range = c(-bounds[2], -bounds[1]))
+  }
+
+  if (tau_right > 0) {
+    w_right <- tau_right / tau_sum
+    right_params <- list(
+      height = params$height,
+      center = params$center,
+      width = params$width,
+      tau = tau_right
+    )
+    area <- area +
+      w_right * peak_model_area(emg, right_params, x_range = bounds)
+  }
+
+  area
+}
+
+# ==============================================================================
+# Fraser-Suzuki Skewed Gaussian Model
+# ==============================================================================
+
+#' Create Fraser-Suzuki Skewed Gaussian Peak Model
+#'
+#' Creates a Fraser-Suzuki asymmetric peak model with four parameters:
+#' `height` (exact apex height), `center` (exact apex location), `width`
+#' (Gaussian width parameter), and `asymmetry` (skew parameter; positive for
+#' tailing, negative for fronting, zero for symmetric Gaussian).
+#'
+#' @return A `fraser_suzuki_peak_model` object.
+#'
+#' @details
+#' The Fraser-Suzuki function is:
+#' \deqn{f(x) = h \exp\left(-\frac{1}{2 a^2}\left[\ln\left(1 + \frac{a(x - c)}{w}\right)\right]^2\right)}
+#' for \eqn{1 + a(x - c)/w > 0}, and 0 otherwise.
+#'
+#' Unlike EMG, `center` is always the exact peak apex and `height` is always the
+#' exact apex height. As \eqn{a \to 0}, the model converges smoothly to a
+#' symmetric Gaussian with standard deviation `width`. Positive `asymmetry`
+#' produces right-tailing peaks and negative `asymmetry` produces left-fronting
+#' peaks. The analytical area over \eqn{(-\infty, \infty)} is
+#' \eqn{h w \sqrt{2\pi} \exp(a^2 / 2)}.
+#'
+#' @references
+#' Fraser, R. D. B., & Suzuki, E. (1969). Resolution of overlapping bands:
+#' functions for simulating band shapes. *Analytical Chemistry*, 41(1), 37-39.
+#'
+#' Di Marco, V. B., & Bombi, G. G. (2001). Mathematical functions for the
+#' representation of chromatographic peaks. *Journal of Chromatography A*,
+#' 931(1-2), 1-30.
+#'
+#' @examples
+#' model <- fraser_suzuki_peak_model()
+#' x <- seq(0, 10, by = 0.05)
+#' params <- list(height = 1, center = 5, width = 0.4, asymmetry = 0.25)
+#' y <- peak_model_value(model, x, params)
+#' plot(x, y, type = "l")
+#'
+#' @family peak-models
+#' @export
+fraser_suzuki_peak_model <- function() {
+  new_peak_model(
+    name = "fraser_suzuki",
+    n_params = 4L,
+    param_names = c("height", "center", "width", "asymmetry"),
+    description = "Fraser-Suzuki skewed Gaussian (fronting and tailing)"
+  )
+}
+
+#' @export
+peak_model_value.fraser_suzuki_peak_model <- function(model, x, params) {
+  h <- params$height
+  c0 <- params$center
+  w <- params$width
+  a <- params$asymmetry
+
+  if (!is.finite(w) || w <= 0 || !is.finite(a)) {
+    return(rep(NA_real_, length(x)))
+  }
+
+  z <- (x - c0) / w
+  if (abs(a) < 1e-8) {
+    return(h * exp(-0.5 * z^2))
+  }
+
+  arg <- a * z
+  y <- numeric(length(x))
+  inside <- is.finite(arg) & (1 + arg > 0)
+  if (any(inside)) {
+    u <- log1p(arg[inside]) / a
+    y[inside] <- h * exp(-0.5 * u^2)
+  }
+  y[is.na(x)] <- NA_real_
+  y
+}
+
+#' @export
+peak_model_gradient.fraser_suzuki_peak_model <- function(model, x, params) {
+  h <- params$height
+  c0 <- params$center
+  w <- params$width
+  a <- params$asymmetry
+
+  n <- length(x)
+  z <- (x - c0) / w
+
+  if (abs(a) < 1e-6) {
+    # Exact Taylor expansion around a = 0 avoids 0/0 cancellation:
+    # u(a) = z - 0.5*a*z^2 + (1/3)*a^2*z^3
+    # du/da = -0.5*z^2 + (2/3)*a*z^3
+    u <- z - 0.5 * a * z^2 + (1 / 3) * a^2 * z^3
+    du_dz <- 1 - a * z + a^2 * z^2
+    du_da <- -0.5 * z^2 + (2 / 3) * a * z^3
+    g <- exp(-0.5 * u^2)
+    f <- h * g
+
+    grad <- cbind(
+      height = g,
+      center = f * u * du_dz / w,
+      width = f * u * du_dz * z / w,
+      asymmetry = -f * u * du_da
+    )
+    return(grad)
+  }
+
+  arg <- a * z
+  inside <- is.finite(arg) & (1 + arg > 0)
+  dg_dh <- numeric(n)
+  dg_dc <- numeric(n)
+  dg_dw <- numeric(n)
+  dg_da <- numeric(n)
+
+  if (any(inside)) {
+    z_in <- z[inside]
+    arg_in <- arg[inside]
+    denom <- 1 + arg_in
+    u <- log1p(arg_in) / a
+    g <- exp(-0.5 * u^2)
+    f <- h * g
+
+    du_dz <- 1 / denom
+    du_da <- (z_in / denom - u) / a
+
+    dg_dh[inside] <- g
+    dg_dc[inside] <- f * u * du_dz / w
+    dg_dw[inside] <- f * u * du_dz * z_in / w
+    dg_da[inside] <- -f * u * du_da
+  }
+
+  cbind(
+    height = dg_dh,
+    center = dg_dc,
+    width = dg_dw,
+    asymmetry = dg_da
+  )
+}
+
+#' @export
+peak_model_bounds.fraser_suzuki_peak_model <- function(
+  model,
+  x_range,
+  y_range
+) {
+  span <- diff(x_range)
+  min_width <- min(0.001, span / 1000)
+  list(
+    lower = c(
+      height = max(0, y_range[1]),
+      center = x_range[1],
+      width = min_width,
+      asymmetry = -1.5
+    ),
+    upper = c(
+      height = y_range[2] * 1.5,
+      center = x_range[2],
+      width = span / 2,
+      asymmetry = 1.5
+    )
+  )
+}
+
+#' @export
+peak_model_initial_guess.fraser_suzuki_peak_model <- function(
+  model,
+  x,
+  y,
+  peak_idx
+) {
+  peak_height <- abs(y[peak_idx])
+  peak_center <- x[peak_idx]
+  n <- length(y)
+
+  # Half-height crossings for width
+  half_height <- peak_height * 0.5
+  left_50 <- peak_idx
+  while (left_50 > 1L && !is.na(y[left_50]) && abs(y[left_50]) > half_height) {
+    left_50 <- left_50 - 1L
+  }
+  right_50 <- peak_idx
+  while (
+    right_50 < n && !is.na(y[right_50]) && abs(y[right_50]) > half_height
+  ) {
+    right_50 <- right_50 + 1L
+  }
+
+  # 10%-height crossings for exact Fraser-Suzuki asymmetry:
+  # As = b_0.10 / a_0.10 = exp(a * sqrt(2 * log(10)))
+  tenth_height <- peak_height * 0.1
+  left_10 <- peak_idx
+  while (left_10 > 1L && !is.na(y[left_10]) && abs(y[left_10]) > tenth_height) {
+    left_10 <- left_10 - 1L
+  }
+  right_10 <- peak_idx
+  while (
+    right_10 < n && !is.na(y[right_10]) && abs(y[right_10]) > tenth_height
+  ) {
+    right_10 <- right_10 + 1L
+  }
+
+  a10 <- abs(peak_center - x[left_10])
+  b10 <- abs(x[right_10] - peak_center)
+  asym <- if (a10 > 0 && b10 > 0) {
+    log(b10 / a10) / sqrt(2 * log(10))
+  } else {
+    0
+  }
+  asym <- min(max(asym, -1.2), 1.2)
+
+  fwhm <- abs(x[right_50] - x[left_50])
+  k0 <- sqrt(2 * log(2))
+  # Exact FWHM = (width / a) * (exp(a * k0) - exp(-a * k0)) = 2 * width * sinh(a * k0) / a
+  width_est <- if (abs(asym) < 1e-6) {
+    fwhm / (2 * k0)
+  } else {
+    fwhm * asym / (2 * sinh(asym * k0))
+  }
+  span <- diff(range(x, na.rm = TRUE))
+  width_est <- max(width_est, span / 200)
+
+  list(
+    height = peak_height,
+    center = peak_center,
+    width = width_est,
+    asymmetry = asym
+  )
+}
+
+#' @export
+peak_model_area.fraser_suzuki_peak_model <- function(
+  model,
+  params,
+  x_range = NULL
+) {
+  h <- params$height
+  c0 <- params$center
+  w <- params$width
+  a <- params$asymmetry
+
+  if (!is.finite(w) || w <= 0) {
+    cli::cli_abort("{.arg width} must be a finite, positive number.")
+  }
+  if (!is.finite(a)) {
+    cli::cli_abort("{.arg asymmetry} must be finite.")
+  }
+
+  if (is.null(x_range)) {
+    return(h * w * sqrt(2 * pi) * exp(0.5 * a^2))
+  }
+
+  bounds <- .validate_peak_area_range(x_range)
+  if (h == 0 || bounds[1] == bounds[2]) {
+    return(0)
+  }
+
+  if (abs(a) < 1e-8) {
+    return(.gaussian_peak_area(
+      height = h,
+      center = c0,
+      width = w,
+      lower = bounds[1],
+      upper = bounds[2]
+    ))
+  }
+
+  # Support is 1 + a*(x - c0)/w > 0:
+  # For a > 0: x > c0 - w/a; for a < 0: x < c0 - w/a.
+  edge <- c0 - w / a
+  lo <- bounds[1]
+  hi <- bounds[2]
+
+  if (a > 0) {
+    if (hi <= edge) {
+      return(0)
+    }
+    u_lo <- if (lo <= edge) -Inf else log1p(a * (lo - c0) / w) / a
+    u_hi <- log1p(a * (hi - c0) / w) / a
+    prob <- .normal_interval_probability(u_lo - a, u_hi - a)
+  } else {
+    if (lo >= edge) {
+      return(0)
+    }
+    # For a < 0, u(x) = log1p(a*(x - c0)/w) / a increases as x increases:
+    # as x -> -Inf, a*(x-c0)/w -> +Inf, log1p -> +Inf, dividing by a < 0 -> -Inf.
+    # as x -> edge^-, 1 + a*(x-c0)/w -> 0^+, log1p -> -Inf, dividing by a < 0 -> +Inf.
+    u_lo <- log1p(a * (lo - c0) / w) / a
+    u_hi <- if (hi >= edge) Inf else log1p(a * (hi - c0) / w) / a
+    prob <- .normal_interval_probability(u_lo - a, u_hi - a)
+  }
+
+  h * w * sqrt(2 * pi) * exp(0.5 * a^2) * prob
+}
+
+# ==============================================================================
 # Registration
 # ==============================================================================
 
@@ -965,6 +1543,20 @@ peak_model_area.lorentzian_peak_model <- function(
     constructor = emg_peak_model,
     pack_name = "measure",
     description = "Exponentially Modified Gaussian (tailing)"
+  )
+
+  register_peak_model(
+    name = "bemg",
+    constructor = bemg_peak_model,
+    pack_name = "measure",
+    description = "Bi-Exponentially Modified Gaussian (fronting and tailing)"
+  )
+
+  register_peak_model(
+    name = "fraser_suzuki",
+    constructor = fraser_suzuki_peak_model,
+    pack_name = "measure",
+    description = "Fraser-Suzuki skewed Gaussian (fronting and tailing)"
   )
 
   register_peak_model(

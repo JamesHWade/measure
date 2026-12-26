@@ -64,6 +64,7 @@ result <- bake(rec, new_data = NULL)
 }
 \seealso{
 Other peak-operations:
+\code{\link[=measure_peak_sst]{measure_peak_sst()}},
 \code{\link[=step_measure_peaks_deconvolve]{step_measure_peaks_deconvolve()}},
 \code{\link[=step_measure_peaks_detect]{step_measure_peaks_detect()}},
 \code{\link[=step_measure_peaks_filter]{step_measure_peaks_filter()}},

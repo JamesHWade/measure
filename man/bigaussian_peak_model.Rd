@@ -27,7 +27,9 @@ plot(x, y, type = "l")
 }
 \seealso{
 Other peak-models:
+\code{\link[=bemg_peak_model]{bemg_peak_model()}},
 \code{\link[=emg_peak_model]{emg_peak_model()}},
+\code{\link[=fraser_suzuki_peak_model]{fraser_suzuki_peak_model()}},
 \code{\link[=gaussian_peak_model]{gaussian_peak_model()}},
 \code{\link[=lorentzian_peak_model]{lorentzian_peak_model()}}
 }

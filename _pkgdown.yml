@@ -259,6 +259,8 @@ reference:
   contents:
   - gaussian_peak_model
   - emg_peak_model
+  - bemg_peak_model
+  - fraser_suzuki_peak_model
   - bigaussian_peak_model
   - lorentzian_peak_model
 - title: Peak Deconvolution Utilities
@@ -438,6 +440,7 @@ reference:
   - measure_control_limits
   - measure_control_chart
   - measure_system_suitability
+  - measure_peak_sst
 - title: Method Comparison
   desc: Compare analytical methods using Bland-Altman, Deming, and Passing-Bablok
   contents:
