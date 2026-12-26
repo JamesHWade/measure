@@ -314,4 +314,30 @@ test_that("measure_peak_sst captures asymmetry, p/v ratio, and flat-top saturati
   )
   sst_clip <- measure_peak_sst(x, y_clipped, pk_clip, properties = "saturated")
   expect_true(sst_clip$saturated[1])
+
+  # Tightly cropped chromatogram lacking a 5 * FWHM peak-free stretch returns NA
+  # for automatic compendial SNR, while an explicit noise_window still works
+  x_short <- seq(4.0, 6.0, by = 0.01)
+  set.seed(11)
+  y_short <- 2.0 *
+    exp(-0.5 * ((x_short - 5.0) / 0.25)^2) +
+    rnorm(length(x_short), 0, 0.002)
+  pk_short <- new_peaks_tbl(
+    peak_id = 1L,
+    location = 5.0,
+    height = 2.0,
+    left_base = 4.2,
+    right_base = 5.8,
+    area = NA_real_
+  )
+  sst_short <- measure_peak_sst(x_short, y_short, pk_short, properties = "snr")
+  expect_true(is.na(sst_short$snr[1]))
+  sst_explicit <- measure_peak_sst(
+    x_short,
+    y_short,
+    pk_short,
+    properties = "snr",
+    noise_window = c(4.0, 4.2)
+  )
+  expect_true(is.finite(sst_explicit$snr[1]))
 })

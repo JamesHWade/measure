@@ -981,17 +981,27 @@ peak_model_area.lorentzian_peak_model <- function(
 #' *Journal of Chromatography A*, 915(1-2), 1-13.
 #'
 #' @examples
+#' # Simulate an asymmetric chromatographic peak with mild fronting (tau_left)
+#' # and pronounced tailing (tau_right); inspect the broader right-hand tail
+#' # relative to the leading edge and the shifted mode past center = 5 min.
 #' model <- bemg_peak_model()
 #' x <- seq(0, 10, by = 0.05)
 #' params <- list(
-#'   height = 1,
+#'   height = 100,
 #'   center = 5,
 #'   width = 0.3,
 #'   tau_left = 0.1,
 #'   tau_right = 0.5
 #' )
 #' y <- peak_model_value(model, x, params)
-#' plot(x, y, type = "l")
+#' plot(
+#'   x,
+#'   y,
+#'   type = "l",
+#'   xlab = "Retention time (min)",
+#'   ylab = "Simulated detector response (mAU)",
+#'   main = "Simulated BEMG chromatographic peak (fronting + tailing)"
+#' )
 #'
 #' @family peak-models
 #' @export
@@ -1260,11 +1270,21 @@ peak_model_area.bemg_peak_model <- function(model, params, x_range = NULL) {
 #' 931(1-2), 1-30.
 #'
 #' @examples
+#' # Simulate a right-tailing Fraser-Suzuki chromatographic peak (asymmetry > 0);
+#' # inspect how the apex remains exactly at center = 5 min while the trailing
+#' # half-width exceeds the leading half-width.
 #' model <- fraser_suzuki_peak_model()
 #' x <- seq(0, 10, by = 0.05)
-#' params <- list(height = 1, center = 5, width = 0.4, asymmetry = 0.25)
+#' params <- list(height = 100, center = 5, width = 0.4, asymmetry = 0.25)
 #' y <- peak_model_value(model, x, params)
-#' plot(x, y, type = "l")
+#' plot(
+#'   x,
+#'   y,
+#'   type = "l",
+#'   xlab = "Retention time (min)",
+#'   ylab = "Simulated detector response (mAU)",
+#'   main = "Simulated Fraser-Suzuki peak (asymmetry = 0.25)"
+#' )
 #'
 #' @family peak-models
 #' @export

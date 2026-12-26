@@ -556,20 +556,13 @@ measure_peak_sst <- function(
     }
   }
 
-  # If no single peak-free stretch met 5 * FWHM, fall back to the longest
-  # peak-free stretch with >= 5 points.
+  # Enforce the 5 * FWHM minimum span when FWHM is available: return NA rather
+  # than estimating compendial SNR from an undersized baseline stretch.
   if (!is.finite(best_h)) {
-    free_runs <- which(runs$values & runs$lengths >= 5L)
-    if (length(free_runs) == 0L) {
-      return(NA_real_)
-    }
-    k <- free_runs[which.max(runs$lengths[free_runs])]
-    idx <- starts[k]:ends[k]
-    fit <- stats::lm.fit(cbind(1, x[idx] - mean(x[idx])), y[idx])
-    best_h <- diff(range(fit$residuals))
+    return(NA_real_)
   }
 
-  if (is.finite(best_h) && best_h > 0) best_h else NA_real_
+  if (best_h > 0) best_h else NA_real_
 }
 
 #' Detect flat-top saturation plateau near a peak apex

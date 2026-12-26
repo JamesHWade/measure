@@ -28,11 +28,21 @@ peaks. The analytical area over \eqn{(-\infty, \infty)} is
 \eqn{h w \sqrt{2\pi} \exp(a^2 / 2)}.
 }
 \examples{
+# Simulate a right-tailing Fraser-Suzuki chromatographic peak (asymmetry > 0);
+# inspect how the apex remains exactly at center = 5 min while the trailing
+# half-width exceeds the leading half-width.
 model <- fraser_suzuki_peak_model()
 x <- seq(0, 10, by = 0.05)
-params <- list(height = 1, center = 5, width = 0.4, asymmetry = 0.25)
+params <- list(height = 100, center = 5, width = 0.4, asymmetry = 0.25)
 y <- peak_model_value(model, x, params)
-plot(x, y, type = "l")
+plot(
+  x,
+  y,
+  type = "l",
+  xlab = "Retention time (min)",
+  ylab = "Simulated detector response (mAU)",
+  main = "Simulated Fraser-Suzuki peak (asymmetry = 0.25)"
+)
 
 }
 \references{

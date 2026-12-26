@@ -33,17 +33,27 @@ Gaussian (\code{\link[=gaussian_peak_model]{gaussian_peak_model()}}). The total 
 \eqn{(-\infty, \infty)} is \eqn{h \sigma \sqrt{2\pi}}.
 }
 \examples{
+# Simulate an asymmetric chromatographic peak with mild fronting (tau_left)
+# and pronounced tailing (tau_right); inspect the broader right-hand tail
+# relative to the leading edge and the shifted mode past center = 5 min.
 model <- bemg_peak_model()
 x <- seq(0, 10, by = 0.05)
 params <- list(
-  height = 1,
+  height = 100,
   center = 5,
   width = 0.3,
   tau_left = 0.1,
   tau_right = 0.5
 )
 y <- peak_model_value(model, x, params)
-plot(x, y, type = "l")
+plot(
+  x,
+  y,
+  type = "l",
+  xlab = "Retention time (min)",
+  ylab = "Simulated detector response (mAU)",
+  main = "Simulated BEMG chromatographic peak (fronting + tailing)"
+)
 
 }
 \references{
