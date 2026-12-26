@@ -577,13 +577,6 @@ find_peaks_cols <- function(data) {
 #'   SNR thresholds. A numeric value of zero adds no SNR filtering.
 #' @param algorithm_params Named list of additional algorithm-specific parameters.
 #'   These are passed to the algorithm function along with the standard parameters.
-#' @param skim Rider-peak skimming mode for minor peaks eluting on the tail of a
-#'   larger parent peak: `"none"` (default), `"tangent"` (straight tangent chord
-#'   from valley to rider right base), or `"exponential"` (exponential decay
-#'   matched to the parent peak's trailing tail). Skimmed tail area is credited
-#'   to the parent peak so total chromatographic area is conserved.
-#' @param skim_ratio Minimum parent-to-rider height ratio (greater than 1)
-#'   required to trigger skimming when `skim != "none"`. Default is `10`.
 #' @param measures Optional character vector of measure column names.
 #' @param role Not used.
 #' @param trained Logical indicating if the step has been trained.
@@ -1346,13 +1339,6 @@ tidy.step_measure_peaks_integrate <- function(x, ...) {
 #'   `"plates_foley_dorsey"`, `"resolution"`, `"peak_valley_ratio"`,
 #'   `"retention_factor"`, `"selectivity"`, `"snr"`, `"snr_mad"`, and
 #'   `"saturated"`.
-#' @param skim Rider-peak skimming mode for minor peaks eluting on the tail of a
-#'   larger parent peak: `"none"` (default), `"tangent"` (straight tangent chord
-#'   from valley to rider right base), or `"exponential"` (exponential decay
-#'   matched to the parent peak's trailing tail). Skimmed tail area is credited
-#'   to the parent peak so total chromatographic area is conserved.
-#' @param skim_ratio Minimum parent-to-rider height ratio (greater than 1)
-#'   required to trigger skimming when `skim != "none"`. Default is `10`.
 #' @param measures Optional character vector of measure column names.
 #' @param dead_time Optional positive column dead time (\eqn{t_0}) in axis
 #'   units, used for `retention_factor` (\eqn{k'}) and `selectivity`
@@ -2905,20 +2891,49 @@ bake.step_measure_peaks_deconvolve <- function(object, new_data, ...) {
     components_all <- if (store_components) vector("list", n_peaks) else NULL
     fitted_total <- numeric(length(x))
 
-    for (cid in unique_clusters) {
+    # Precompute ordered cluster extents so padding stays strictly clear of
+    # neighboring clusters and never absorbs an adjacent cluster's peak.
+    n_clusters <- length(unique_clusters)
+    cluster_bounds <- lapply(unique_clusters, function(cid) {
+      idx_c <- which(cluster_ids == cid)
+      sub_p <- peaks_tbl[idx_c, , drop = FALSE]
+      c(
+        lo = min(
+          pmin(sub_p$detected_left_base, sub_p$detected_right_base),
+          na.rm = TRUE
+        ),
+        hi = max(
+          pmax(sub_p$detected_left_base, sub_p$detected_right_base),
+          na.rm = TRUE
+        )
+      )
+    })
+    c_lo_all <- vapply(cluster_bounds, function(b) b[["lo"]], numeric(1))
+    c_hi_all <- vapply(cluster_bounds, function(b) b[["hi"]], numeric(1))
+    c_ord <- order(c_lo_all)
+    unique_clusters <- unique_clusters[c_ord]
+    c_lo_all <- c_lo_all[c_ord]
+    c_hi_all <- c_hi_all[c_ord]
+
+    for (ci in seq_len(n_clusters)) {
+      cid <- unique_clusters[[ci]]
       idx_c <- which(cluster_ids == cid)
       sub_peaks <- peaks_tbl[idx_c, , drop = FALSE]
-      c_lo <- min(
-        pmin(sub_peaks$detected_left_base, sub_peaks$detected_right_base),
-        na.rm = TRUE
-      )
-      c_hi <- max(
-        pmax(sub_peaks$detected_left_base, sub_peaks$detected_right_base),
-        na.rm = TRUE
-      )
+      c_lo <- c_lo_all[[ci]]
+      c_hi <- c_hi_all[[ci]]
       c_span <- max(c_hi - c_lo, diff(integration_range) / 50)
-      win_lo <- max(integration_range[1], c_lo - cluster_pad * c_span)
-      win_hi <- min(integration_range[2], c_hi + cluster_pad * c_span)
+      left_limit <- if (ci > 1L) {
+        max(integration_range[1], min(c_lo, c_hi_all[[ci - 1L]]))
+      } else {
+        integration_range[1]
+      }
+      right_limit <- if (ci < n_clusters) {
+        min(integration_range[2], max(c_hi, c_lo_all[[ci + 1L]]))
+      } else {
+        integration_range[2]
+      }
+      win_lo <- max(left_limit, c_lo - cluster_pad * c_span)
+      win_hi <- min(right_limit, c_hi + cluster_pad * c_span)
 
       in_win <- which(x >= win_lo & x <= win_hi)
       if (length(in_win) < 4L) {

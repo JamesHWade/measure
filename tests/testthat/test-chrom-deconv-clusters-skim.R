@@ -123,3 +123,92 @@ test_that("exponential and tangent skimming improve rider peak area and conserve
   expect_lt(err_exp, 0.20)
   expect_lt(abs(pk_exp$area[1] - true_parent_area) / true_parent_area, 0.03)
 })
+
+test_that(".deconv_aicc excludes models with nonpositive denominator", {
+  # n_obs = 6, n_params = 4 (EMG) -> k = 5 -> n_obs - k - 1 = 0 -> Inf
+  expect_equal(.deconv_aicc(1e-6, n_obs = 6L, n_params = 4L), Inf)
+  # n_obs = 6, n_params = 3 (Gaussian) -> k = 4 -> n_obs - k - 1 = 1 -> finite
+  expect_true(is.finite(.deconv_aicc(0.01, n_obs = 6L, n_params = 3L)))
+})
+
+test_that("cluster deconvolution clips padding to stay clear of neighboring peaks", {
+  # Broad peak at t = 5 followed by narrow baseline-resolved peak at t = 8.0
+  x <- seq(0, 12, by = 0.02)
+  y_broad <- 10 * exp(-0.5 * ((x - 5.0) / 0.6)^2)
+  y_narrow <- 5 * exp(-0.5 * ((x - 8.0) / 0.12)^2)
+  y <- y_broad + y_narrow
+  df <- tibble::tibble(
+    id = 1L,
+    .measures = new_measure_list(list(new_measure_tbl(x, y)))
+  )
+
+  # Even with large cluster_pad = 1.5, broad peak must not absorb narrow peak
+  out <- recipes::recipe(~., data = df) |>
+    step_measure_peaks_detect(min_height = 0.5, min_prominence = 0.5) |>
+    step_measure_peaks_deconvolve(
+      model = "gaussian",
+      cluster = TRUE,
+      cluster_pad = 1.5
+    ) |>
+    recipes::prep() |>
+    recipes::bake(new_data = NULL)
+  pk <- out$.peaks[[1]]
+  expect_equal(nrow(pk), 2L)
+  expect_equal(pk$area[1], 10 * 0.6 * sqrt(2 * pi), tolerance = 0.05)
+  expect_equal(pk$area[2], 5 * 0.12 * sqrt(2 * pi), tolerance = 0.05)
+})
+
+test_that("rider skimming preserves parent association across consecutive riders", {
+  x <- seq(0, 16, by = 0.01)
+  emg <- emg_peak_model()
+  y_parent <- peak_model_value(
+    emg,
+    x,
+    list(height = 100, center = 4.0, width = 0.25, tau = 1.8)
+  )
+  y_r1 <- 2.5 * exp(-0.5 * ((x - 6.6) / 0.12)^2)
+  y_r2 <- 1.8 * exp(-0.5 * ((x - 7.5) / 0.12)^2)
+  y <- y_parent + y_r1 + y_r2
+
+  df <- tibble::tibble(
+    id = 1L,
+    .measures = new_measure_list(list(new_measure_tbl(x, y)))
+  )
+  run_int <- function(skim_mode, baseline_mode = "none") {
+    recipes::recipe(~., data = df) |>
+      step_measure_peaks_detect(
+        min_height = 0.5,
+        min_prominence = 0.3,
+        min_distance = 0.3
+      ) |>
+      step_measure_peaks_integrate(
+        baseline = baseline_mode,
+        skim = skim_mode,
+        skim_ratio = 5
+      ) |>
+      recipes::prep() |>
+      recipes::bake(new_data = NULL) |>
+      dplyr::pull(.peaks) |>
+      (\(z) z[[1]])()
+  }
+
+  pk_drop <- run_int("none", "none")
+  pk_exp <- run_int("exponential", "none")
+  expect_equal(nrow(pk_exp), 3L)
+  expect_equal(
+    pk_exp$area_basis,
+    c("exponential_skim", "exponential_skim", "exponential_skim")
+  )
+  expect_equal(sum(pk_exp$area), sum(pk_drop$area), tolerance = 0.01)
+  expect_lt(pk_exp$area[2], pk_drop$area[2])
+  expect_lt(pk_exp$area[3], pk_drop$area[3])
+  expect_gt(pk_exp$area[1], pk_drop$area[1])
+
+  # Local outer baseline also skims both riders without log(0) edge collapse
+  pk_exp_local <- run_int("exponential", "local")
+  expect_equal(
+    pk_exp_local$area_basis,
+    c("exponential_skim", "exponential_skim", "exponential_skim")
+  )
+  expect_lt(pk_exp_local$area[3], 1.5)
+})

@@ -115,9 +115,12 @@
   }
   # Variance parameter counts as +1 in Gaussian likelihood
   k <- n_params + 1
+  denom <- n_obs - k - 1
+  if (denom <= 0) {
+    return(Inf)
+  }
   mse <- max(sse / n_obs, .Machine$double.eps^2)
   aic <- n_obs * log(mse) + 2 * k
-  denom <- max(n_obs - k - 1, 1)
   aic + (2 * k * (k + 1)) / denom
 }
 
@@ -216,6 +219,7 @@
       model_name = spec_name,
       models = models,
       opt_result = opt_result,
+      n_params = n_params,
       aicc = .deconv_aicc(sse, n_obs, n_params),
       sse = sse
     )
@@ -231,7 +235,16 @@
     return(NULL)
   }
   fits <- fits[valid]
-  best_idx <- which.min(vapply(fits, function(f) f$aicc, numeric(1)))
+  aicc_vals <- vapply(fits, function(f) f$aicc, numeric(1))
+  if (any(is.finite(aicc_vals))) {
+    best_idx <- which.min(aicc_vals)
+  } else {
+    # All candidates had nonpositive AICc denominator (sparse cluster):
+    # prefer the most parsimonious converged model, breaking ties by SSE.
+    np_vals <- vapply(fits, function(f) f$n_params, numeric(1))
+    sse_vals <- vapply(fits, function(f) f$sse, numeric(1))
+    best_idx <- order(np_vals, sse_vals)[1L]
+  }
   fits[[best_idx]]
 }
 
@@ -280,119 +293,117 @@
     numeric(1)
   )
 
-  # Identify riders eluting on the trailing tail of a larger parent peak
-  dx_med <- stats::median(diff(sx))
-  for (k in seq.int(2L, n)) {
-    i_rider <- ord[k]
-    if (!identical(area_basis[i_rider], "observed_signal")) {
-      next
-    }
+  trapz <- function(xx, yy) {
+    sum(diff(xx) * (yy[-1L] + yy[-length(yy)]) / 2)
+  }
 
-    # Find nearest preceding non-rider parent whose tail touches this rider
-    i_parent <- ord[k - 1L]
+  # Identify parent peaks and all consecutive rider peaks on each parent's tail
+  dx_med <- stats::median(diff(sx))
+  basis_label <- paste0(skim, "_skim")
+  k <- 1L
+  while (k < n) {
+    i_parent <- ord[k]
     if (!identical(area_basis[i_parent], "observed_signal")) {
+      k <- k + 1L
       next
     }
 
     h_parent <- peak_heights[i_parent]
-    h_rider <- peak_heights[i_rider]
-    if (
-      !is.finite(h_parent) ||
-        !is.finite(h_rider) ||
-        h_rider <= 0 ||
-        h_parent / h_rider < skim_ratio
-    ) {
-      next
-    }
-
     p_left <- min(peaks$left_base[i_parent], peaks$right_base[i_parent])
     p_right <- max(peaks$left_base[i_parent], peaks$right_base[i_parent])
-    r_left <- min(peaks$left_base[i_rider], peaks$right_base[i_rider])
-    r_right <- max(peaks$left_base[i_rider], peaks$right_base[i_rider])
-
-    if (!all(is.finite(c(p_left, p_right, r_left, r_right)))) {
+    if (!is.finite(h_parent) || !all(is.finite(c(p_left, p_right)))) {
+      k <- k + 1L
       next
     }
 
-    # Require parent and rider integration intervals to touch or overlap
-    if (r_left > p_right + 2 * dx_med) {
+    # Collect consecutive qualifying riders touching the preceding tail boundary
+    riders <- integer()
+    prev_right <- p_right
+    m <- k + 1L
+    while (m <= n) {
+      i_cand <- ord[m]
+      if (!identical(area_basis[i_cand], "observed_signal")) {
+        break
+      }
+      h_cand <- peak_heights[i_cand]
+      r_left <- min(peaks$left_base[i_cand], peaks$right_base[i_cand])
+      r_right <- max(peaks$left_base[i_cand], peaks$right_base[i_cand])
+      if (
+        !is.finite(h_cand) ||
+          h_cand <= 0 ||
+          h_parent / h_cand < skim_ratio ||
+          !all(is.finite(c(r_left, r_right))) ||
+          r_right <= r_left ||
+          r_left > prev_right + 2 * dx_med
+      ) {
+        break
+      }
+      riders <- c(riders, i_cand)
+      prev_right <- r_right
+      m <- m + 1L
+    }
+
+    if (length(riders) == 0L) {
+      k <- k + 1L
       next
     }
 
-    # Valley is at the junction between parent and rider
-    xv <- r_left
-    xr <- r_right
-    if (xr <= xv) {
-      next
-    }
-
-    idx_r <- which(sx >= xv & sx <= xr)
-    if (length(idx_r) < 3L) {
-      next
-    }
-    rx <- sx[idx_r]
-    ry <- sy[idx_r]
-
-    # Outer baseline across the parent+rider envelope
+    # Outer baseline across the full parent + consecutive riders envelope
+    env_right <- max(
+      peaks$left_base[riders[length(riders)]],
+      peaks$right_base[riders[length(riders)]]
+    )
     y_outer_left <- .peak_signal_at(sx, sy, p_left)
-    y_outer_right <- .peak_signal_at(sx, sy, xr)
+    y_outer_right <- .peak_signal_at(sx, sy, env_right)
     outer_base <- function(x_eval) {
       if (identical(baseline_type, "none")) {
         rep(0, length(x_eval))
       } else if (identical(baseline_type, "global")) {
-        env_idx <- which(sx >= p_left & sx <= xr)
+        env_idx <- which(sx >= p_left & sx <= env_right)
         rep(min(sy[env_idx]), length(x_eval))
       } else {
         y_outer_left +
-          (y_outer_right - y_outer_left) * (x_eval - p_left) / (xr - p_left)
+          (y_outer_right - y_outer_left) *
+            (x_eval - p_left) /
+            (env_right - p_left)
       }
     }
 
-    base_r <- outer_base(rx)
-    signal_above <- pmax(ry - base_r, 0)
-    yv_above <- signal_above[1L]
+    # Skim each qualifying rider against the shared outer baseline, verifying
+    # its leading valley is genuinely elevated above baseline.
+    skimmed_riders <- integer()
+    first_skimmed_xv <- NA_real_
+    total_transferred <- 0
 
-    # Rider only needs skimming if the valley is genuinely elevated above baseline
-    if (!is.finite(yv_above) || yv_above <= 0.01 * h_rider) {
-      next
-    }
-
-    # Locate the rider's apex index within rx, then find the classical
-    # Empower/ChemStation skim touchpoint x_t > x_apex where the skim curve
-    # meets the parent's decaying tail tangentially from below.
-    apex_r_idx <- which.min(abs(rx - peaks$location[i_rider]))
-    after_apex <- which(seq_along(rx) > apex_r_idx & rx > xv)
-    if (length(after_apex) < 1L) {
-      next
-    }
-
-    if (identical(skim, "tangent")) {
-      # Minimum chord slope (most negative) from (xv, yv_above) to (x_i, y_i)
-      chord_slopes <- (signal_above[after_apex] - yv_above) /
-        (rx[after_apex] - xv)
-      touch_idx <- after_apex[which.min(chord_slopes)]
-      xt <- rx[touch_idx]
-      yt <- signal_above[touch_idx]
-      skim_above <- signal_above
-      in_skim <- seq_len(touch_idx)
-      skim_above[in_skim] <- yv_above +
-        (yt - yv_above) * (rx[in_skim] - xv) / (xt - xv)
-    } else {
-      # Exponential touchpoint: minimum log-slope from (xv, yv_above) to (x_i, y_i)
-      # over points where the parent tail remains positive above baseline.
-      pos_after <- after_apex[signal_above[after_apex] > 1e-6 * yv_above]
-      if (length(pos_after) >= 1L) {
-        log_slopes <- (log(signal_above[pos_after]) - log(yv_above)) /
-          (rx[pos_after] - xv)
-        best_pos <- which.min(log_slopes)
-        touch_idx <- pos_after[best_pos]
-        lambda_est <- -log_slopes[best_pos]
-      } else {
-        touch_idx <- length(rx)
-        lambda_est <- -log(0.01) / (xr - xv)
+    for (i_rider in riders) {
+      xv <- min(peaks$left_base[i_rider], peaks$right_base[i_rider])
+      xr <- max(peaks$left_base[i_rider], peaks$right_base[i_rider])
+      idx_r <- which(sx >= xv & sx <= xr)
+      if (length(idx_r) < 3L) {
+        break
       }
-      if (!is.finite(lambda_est) || lambda_est <= 0) {
-        # Fallback if tail rises: straight line to touchpoint
+      rx <- sx[idx_r]
+      ry <- sy[idx_r]
+      base_r <- outer_base(rx)
+      signal_above <- pmax(ry - base_r, 0)
+      yv_above <- signal_above[1L]
+      h_rider <- peak_heights[i_rider]
+
+      if (!is.finite(yv_above) || yv_above <= 0.01 * h_rider) {
+        # If the tail has returned to baseline, stop attaching further riders
+        break
+      }
+
+      apex_r_idx <- which.min(abs(rx - peaks$location[i_rider]))
+      after_apex <- which(seq_along(rx) > apex_r_idx & rx > xv)
+      if (length(after_apex) < 1L) {
+        break
+      }
+
+      if (identical(skim, "tangent")) {
+        chord_slopes <- (signal_above[after_apex] - yv_above) /
+          (rx[after_apex] - xv)
+        touch_idx <- after_apex[which.min(chord_slopes)]
         xt <- rx[touch_idx]
         yt <- signal_above[touch_idx]
         skim_above <- signal_above
@@ -400,38 +411,58 @@
         skim_above[in_skim] <- yv_above +
           (yt - yv_above) * (rx[in_skim] - xv) / (xt - xv)
       } else {
-        skim_above <- signal_above
-        in_skim <- seq_len(touch_idx)
-        skim_above[in_skim] <- yv_above * exp(-lambda_est * (rx[in_skim] - xv))
+        pos_after <- after_apex[signal_above[after_apex] > 0.02 * yv_above]
+        if (length(pos_after) >= 1L) {
+          log_slopes <- (log(signal_above[pos_after]) - log(yv_above)) /
+            (rx[pos_after] - xv)
+          best_pos <- which.min(log_slopes)
+          touch_idx <- pos_after[best_pos]
+          lambda_est <- -log_slopes[best_pos]
+        } else {
+          touch_idx <- length(rx)
+          lambda_est <- -log(0.01) / (xr - xv)
+        }
+        if (!is.finite(lambda_est) || lambda_est <= 0) {
+          xt <- rx[touch_idx]
+          yt <- signal_above[touch_idx]
+          skim_above <- signal_above
+          in_skim <- seq_len(touch_idx)
+          skim_above[in_skim] <- yv_above +
+            (yt - yv_above) * (rx[in_skim] - xv) / (xt - xv)
+        } else {
+          skim_above <- signal_above
+          in_skim <- seq_len(touch_idx)
+          skim_above[in_skim] <- yv_above *
+            exp(-lambda_est * (rx[in_skim] - xv))
+        }
       }
+
+      rider_integrand <- pmax(signal_above - skim_above, 0)
+      tail_integrand <- pmax(pmin(signal_above, skim_above), 0)
+
+      areas[i_rider] <- trapz(rx, rider_integrand)
+      area_basis[i_rider] <- basis_label
+      total_transferred <- total_transferred + trapz(rx, tail_integrand)
+      if (length(skimmed_riders) == 0L) {
+        first_skimmed_xv <- xv
+      }
+      skimmed_riders <- c(skimmed_riders, i_rider)
     }
 
-    rider_integrand <- pmax(signal_above - skim_above, 0)
-    tail_integrand <- pmax(pmin(signal_above, skim_above), 0)
-
-    trapz <- function(xx, yy) {
-      sum(diff(xx) * (yy[-1L] + yy[-length(yy)]) / 2)
-    }
-
-    rider_area <- trapz(rx, rider_integrand)
-    transferred_tail <- trapz(rx, tail_integrand)
-
-    # Parent's original area on [p_left, p_right] used local baseline to yv
-    # if baseline_type == "local"; recompute parent on [p_left, xv] against
-    # outer_base plus transferred tail under rider so total envelope area is conserved!
-    idx_p <- which(sx >= p_left & sx <= xv)
-    if (length(idx_p) >= 2L) {
-      px <- sx[idx_p]
-      py_above <- pmax(sy[idx_p] - outer_base(px), 0)
-      areas[i_parent] <- trapz(px, py_above) + transferred_tail
+    if (length(skimmed_riders) > 0L) {
+      idx_p <- which(sx >= p_left & sx <= first_skimmed_xv)
+      if (length(idx_p) >= 2L) {
+        px <- sx[idx_p]
+        py_above <- pmax(sy[idx_p] - outer_base(px), 0)
+        areas[i_parent] <- trapz(px, py_above) + total_transferred
+      } else {
+        areas[i_parent] <- areas[i_parent] + total_transferred
+      }
+      area_basis[i_parent] <- basis_label
+      k <- k + 1L + length(skimmed_riders)
     } else {
-      areas[i_parent] <- areas[i_parent] + transferred_tail
+      k <- k + 1L
     }
-
-    areas[i_rider] <- rider_area
-    basis_label <- paste0(skim, "_skim")
-    area_basis[i_rider] <- basis_label
-    area_basis[i_parent] <- basis_label
   }
 
   list(areas = areas, area_basis = area_basis)
