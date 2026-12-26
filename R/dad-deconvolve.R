@@ -655,24 +655,35 @@ measure_dad_purity <- function(
 
   # SVD & noise-floor chemical rank estimation over core scans
   D_core <- D[in_core, , drop = FALSE]
-  sv <- if (nrow(D_core) >= 2L && ncol(D_core) >= 2L) {
-    svd(D_core, nu = 0L, nv = 0L)$d
-  } else {
-    svd(D, nu = 0L, nv = 0L)$d
-  }
+  D_rank <- if (nrow(D_core) >= 2L && ncol(D_core) >= 2L) D_core else D
+  sv <- svd(D_rank, nu = 0L, nv = 0L)$d
   var_exp_1 <- if (sum(sv^2) > 0) sv[1L]^2 / sum(sv^2) else NA_real_
 
-  # Marchenko-Pastur noise edge for matrix of size (m_core x n_w)
-  sigma_scalar <- stats::median(noise_sd[noise_sd > 0])
-  if (!is.finite(sigma_scalar)) {
-    sigma_scalar <- 0
+  # Noise-whitened Marchenko-Pastur rank estimation over core scans:
+  # Dividing each wavelength column by its baseline noise SD normalizes
+  # heteroscedastic channel noise to unit variance so noisy channels cannot
+  # inflate singular values and masquerade as extra chemical components.
+  m_rank <- nrow(D_rank)
+  pos_noise <- is.finite(noise_sd) & noise_sd > 0
+  if (any(pos_noise)) {
+    scale_floor <- max(
+      1e-12 * max(abs(D_rank), na.rm = TRUE),
+      .Machine$double.eps
+    )
+    w_sd <- ifelse(pos_noise, pmax(noise_sd, scale_floor), NA_real_)
+    if (!all(pos_noise)) {
+      w_sd[!pos_noise] <- max(stats::median(w_sd[pos_noise]), scale_floor)
+    }
+    D_white <- sweep(D_rank, 2L, w_sd, `/`)
+    sv_white <- svd(D_white, nu = 0L, nv = 0L)$d
+    mp_edge <- max(
+      noise_multiplier * (sqrt(m_rank) + sqrt(n_w)),
+      1e-3 * sv_white[1L]
+    )
+    est_rank <- max(1L, sum(sv_white > mp_edge))
+  } else {
+    est_rank <- max(1L, sum(sv > 1e-3 * sv[1L]))
   }
-  m_core <- max(nrow(D_core), 1L)
-  mp_edge <- max(
-    noise_multiplier * sigma_scalar * (sqrt(m_core) + sqrt(n_w)),
-    1e-3 * sv[1L]
-  )
-  est_rank <- max(1L, sum(sv > mp_edge))
 
   # Fixed-Size Moving Window Evolving Factor Analysis (FSMW-EFA)
   efa_win <- max(3L, min(as.integer(efa_window), n_t))

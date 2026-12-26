@@ -250,3 +250,26 @@ test_that("parametric BEMG params reproduce profiles and saturated acquisitions 
     "duplicate"
   )
 })
+
+test_that("measure_dad_purity whitens heteroscedastic wavelength noise during rank estimation", {
+  set.seed(2026)
+  t_vec <- seq(0, 10, by = 0.05)
+  w_vec <- seq(210, 300, length.out = 10L)
+  c_prof <- exp(-0.5 * ((t_vec - 5.0) / 0.35)^2)
+  s_prof <- exp(-0.5 * ((w_vec - 250) / 25)^2)
+  D <- tcrossprod(c_prof, s_prof)
+  # One noisy channel (SD = 0.01) alongside nine low-noise channels (SD = 1e-5)
+  chan_sd <- c(0.01, rep(1e-5, length(w_vec) - 1L))
+  for (j in seq_along(w_vec)) {
+    D[, j] <- D[, j] + stats::rnorm(length(t_vec), 0, chan_sd[j])
+  }
+
+  pur <- measure_dad_purity(
+    D,
+    times = t_vec,
+    wavelengths = w_vec,
+    noise_time_range = c(0, 2.5)
+  )
+  expect_equal(pur$estimated_rank, 1L)
+  expect_true(pur$is_spectrally_homogeneous)
+})
