@@ -259,8 +259,8 @@ test_that("a reader may return a record without sources", {
 test_that("a requested wavelength is checked when only one was recorded", {
   table <- data.frame(rt = 1:3, lambda = 280, intensity = c(0, 1, 0))
   expect_error(.vendor_table(table, "dad", 254), "is 280 nm")
-  expect_equal(.vendor_table(table, "dad", 281)[[1]]$channel_id, "uv280")
-  expect_equal(.vendor_table(table, "dad", NULL)[[1]]$channel_id, "uv280")
+  expect_equal(.vendor_table(table, "dad", 281)[[1]]$channel_id, "dad_uv280")
+  expect_equal(.vendor_table(table, "dad", NULL)[[1]]$channel_id, "dad_uv280")
 })
 
 test_that("unused samples in a run do not stop the import", {
@@ -429,4 +429,14 @@ test_that("a single detector keeps its name beside its wavelength", {
   expect_equal(ids("A"), "A_uv280")
   expect_equal(ids("B"), "B_uv280")
   expect_equal(ids(NA_character_), "uv280")
+
+  table <- data.frame(rt = 1:3, intensity = 1:3, lambda = 280)
+  listed <- .vendor_traces(list(list(A = table, B = table)), NULL)$found
+  expect_equal(
+    vapply(listed, function(x) x$channel_id, character(1)),
+    c("A_uv280", "B_uv280")
+  )
+  attr(table, "detector") <- "PDA"
+  recorded <- .vendor_traces(list(table), NULL)$found
+  expect_equal(recorded[[1]]$channel_id, "pda_uv280")
 })
