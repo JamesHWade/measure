@@ -650,10 +650,18 @@ measure_read_bruker_fid <- function(
   list(fid = trimmed, phase_applied = phase, skipped = skip)
 }
 
-.nmr_apply_window <- function(fid_complex, sw_hz, window, lb_hz, gb, ssb) {
+.nmr_apply_window <- function(
+  fid_complex,
+  sw_hz,
+  window,
+  lb_hz,
+  gb,
+  ssb,
+  time_offset_pts = 0
+) {
   n <- length(fid_complex)
-  t_s <- (seq_len(n) - 1) / sw_hz
-  aq_s <- (n - 1) / sw_hz
+  t_s <- (seq_len(n) - 1 + time_offset_pts) / sw_hz
+  aq_s <- (n - 1 + time_offset_pts) / sw_hz
   w <- switch(
     window,
     none = rep(1, n),
@@ -679,6 +687,53 @@ measure_read_bruker_fid <- function(
     }
   )
   fid_complex * w
+}
+
+.nmr_poly_robust_baseline <- function(
+  x,
+  y,
+  degree = 3L,
+  max_iter = 12L,
+  sigma_clip = 2.5
+) {
+  n <- length(y)
+  deg <- as.integer(min(max(1L, degree), max(1L, n - 2L)))
+  # Scale x to [-1, 1] for numerically well-conditioned polynomial basis
+  xr <- range(x, na.rm = TRUE)
+  span <- xr[2L] - xr[1L]
+  u <- if (span > 0) 2 * (x - xr[1L]) / span - 1 else rep(0, n)
+  X <- stats::poly(u, degree = deg, raw = TRUE)
+  X <- cbind(1, X)
+
+  keep <- rep(TRUE, n)
+  baseline <- rep(0, n)
+  for (iter in seq_len(max_iter)) {
+    if (sum(keep) <= deg + 2L) {
+      break
+    }
+    fit <- stats::lm.fit(X[keep, , drop = FALSE], y[keep])
+    coef <- fit$coefficients
+    coef[is.na(coef)] <- 0
+    baseline <- as.numeric(X %*% coef)
+    resid <- y - baseline
+    r_keep <- resid[keep]
+    med <- stats::median(r_keep)
+    mad_val <- stats::mad(r_keep, center = med, constant = 1.4826)
+    if (!is.finite(mad_val) || mad_val <= 0) {
+      break
+    }
+    # Clip positive peaks aggressively while preserving symmetric baseline noise
+    new_keep <- (resid - med) <= sigma_clip * mad_val &
+      (med - resid) <= 4.0 * sigma_clip * mad_val
+    if (sum(new_keep) <= deg + 2L) {
+      break
+    }
+    if (identical(new_keep, keep)) {
+      break
+    }
+    keep <- new_keep
+  }
+  baseline
 }
 
 .nmr_apply_phase <- function(spec_complex, ph0_deg, ph1_deg, pivot_frac = 0) {
@@ -766,10 +821,27 @@ measure_read_bruker_fid <- function(
 #'   experiment directory.
 #' @param remove_digital_filter Logical; if `TRUE` (default), remove the Bruker
 #'   digital-filter group delay prior to apodization and FFT.
+#' @param digital_filter_method Digital-filter group-delay compensation
+#'   strategy:
+#'   - `"bruker_fsh"` (default): circular frequency-shift + FIR pre-echo
+#'     foldback matching `nmrglue.bruker.remove_digital_filter()`.
+#'   - `"exact_phase"`: strictly causal integer sample shift
+#'     (`ceiling(grpdly)`, zero circular wraparound) paired with exact
+#'     post-FFT analytical fractional linear phase correction
+#'     \eqn{\exp(-i 2\pi \delta_t f_k / \mathrm{SW}_h)}, where
+#'     \eqn{\delta_t = \lceil d \rceil - d \in [0, 1)}.
 #' @param truncate_grpdly Logical; if `TRUE` (default), truncate `grpdly` to
-#'   an integer before frequency-shifting (matches `nmrglue.bruker.remove_digital_filter`).
+#'   an integer before frequency-shifting when
+#'   `digital_filter_method = "bruker_fsh"` (matches
+#'   `nmrglue.bruker.remove_digital_filter`). Ignored by `"exact_phase"`, which
+#'   always compensates the exact fractional group delay analytically.
 #' @param grpdly Optional nonnegative numeric override for group delay in
 #'   complex points.
+#' @param first_point_scale Multiplicative scaling factor in `(0, 1]` applied
+#'   to the first complex FID point (`t = 0`) prior to FFT. Defaults to `1` for
+#'   compatibility with `nmrglue.proc_base.fft()`; set to `0.5` for exact
+#'   causal trapezoidal FT quadrature that eliminates the constant
+#'   \eqn{+\frac{1}{2} s[0]} DC baseline offset.
 #' @param window Apodization window: `"exponential"` (default), `"gaussian"`,
 #'   `"sine_bell"`, or `"none"`.
 #' @param lb_hz Exponential/Gaussian line broadening in Hz. Defaults to `0.3`.
@@ -791,8 +863,14 @@ measure_read_bruker_fid <- function(
 #'   rotates (defaults to the left/downfield edge `ppm[1]`, matching
 #'   `nmrglue.proc_base.ps()`).
 #' @param baseline_method Post-FFT baseline correction: `"none"` (default),
-#'   `"median"` (subtract edge-region median), or `"polynomial"` (subtract
-#'   linear fit across the outer 5% spectral margins).
+#'   `"median"` (subtract edge-region median), `"polynomial"` (subtract linear
+#'   fit across the outer 5% spectral margins), `"poly_robust"` (iteratively
+#'   sigma-clipped polynomial fit to signal-free baseline regions), or
+#'   `"arpls"` (asymmetrically reweighted penalized least squares).
+#' @param baseline_lambda Smoothness parameter passed to arPLS when
+#'   `baseline_method = "arpls"`. Defaults to `1e6`.
+#' @param baseline_poly_degree Polynomial degree (`>= 1`) used when
+#'   `baseline_method = "poly_robust"`. Defaults to `3L`.
 #' @param reference_shift_ppm Explicit additive chemical-shift offset in ppm
 #'   applied to the calibrated axis (`ppm + reference_shift_ppm`). Defaults to
 #'   `0`.
@@ -837,8 +915,10 @@ measure_process_nmr_fid <- function(
   record,
   acqus,
   remove_digital_filter = TRUE,
+  digital_filter_method = c("bruker_fsh", "exact_phase"),
   truncate_grpdly = TRUE,
   grpdly = NULL,
+  first_point_scale = 1,
   window = c("exponential", "gaussian", "sine_bell", "none"),
   lb_hz = 0.3,
   gb = 0,
@@ -848,7 +928,9 @@ measure_process_nmr_fid <- function(
   ph0 = NULL,
   ph1 = NULL,
   pivot_ppm = NULL,
-  baseline_method = c("none", "median", "polynomial"),
+  baseline_method = c("none", "median", "polynomial", "poly_robust", "arpls"),
+  baseline_lambda = 1e6,
+  baseline_poly_degree = 3L,
   reference_shift_ppm = 0,
   reference_observed_ppm = NULL,
   reference_target_ppm = NULL,
@@ -859,6 +941,10 @@ measure_process_nmr_fid <- function(
 ) {
   call <- rlang::current_env()
   validate_measure_record(record)
+  digital_filter_method <- rlang::arg_match(
+    digital_filter_method,
+    error_call = call
+  )
   window <- rlang::arg_match(window, error_call = call)
   phase_method <- rlang::arg_match(phase_method, error_call = call)
   baseline_method <- rlang::arg_match(baseline_method, error_call = call)
@@ -866,6 +952,42 @@ measure_process_nmr_fid <- function(
   if (!inherits(acqus, "measure_bruker_acqus")) {
     acqus <- measure_read_bruker_acqus(acqus)
   }
+  if (
+    !is.numeric(first_point_scale) ||
+      length(first_point_scale) != 1L ||
+      !is.finite(first_point_scale) ||
+      first_point_scale <= 0 ||
+      first_point_scale > 1
+  ) {
+    cli::cli_abort(
+      "{.arg first_point_scale} must be a single finite number in (0, 1].",
+      call = call
+    )
+  }
+  if (
+    !is.numeric(baseline_lambda) ||
+      length(baseline_lambda) != 1L ||
+      !is.finite(baseline_lambda) ||
+      baseline_lambda <= 0
+  ) {
+    cli::cli_abort(
+      "{.arg baseline_lambda} must be a single positive finite number.",
+      call = call
+    )
+  }
+  if (
+    !is.numeric(baseline_poly_degree) ||
+      length(baseline_poly_degree) != 1L ||
+      !is.finite(baseline_poly_degree) ||
+      baseline_poly_degree < 1 ||
+      baseline_poly_degree != trunc(baseline_poly_degree)
+  ) {
+    cli::cli_abort(
+      "{.arg baseline_poly_degree} must be a positive whole number.",
+      call = call
+    )
+  }
+  baseline_poly_degree <- as.integer(baseline_poly_degree)
   if (
     !is.numeric(lb_hz) || length(lb_hz) != 1L || !is.finite(lb_hz) || lb_hz < 0
   ) {
@@ -964,15 +1086,36 @@ measure_process_nmr_fid <- function(
 
   # 1. Digital-filter group-delay removal
   gd_info <- .bruker_resolve_grpdly(acqus, grpdly = grpdly, call = call)
+  fractional_time_offset_pts <- 0
   if (isTRUE(remove_digital_filter)) {
-    df_out <- .nmr_remove_bruker_digital_filter(
-      fid_complex,
-      grpdly = gd_info$grpdly,
-      truncate_grpdly = truncate_grpdly
-    )
-    fid_work <- df_out$fid
-    grpdly_applied <- df_out$phase_applied
-    grpdly_skipped <- df_out$skipped
+    if (identical(digital_filter_method, "exact_phase")) {
+      if (is.finite(gd_info$grpdly) && gd_info$grpdly > 0) {
+        d_ceil <- as.integer(ceiling(gd_info$grpdly))
+        if (d_ceil >= n_raw) {
+          cli::cli_abort(
+            "Digital-filter skip ({d_ceil} points) exceeds FID length ({n_raw} complex points).",
+            call = call
+          )
+        }
+        fid_work <- fid_complex[(d_ceil + 1L):n_raw]
+        fractional_time_offset_pts <- d_ceil - gd_info$grpdly
+        grpdly_applied <- gd_info$grpdly
+        grpdly_skipped <- d_ceil
+      } else {
+        fid_work <- fid_complex
+        grpdly_applied <- 0
+        grpdly_skipped <- 0L
+      }
+    } else {
+      df_out <- .nmr_remove_bruker_digital_filter(
+        fid_complex,
+        grpdly = gd_info$grpdly,
+        truncate_grpdly = truncate_grpdly
+      )
+      fid_work <- df_out$fid
+      grpdly_applied <- df_out$phase_applied
+      grpdly_skipped <- df_out$skipped
+    }
   } else {
     if (gd_info$grpdly > 0) {
       cli::cli_warn(
@@ -1008,8 +1151,19 @@ measure_process_nmr_fid <- function(
     )
   }
 
-  # 2. Apodization window
-  fid_win <- .nmr_apply_window(fid_work, acqus$sw_hz, window, lb_hz, gb, ssb)
+  # 2. Apodization window & optional causal first-point scaling
+  fid_win <- .nmr_apply_window(
+    fid_work,
+    acqus$sw_hz,
+    window,
+    lb_hz,
+    gb,
+    ssb,
+    time_offset_pts = fractional_time_offset_pts
+  )
+  if (first_point_scale != 1) {
+    fid_win[1L] <- fid_win[1L] * first_point_scale
+  }
 
   # 3. Zero-filling
   if (is.null(zf_size)) {
@@ -1034,9 +1188,16 @@ measure_process_nmr_fid <- function(
     fid_zf <- fid_win
   }
 
-  # 4. Complex FFT + fftshift + Bruker reverse (downfield high-ppm on left)
+  # 4. Complex FFT + exact fractional delay phase + fftshift + Bruker reverse
   fft_raw <- stats::fft(fid_zf)
   split <- as.integer(ceiling(zf_size / 2))
+  idx_k <- seq.int(0L, zf_size - 1L)
+  freq_raw_hz <- ifelse(idx_k < split, idx_k, idx_k - zf_size) *
+    (acqus$sw_hz / zf_size)
+  if (fractional_time_offset_pts != 0) {
+    fft_raw <- fft_raw *
+      exp(-2i * pi * fractional_time_offset_pts * freq_raw_hz / acqus$sw_hz)
+  }
   fft_shifted <- c(fft_raw[(split + 1L):zf_size], fft_raw[seq_len(split)])
   spec_unphased <- rev(fft_shifted)
 
@@ -1045,9 +1206,6 @@ measure_process_nmr_fid <- function(
   # both even and odd FFT sizes so DC/zero-frequency lands at exact center_ppm).
   center_ppm <- (acqus$sfo1_mhz - acqus$bf1_mhz) / acqus$bf1_mhz * 1e6
   sw_ppm <- acqus$sw_hz / acqus$bf1_mhz
-  idx_k <- seq.int(0L, zf_size - 1L)
-  freq_raw_hz <- ifelse(idx_k < split, idx_k, idx_k - zf_size) *
-    (acqus$sw_hz / zf_size)
   freq_shifted_hz <- c(
     freq_raw_hz[(split + 1L):zf_size],
     freq_raw_hz[seq_len(split)]
@@ -1134,6 +1292,21 @@ measure_process_nmr_fid <- function(
     edge_idx <- c(seq_len(m_edge), (zf_size - m_edge + 1L):zf_size)
     fit <- stats::lm.fit(cbind(1, ppm_raw[edge_idx]), re_vals[edge_idx])
     re_vals <- re_vals - (fit$coefficients[1L] + fit$coefficients[2L] * ppm_raw)
+  } else if (baseline_method == "poly_robust") {
+    bl <- .nmr_poly_robust_baseline(
+      ppm_raw,
+      re_vals,
+      degree = baseline_poly_degree
+    )
+    re_vals <- re_vals - bl
+  } else if (baseline_method == "arpls") {
+    bl <- .arpls_baseline(
+      re_vals,
+      lambda = baseline_lambda,
+      max_iter = 50L,
+      tol = 1e-3
+    )
+    re_vals <- re_vals - bl
   }
 
   # 7. Chemical-shift referencing
@@ -1207,10 +1380,13 @@ measure_process_nmr_fid <- function(
     acqus_sha256 = acqus$acqus_sha256,
     n_complex_raw = n_raw,
     remove_digital_filter = isTRUE(remove_digital_filter),
+    digital_filter_method = digital_filter_method,
     truncate_grpdly = isTRUE(truncate_grpdly),
     grpdly_source = gd_info$source,
     grpdly_applied = grpdly_applied,
     grpdly_points_removed = grpdly_skipped,
+    fractional_time_offset_pts = as.numeric(fractional_time_offset_pts),
+    first_point_scale = as.numeric(first_point_scale),
     fid_truncation_ratio = as.numeric(truncation_ratio),
     window = window,
     lb_hz = lb_hz,
@@ -1222,6 +1398,16 @@ measure_process_nmr_fid <- function(
     ph1_deg = as.numeric(ph1_applied),
     pivot_ppm = as.numeric(pivot_applied),
     baseline_method = baseline_method,
+    baseline_lambda = if (identical(baseline_method, "arpls")) {
+      as.numeric(baseline_lambda)
+    } else {
+      NA_real_
+    },
+    baseline_poly_degree = if (identical(baseline_method, "poly_robust")) {
+      baseline_poly_degree
+    } else {
+      NA_integer_
+    },
     reference_shift_ppm = as.numeric(reference_shift_ppm)
   )
   decision_sha256 <- digest::digest(decisions, algo = "sha256")
@@ -1239,13 +1425,19 @@ measure_process_nmr_fid <- function(
     ),
     summary = c(
       sprintf(
-        "remove=%s, grpdly=%.4f (%s), skipped=%d pts",
+        "remove=%s, method=%s, grpdly=%.4f (%s), skipped=%d pts",
         decisions$remove_digital_filter,
+        decisions$digital_filter_method,
         decisions$grpdly_applied,
         decisions$grpdly_source,
         decisions$grpdly_points_removed
       ),
-      sprintf("window=%s, lb_hz=%.4g", decisions$window, decisions$lb_hz),
+      sprintf(
+        "window=%s, lb_hz=%.4g, first_point_scale=%.3g",
+        decisions$window,
+        decisions$lb_hz,
+        decisions$first_point_scale
+      ),
       sprintf(
         "zf_size=%d (from %d post-filter complex pts)",
         decisions$zf_size,

@@ -521,6 +521,9 @@ reference:
   - measure_read_bruker_acqus
   - measure_read_bruker_fid
   - measure_process_nmr_fid
+  - measure_nmr_solvent_shifts
+  - measure_reference_nmr
+  - measure_nmr_extract_multiplets
   - measure_nmr_2d_spec
   - measure_read_bruker_2d
   - measure_nmr_2d_slice

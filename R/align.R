@@ -459,7 +459,15 @@ tidy.step_measure_align_reference <- function(x, ...) {
 #' This is useful for:
 #' - Chromatographic peak alignment
 #' - Correcting non-linear retention time shifts
-#' - Aligning spectra with complex distortions
+#'
+#' **Not for Fourier-transform spectroscopy**: Do not apply nonlinear time
+#' warping to FT frequency-domain spectra such as NMR (chemical shift in ppm /
+#' Hz) or FT-IR (wavenumber in \eqn{\text{cm}^{-1}}). Nonlinear stretching or
+#' compression of a frequency axis destroys \eqn{B_0}-invariant scalar
+#' \eqn{J}-couplings, distorts Lorentzian lineshapes, and corrupts quantitative
+#' peak integrals. Use rigid chemical-shift referencing
+#' ([measure_reference_nmr()] or [step_measure_align_shift()]) and proper
+#' time-domain FID processing ([measure_process_nmr_fid()]) instead.
 #'
 #' Requires the `dtw` package to be installed.
 #'
@@ -546,6 +554,7 @@ prep.step_measure_align_dtw <- function(x, training, info = NULL, ...) {
   }
 
   locations <- .alignment_training_grids(training, measure_cols)
+  .warn_if_ft_warping(training, measure_cols, locations, method = "DTW")
 
   col <- measure_cols[1]
 
@@ -715,7 +724,15 @@ required_pkgs.step_measure_align_dtw <- function(x, ...) {
 #' @details
 #' Parametric Time Warping optimizes polynomial warping coefficients to
 #' maximize the correlation between each sample and the reference spectrum.
-#' This corrects for smooth, continuous distortions in the x-axis.
+#' This corrects for smooth, continuous distortions in chromatographic
+#' retention time.
+#'
+#' **Not for Fourier-transform spectroscopy**: Do not apply nonlinear time
+#' warping to FT frequency-domain spectra (NMR ppm/Hz, FT-IR
+#' \eqn{\text{cm}^{-1}}), where stretching the frequency axis corrupts scalar
+#' \eqn{J}-couplings, lineshapes, and quantitative integrals. Use rigid
+#' referencing ([measure_reference_nmr()] or [step_measure_align_shift()])
+#' instead.
 #'
 #' Requires the `ptw` package to be installed.
 #'
@@ -797,6 +814,7 @@ prep.step_measure_align_ptw <- function(x, training, info = NULL, ...) {
   }
 
   locations <- .alignment_training_grids(training, measure_cols)
+  .warn_if_ft_warping(training, measure_cols, locations, method = "PTW")
 
   col <- measure_cols[1]
 
@@ -928,7 +946,15 @@ required_pkgs.step_measure_align_ptw <- function(x, ...) {
 #' - `slack`: Controls how much each segment can stretch or compress.
 #'   Larger values allow more flexibility but may introduce artifacts.
 #'
-#' This is a pure R implementation based on Nielsen et al. (1998).
+#' This is a pure R implementation based on Nielsen et al. (1998), designed
+#' for chromatographic profiles.
+#'
+#' **Not for Fourier-transform spectroscopy**: Do not apply piecewise-linear
+#' time warping to FT frequency-domain spectra (NMR ppm/Hz, FT-IR
+#' \eqn{\text{cm}^{-1}}). Segment stretching/compression alters inter-line
+#' frequency differences (\eqn{J}-couplings in Hz), distorts Lorentzian
+#' lineshapes, and biases quantitative integrals. Use rigid referencing
+#' ([measure_reference_nmr()] or [step_measure_align_shift()]) instead.
 #'
 #' @references
 #' Nielsen, N.P.V., Carstensen, J.M., and Smedsgaard, J. (1998).
@@ -1025,6 +1051,7 @@ prep.step_measure_align_cow <- function(x, training, info = NULL, ...) {
   }
 
   locations <- .alignment_training_grids(training, measure_cols)
+  .warn_if_ft_warping(training, measure_cols, locations, method = "COW")
 
   col <- measure_cols[1]
 
@@ -1275,6 +1302,45 @@ tunable.step_measure_align_cow <- function(x, ...) {
   }
 
   locations
+}
+
+.warn_if_ft_warping <- function(training, measure_cols, locations, method) {
+  is_ft <- FALSE
+  for (col in measure_cols) {
+    dom <- .app_axis_domain_from_attr(training[[col]])
+    if (identical(dom, "ft_frequency")) {
+      is_ft <- TRUE
+      break
+    }
+  }
+  if (!is_ft && is.numeric(locations) && length(locations) >= 100L) {
+    diffs <- diff(locations)
+    is_strictly_decreasing <- all(is.finite(diffs)) && all(diffs < 0)
+    if (is_strictly_decreasing) {
+      loc_min <- min(locations)
+      loc_max <- max(locations)
+      # Standard FT-NMR descending ppm (1H: ~16..-2, 13C: ~250..-20)
+      # or FT-IR descending wavenumber (4500..300 cm^-1)
+      is_nmr_ppm <- loc_min >= -30 && loc_max <= 260 && (loc_max - loc_min) >= 4
+      is_ir_wn <- loc_min >= 200 &&
+        loc_max <= 5000 &&
+        (loc_max - loc_min) >= 500
+      if (is_nmr_ppm || is_ir_wn) {
+        is_ft <- TRUE
+      }
+    }
+  }
+  if (is_ft) {
+    cli::cli_warn(
+      c(
+        "Nonlinear time warping ({method}) is not physically appropriate for Fourier-transform frequency-domain spectra.",
+        "i" = "Warping a chemical-shift (ppm/Hz) or wavenumber (cm^-1) axis distorts J-couplings, Lorentzian lineshapes, and quantitative integrals.",
+        "i" = "Use rigid shift referencing ({.fn measure_reference_nmr} or {.fn step_measure_align_shift}) and time-domain FID processing ({.fn measure_process_nmr_fid}) instead."
+      ),
+      class = "measure_ft_warping_warning"
+    )
+  }
+  invisible(is_ft)
 }
 
 .cow_segment_cost <- function(sample, reference, seg_start, seg_len, warp) {

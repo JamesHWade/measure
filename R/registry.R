@@ -44,6 +44,7 @@
   std_1d <- function(
     effect,
     axis_spacing = "any",
+    excluded_axis_domains = character(),
     min_points = 1L,
     min_channels = 1L,
     min_samples = 1L,
@@ -62,6 +63,7 @@
       data_format = data_format,
       ndim = ndim,
       axis_spacing = axis_spacing,
+      excluded_axis_domains = excluded_axis_domains,
       min_points = min_points,
       min_channels = min_channels,
       min_samples = min_samples,
@@ -430,6 +432,7 @@
       "Dynamic time warping",
       std_1d(
         "align_axis",
+        excluded_axis_domains = "ft_frequency",
         min_points = 4L,
         min_samples = 2L,
         allow_missing_values = FALSE,
@@ -442,6 +445,7 @@
       "Parametric time warping",
       std_1d(
         "align_axis",
+        excluded_axis_domains = "ft_frequency",
         min_points = 5L,
         min_samples = 2L,
         allow_missing_values = FALSE,
@@ -455,6 +459,7 @@
       std_1d(
         "align_axis",
         axis_spacing = "regular",
+        excluded_axis_domains = "ft_frequency",
         min_points = 10L,
         min_samples = 2L,
         allow_missing_values = FALSE

@@ -406,3 +406,12 @@ test_that("detectors are separated before a wavelength is chosen", {
     expect_equal(traces[[1]]$axis_unit, "min")
   }
 })
+
+test_that("a damaged axis value after the first reading is an error", {
+  path <- withr::local_tempfile(fileext = ".csv")
+  writeLines(c("t,ri", "10,0.1", "BAD,0.2", "12,0.3"), path)
+  expect_error(
+    measure_read_delim(path, location = "t", value = "ri"),
+    "Line 3 has \"BAD\""
+  )
+})

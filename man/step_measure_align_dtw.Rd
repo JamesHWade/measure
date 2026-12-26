@@ -57,8 +57,16 @@ This is useful for:
 \itemize{
 \item Chromatographic peak alignment
 \item Correcting non-linear retention time shifts
-\item Aligning spectra with complex distortions
 }
+
+\strong{Not for Fourier-transform spectroscopy}: Do not apply nonlinear time
+warping to FT frequency-domain spectra such as NMR (chemical shift in ppm /
+Hz) or FT-IR (wavenumber in \eqn{\text{cm}^{-1}}). Nonlinear stretching or
+compression of a frequency axis destroys \eqn{B_0}-invariant scalar
+\eqn{J}-couplings, distorts Lorentzian lineshapes, and corrupts quantitative
+peak integrals. Use rigid chemical-shift referencing
+(\code{\link[=measure_reference_nmr]{measure_reference_nmr()}} or \code{\link[=step_measure_align_shift]{step_measure_align_shift()}}) and proper
+time-domain FID processing (\code{\link[=measure_process_nmr_fid]{measure_process_nmr_fid()}}) instead.
 
 Requires the \code{dtw} package to be installed.
 }
