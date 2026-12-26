@@ -392,6 +392,20 @@ prep.step_measure_align_icoshift <- function(x, training, info = NULL, ...) {
   measure_cols <- x$measures %||% find_measure_cols(training)
 
   locations <- .alignment_training_grids(training, measure_cols)
+  if (length(locations) >= 3L) {
+    diffs <- diff(locations)
+    med_diff <- stats::median(diffs)
+    irregular <- !all(is.finite(diffs)) ||
+      !is.finite(med_diff) ||
+      abs(med_diff) < .Machine$double.eps ||
+      any(abs(diffs - med_diff) / abs(med_diff) > 1e-6)
+    if (isTRUE(irregular)) {
+      cli::cli_abort(c(
+        "{.fn step_measure_align_icoshift} requires a regularly spaced coordinate grid.",
+        "i" = "Resample irregular measurements onto a uniform grid first with {.fn step_measure_resample}."
+      ))
+    }
+  }
   col <- measure_cols[1L]
   mat <- measure_to_matrix(training[[col]])
 

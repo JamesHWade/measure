@@ -142,4 +142,23 @@ test_that("step_measure_align_icoshift rejects overlapping intervals and dedupli
     )),
     0L
   )
+
+  # Irregularly spaced coordinate grids must be rejected during prep()
+  df_irreg <- tibble::tibble(
+    id = 1:2,
+    .measures = new_measure_list(list(
+      new_measure_tbl(c(0, 1, 2, 3, 10, 20), c(0, 0, 1, 0, 0, 0)),
+      new_measure_tbl(c(0, 1, 2, 3, 10, 20), c(0, 0, 0, 1, 0, 0))
+    ))
+  )
+  expect_error(
+    recipes::recipe(~., data = df_irreg) |>
+      step_measure_align_icoshift(
+        intervals = 1L,
+        max_shift = 1L,
+        co_shift = FALSE
+      ) |>
+      recipes::prep(),
+    "regularly spaced"
+  )
 })
