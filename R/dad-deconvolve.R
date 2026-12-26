@@ -617,10 +617,19 @@ measure_dad_purity <- function(
   max_norm <- max(row_norms)
 
   # Apex reference spectrum: average of scans >= 90% of apex norm
-  apex_mask <- row_norms >= 0.9 * max_norm & row_norms > 0
-  ref_raw <- colMeans(D[apex_mask, , drop = FALSE])
-  ref_norm <- sqrt(sum(ref_raw^2))
-  ref_spec <- if (ref_norm > 0) ref_raw / ref_norm else rep(0, n_w)
+  apex_mask <- max_norm > 0 & row_norms >= 0.9 * max_norm & row_norms > 0
+  if (any(apex_mask)) {
+    ref_raw <- colMeans(D[apex_mask, , drop = FALSE])
+    ref_norm <- sqrt(sum(ref_raw^2))
+    ref_spec <- if (is.finite(ref_norm) && ref_norm > 0) {
+      ref_raw / ref_norm
+    } else {
+      rep(0, n_w)
+    }
+  } else {
+    ref_norm <- 0
+    ref_spec <- rep(0, n_w)
+  }
 
   # Spectral angle (degrees) and noise-calibrated purity threshold per scan
   cos_vals <- if (ref_norm > 0) {
@@ -911,6 +920,7 @@ measure_dad_deconvolve <- function(
   n_t <- nrow(D)
   n_w <- ncol(D)
   ss_tot <- sum((D - mean(D))^2)
+  sse_floor <- max(sum(D^2) * .Machine$double.eps, .Machine$double.xmin)
   ss_energy <- sum(D^2)
   if (!is.finite(ss_energy) || ss_energy <= 0) {
     cli::cli_abort("DAD matrix contains no positive signal energy.")
@@ -1384,6 +1394,7 @@ measure_dad_deconvolve <- function(
   n_t <- nrow(D)
   n_w <- ncol(D)
   ss_tot <- sum((D - mean(D))^2)
+  sse_floor <- max(sum(D^2) * .Machine$double.eps, .Machine$double.xmin)
 
   run_als_from_S <- function(S_init) {
     S <- S_init
@@ -1407,7 +1418,7 @@ measure_dad_deconvolve <- function(
       sse <- sum((D - C %*% S)^2)
       if (
         is.finite(prev_sse) &&
-          abs(prev_sse - sse) / max(prev_sse, 1e-12) < tol
+          abs(prev_sse - sse) / max(prev_sse, sse_floor) < tol
       ) {
         break
       }
@@ -1467,7 +1478,7 @@ measure_dad_deconvolve <- function(
   # rotational-ambiguity tolerance), prefer sharper/more distinct spectra
   # (lower off-diagonal spectral cosine), avoiding rotational mixing.
   rel_diff <- abs(fit_wl$sse - fit_scan$sse) /
-    max(min(fit_wl$sse, fit_scan$sse), 1e-12)
+    max(min(fit_wl$sse, fit_scan$sse), sse_floor)
   if (rel_diff < 0.05) {
     cos_scan <- max(.spectral_cosine_matrix(fit_scan$S)[upper.tri(diag(k))])
     cos_wl <- max(.spectral_cosine_matrix(fit_wl$S)[upper.tri(diag(k))])
