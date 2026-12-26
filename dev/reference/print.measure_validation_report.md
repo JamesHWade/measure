@@ -43,7 +43,7 @@ print(report)
 #> 
 #> ── Provenance ──
 #> 
-#> Generated: 2026-12-26 03:29:04.868041
+#> Generated: 2026-12-26 03:39:22.843144
 #> R version: 4.6.2
 #> measure version: 0.0.1.9004
 #> 

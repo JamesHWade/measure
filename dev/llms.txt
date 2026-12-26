@@ -1063,6 +1063,10 @@ Explicit identities and metadata for independent measurement curves
 - [`measure_read_delim()`](https://jameshwade.github.io/measure/dev/reference/measure_read_delim.md)
   : Read chromatograms or spectra from a delimited text export
 
+- [`measure_read_omnisec()`](https://jameshwade.github.io/measure/dev/reference/measure_read_omnisec.md)
+  [`measure_omnisec_settings()`](https://jameshwade.github.io/measure/dev/reference/measure_read_omnisec.md)
+  : Read an OmniSEC text export
+
 - [`measure_import_problems()`](https://jameshwade.github.io/measure/dev/reference/measure_import_problems.md)
   : List files that a folder import skipped
 
