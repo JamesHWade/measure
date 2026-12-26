@@ -1,5 +1,12 @@
 # measure 0.0.1.9004
 
+* New `measure_read_omnisec()` reads the text exports of OmniSEC, the software of
+  Viscotek and Malvern triple-detection systems. It returns the raw refractive
+  index, light scattering and viscometer signals. The two viscometer pressures,
+  which OmniSEC writes on different scales, come back in the same unit.
+  `measure_omnisec_settings()` returns the solvent, flow rate, injection volume,
+  concentration and dn/dc from the file.
+
 * New readers take instrument files to a `measure_record()` and store the
   SHA-256 digest of each file. `measure_read_chromatogram()` reads Agilent,
   Waters, Shimadzu, Chromeleon, Varian, ANDI and Allotrope chromatograms with
