@@ -153,6 +153,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_grid_info.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_identify_columns.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_import_problems.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_intermediate_precision.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_is_regular.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_linearity.html</loc></url>
@@ -193,11 +194,15 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_2d.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_acqus.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_fid.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_chromatogram.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_delim.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_folder.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record_curves.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record_from_long.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_record_table.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_reference_nmr.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_repeatability.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_report_sections.html</loc></url>

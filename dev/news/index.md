@@ -2,6 +2,22 @@
 
 ## measure 0.0.1.9004
 
+- New readers take instrument files to a
+  [`measure_record()`](https://jameshwade.github.io/measure/dev/reference/measure_record.md)
+  and store the SHA-256 digest of each file.
+  [`measure_read_chromatogram()`](https://jameshwade.github.io/measure/dev/reference/measure_read_chromatogram.md)
+  reads Agilent, Waters, Shimadzu, Chromeleon, Varian, ANDI and
+  Allotrope chromatograms with the chromConverter package.
+  [`measure_read_delim()`](https://jameshwade.github.io/measure/dev/reference/measure_read_delim.md)
+  reads text exports with a preamble, a unit row, UTF-16 text or decimal
+  commas.
+  [`measure_read_folder()`](https://jameshwade.github.io/measure/dev/reference/measure_read_folder.md)
+  reads every run in a folder and lists the files it had to skip in
+  [`measure_import_problems()`](https://jameshwade.github.io/measure/dev/reference/measure_import_problems.md).
+  [`measure_record_table()`](https://jameshwade.github.io/measure/dev/reference/measure_record_table.md)
+  then gives one row per injection with a measure column for each
+  channel, ready for a recipe.
+
 - [`step_measure_baseline_airpls()`](https://jameshwade.github.io/measure/dev/reference/step_measure_baseline_airpls.md),
   [`step_measure_baseline_arpls()`](https://jameshwade.github.io/measure/dev/reference/step_measure_baseline_arpls.md)
   and

@@ -1054,6 +1054,21 @@ Explicit identities and metadata for independent measurement curves
 - [`measure_record_from_long()`](https://jameshwade.github.io/measure/dev/reference/measure_record_from_long.md)
   : Import a measurement record from a long table
 
+- [`measure_read_folder()`](https://jameshwade.github.io/measure/dev/reference/measure_read_folder.md)
+  : Read every run in a folder
+
+- [`measure_read_chromatogram()`](https://jameshwade.github.io/measure/dev/reference/measure_read_chromatogram.md)
+  : Read a chromatogram from a vendor file
+
+- [`measure_read_delim()`](https://jameshwade.github.io/measure/dev/reference/measure_read_delim.md)
+  : Read chromatograms or spectra from a delimited text export
+
+- [`measure_import_problems()`](https://jameshwade.github.io/measure/dev/reference/measure_import_problems.md)
+  : List files that a folder import skipped
+
+- [`measure_record_table()`](https://jameshwade.github.io/measure/dev/reference/measure_record_table.md)
+  : Arrange a record as one row per injection
+
 - [`measure_read_jcamp()`](https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.md)
   [`measure_jcamp_headers()`](https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.md)
   : Read a continuous 1D JCAMP-DX spectrum
