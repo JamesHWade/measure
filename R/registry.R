@@ -465,6 +465,18 @@
         allow_missing_values = FALSE
       )
     ),
+    list(
+      "step_measure_align_icoshift",
+      "alignment",
+      "Interval-correlated shifting (FFT icoshift)",
+      std_1d(
+        "align_axis",
+        axis_spacing = "regular",
+        min_points = 10L,
+        min_samples = 2L,
+        allow_missing_values = FALSE
+      )
+    ),
 
     # Peak operations
     list(
@@ -489,6 +501,17 @@
       "step_measure_peaks_properties",
       "peaks",
       "Peak shape and chromatographic properties",
+      std_1d(
+        "quantify_peaks",
+        min_points = 3L,
+        required_columns = "peaks",
+        requires_before = c("io", "peaks")
+      )
+    ),
+    list(
+      "step_measure_retention_index",
+      "peaks",
+      "Kovats and Van den Dool-Kratz retention indexing",
       std_1d(
         "quantify_peaks",
         min_points = 3L,
