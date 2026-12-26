@@ -1006,7 +1006,12 @@ measure_dad_deconvolve <- function(
           )
           break
         }
-        if (sse_gain < 0.05 && cand$r_squared - best$r_squared < 0.002) {
+        r2_gain <- if (is.finite(cand$r_squared) && is.finite(best$r_squared)) {
+          cand$r_squared - best$r_squared
+        } else {
+          0
+        }
+        if (sse_gain < 0.05 && r2_gain < 0.002) {
           break
         }
         best <- cand
@@ -1014,7 +1019,7 @@ measure_dad_deconvolve <- function(
 
       # Stop early if fit already meets threshold and noise floor
       if (
-        best$r_squared >= r2_threshold &&
+        (!is.finite(best$r_squared) || best$r_squared >= r2_threshold) &&
           (best$k >= purity$estimated_rank || best$rmse <= 1.5 * noise_floor)
       ) {
         break
@@ -1324,11 +1329,13 @@ measure_dad_deconvolve <- function(
     C
   }
 
+  d_energy <- max(sum(D^2), .Machine$double.xmin)
+
   obj_fn <- function(theta) {
     C <- build_C(theta)
     S <- .nnls_matrix(C, D)
     R <- D - C %*% S
-    sum(R^2)
+    sum(R^2) / d_energy
   }
 
   opt <- tryCatch(
