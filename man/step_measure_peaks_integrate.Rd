@@ -8,6 +8,8 @@ step_measure_peaks_integrate(
   recipe,
   method = c("trapezoid", "simpson"),
   baseline = c("local", "none", "global"),
+  skim = c("none", "tangent", "exponential"),
+  skim_ratio = 10,
   measures = NULL,
   role = NA,
   trained = FALSE,
@@ -24,6 +26,15 @@ step_measure_peaks_integrate(
 \item{baseline}{Baseline handling. One of \code{"local"} (linear interpolation
 between peak bases), \code{"none"} (integrate to zero), or \code{"global"} (use
 minimum value as baseline).}
+
+\item{skim}{Rider-peak skimming mode for minor peaks eluting on the tail of a
+larger parent peak: \code{"none"} (default), \code{"tangent"} (straight tangent chord
+from valley to rider right base), or \code{"exponential"} (exponential decay
+matched to the parent peak's trailing tail). Skimmed tail area is credited
+to the parent peak so total chromatographic area is conserved.}
+
+\item{skim_ratio}{Minimum parent-to-rider height ratio (greater than 1)
+required to trigger skimming when \code{skim != "none"}. Default is \code{10}.}
 
 \item{measures}{Optional character vector of measure column names.}
 

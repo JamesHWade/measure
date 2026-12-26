@@ -53,6 +53,15 @@ These are passed to the algorithm function along with the standard parameters.}
 \item{skip}{Logical. Should the step be skipped when baking?}
 
 \item{id}{Unique step identifier.}
+
+\item{skim}{Rider-peak skimming mode for minor peaks eluting on the tail of a
+larger parent peak: \code{"none"} (default), \code{"tangent"} (straight tangent chord
+from valley to rider right base), or \code{"exponential"} (exponential decay
+matched to the parent peak's trailing tail). Skimmed tail area is credited
+to the parent peak so total chromatographic area is conserved.}
+
+\item{skim_ratio}{Minimum parent-to-rider height ratio (greater than 1)
+required to trigger skimming when \code{skim != "none"}. Default is \code{10}.}
 }
 \value{
 An updated recipe with the new step added.
