@@ -57,13 +57,40 @@
 #' @examples
 #' library(recipes)
 #'
-#' rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
+#' # Measure before-and-after alignment on the measured NIR transmittance data
+#' raw_rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
 #'   update_role(id, new_role = "id") |>
 #'   step_measure_input_long(transmittance, location = vars(channel)) |>
+#'   prep()
+#'
+#' aligned_rec <- raw_rec |>
 #'   step_measure_align_icoshift(intervals = 5L, max_shift = 5L) |>
 #'   prep()
 #'
-#' bake(rec, new_data = NULL)
+#' raw_sample <- bake(raw_rec, new_data = NULL)$.measures[[1]]
+#' aligned_sample <- bake(aligned_rec, new_data = NULL)$.measures[[1]]
+#'
+#' # Compare the same measured spectrum before and after interval alignment on
+#' # common axes; inspect how band positions shift without distorting peak height.
+#' y_lim <- range(c(raw_sample$value, aligned_sample$value), na.rm = TRUE)
+#' plot(
+#'   raw_sample$location,
+#'   raw_sample$value,
+#'   type = "l",
+#'   col = "grey55",
+#'   ylim = y_lim,
+#'   xlab = "Spectral channel (index)",
+#'   ylab = "Measured NIR transmittance (AU)",
+#'   main = "Measured NIR spectrum before vs. after icoshift alignment"
+#' )
+#' lines(aligned_sample$location, aligned_sample$value, col = "steelblue", lwd = 1.5)
+#' legend(
+#'   "topright",
+#'   legend = c("Raw measured spectrum", "icoshift-aligned spectrum"),
+#'   col = c("grey55", "steelblue"),
+#'   lty = 1,
+#'   bty = "n"
+#' )
 step_measure_align_icoshift <- function(
   recipe,
   measures = NULL,
