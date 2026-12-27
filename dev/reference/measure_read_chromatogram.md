@@ -65,6 +65,11 @@ Mass spectra are left out and reported; read them with
 [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md).
 A diode-array file needs `wavelength`.
 
+Conversion and source hashes use the same temporary copy of the file or
+run directory. Allow enough temporary space for one run. Complete the
+export before reading it. Run directories must contain ordinary files
+and folders only.
+
 chromConverter interprets the vendor formats. Compare a few files with
 the vendor software before you rely on a new format.
 
