@@ -434,6 +434,11 @@ measure_read_delim <- function(
 #' spectra are left out and reported; read them with [measure_read_mzml()]. A
 #' diode-array file needs `wavelength`.
 #'
+#' Conversion and source hashes use the same temporary copy of the file or
+#' run directory. Allow enough temporary space for one run. Complete the
+#' export before reading it. Run directories must contain ordinary files and
+#' folders only.
+#'
 #' chromConverter interprets the vendor formats. Compare a few files with the
 #' vendor software before you rely on a new format.
 #'
@@ -488,8 +493,7 @@ measure_read_chromatogram <- function(
   if (!file.exists(path)) {
     cli::cli_abort("{.file {path}} does not exist.")
   }
-  rlang::check_installed("chromConverter", reason = "to read vendor files.")
-
+  path <- .vendor_snapshot(path, withr::local_tempdir())
   format <- format %||% .vendor_format(path)
   arguments <- list(
     path.expand(path),
@@ -502,7 +506,7 @@ measure_read_chromatogram <- function(
     arguments$format_in <- format
   }
   parsed <- tryCatch(
-    do.call(chromConverter::read_chroms, arguments),
+    .vendor_convert(arguments),
     error = function(e) {
       cli::cli_abort(
         c(
@@ -534,6 +538,36 @@ measure_read_chromatogram <- function(
   sample_id <- sample_id %||% stem
   injection_id <- injection_id %||% sample_id
   .vendor_record(traces$found, path, sample_id, injection_id)
+}
+
+.vendor_convert <- function(arguments) {
+  rlang::check_installed("chromConverter", reason = "to read vendor files.")
+  do.call(chromConverter::read_chroms, arguments)
+}
+
+# Preserve the run name, extension and relative detector paths for format detection.
+.vendor_snapshot <- function(path, folder) {
+  copy <- file.path(folder, basename(path))
+  path <- fs::path_real(path)
+  if (dir.exists(path)) {
+    entries <- fs::dir_info(path, all = TRUE, recurse = TRUE)
+    if (!all(entries$type %in% c("file", "directory"))) {
+      cli::cli_abort(
+        "Vendor runs must contain only regular files and directories."
+      )
+    }
+    fs::dir_create(copy)
+    targets <- file.path(copy, fs::path_rel(entries$path, start = path))
+    directories <- entries$type == "directory"
+    fs::dir_create(targets[directories])
+    fs::file_copy(entries$path[!directories], targets[!directories])
+  } else {
+    if (!fs::is_file(path)) {
+      cli::cli_abort("Expected a regular vendor file.")
+    }
+    fs::file_copy(path, copy)
+  }
+  copy
 }
 
 .vendor_sample_name <- function(parsed, path) {
@@ -755,6 +789,11 @@ measure_read_chromatogram <- function(
         "chromConverter did not report which file in {.file {basename(path)}} holds each trace, so its origin cannot be recorded."
       )
     }
+    files <- normalizePath(files, winslash = "/", mustWork = TRUE)
+    root <- paste0(normalizePath(path, winslash = "/", mustWork = TRUE), "/")
+    if (!all(startsWith(files, root))) {
+      cli::cli_abort("A detector file was outside the vendor run snapshot.")
+    }
   } else {
     files <- rep(path, length(traces))
   }
@@ -766,7 +805,7 @@ measure_read_chromatogram <- function(
       make.unique(paste(injection_id, basename(unique_files), sep = "/"))
     },
     source_name = if (dir.exists(path)) {
-      file.path(basename(path), basename(unique_files))
+      file.path(basename(path), substring(unique_files, nchar(root) + 1L))
     } else {
       basename(unique_files)
     },

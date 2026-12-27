@@ -440,3 +440,57 @@ test_that("a single detector keeps its name beside its wavelength", {
   recorded <- .vendor_traces(list(table), NULL)$found
   expect_equal(recorded[[1]]$channel_id, "pda_uv280")
 })
+
+test_that("vendor conversion and digests share the same bytes when an export changes", {
+  path <- write_export("5", "run.arw")
+  original <- digest::digest(path, algo = "sha256", file = TRUE)
+  local_mocked_bindings(.vendor_convert = function(arguments) {
+    input <- arguments[[1]]
+    apex <- as.numeric(readLines(input))
+    writeLines("7", path)
+    list(data.frame(rt = 1:3, intensity = c(0, apex, 0)))
+  })
+  record <- measure_read_chromatogram(path)
+  expect_equal(record$curves$.measures[[1]]$value[2], 5)
+  expect_equal(record$sources$source_sha256, original)
+  expect_equal(readLines(path), "7")
+})
+
+test_that("detector sources stay distinct across a changing multichannel run", {
+  run <- file.path(withr::local_tempdir(), "test.D")
+  dir.create(run)
+  paths <- file.path(run, c("a.ch", "b.ch"))
+  writeLines("5", paths[1])
+  writeLines("9", paths[2])
+  original <- vapply(
+    paths,
+    digest::digest,
+    character(1),
+    algo = "sha256",
+    file = TRUE,
+    USE.NAMES = FALSE
+  )
+  local_mocked_bindings(.vendor_convert = function(arguments) {
+    source <- file.path(arguments[[1]], basename(paths))
+    channel <- function(i) {
+      table <- data.frame(
+        rt = 1:3,
+        intensity = c(0, as.numeric(readLines(source[i])), 0)
+      )
+      attr(table, "source_file") <- source[i]
+      table
+    }
+    first <- channel(1)
+    writeLines("7", paths[1])
+    writeLines("8", paths[2])
+    list(list(A = first, B = channel(1), C = channel(2)))
+  })
+  record <- measure_read_chromatogram(run)
+  expect_equal(record$sources$source_sha256, original)
+  expect_equal(record$sources$source_name, file.path("test.D", basename(paths)))
+  expect_equal(
+    vapply(record$curves$.measures, function(x) x$value[2], numeric(1)),
+    c(5, 5, 9)
+  )
+  expect_equal(record$curves$source_id, record$sources$source_id[c(1, 1, 2)])
+})
