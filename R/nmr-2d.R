@@ -15,65 +15,6 @@
   "edited_ch_neg_ch2_pos"
 )
 
-.bruker_parse_jcamp_params <- function(
-  path,
-  max_bytes = 4 * 1024^2,
-  call = rlang::caller_env()
-) {
-  if (!rlang::is_string(path) || !file.exists(path)) {
-    cli::cli_abort(
-      "Bruker parameter file {.path {path}} does not exist.",
-      call = call
-    )
-  }
-  bytes <- .record_read_raw(path, max_bytes)
-  if (any(bytes == as.raw(0L))) {
-    cli::cli_abort(
-      "Bruker parameter file {.path {path}} contains a NUL byte.",
-      call = call
-    )
-  }
-  lines <- strsplit(rawToChar(bytes), "\r\n|\r|\n", perl = TRUE)[[1L]]
-  keys <- character()
-  vals <- character()
-  i <- 1L
-  n_lines <- length(lines)
-  while (i <= n_lines) {
-    ln <- lines[i]
-    if (startsWith(ln, "##")) {
-      body <- substring(ln, 3L)
-      eq <- regexpr("=", body, fixed = TRUE)
-      if (eq >= 2L) {
-        key <- trimws(substr(body, 1L, eq - 1L))
-        val <- trimws(substring(body, eq + 1L))
-        j <- i + 1L
-        cont <- character()
-        while (
-          j <= n_lines &&
-            !startsWith(lines[j], "##") &&
-            !startsWith(lines[j], "$$")
-        ) {
-          cont <- c(cont, trimws(lines[j]))
-          j <- j + 1L
-        }
-        if (length(cont) > 0L) {
-          val <- paste(c(val, cont), collapse = " ")
-        }
-        keys <- c(keys, key)
-        vals <- c(vals, val)
-        i <- j
-        next
-      }
-    }
-    i <- i + 1L
-  }
-  keep <- !duplicated(keys)
-  list(
-    params = as.list(stats::setNames(vals[keep], keys[keep])),
-    sha256 = digest::digest(bytes, algo = "sha256", serialize = FALSE)
-  )
-}
-
 .bruker_untile_2d <- function(raw_vals, si_f1, si_f2, xdim_f1, xdim_f2) {
   if (
     xdim_f1 <= 0L ||
