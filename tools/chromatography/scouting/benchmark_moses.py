@@ -13,7 +13,6 @@ import torch
 from moses import __version__
 from moses.datatypes import LCGradient
 from moses.simulator import Simulator
-
 from verify import methods, number, read_rows
 from verify_widths import observations
 
@@ -43,12 +42,12 @@ def run(data, output, model, step):
         # ignores NaN. Area sets amplitudes only and never enters the fits.
         rows = [target[key] for target in targets.values()]
         training.append(
-            dict(
-                gradient=gradients[key],
-                retention_times=[number(row["location"]) for row in rows],
-                fwhms=[row["fwhm_min"] for row in rows],
-                peak_areas=[1.0] * len(rows),
-            )
+            {
+                "gradient": gradients[key],
+                "retention_times": [number(row["location"]) for row in rows],
+                "fwhms": [row["fwhm_min"] for row in rows],
+                "peak_areas": [1.0] * len(rows),
+            }
         )
     if sum(np.isfinite(r["retention_times"]).sum() for r in training) != 187:
         raise ValueError("expected 187 training peaks")

@@ -6,7 +6,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-
 from verify import methods, number, read_rows
 from verify_floor import fit_floor
 from verify_models import DWELL, fit_law, predict, width

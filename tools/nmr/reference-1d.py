@@ -1,9 +1,10 @@
 """Reproduce the measured 1D 1H NMR pilot in 60-digit arithmetic from raw file bytes."""
 
+import itertools
+import re
 from decimal import Decimal, getcontext
 from hashlib import sha256
 from pathlib import Path
-import re
 
 getcontext().prec = 60
 
@@ -27,7 +28,9 @@ def read_pcrf_real_spectrum():
     """Decode the real 1H NMR NTUPLES/ASDF page of PCRF.jdx directly from file bytes."""
     raw = SOURCE.read_bytes()
     assert sha256(raw).hexdigest() == DIGEST
-    lines = [re.sub(r"\$\$.*$", "", ln).strip() for ln in raw.decode("ascii").splitlines()]
+    lines = [
+        re.sub(r"\$\$.*$", "", ln).strip() for ln in raw.decode("ascii").splitlines()
+    ]
     lines = [ln for ln in lines if ln]
 
     headers = {}
@@ -121,7 +124,9 @@ def read_pcrf_real_spectrum():
     return freq_mhz, list(zip(xs, ys))
 
 
-def reference_to_tms(points, low=Decimal("-0.15"), high=Decimal("0.15"), target=Decimal("0")):
+def reference_to_tms(
+    points, low=Decimal("-0.15"), high=Decimal("0.15"), target=Decimal(0)
+):
     window = [(x, y) for x, y in points if low <= x <= high]
     if not window:
         raise ValueError("No observations in reference window")
@@ -139,7 +144,9 @@ def region_integral(points, low, high, excluded=()):
         if any(ex_low <= x <= ex_high for x, _ in selected):
             raise ValueError("Excluded interval overlaps requested integration window")
     (x0, y0), (x1, y1) = selected[0], selected[-1]
-    raw = sum((xj - xi) * (yi + yj) / 2 for (xi, yi), (xj, yj) in zip(selected, selected[1:]))
+    raw = sum(
+        (xj - xi) * (yi + yj) / 2 for (xi, yi), (xj, yj) in itertools.pairwise(selected)
+    )
     net = raw - (x1 - x0) * (y0 + y1) / 2
     return selected, raw, net
 
@@ -171,12 +178,16 @@ if __name__ == "__main__":
     for name, (lo, hi) in regions.items():
         sel, raw_area, net_area = region_integral(points, lo, hi, excluded=excluded)
         # Verify order independence on reversed acquisition order.
-        sel_rev, raw_rev, net_rev = region_integral(list(reversed(points)), lo, hi, excluded=excluded)
+        sel_rev, raw_rev, net_rev = region_integral(
+            list(reversed(points)), lo, hi, excluded=excluded
+        )
         assert (sel, raw_area, net_area) == (sel_rev, raw_rev, net_rev)
         areas[name] = net_area
         apex_x, apex_y = max(sel, key=lambda pt: pt[1])
         pks = local_maxima(sel, Decimal("0.015"))
-        spacings_hz = [(pks[k + 1][0] - pks[k][0]) * freq_mhz for k in range(len(pks) - 1)]
+        spacings_hz = [
+            (pks[k + 1][0] - pks[k][0]) * freq_mhz for k in range(len(pks) - 1)
+        ]
         print(f"\nRegion {name} [{lo}, {hi}] ({len(sel)} pts):")
         print(f"  Endpoints: {sel[0][0]:.9f} to {sel[-1][0]:.9f} ppm")
         print(f"  Apex:      {apex_x:.12f} ppm (intensity {apex_y:.12f})")
@@ -187,7 +198,9 @@ if __name__ == "__main__":
             print(f"  Spacings:  {[f'{j:.4f} Hz' for j in spacings_hz]}")
 
     ratio = areas["alpha_ch2"] / areas["glycerol_ch2"]
-    print(f"\nRelative integral ratio (alpha-CH2 / glycerol-CH2): {ratio:.12f} (6H/4H = 1.5)")
+    print(
+        f"\nRelative integral ratio (alpha-CH2 / glycerol-CH2): {ratio:.12f} (6H/4H = 1.5)"
+    )
 
     # Verify excluded overlap fails closed.
     try:

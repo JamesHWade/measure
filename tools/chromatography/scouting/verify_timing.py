@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 from scipy.optimize import brentq, least_squares
-
 from verify import methods, number, read_rows
 from verify_widths import compare, indexed
 

@@ -37,7 +37,6 @@ def run_reference() -> dict[str, object]:
     sfo1 = float(acqus["SFO1"])
     bf1 = float(acqus["BF1"])
     sw_h = float(acqus["SW_h"])
-    sw_ppm = sw_h / bf1
     center_ppm = (sfo1 - bf1) / bf1 * 1e6
 
     # 1. Digital-filter removal (DECIM=24, DSPFVS=10 -> floor(61.0208) = 61)
@@ -67,7 +66,10 @@ def run_reference() -> dict[str, object]:
     # Bruker calibration and also report CDCl3-referenced offset.
     # Identify major peaks above 2% of max height
     pks, _ = find_peaks(re, prominence=0.02 * np.max(re), distance=15)
-    peaks = [(float(ppm[i]), float(re[i] / np.max(re))) for i in sorted(pks, key=lambda idx: -ppm[idx])]
+    peaks = [
+        (float(ppm[i]), float(re[i] / np.max(re)))
+        for i in sorted(pks, key=lambda idx: -ppm[idx])
+    ]
 
     # Compute relative integrals normalized to acetyl CH3 = 3.00 H
     regions = {
@@ -104,7 +106,9 @@ def main() -> None:
     out = run_reference()
     print(f"acqus SHA-256 : {out['acqus_sha256']}")
     print(f"fid   SHA-256 : {out['fid_sha256']}")
-    print(f"FID points    : {out['n_raw']} raw -> {out['n_post_df']} post-DF -> {out['zf_size']} ZF")
+    print(
+        f"FID points    : {out['n_raw']} raw -> {out['n_post_df']} post-DF -> {out['zf_size']} ZF"
+    )
     print(f"ppm axis      : {out['ppm_first']:.6f} to {out['ppm_last']:.6f} ppm")
     print(f"manual phase  : ph0={out['ph0_deg']:.2f} deg, ph1={out['ph1_deg']:.2f} deg")
     print("Major peaks (ppm, relative height):")

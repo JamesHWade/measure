@@ -3,6 +3,7 @@
 Usage: python verify_widths.py DATA_DIR OUTPUT_DIR
 """
 
+import itertools
 import math
 import sys
 from collections import defaultdict
@@ -10,9 +11,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.integrate import quad
-
 from verify import T0, boolean, fit, methods, number, predict, read_rows
-
 
 # Fit differences matter most for small gaps divided by narrow widths.
 ABS_TOL = {
@@ -147,7 +146,7 @@ def adjacent(rows, time, width):
         return {}
     ordered = sorted(rows, key=lambda x: (x[time], x["analyte_id"]))
     pairs = {}
-    for a, b in zip(ordered[:-1], ordered[1:]):
+    for a, b in itertools.pairwise(ordered):
         pairs[a["analyte_id"], b["analyte_id"]] = {
             "rt_1": a[time],
             "rt_2": b[time],
