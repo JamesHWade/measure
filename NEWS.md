@@ -16,6 +16,10 @@
   `measure_import_problems()`. `measure_record_table()` then gives one row per
   injection with a measure column for each channel, ready for a recipe.
 
+* `required_pkgs()` now reports measure for every recipe step. It also
+  reports multiway for PARAFAC and Tucker decomposition and the technique
+  packs that provide selected peak detectors and models (#309).
+
 * `step_measure_baseline_airpls()`, `step_measure_baseline_arpls()` and
   `step_measure_baseline_iarpls()` now use the published weights and match
   pybaselines. `iarpls` had its weights inverted, so its baseline ran through
