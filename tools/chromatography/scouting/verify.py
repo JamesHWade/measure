@@ -9,7 +9,7 @@ row is checked.
 import csv
 import math
 import sys
-from itertools import groupby
+from itertools import groupby, pairwise
 from pathlib import Path
 from typing import NamedTuple
 
@@ -98,7 +98,7 @@ def integral(
         return 0.0
     points = np.r_[0.0, times[(times > 0) & (times < end)], end]
     total = 0.0
-    for left, right in zip(points[:-1], points[1:]):
+    for left, right in pairwise(points):
 
         def value(t: float) -> float:
             phi = np.interp(t, times, fractions)

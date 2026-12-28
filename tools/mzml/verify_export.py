@@ -13,9 +13,8 @@ from pathlib import Path
 
 import numpy as np
 from lxml import etree
-from pyteomics import mzml
-
 from oracle import EXPECTED_SOURCE_SHA256
+from pyteomics import mzml
 
 NS = {"m": "http://psi.hupo.org/ms/mzml"}
 SCHEMA_SHA256 = "141877fd774653617ad1c067533bc74d51e63fb9f19f78558faff50a3e14a206"

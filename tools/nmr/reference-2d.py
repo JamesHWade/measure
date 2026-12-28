@@ -18,13 +18,17 @@ EXPECTED_DIGESTS = {
     "procs": "9ebb64e49d8ce2d056ce3f310488af96ac3f85688a0016d70d5f95bc1a256bb1",
     "proc2s": "4de88f970c977ce3c90590fdfe53c11618c5379160eeb33bd21986ad165c9422",
 }
-EXPECTED_UNCOMPRESSED_2RR = "6363421f4aad87b7f90d9ae0293633d3355cf40c3474d217d99a5a5610e2430c"
+EXPECTED_UNCOMPRESSED_2RR = (
+    "6363421f4aad87b7f90d9ae0293633d3355cf40c3474d217d99a5a5610e2430c"
+)
 
 
 def run_reference() -> dict[str, object]:
     for fname, expected in EXPECTED_DIGESTS.items():
         actual = hashlib.sha256((HSQC_DIR / fname).read_bytes()).hexdigest()
-        assert actual == expected, f"SHA-256 mismatch for {fname}: {actual} != {expected}"
+        assert actual == expected, (
+            f"SHA-256 mismatch for {fname}: {actual} != {expected}"
+        )
 
     raw_2rr = gzip.decompress((HSQC_DIR / "2rr.gz").read_bytes())
     assert hashlib.sha256(raw_2rr).hexdigest() == EXPECTED_UNCOMPRESSED_2RR
@@ -58,7 +62,9 @@ def run_reference() -> dict[str, object]:
     for r, c in np.argwhere(pos_mask):
         peaks.append((float(f2_ppm[c]), float(f1_ppm[r]), float(mat[r, c]), +1, "CH2"))
     for r, c in np.argwhere(neg_mask):
-        peaks.append((float(f2_ppm[c]), float(f1_ppm[r]), float(mat[r, c]), -1, "CH/CH3"))
+        peaks.append(
+            (float(f2_ppm[c]), float(f1_ppm[r]), float(mat[r, c]), -1, "CH/CH3")
+        )
     peaks.sort(key=lambda row: -abs(row[2]))
 
     return {
@@ -79,7 +85,9 @@ def main() -> None:
     print(f"Intensity  : {out['min_val']:.2f} to {out['max_val']:.2f}")
     print("Picked edited-HSQC cross-peaks (threshold 5% of max|I|):")
     for f2, f1, val, sgn, mult in out["peaks"]:
-        print(f"  F2={f2:6.3f} ppm, F1={f1:6.2f} ppm, I={val:12.1f}, sign={sgn:+d} ({mult})")
+        print(
+            f"  F2={f2:6.3f} ppm, F1={f1:6.2f} ppm, I={val:12.1f}, sign={sgn:+d} ({mult})"
+        )
 
 
 if __name__ == "__main__":

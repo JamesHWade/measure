@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from acquisition_profile import (
+    MUTATION_SOURCE_RECEIPTS,
     PROFILE,
     SOURCE_RECEIPTS,
-    MUTATION_SOURCE_RECEIPTS,
     QualificationError,
     _expected_tables_for_object,
     bundle_file_hashes,
@@ -19,6 +19,7 @@ from acquisition_profile import (
     expected_semantic_tables,
     load_inputs,
     mutation_completed_ids,
+    progress_check,
     read_bundle,
     read_json,
     rejection_completed_ids,
@@ -26,7 +27,6 @@ from acquisition_profile import (
     same,
     sha256_file,
     status_check,
-    progress_check,
     verify_producer,
     write_json_exclusive,
 )
@@ -47,41 +47,77 @@ def hashes(root: Path, names: tuple[str, ...]) -> dict[str, str]:
     return {name: sha256_file(root / name) for name in names}
 
 
-def _forward_hashes(root: Path, declaration: dict[str, Any]) -> dict[str, dict[str, str]]:
+def _forward_hashes(
+    root: Path, declaration: dict[str, Any]
+) -> dict[str, dict[str, str]]:
     return {
         row["id"]: bundle_file_hashes(root / row["path"])
         for row in declaration["forward"]
     }
 
 
-def _mutation_index(root: Path, declaration: dict[str, Any], input_hashes: dict[str, str]) -> dict[str, Any]:
+def _mutation_index(
+    root: Path, declaration: dict[str, Any], input_hashes: dict[str, str]
+) -> dict[str, Any]:
     status_check(root, "mutation-status.json", "mutate")
-    progress_check(root, "mutation-progress.json", "mutate", mutation_completed_ids(declaration))
+    progress_check(
+        root, "mutation-progress.json", "mutate", mutation_completed_ids(declaration)
+    )
     index = read_json(root / "mutations.json", 16 * 1024 * 1024)
-    keys(index, ("profile", "input_files_sha256", "source_artifacts_sha256", "invalid_bundles", "valid_bundles"), "mutation receipt")
+    keys(
+        index,
+        (
+            "profile",
+            "input_files_sha256",
+            "source_artifacts_sha256",
+            "invalid_bundles",
+            "valid_bundles",
+        ),
+        "mutation receipt",
+    )
     same(index["profile"], PROFILE, "Mutation profile")
     same(index["input_files_sha256"], input_hashes, "Mutation input hashes")
-    same(index["source_artifacts_sha256"], hashes(root, MUTATION_SOURCE_RECEIPTS), "Mutation source hashes")
+    same(
+        index["source_artifacts_sha256"],
+        hashes(root, MUTATION_SOURCE_RECEIPTS),
+        "Mutation source hashes",
+    )
 
     invalid_specs = declaration["invalid"]
     invalid_rows = index["invalid_bundles"]
     if type(invalid_rows) is not list or len(invalid_rows) != len(invalid_specs):
         raise QualificationError("Wrong invalid bundle receipt count")
     for row, spec in zip(invalid_rows, invalid_specs, strict=True):
-        keys(row, ("id", "source_case_id", "path", "mutation", "files_sha256"), "invalid bundle receipt")
+        keys(
+            row,
+            ("id", "source_case_id", "path", "mutation", "files_sha256"),
+            "invalid bundle receipt",
+        )
         for field in ("id", "source_case_id", "path", "mutation"):
             same(row[field], spec[field], f"Invalid receipt {field}")
-        same(row["files_sha256"], bundle_file_hashes(root / spec["path"]), f"Invalid bundle bytes {spec['id']}")
+        same(
+            row["files_sha256"],
+            bundle_file_hashes(root / spec["path"]),
+            f"Invalid bundle bytes {spec['id']}",
+        )
 
     control_specs = declaration["controls"]
     control_rows = index["valid_bundles"]
     if type(control_rows) is not list or len(control_rows) != len(control_specs):
         raise QualificationError("Wrong valid control receipt count")
     for row, spec in zip(control_rows, control_specs, strict=True):
-        keys(row, ("id", "object_id", "kind", "path", "delimiter", "files_sha256"), "control bundle receipt")
+        keys(
+            row,
+            ("id", "object_id", "kind", "path", "delimiter", "files_sha256"),
+            "control bundle receipt",
+        )
         for field in ("id", "object_id", "kind", "path", "delimiter"):
             same(row[field], spec[field], f"Control receipt {field}")
-        same(row["files_sha256"], bundle_file_hashes(root / spec["path"]), f"Control bundle bytes {spec['id']}")
+        same(
+            row["files_sha256"],
+            bundle_file_hashes(root / spec["path"]),
+            f"Control bundle bytes {spec['id']}",
+        )
     return index
 
 
@@ -91,7 +127,11 @@ def _reject_rows(rows: Any, expected_ids: list[str], label: str) -> None:
     for row, ident in zip(rows, expected_ids, strict=True):
         keys(row, ("id", "error", "message"), label)
         same(row["id"], ident, f"{label} id")
-        if row["error"] is not True or type(row["message"]) is not str or not row["message"].strip():
+        if (
+            row["error"] is not True
+            or type(row["message"]) is not str
+            or not row["message"].strip()
+        ):
             raise QualificationError(f"No actual rejection recorded for {ident}")
 
 
@@ -110,20 +150,36 @@ def verify_rejections(
         except (QualificationError, OSError):
             pass
         else:
-            raise QualificationError(f"Independent Python parser accepted corruption {spec['id']}")
+            raise QualificationError(
+                f"Independent Python parser accepted corruption {spec['id']}"
+            )
 
     status_check(root, "rejection-status.json", "reject")
-    progress_check(root, "rejection-progress.json", "reject", rejection_completed_ids(declaration))
+    progress_check(
+        root, "rejection-progress.json", "reject", rejection_completed_ids(declaration)
+    )
     reject_runtime = read_json(root / "rejection-runtime.json", 2 * 1024 * 1024)
     runtime_check(reject_runtime)
     for field in ("R", "installed_package", "dependency_versions"):
-        same(reject_runtime[field], produce_runtime[field], f"Rejection runtime {field}")
+        same(
+            reject_runtime[field], produce_runtime[field], f"Rejection runtime {field}"
+        )
     result = read_json(root / "rejections.json", 8 * 1024 * 1024)
-    keys(result, ("profile", "invalid", "controls", "cross_format"), "rejection results")
+    keys(
+        result, ("profile", "invalid", "controls", "cross_format"), "rejection results"
+    )
     same(result["profile"], PROFILE, "Rejection result profile")
 
-    _reject_rows(result["invalid"], [spec["id"] for spec in declaration["invalid"]], "invalid rejection")
-    _reject_rows(result["cross_format"], [spec["id"] for spec in declaration["cross_format"]], "cross-format rejection")
+    _reject_rows(
+        result["invalid"],
+        [spec["id"] for spec in declaration["invalid"]],
+        "invalid rejection",
+    )
+    _reject_rows(
+        result["cross_format"],
+        [spec["id"] for spec in declaration["cross_format"]],
+        "cross-format rejection",
+    )
 
     controls = result["controls"]
     if type(controls) is not list or len(controls) != len(declaration["controls"]):
@@ -133,16 +189,32 @@ def verify_rejections(
         keys(row, ("id", "object_id", "kind", "observed"), "control read result")
         for field in ("id", "object_id", "kind"):
             same(row[field], spec[field], f"Control read {field}")
-        same(row["observed"], expected_objects[spec["object_id"]], f"Control observation {spec['id']}")
+        same(
+            row["observed"],
+            expected_objects[spec["object_id"]],
+            f"Control observation {spec['id']}",
+        )
         manifest, tables = read_bundle(root / spec["path"])
-        same(manifest["Delimiter"], spec["delimiter"], f"Control delimiter {spec['id']}")
-        same(canonical_semantic_tables(tables),
-             expected_semantic_tables(_expected_tables_for_object(fixtures, spec["object_id"], corpus_path)),
-             f"Independent control bundle {spec['id']}")
+        same(
+            manifest["Delimiter"], spec["delimiter"], f"Control delimiter {spec['id']}"
+        )
+        same(
+            canonical_semantic_tables(tables),
+            expected_semantic_tables(
+                _expected_tables_for_object(fixtures, spec["object_id"], corpus_path)
+            ),
+            f"Independent control bundle {spec['id']}",
+        )
     return reject_runtime
 
 
-def _forward_receipt(root: Path, fixtures: dict[str, Any], declaration: dict[str, Any], input_hashes: dict[str, str], runtime: dict[str, Any]) -> dict[str, Any]:
+def _forward_receipt(
+    root: Path,
+    fixtures: dict[str, Any],
+    declaration: dict[str, Any],
+    input_hashes: dict[str, str],
+    runtime: dict[str, Any],
+) -> dict[str, Any]:
     source_hashes = hashes(root, SOURCE_RECEIPTS)
     result = {
         "profile": PROFILE,
@@ -161,10 +233,19 @@ def _forward_receipt(root: Path, fixtures: dict[str, Any], declaration: dict[str
 
 def _compare_forward_receipt(previous: dict[str, Any], current: dict[str, Any]) -> None:
     for field in (
-        "profile", "input_files_sha256", "source_artifacts_sha256", "installed_package",
-        "forward_bundle_files_sha256", "objects", "forward_bundles", "trace_cases", "semantic_rejections",
+        "profile",
+        "input_files_sha256",
+        "source_artifacts_sha256",
+        "installed_package",
+        "forward_bundle_files_sha256",
+        "objects",
+        "forward_bundles",
+        "trace_cases",
+        "semantic_rejections",
     ):
-        same(previous.get(field), current[field], f"Forward verification receipt {field}")
+        same(
+            previous.get(field), current[field], f"Forward verification receipt {field}"
+        )
 
 
 def main() -> None:
@@ -182,10 +263,19 @@ def main() -> None:
     if args.rejections:
         previous = read_json(root / "independent-python-receipt.json", 4 * 1024 * 1024)
         _compare_forward_receipt(previous, receipt)
-        reject_runtime = verify_rejections(root, fixtures, declaration, input_hashes, corpus_path, runtime)
+        reject_runtime = verify_rejections(
+            root, fixtures, declaration, input_hashes, corpus_path, runtime
+        )
         receipt["source_artifacts_sha256"] = hashes(
             root,
-            (*SOURCE_RECEIPTS, "mutations.json", "rejections.json", "rejection-runtime.json", "rejection-status.json", "rejection-progress.json"),
+            (
+                *SOURCE_RECEIPTS,
+                "mutations.json",
+                "rejections.json",
+                "rejection-runtime.json",
+                "rejection-status.json",
+                "rejection-progress.json",
+            ),
         )
         receipt.update(
             controls=len(declaration["controls"]),
@@ -199,7 +289,11 @@ def main() -> None:
     write_json_exclusive(root / filename, receipt)
     print(
         f"Verified {len(fixtures['objects'])} acquisition objects / {len(declaration['forward'])} forward bundles"
-        + (f" / {len(declaration['controls'])} controls / {len(declaration['invalid']) + len(declaration['cross_format'])} rejections" if args.rejections else "")
+        + (
+            f" / {len(declaration['controls'])} controls / {len(declaration['invalid']) + len(declaration['cross_format'])} rejections"
+            if args.rejections
+            else ""
+        )
     )
 
 

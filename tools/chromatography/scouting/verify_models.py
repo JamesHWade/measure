@@ -8,7 +8,6 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq, least_squares
 from scipy.spatial import ConvexHull
-
 from verify import methods, number, read_rows
 from verify_timing import inlet, quadrature
 from verify_transfer import panel
@@ -55,16 +54,16 @@ def fit_law(train, law, initial, bounds, minutes):
             return np.full(len(times), 1e6)
         return locations - times
 
-    options = dict(
-        bounds=bounds,
-        jac="3-point",
+    options = {
+        "bounds": bounds,
+        "jac": "3-point",
         # Steep gradients amplify truncation error in time derivatives.
         # Use a smaller relative difference than the SciPy default.
-        diff_step=1e-6,
-        ftol=1e-12,
-        xtol=1e-12,
-        gtol=1e-12,
-    )
+        "diff_step": 1e-6,
+        "ftol": 1e-12,
+        "xtol": 1e-12,
+        "gtol": 1e-12,
+    }
     result = least_squares(log_residual, initial, **options)
     if not result.success:
         raise AssertionError(result.message)
@@ -117,19 +116,19 @@ def transfer(case, target, rows, profiles, result, fits, peaks):
         ratios.append(math.log(row["fwhm_min"] / nominal))
 
     offset = math.exp(np.mean(ratios))
-    fits[case, target] = dict(
-        model=case.split("-")[0] + "/1",
-        loss=case.split("-")[1],
-        ln_k0=theta[0],
-        slope=theta[1],
-        curvature=theta[2] if quadratic else "",
-        observed=n,
-        df=df,
-        sigma=sigma,
-        condition_number=np.linalg.cond(result.jac),
-        curvature_se=math.sqrt(cov[2, 2]) if quadratic else "",
-        effective_plates=offset**-2,
-    )
+    fits[case, target] = {
+        "model": case.split("-")[0] + "/1",
+        "loss": case.split("-")[1],
+        "ln_k0": theta[0],
+        "slope": theta[1],
+        "curvature": theta[2] if quadratic else "",
+        "observed": n,
+        "df": df,
+        "sigma": sigma,
+        "condition_number": np.linalg.cond(result.jac),
+        "curvature_se": math.sqrt(cov[2, 2]) if quadratic else "",
+        "effective_plates": offset**-2,
+    }
     low, high = np.min(support, axis=0)[0], np.max(support, axis=0)[0]
     if quadratic:
         edges = ConvexHull(support).equations
@@ -151,24 +150,24 @@ def transfer(case, target, rows, profiles, result, fits, peaks):
             maximum = max(peak_phi, max(method.fraction[method.time < time - HOLD]))
             rising = bool(2 * theta[2] * maximum > theta[1])
         measured = number(row["location"])
-        peaks[case, run, target] = dict(
-            method_id=method.method_id,
-            split=row["split"],
-            feature_id=row["feature_id"],
-            status=row["status"],
-            location=measured,
-            fwhm_min=row["fwhm_min"],
-            prediction_status="eluted",
-            predicted_time=time,
-            predicted_fwhm=scale * offset,
-            extrapolated=not low - 1e-12 <= point[0] <= high + 1e-12,
-            width_extrapolated=not min(scales) * (1 - 1e-10)
+        peaks[case, run, target] = {
+            "method_id": method.method_id,
+            "split": row["split"],
+            "feature_id": row["feature_id"],
+            "status": row["status"],
+            "location": measured,
+            "fwhm_min": row["fwhm_min"],
+            "prediction_status": "eluted",
+            "predicted_time": time,
+            "predicted_fwhm": scale * offset,
+            "extrapolated": not low - 1e-12 <= point[0] <= high + 1e-12,
+            "width_extrapolated": not min(scales) * (1 - 1e-10)
             <= scale
             <= max(scales) * (1 + 1e-10),
-            outside_hull=hull,
-            increasing_k=rising,
-            residual=measured - time,
-        )
+            "outside_hull": hull,
+            "increasing_k": rising,
+            "residual": measured - time,
+        }
 
 
 def main(data, output):
@@ -200,25 +199,25 @@ def main(data, output):
                         row = rows[run]
                         time = predict(profiles[run], result.x)
                         y = number(row["location"])
-                        folds[case, run, target] = dict(
-                            fold_id=omit,
-                            model=law + "/1",
-                            loss=loss,
-                            source_id=f"zenodo:22109729/Sample7C/{run}",
-                            method_id=row["method_id"],
-                            method_revision=row["method_revision"],
-                            assignment_revision=row["assignment_revision"],
-                            time_unit="min",
-                            status=row["status"],
-                            feature_id=row["feature_id"],
-                            location=y,
-                            predicted=time,
-                            residual=y - time,
-                            problem="",
-                            prediction_status="eluted"
+                        folds[case, run, target] = {
+                            "fold_id": omit,
+                            "model": law + "/1",
+                            "loss": loss,
+                            "source_id": f"zenodo:22109729/Sample7C/{run}",
+                            "method_id": row["method_id"],
+                            "method_revision": row["method_revision"],
+                            "assignment_revision": row["assignment_revision"],
+                            "time_unit": "min",
+                            "status": row["status"],
+                            "feature_id": row["feature_id"],
+                            "location": y,
+                            "predicted": time,
+                            "residual": y - time,
+                            "problem": "",
+                            "prediction_status": "eluted"
                             if math.isfinite(time)
                             else "not_eluted",
-                        )
+                        }
             for run, method in profiles.items():
                 if method.split != "train":
                     predictions = [

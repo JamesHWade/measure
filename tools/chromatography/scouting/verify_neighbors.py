@@ -11,7 +11,6 @@ from pathlib import Path
 
 import numpy as np
 from scipy.signal import peak_widths
-
 from verify import methods, number, read_rows
 from verify_widths import adjacent, compare, critical, indexed, objective, observations
 
@@ -24,8 +23,7 @@ def neighbor(targets, others):
     if any(row["status"] != "observed" for row in targets):
         return closest
     everything = [
-        (row["location"], row["fwhm_min"], row["feature_id"], True)
-        for row in targets
+        (row["location"], row["fwhm_min"], row["feature_id"], True) for row in targets
     ] + [(*row, False) for row in others]
     for time, width, name, named in everything:
         if not named:

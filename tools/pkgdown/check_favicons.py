@@ -3,6 +3,7 @@
 Usage: python3 tools/pkgdown/check_favicons.py SITE ARTICLE
 SITE is a directory or an https:// URL. ARTICLE is relative to SITE.
 """
+
 import json
 import sys
 from html.parser import HTMLParser
@@ -25,7 +26,9 @@ class HeadLinks(HTMLParser):
 
 
 def check(site, article):
-    root = (site if site.startswith("https://") else Path(site).resolve().as_uri()).rstrip("/") + "/"
+    root = (
+        site if site.startswith("https://") else Path(site).resolve().as_uri()
+    ).rstrip("/") + "/"
     cache = {}
 
     def read(base, href):

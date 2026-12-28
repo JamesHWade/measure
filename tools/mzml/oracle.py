@@ -15,7 +15,6 @@ from typing import Any
 import numpy as np
 from pyteomics import mzml
 
-
 LOWER_MZ = 216.087
 UPPER_MZ = 216.097
 EXPECTED_SOURCE_SHA256 = (
@@ -128,25 +127,25 @@ def _coherence_expected(py_scans, case):
     for ion_id, target_mz in case["targets"]:
         links = _coherence_trace(scans, target_mz)
         values = np.array([link["value"] for link in links])
-        row = dict(
-            ion_id=ion_id,
-            mz=target_mz,
-            links=links,
-            saturation_unknown=any(link["point_indices"] for link in links),
-            status="no_evidence",
-            decision="no_evidence",
-            included=False,
-            shape_status="unavailable",
-            apex_scan_id=None,
-            apex_delta=None,
-            baseline=None,
-            prominence=None,
-            n_local_maxima=None,
-            half_height_left=None,
-            half_height_right=None,
-            fwhm=None,
-            cosine=None,
-        )
+        row = {
+            "ion_id": ion_id,
+            "mz": target_mz,
+            "links": links,
+            "saturation_unknown": any(link["point_indices"] for link in links),
+            "status": "no_evidence",
+            "decision": "no_evidence",
+            "included": False,
+            "shape_status": "unavailable",
+            "apex_scan_id": None,
+            "apex_delta": None,
+            "baseline": None,
+            "prominence": None,
+            "n_local_maxima": None,
+            "half_height_left": None,
+            "half_height_right": None,
+            "fwhm": None,
+            "cosine": None,
+        }
         rows.append(row)
         if not values.any():
             continue
@@ -205,9 +204,17 @@ def _coherence_expected(py_scans, case):
                 decision="anchor" if ion_id == "anchor" else "included", included=True
             )
             spectrum.append(
-                dict(ion_id=ion_id, mz=target_mz, intensity=float(values[anchor_index]))
+                {
+                    "ion_id": ion_id,
+                    "mz": target_mz,
+                    "intensity": float(values[anchor_index]),
+                }
             )
-    return dict(apex_scan_id=rows[0]["apex_scan_id"], summary=rows, spectrum=spectrum)
+    return {
+        "apex_scan_id": rows[0]["apex_scan_id"],
+        "summary": rows,
+        "spectrum": spectrum,
+    }
 
 
 def _compare_fields(actual, expected, path, failures):

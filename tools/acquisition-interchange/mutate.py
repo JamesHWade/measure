@@ -13,17 +13,18 @@ from pathlib import Path
 from typing import Any
 
 from acquisition_profile import (
-    PROFILE,
-    QualificationError,
     MUTATION_SOURCE_RECEIPTS,
+    PROFILE,
     SOURCE_RECEIPTS,
     TABLES,
+    QualificationError,
     _expected_tables_for_object,
     _parse_manifest,
     bundle_file_hashes,
     copy_bundle,
     load_inputs,
     producer_completed_ids,
+    progress_check,
     read_bundle,
     read_json,
     runtime_check,
@@ -31,7 +32,6 @@ from acquisition_profile import (
     sha256_bytes,
     sha256_file,
     status_check,
-    progress_check,
     write_bundle,
     write_json_exclusive,
 )
@@ -44,7 +44,15 @@ def utc_now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
 
-def _status(path: Path, phase: str, complete: bool, stage: str, error: str | None, current: str | None, done: list[str]) -> dict[str, Any]:
+def _status(
+    path: Path,
+    phase: str,
+    complete: bool,
+    stage: str,
+    error: str | None,
+    current: str | None,
+    done: list[str],
+) -> dict[str, Any]:
     return {
         "phase": phase,
         "complete": complete,
@@ -57,7 +65,12 @@ def _status(path: Path, phase: str, complete: bool, stage: str, error: str | Non
 
 
 def _replace_json(path: Path, value: Any) -> None:
-    payload = json.dumps(value, ensure_ascii=False, allow_nan=False, indent=2, separators=(",", ": ")).encode("utf-8") + b"\n"
+    payload = (
+        json.dumps(
+            value, ensure_ascii=False, allow_nan=False, indent=2, separators=(",", ": ")
+        ).encode("utf-8")
+        + b"\n"
+    )
     fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as stream:
@@ -73,7 +86,14 @@ def _replace_json(path: Path, value: Any) -> None:
         raise
 
 
-def _write_phase_state(root: Path, complete: bool, stage: str, error: str | None, current: str | None, done: list[str]) -> None:
+def _write_phase_state(
+    root: Path,
+    complete: bool,
+    stage: str,
+    error: str | None,
+    current: str | None,
+    done: list[str],
+) -> None:
     status_path = root / "mutation-status.json"
     progress_path = root / "mutation-progress.json"
     status_value = {
@@ -83,7 +103,9 @@ def _write_phase_state(root: Path, complete: bool, stage: str, error: str | None
         "error": error,
         "updated_utc": utc_now(),
     }
-    progress_value = _status(progress_path, "mutate", complete, stage, error, current, done)
+    progress_value = _status(
+        progress_path, "mutate", complete, stage, error, current, done
+    )
     if status_path.exists() or status_path.is_symlink():
         _replace_json(status_path, status_value)
     else:
@@ -101,12 +123,19 @@ def _manifest_fields(bundle: Path) -> dict[str, str]:
 
 def _serialize_table(rows: list[list[str]], delimiter: str) -> bytes:
     output = io.StringIO(newline="")
-    writer = csv.writer(output, delimiter=delimiter, quoting=csv.QUOTE_ALL, lineterminator="\n")
+    writer = csv.writer(
+        output, delimiter=delimiter, quoting=csv.QUOTE_ALL, lineterminator="\n"
+    )
     writer.writerows(rows)
     return output.getvalue().encode("utf-8", errors="strict")
 
 
-def _write_mutated_tables(bundle: Path, fields: dict[str, str], tables: dict[str, list[list[str]]], delimiter_name: str) -> None:
+def _write_mutated_tables(
+    bundle: Path,
+    fields: dict[str, str],
+    tables: dict[str, list[list[str]]],
+    delimiter_name: str,
+) -> None:
     delimiter = "," if delimiter_name == "csv" else "\t"
     for prefix, (stem, _headers) in TABLES.items():
         payload = _serialize_table(tables[prefix], delimiter)
@@ -124,10 +153,14 @@ def _write_manifest(path: Path, fields: dict[str, str]) -> None:
     ordered = [(name, fields[name]) for name in MANIFEST_FIELDS if name in fields]
     if set(fields) != set(MANIFEST_FIELDS):
         raise QualificationError("Mutated manifest has an unexpected field set")
-    path.write_bytes("".join(f"{key}: {value}\n" for key, value in ordered).encode("utf-8"))
+    path.write_bytes(
+        "".join(f"{key}: {value}\n" for key, value in ordered).encode("utf-8")
+    )
 
 
-def _set(tables: dict[str, list[list[str]]], prefix: str, row: int, field: str, value: str) -> None:
+def _set(
+    tables: dict[str, list[list[str]]], prefix: str, row: int, field: str, value: str
+) -> None:
     rows = tables[prefix]
     try:
         column = rows[0].index(field)
@@ -140,7 +173,14 @@ def _index(tables: dict[str, list[list[str]]], prefix: str, field: str) -> int:
     return tables[prefix][0].index(field)
 
 
-def _raw_replace(bundle: Path, stem: str, extension: str, update: Any, fields: dict[str, str], prefix: str) -> None:
+def _raw_replace(
+    bundle: Path,
+    stem: str,
+    extension: str,
+    update: Any,
+    fields: dict[str, str],
+    prefix: str,
+) -> None:
     path = bundle / f"{stem}.{extension}"
     data = path.read_bytes()
     data = update(data)
@@ -194,7 +234,14 @@ def _corrupt(bundle: Path, ident: str, extension: str) -> None:
     elif ident == "wrong-delimiter":
         stem = "streams"
         prefix = "Streams"
-        _raw_replace(bundle, stem, extension, lambda data: data.replace(b",", b"\t"), fields, prefix)
+        _raw_replace(
+            bundle,
+            stem,
+            extension,
+            lambda data: data.replace(b",", b"\t"),
+            fields,
+            prefix,
+        )
         return
     elif ident in prefix_for_headers:
         prefix = prefix_for_headers[ident]
@@ -210,13 +257,34 @@ def _corrupt(bundle: Path, ident: str, extension: str) -> None:
         _write_mutated_tables(bundle, fields, tables, extension)
         return
     elif ident == "malformed-quoting":
-        _raw_replace(bundle, "samples", extension, lambda _data: b'"row_index"junk,sample_id\n"1","sample\n', fields, "Samples")
+        _raw_replace(
+            bundle,
+            "samples",
+            extension,
+            lambda _data: b'"row_index"junk,sample_id\n"1","sample\n',
+            fields,
+            "Samples",
+        )
         return
     elif ident == "invalid-utf8":
-        _raw_replace(bundle, "channels", extension, lambda data: data + b"\xff", fields, "Channels")
+        _raw_replace(
+            bundle,
+            "channels",
+            extension,
+            lambda data: data + b"\xff",
+            fields,
+            "Channels",
+        )
         return
     elif ident == "embedded-nul":
-        _raw_replace(bundle, "channels", extension, lambda data: data.replace(b"channel_name", b"channel\x00name", 1), fields, "Channels")
+        _raw_replace(
+            bundle,
+            "channels",
+            extension,
+            lambda data: data.replace(b"channel_name", b"channel\x00name", 1),
+            fields,
+            "Channels",
+        )
         return
     elif ident == "duplicate-sample-row-index":
         _set(tables, "Samples", 2, "row_index", "1")
@@ -286,46 +354,94 @@ def _corrupt(bundle: Path, ident: str, extension: str) -> None:
         fields["Scans-Rows"] = str(int(fields["Scans-Rows"]) + 1)
     elif ident == "column-count-mismatch":
         fields["ScanPoints-Columns"] = str(int(fields["ScanPoints-Columns"]) + 1)
-    if ident in {"wrong-format", "wrong-version", "invalid-hash-syntax", "row-count-mismatch", "column-count-mismatch"}:
+    if ident in {
+        "wrong-format",
+        "wrong-version",
+        "invalid-hash-syntax",
+        "row-count-mismatch",
+        "column-count-mismatch",
+    }:
         _write_manifest(bundle / "manifest.dcf", fields)
 
 
 def _write_manifest_partial(path: Path, fields: dict[str, str]) -> None:
     from acquisition_profile import MANIFEST_FIELDS
 
-    path.write_bytes("".join(f"{key}: {fields[key]}\n" for key in MANIFEST_FIELDS if key in fields).encode("utf-8"))
+    path.write_bytes(
+        "".join(
+            f"{key}: {fields[key]}\n" for key in MANIFEST_FIELDS if key in fields
+        ).encode("utf-8")
+    )
 
 
 def _record_bundle_files(path: Path) -> dict[str, str]:
     return bundle_file_hashes(path)
 
 
-def _verify_forward_receipt(root: Path, declaration: dict[str, Any], input_hashes: dict[str, str]) -> None:
+def _verify_forward_receipt(
+    root: Path, declaration: dict[str, Any], input_hashes: dict[str, str]
+) -> None:
     receipt = read_json(root / "independent-python-receipt.json", 4 * 1024 * 1024)
     expected_keys = (
-        "profile", "input_files_sha256", "source_artifacts_sha256", "installed_package",
-        "forward_bundle_files_sha256", "objects", "forward_bundles", "trace_cases",
-        "semantic_rejections", "verified_utc",
+        "profile",
+        "input_files_sha256",
+        "source_artifacts_sha256",
+        "installed_package",
+        "forward_bundle_files_sha256",
+        "objects",
+        "forward_bundles",
+        "trace_cases",
+        "semantic_rejections",
+        "verified_utc",
     )
     if type(receipt) is not dict or set(receipt) != set(expected_keys):
-        raise QualificationError("Forward Python verification receipt has invalid fields")
+        raise QualificationError(
+            "Forward Python verification receipt has invalid fields"
+        )
     same(receipt["profile"], PROFILE, "Forward Python receipt profile")
     same(receipt["input_files_sha256"], input_hashes, "Forward Python receipt inputs")
-    same(receipt["source_artifacts_sha256"], {
-        name: sha256_file(root / name) for name in SOURCE_RECEIPTS
-    }, "Forward Python receipt source artifacts")
-    same(receipt["forward_bundle_files_sha256"], {
-        row["id"]: bundle_file_hashes(root / row["path"]) for row in declaration["forward"]
-    }, "Forward Python receipt bundle hashes")
-    same(receipt["objects"], len(declaration["object_ids"]), "Forward Python object count")
-    same(receipt["forward_bundles"], len(declaration["forward"]), "Forward Python bundle count")
-    same(receipt["trace_cases"], len(declaration["trace_ids"]), "Forward Python trace count")
-    same(receipt["semantic_rejections"], len(declaration["semantic_rejection_ids"]), "Forward Python rejection count")
+    same(
+        receipt["source_artifacts_sha256"],
+        {name: sha256_file(root / name) for name in SOURCE_RECEIPTS},
+        "Forward Python receipt source artifacts",
+    )
+    same(
+        receipt["forward_bundle_files_sha256"],
+        {
+            row["id"]: bundle_file_hashes(root / row["path"])
+            for row in declaration["forward"]
+        },
+        "Forward Python receipt bundle hashes",
+    )
+    same(
+        receipt["objects"],
+        len(declaration["object_ids"]),
+        "Forward Python object count",
+    )
+    same(
+        receipt["forward_bundles"],
+        len(declaration["forward"]),
+        "Forward Python bundle count",
+    )
+    same(
+        receipt["trace_cases"],
+        len(declaration["trace_ids"]),
+        "Forward Python trace count",
+    )
+    same(
+        receipt["semantic_rejections"],
+        len(declaration["semantic_rejection_ids"]),
+        "Forward Python rejection count",
+    )
     if type(receipt["verified_utc"]) is not str or not receipt["verified_utc"]:
         raise QualificationError("Forward Python receipt has no verification timestamp")
     runtime = read_json(root / "runtime.json", 2 * 1024 * 1024)
     runtime_check(runtime)
-    same(receipt["installed_package"], runtime["installed_package"], "Forward Python installed package")
+    same(
+        receipt["installed_package"],
+        runtime["installed_package"],
+        "Forward Python installed package",
+    )
 
 
 def mutate(root: Path) -> None:
@@ -334,10 +450,18 @@ def mutate(root: Path) -> None:
     root = root.resolve(strict=True)
     fixtures, declaration, input_hashes = load_inputs(HERE)
     status_check(root, "run-status.json", "produce")
-    progress_check(root, "progress.json", "produce", producer_completed_ids(fixtures, declaration))
+    progress_check(
+        root, "progress.json", "produce", producer_completed_ids(fixtures, declaration)
+    )
     # Require the independent producer verification before creating controls.
     _verify_forward_receipt(root, declaration, input_hashes)
-    for path in (root / "mutations.json", root / "mutation-status.json", root / "mutation-progress.json", root / "controls", root / "mutants"):
+    for path in (
+        root / "mutations.json",
+        root / "mutation-status.json",
+        root / "mutation-progress.json",
+        root / "controls",
+        root / "mutants",
+    ):
         if path.exists() or path.is_symlink():
             raise QualificationError(f"Mutate phase output already exists: {path}")
     (root / "controls").mkdir()
@@ -349,7 +473,9 @@ def mutate(root: Path) -> None:
             _write_phase_state(root, False, "control", None, spec["id"], done)
             destination = root / spec["path"]
             if spec["kind"] == "reverse":
-                tables = _expected_tables_for_object(fixtures, spec["object_id"], HERE / "finite-stress.bin")
+                tables = _expected_tables_for_object(
+                    fixtures, spec["object_id"], HERE / "finite-stress.bin"
+                )
                 write_bundle(destination, spec["object_id"], spec["delimiter"], tables)
             else:
                 source = root / "bundles" / spec["source_case_id"]
@@ -368,7 +494,13 @@ def mutate(root: Path) -> None:
             source = root / "bundles" / spec["source_case_id"]
             destination = root / spec["path"]
             copy_bundle(source, destination)
-            _corrupt(destination, spec["mutation"], spec["delimiter"] if "delimiter" in spec else read_bundle(source)[0]["Delimiter"])
+            _corrupt(
+                destination,
+                spec["mutation"],
+                spec["delimiter"]
+                if "delimiter" in spec
+                else read_bundle(source)[0]["Delimiter"],
+            )
             done.append(spec["id"])
             _write_phase_state(root, False, "invalid", None, None, done)
 
@@ -405,7 +537,9 @@ def mutate(root: Path) -> None:
         done = [*done, "mutations.json"]
         _write_phase_state(root, True, "complete", None, None, done)
     except Exception as exc:
-        _write_phase_state(root, False, "failed", str(exc) or type(exc).__name__, None, done)
+        _write_phase_state(
+            root, False, "failed", str(exc) or type(exc).__name__, None, done
+        )
         raise
 
 

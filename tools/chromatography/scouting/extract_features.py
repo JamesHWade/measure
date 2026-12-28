@@ -10,7 +10,6 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
-
 from extract import ROOT, SHA256, TARGETS, write
 from extract_uv import detector_trace
 
@@ -86,9 +85,7 @@ def extract_features(archive, output):
                     for t, value in zip(time[keep], uv[keep], strict=True)
                 )
             stamp = re.search(r"_(\d{4}-\d\d-\d\d_\d\d-\d\d)_$", prefix)[1]
-            times.append(
-                (run, datetime.strptime(stamp, "%Y-%m-%d_%H-%M").isoformat())
-            )
+            times.append((run, datetime.strptime(stamp, "%Y-%m-%d_%H-%M").isoformat()))
     write(
         output / "features.csv",
         "run_id feature_id annotation reported_time start_min end_min "

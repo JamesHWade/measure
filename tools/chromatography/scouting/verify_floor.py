@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import least_squares
 from scipy.signal import peak_widths
-
 from verify import methods, number, read_rows
 from verify_models import DWELL, HOLD, fit, inverse_k, predict, width
 from verify_timing import inlet
@@ -90,27 +89,29 @@ def predictions(data):
                 time, scale, t_iso = features(run)
                 plate = scale * math.exp(offset)
                 value, se = estimate(plate)
-                pending[run, name] = dict(
-                    assessment=omit,
-                    split=row["split"],
-                    status=row["status"],
-                    location=number(row["location"]),
-                    fwhm_min=row["fwhm_min"],
-                    predicted_time=time,
-                    prediction_status="eluted" if math.isfinite(time) else "not_eluted",
-                    iso=t_iso,
-                    median_width=np.median(y),
-                    plates=plate,
-                    floor_width=value,
-                    floor_fwhm=floor,
-                    floor_se=se,
-                    power_width=math.exp(np.polyval(power, math.log(scale))),
-                    width_extrapolated=None
+                pending[run, name] = {
+                    "assessment": omit,
+                    "split": row["split"],
+                    "status": row["status"],
+                    "location": number(row["location"]),
+                    "fwhm_min": row["fwhm_min"],
+                    "predicted_time": time,
+                    "prediction_status": "eluted"
+                    if math.isfinite(time)
+                    else "not_eluted",
+                    "iso": t_iso,
+                    "median_width": np.median(y),
+                    "plates": plate,
+                    "floor_width": value,
+                    "floor_fwhm": floor,
+                    "floor_se": se,
+                    "power_width": math.exp(np.polyval(power, math.log(scale))),
+                    "width_extrapolated": None
                     if math.isnan(scale)
                     else not min(nominal) * (1 - 1e-10)
                     <= scale
                     <= max(nominal) * (1 + 1e-10),
-                )
+                }
         global_fit = np.polyfit(*np.array(calibration).T, 2)
         for key, row in pending.items():
             row["global_width"] = np.polyval(global_fit, row["iso"])
@@ -133,9 +134,10 @@ def signals(data):
         if not np.allclose(np.diff(t) * 60, 0.2):
             raise AssertionError(f"{key} unexpected UV grid")
         row = widths[key]
-        values = dict(
-            analyte_id=row["analyte_id"], fitted_s=60 * number(row["fwhm_min"])
-        )
+        values = {
+            "analyte_id": row["analyte_id"],
+            "fitted_s": 60 * number(row["fwhm_min"]),
+        }
         for name, pad in [("window_s", 0), ("expanded_s", 0.02)]:
             keep = (t >= float(points[0]["start_min"]) - pad) & (
                 t <= float(points[0]["end_min"]) + pad
@@ -163,15 +165,15 @@ def substitutions(data, expected):
     for run, rows in panels.items():
         if len(rows) != 7:
             continue
-        swaps[(run,)] = dict(
-            observed=critical(adjacent(rows, "location", "fwhm_min")),
-            plates_pred=critical(adjacent(rows, "predicted_time", "plates")),
-            floor_pred=critical(adjacent(rows, "predicted_time", "floor_width")),
-            exact_width=critical(adjacent(rows, "predicted_time", "fwhm_min")),
-            exact_time_plates=critical(adjacent(rows, "location", "plates")),
-            exact_time_floor=critical(adjacent(rows, "location", "floor_width")),
-            source_critical_resolution=source[run],
-        )
+        swaps[(run,)] = {
+            "observed": critical(adjacent(rows, "location", "fwhm_min")),
+            "plates_pred": critical(adjacent(rows, "predicted_time", "plates")),
+            "floor_pred": critical(adjacent(rows, "predicted_time", "floor_width")),
+            "exact_width": critical(adjacent(rows, "predicted_time", "fwhm_min")),
+            "exact_time_plates": critical(adjacent(rows, "location", "plates")),
+            "exact_time_floor": critical(adjacent(rows, "location", "floor_width")),
+            "source_critical_resolution": source[run],
+        }
     return swaps
 
 
@@ -179,15 +181,15 @@ if __name__ == "__main__":
     folder, out = map(Path, sys.argv[1:])
     expected = predictions(folder)
     ABS_TOL.update(
-        dict(
-            iso=1e-5,
-            floor_se=1e-7,
-            floor_fwhm=1e-6,
-            floor_width=1e-6,
-            power_width=1e-6,
-            global_width=1e-6,
-            plates=1e-6,
-        )
+        {
+            "iso": 1e-5,
+            "floor_se": 1e-7,
+            "floor_fwhm": 1e-6,
+            "floor_width": 1e-6,
+            "power_width": 1e-6,
+            "global_width": 1e-6,
+            "plates": 1e-6,
+        }
     )
     compare(out / "width-checks.csv", expected, "run_id", "analyte_id")
     swaps = substitutions(folder, expected)

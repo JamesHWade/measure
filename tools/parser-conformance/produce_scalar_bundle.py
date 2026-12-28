@@ -162,16 +162,19 @@ def write_bundle(dest: pathlib.Path) -> None:
     # Sidecar: parser declaration
     parser_bytes = encode_csv(["field", "key", "value"], parser_rows)
     (dest / "parser.csv").write_bytes(parser_bytes)
-    parser_manifest = "\n".join(
-        [
-            "Format: measure-parser-declaration",
-            "Version: 1",
-            "Delimiter: csv",
-            f"Parser-Rows: {len(parser_rows)}",
-            "Parser-Columns: 3",
-            f"Parser-SHA256: {hashlib.sha256(parser_bytes).hexdigest()}",
-        ]
-    ) + "\n"
+    parser_manifest = (
+        "\n".join(
+            [
+                "Format: measure-parser-declaration",
+                "Version: 1",
+                "Delimiter: csv",
+                f"Parser-Rows: {len(parser_rows)}",
+                "Parser-Columns: 3",
+                f"Parser-SHA256: {hashlib.sha256(parser_bytes).hexdigest()}",
+            ]
+        )
+        + "\n"
+    )
     (dest / "parser-manifest.dcf").write_bytes(parser_manifest.encode("ascii"))
 
     # Sidecar: vocabulary annotations
@@ -188,16 +191,19 @@ def write_bundle(dest: pathlib.Path) -> None:
     ]
     ann_bytes = encode_csv(ann_headers, annotation_rows)
     (dest / "annotations.csv").write_bytes(ann_bytes)
-    ann_manifest = "\n".join(
-        [
-            "Format: measure-annotations",
-            "Version: 1",
-            "Delimiter: csv",
-            f"Annotations-Rows: {len(annotation_rows)}",
-            f"Annotations-Columns: {len(ann_headers)}",
-            f"Annotations-SHA256: {hashlib.sha256(ann_bytes).hexdigest()}",
-        ]
-    ) + "\n"
+    ann_manifest = (
+        "\n".join(
+            [
+                "Format: measure-annotations",
+                "Version: 1",
+                "Delimiter: csv",
+                f"Annotations-Rows: {len(annotation_rows)}",
+                f"Annotations-Columns: {len(ann_headers)}",
+                f"Annotations-SHA256: {hashlib.sha256(ann_bytes).hexdigest()}",
+            ]
+        )
+        + "\n"
+    )
     (dest / "annotations-manifest.dcf").write_bytes(ann_manifest.encode("ascii"))
 
     # Publish primary manifest.dcf last

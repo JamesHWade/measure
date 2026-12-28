@@ -11,7 +11,6 @@ import struct
 import tempfile
 from pathlib import Path
 
-
 PROFILE = "measure-nd-interchange/1"
 FORMAT = "measure-nd"
 VERSION = "1"

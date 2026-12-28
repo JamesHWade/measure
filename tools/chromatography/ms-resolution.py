@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import itertools
 import math
 import sys
 from pathlib import Path
@@ -165,7 +166,7 @@ def reference(scans):
                 factor
                 * abs(right["apex_time"] - left["apex_time"])
                 / (left["fwhm"] + right["fwhm"])
-                for left, right in zip(peaks, peaks[1:])
+                for left, right in itertools.pairwise(peaks)
             ]
             critical = min(resolutions)
         cases[case_name] = {

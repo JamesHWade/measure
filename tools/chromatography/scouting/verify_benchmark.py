@@ -16,11 +16,11 @@ def external(data, profiles):
     # Only the six original PyTorch refits are frozen in CI. Repeat the
     # fixed-clock calculation without using the saved coefficients or scores.
     expected = {
-        (case, run, name): dict(
-            predicted_time=number(str(t)),
-            predicted_fwhm=number(str(w)),
-            prediction_status=status,
-        )
+        (case, run, name): {
+            "predicted_time": number(str(t)),
+            "predicted_fwhm": number(str(w)),
+            "prediction_status": status,
+        }
         for case, run, name, t, w, status in benchmark(data)
     }
     steps = {
@@ -50,24 +50,26 @@ def external(data, profiles):
             )
         if not valid:
             raise AssertionError(f"inconsistent simulator prediction: {key}")
-        expected[key] = dict(
-            predicted_time=time, predicted_fwhm=width, prediction_status=status
-        )
+        expected[key] = {
+            "predicted_time": time,
+            "predicted_fwhm": width,
+            "prediction_status": status,
+        }
     compare(path, expected, "candidate_id", "run_id", "analyte_id")
     return expected, [*steps, "neue-kuss-plates", "neue-kuss-floor"]
 
 
 def scores(rows):
     common = [r for r in rows if r["common"]]
-    return dict(
-        observed=len(rows),
-        predicted=sum(r["prediction_status"] == "eluted" for r in rows),
-        time_s=mean(r["time_error"] for r in rows),
-        width_s=mean(r["width_error"] for r in rows),
-        matched=len(common),
-        matched_time_s=mean(r["time_error"] for r in common),
-        matched_width_s=mean(r["width_error"] for r in common),
-    )
+    return {
+        "observed": len(rows),
+        "predicted": sum(r["prediction_status"] == "eluted" for r in rows),
+        "time_s": mean(r["time_error"] for r in rows),
+        "width_s": mean(r["width_error"] for r in rows),
+        "matched": len(common),
+        "matched_time_s": mean(r["time_error"] for r in common),
+        "matched_width_s": mean(r["width_error"] for r in common),
+    }
 
 
 def main(data, out):
@@ -85,11 +87,11 @@ def main(data, out):
             ("measure-plates", "plates"),
             ("measure-floor", "floor_width"),
         ]:
-            models[case, run, name] = dict(
-                predicted_time=number(r["predicted_time"]),
-                predicted_fwhm=number(r[field]),
-                prediction_status=r["prediction_status"],
-            )
+            models[case, run, name] = {
+                "predicted_time": number(r["predicted_time"]),
+                "predicted_fwhm": number(r[field]),
+                "prediction_status": r["prediction_status"],
+            }
     cases.extend(["measure-plates", "measure-floor"])
     panels, peaks, groups = {}, {}, defaultdict(list)
     for run, m in profiles.items():

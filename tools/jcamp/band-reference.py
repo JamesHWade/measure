@@ -1,5 +1,6 @@
 """Reproduce the measured infrared band in the guide with 60-digit arithmetic."""
 
+import itertools
 from decimal import Decimal, getcontext
 from hashlib import sha256
 from pathlib import Path
@@ -39,7 +40,9 @@ def band(points, low, high):
     if len(selected) < 2:
         raise ValueError("Fewer than two observed coordinates in the window")
     (x0, a0), (x1, a1) = selected[0], selected[-1]
-    raw = sum((xj - xi) * (ai + aj) / 2 for (xi, ai), (xj, aj) in zip(selected, selected[1:]))
+    raw = sum(
+        (xj - xi) * (ai + aj) / 2 for (xi, ai), (xj, aj) in itertools.pairwise(selected)
+    )
     # Integrate the straight baseline analytically over the observed interval.
     net = raw - (x1 - x0) * (a0 + a1) / 2
     return selected, raw, net
@@ -61,7 +64,9 @@ if __name__ == "__main__":
             continue
         raise AssertionError(f"Insufficient observations in {limits} yielded an area")
 
-    print(f"{len(selected)} points between {selected[0][0]:.9f} and {selected[-1][0]:.9f} cm^-1")
+    print(
+        f"{len(selected)} points between {selected[0][0]:.9f} and {selected[-1][0]:.9f} cm^-1"
+    )
     print(f"Observed apex at {apex:.9f} cm^-1, absorbance {height:.9f}")
     print(f"Area before baseline correction: {raw:.12f} absorbance cm^-1")
     print(f"Area after baseline correction:  {net:.12f} absorbance cm^-1")

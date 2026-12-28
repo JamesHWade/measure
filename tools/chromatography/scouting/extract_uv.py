@@ -10,7 +10,6 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
-
 from extract import ROOT, SHA256, TARGETS, write
 
 
@@ -43,7 +42,7 @@ def extract_windows(archive, out):
         if hashlib.file_digest(stream, "sha256").hexdigest() != SHA256:
             raise ValueError("expected MoSeS v1 results.zip (Zenodo 22109729)")
     # The initial gradient and its four repeats, then the two critical pairs.
-    selection = dict.fromkeys([1, 131, 132, 133, 183], [4])
+    selection = {key: [4] for key in [1, 131, 132, 133, 183]}
     selection.update({124: [1, 3], 187: [3, 5]})
     rows = []
     with zipfile.ZipFile(archive) as source:
