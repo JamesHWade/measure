@@ -80,7 +80,13 @@
 #'   ylab = "Retention index (IU)",
 #'   main = "Illustrative n-alkane ladder and Van den Dool-Kratz indices"
 #' )
-#' points(ri$location[ri$bracketed], ri$retention_index[ri$bracketed], pch = 17, col = "steelblue", cex = 1.3)
+#' points(
+#'   ri$location[ri$bracketed],
+#'   ri$retention_index[ri$bracketed],
+#'   pch = 17,
+#'   col = "steelblue",
+#'   cex = 1.3
+#' )
 #' abline(v = ri$location[!ri$bracketed], col = "firebrick", lty = 2)
 #' legend(
 #'   "topleft",
@@ -88,6 +94,8 @@
 #'   pch = c(16, 17, NA),
 #'   lty = c(1, NA, 2),
 #'   col = c("black", "steelblue", "firebrick"),
+#'   cex = 0.85,
+#'   y.intersp = 1.5,
 #'   bty = "n"
 #' )
 measure_retention_index <- function(

@@ -153,7 +153,7 @@ test_that("check_measure_recipe detects missing input step", {
 test_that("check_measure_recipe detects missing output step", {
   skip_if_not_installed("recipes")
 
-  data(meats_small, package = "measure")
+  expect_setequal(unique(meats_small$id), 1:3)
 
   # Recipe with input but no output
   rec <- recipes::recipe(water ~ ., data = meats_small) |>
@@ -184,8 +184,6 @@ test_that("check_measure_recipe non-strict mode returns recipe", {
 
 test_that("check_measure_recipe detects multiple input steps", {
   skip_if_not_installed("recipes")
-
-  data(meats_small, package = "measure")
 
   # Create a recipe with two input steps (unusual but possible)
   rec <- recipes::recipe(water ~ ., data = meats_small) |>

@@ -633,7 +633,8 @@ test_that("bake errors on mixed list/non-list columns", {
 
   train_data <- expand.grid(
     sample_id = paste0("S", seq_len(n_samples)),
-    elution_time = seq(1, 10, length.out = n_points)
+    elution_time = seq(1, 10, length.out = n_points),
+    stringsAsFactors = FALSE
   ) |>
     tibble::as_tibble() |>
     dplyr::mutate(ri_signal = rnorm(dplyr::n()))
