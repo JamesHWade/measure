@@ -28,6 +28,12 @@
   then gives one row per injection with a measure column for each
   channel, ready for a recipe.
 
+- [`required_pkgs()`](https://generics.r-lib.org/reference/required_pkgs.html)
+  now reports measure for every recipe step. It also reports multiway
+  for PARAFAC and Tucker decomposition and the technique packs that
+  provide selected peak detectors and models
+  ([\#309](https://github.com/JamesHWade/measure/issues/309)).
+
 - [`step_measure_baseline_airpls()`](https://jameshwade.github.io/measure/dev/reference/step_measure_baseline_airpls.md),
   [`step_measure_baseline_arpls()`](https://jameshwade.github.io/measure/dev/reference/step_measure_baseline_arpls.md)
   and
