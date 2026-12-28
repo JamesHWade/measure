@@ -121,29 +121,6 @@
   path
 }
 
-.bruker_strip_angle <- function(x) {
-  if (is.na(x) || !nzchar(x)) {
-    return(NA_character_)
-  }
-  sub("^<(.*)>$", "\\1", trimws(x))
-}
-
-.bruker_parse_scalar_num <- function(params, key) {
-  val <- params[[key]]
-  if (is.null(val) || is.na(val) || !nzchar(trimws(val))) {
-    return(NA_real_)
-  }
-  suppressWarnings(as.numeric(trimws(val)))
-}
-
-.bruker_parse_scalar_int <- function(params, key) {
-  num <- .bruker_parse_scalar_num(params, key)
-  if (is.na(num) || !is.finite(num)) {
-    return(NA_integer_)
-  }
-  as.integer(round(num))
-}
-
 #' Read a Bruker 1D acquisition parameter file (`acqus`)
 #'
 #' Parses a Bruker TopSpin/XWIN-NMR `acqus` JCAMP-DX parameter file and returns
@@ -173,55 +150,13 @@
 measure_read_bruker_acqus <- function(path, max_bytes = 4 * 1024^2) {
   call <- rlang::current_env()
   acqus_path <- .bruker_resolve_acqus_path(path, call = call)
-  bytes <- .record_read_raw(acqus_path, max_bytes)
-  if (any(bytes == as.raw(0L))) {
-    cli::cli_abort(
-      "Bruker {.file acqus} file contains a NUL byte.",
-      call = call
-    )
-  }
-  text <- rawToChar(bytes)
-  lines <- strsplit(text, "\r\n|\r|\n", perl = TRUE)[[1L]]
-
-  keys <- character()
-  vals <- character()
-  i <- 1L
-  n_lines <- length(lines)
-  while (i <= n_lines) {
-    ln <- lines[i]
-    if (startsWith(ln, "##")) {
-      body <- substring(ln, 3L)
-      eq <- regexpr("=", body, fixed = TRUE)
-      if (eq >= 2L) {
-        key <- trimws(substr(body, 1L, eq - 1L))
-        val <- trimws(substring(body, eq + 1L))
-        # Collect continuation lines that do not start with ## or $$
-        j <- i + 1L
-        cont <- character()
-        while (
-          j <= n_lines &&
-            !startsWith(lines[j], "##") &&
-            !startsWith(lines[j], "$$")
-        ) {
-          cont <- c(cont, trimws(lines[j]))
-          j <- j + 1L
-        }
-        if (length(cont) > 0L) {
-          val <- paste(c(val, cont), collapse = " ")
-        }
-        keys <- c(keys, key)
-        vals <- c(vals, val)
-        i <- j
-        next
-      }
-    }
-    i <- i + 1L
-  }
-
-  raw_tbl <- tibble::tibble(key = keys, value = vals)
-  # Keep first occurrence per key (Bruker acqus keys are unique)
-  keep <- !duplicated(keys)
-  params <- as.list(stats::setNames(vals[keep], keys[keep]))
+  parsed <- .bruker_parse_jcamp_params(
+    acqus_path,
+    max_bytes = max_bytes,
+    nul_message = "Bruker {.file acqus} file contains a NUL byte.",
+    call = call
+  )
+  params <- parsed$params
 
   sfo1 <- .bruker_parse_scalar_num(params, "$SFO1")
   bf1 <- .bruker_parse_scalar_num(params, "$BF1")
@@ -311,9 +246,9 @@ measure_read_bruker_acqus <- function(path, max_bytes = 4 * 1024^2) {
       ns = ns,
       rg = rg,
       te_k = te_k,
-      acqus_sha256 = digest::digest(bytes, algo = "sha256", serialize = FALSE),
+      acqus_sha256 = parsed$sha256,
       acqus_path = normalizePath(acqus_path, mustWork = FALSE),
-      raw_params = raw_tbl
+      raw_params = parsed$raw_params
     ),
     class = "measure_bruker_acqus"
   )
