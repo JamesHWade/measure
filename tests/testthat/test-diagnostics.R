@@ -84,11 +84,9 @@ test_that("autoplot.measure_list respects max_spectra", {
   expect_true(grepl("10 of 100", p$labels$subtitle, fixed = TRUE))
 })
 
-test_that("autoplot.recipe works with prepped recipe", {
+test_that("autoplot.recipe shows processed spectra when raw columns are unavailable", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("recipes")
-
-  data(meats_small, package = "measure")
 
   rec <- recipes::recipe(water ~ ., data = meats_small) |>
     recipes::update_role(id, new_role = "id") |>
@@ -96,16 +94,16 @@ test_that("autoplot.recipe works with prepped recipe", {
     step_measure_snv() |>
     recipes::prep(retain = TRUE)
 
-  p <- autoplot(rec, n_samples = 5)
+  expect_snapshot(p <- autoplot(rec, n_samples = 5))
 
   expect_s3_class(p, "ggplot")
+  expect_identical(p$labels$title, "Processed Spectra")
+  expect_length(unique(p$data$sample), 3L)
 })
 
 test_that("autoplot.recipe errors on unprepped recipe", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("recipes")
-
-  data(meats_small, package = "measure")
 
   rec <- recipes::recipe(water ~ ., data = meats_small) |>
     step_measure_input_long(transmittance, location = vars(channel))
@@ -119,8 +117,6 @@ test_that("autoplot.recipe errors on unprepped recipe", {
 test_that("autoplot.recipe summary mode works", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("recipes")
-
-  data(meats_small, package = "measure")
 
   rec <- recipes::recipe(water ~ ., data = meats_small) |>
     recipes::update_role(id, new_role = "id") |>
@@ -138,8 +134,6 @@ test_that("autoplot.recipe summary mode works", {
 test_that("plot_measure_comparison works with multiple recipes", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("recipes")
-
-  data(meats_small, package = "measure")
 
   base_rec <- recipes::recipe(water ~ ., data = meats_small) |>
     recipes::update_role(id, new_role = "id") |>
@@ -176,8 +170,6 @@ test_that("plot_measure_comparison errors on unprepped recipe", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("recipes")
 
-  data(meats_small, package = "measure")
-
   rec <- recipes::recipe(water ~ ., data = meats_small) |>
     step_measure_input_long(transmittance, location = vars(channel))
 
@@ -190,8 +182,6 @@ test_that("plot_measure_comparison errors on unprepped recipe", {
 test_that("plot_measure_comparison summary_only mode works", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("recipes")
-
-  data(meats_small, package = "measure")
 
   rec <- recipes::recipe(water ~ ., data = meats_small) |>
     recipes::update_role(id, new_role = "id") |>
@@ -211,8 +201,6 @@ test_that("measure_plot_summary creates summary plot", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("recipes")
 
-  data(meats_small, package = "measure")
-
   rec <- recipes::recipe(water ~ ., data = meats_small) |>
     recipes::update_role(id, new_role = "id") |>
     step_measure_input_long(transmittance, location = vars(channel)) |>
@@ -227,8 +215,6 @@ test_that("measure_plot_summary creates summary plot", {
 test_that("measure_plot_summary with range shows min/max", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("recipes")
-
-  data(meats_small, package = "measure")
 
   rec <- recipes::recipe(water ~ ., data = meats_small) |>
     recipes::update_role(id, new_role = "id") |>

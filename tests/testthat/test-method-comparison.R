@@ -104,9 +104,10 @@ test_that("glance.measure_bland_altman returns expected format", {
 # ==============================================================================
 
 test_that("measure_deming_regression calculates coefficients", {
+  withr::local_seed(42)
   data <- data.frame(
-    reference = c(5, 10, 15, 25, 50, 75, 100),
-    new_method = c(5.1, 10.2, 15.3, 25.4, 50.2, 75.5, 100.8)
+    reference = seq(5, 100, by = 5),
+    new_method = seq(5, 100, by = 5) + rep(c(0.1, -0.2, 0.6, 0.4), 5)
   )
 
   result <- measure_deming_regression(data, "reference", "new_method")
@@ -121,9 +122,10 @@ test_that("measure_deming_regression calculates coefficients", {
 })
 
 test_that("measure_deming_regression accepts error ratio", {
+  withr::local_seed(42)
   data <- data.frame(
-    reference = c(5, 10, 15, 25, 50),
-    new_method = c(5.1, 10.2, 15.3, 25.4, 50.2)
+    reference = seq(5, 100, by = 5),
+    new_method = seq(5, 100, by = 5) + rep(c(0.1, -0.2, 0.6, 0.4), 5)
   )
 
   # With error ratio

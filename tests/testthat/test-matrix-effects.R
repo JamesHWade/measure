@@ -163,23 +163,11 @@ test_that("autoplot.measure_matrix_effect returns ggplot", {
 # ==============================================================================
 
 test_that("step_measure_standard_addition calculates concentrations", {
-  # Standard addition data: response = intercept + slope * addition
-  # Original concentration = -intercept / slope
+  # Balanced residuals add variation without changing the fitted lines.
   sa_data <- data.frame(
     sample_id = rep(c("S1", "S2"), each = 4),
     addition = rep(c(0, 10, 20, 30), 2),
-    response = c(
-      # S1: slope=10, intercept=150 -> original = 15
-      150,
-      250,
-      350,
-      450,
-      # S2: slope=10, intercept=250 -> original = 25
-      250,
-      350,
-      450,
-      550
-    )
+    response = c(151, 249, 349, 451, 248, 352, 452, 548)
   )
 
   rec <- recipes::recipe(~., data = sa_data) |>
@@ -198,15 +186,15 @@ test_that("step_measure_standard_addition calculates concentrations", {
   s1_conc <- result$response_corrected[result$sample_id == "S1"][1]
   s2_conc <- result$response_corrected[result$sample_id == "S2"][1]
 
-  expect_equal(s1_conc, 15, tolerance = 0.5)
-  expect_equal(s2_conc, 25, tolerance = 0.5)
+  expect_equal(s1_conc, 15)
+  expect_equal(s2_conc, 25)
 })
 
 test_that("step_measure_standard_addition includes diagnostics", {
   sa_data <- data.frame(
     sample_id = rep("S1", 4),
     addition = c(0, 10, 20, 30),
-    response = c(150, 250, 350, 450)
+    response = c(151, 249, 349, 451)
   )
 
   rec <- recipes::recipe(~., data = sa_data) |>
@@ -224,8 +212,9 @@ test_that("step_measure_standard_addition includes diagnostics", {
   expect_true("response_sa_intercept" %in% names(result))
   expect_true("response_sa_rsquared" %in% names(result))
 
-  # R-squared should be very high for this perfect data
-  expect_equal(result$response_sa_rsquared[1], 1, tolerance = 0.01)
+  expect_equal(result$response_sa_slope[1], 10)
+  expect_equal(result$response_sa_intercept[1], 150)
+  expect_equal(result$response_sa_rsquared[1], 1 - 4 / 50004)
 })
 
 test_that("step_measure_standard_addition validates inputs", {
@@ -262,24 +251,24 @@ test_that("step_measure_standard_addition handles insufficient points", {
     response = c(100, 200, 150)
   )
 
-  expect_warning(
-    rec <- recipes::recipe(~., data = sa_data) |>
-      step_measure_standard_addition(
-        response,
-        addition_col = "addition",
-        sample_id_col = "sample_id",
-        min_points = 2
-      ) |>
-      recipes::prep(),
-    "only"
-  )
+  spec <- recipes::recipe(~., data = sa_data) |>
+    step_measure_standard_addition(
+      response,
+      addition_col = "addition",
+      sample_id_col = "sample_id",
+      min_points = 2
+    )
+
+  expect_snapshot(rec <- recipes::prep(spec))
+  result <- recipes::bake(rec, new_data = NULL)
+  expect_equal(result$response_corrected, c(10, 10, NA_real_))
 })
 
 test_that("tidy.step_measure_standard_addition returns calibrations", {
   sa_data <- data.frame(
     sample_id = rep(c("S1", "S2"), each = 3),
     addition = rep(c(0, 10, 20), 2),
-    response = c(100, 200, 300, 150, 250, 350)
+    response = c(101, 198, 301, 149, 252, 349)
   )
 
   rec <- recipes::recipe(~., data = sa_data) |>
@@ -303,7 +292,7 @@ test_that("print.step_measure_standard_addition works", {
   sa_data <- data.frame(
     sample_id = rep("S1", 3),
     addition = c(0, 10, 20),
-    response = c(100, 200, 300)
+    response = c(101, 198, 301)
   )
 
   rec <- recipes::recipe(~., data = sa_data) |>
@@ -382,7 +371,7 @@ test_that("step_measure_standard_addition warns on zero/negative slope", {
   sa_data <- data.frame(
     sample_id = rep("S1", 3),
     addition = c(0, 10, 20),
-    response = c(300, 200, 100) # Decreasing - gives negative slope
+    response = c(301, 198, 101) # Decreasing - gives negative slope
   )
 
   expect_warning(
