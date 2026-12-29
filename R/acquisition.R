@@ -190,6 +190,19 @@ print.measure_acquisition <- function(x, ...) {
       sep = ""
     )
   }
+  ms_meta <- attr(x, "measure_ms_metadata", exact = TRUE)
+  if (!is.null(ms_meta) && !.ms_meta_is_empty(ms_meta)) {
+    n_sc <- nrow(ms_meta$stream_context)
+    n_pr <- nrow(ms_meta$precursors)
+    cat(
+      "  MS metadata: ",
+      n_sc,
+      if (n_sc == 1L) " stream, " else " streams, ",
+      n_pr,
+      if (n_pr == 1L) " precursor\n" else " precursors\n",
+      sep = ""
+    )
+  }
   invisible(x)
 }
 
@@ -833,7 +846,13 @@ print.summary_measure_acquisition <- function(x, ...) {
   }
   .acq_check_attributes(
     x,
-    c("names", "class", "measure_annotations", "measure_parser"),
+    c(
+      "names",
+      "class",
+      "measure_annotations",
+      "measure_parser",
+      "measure_ms_metadata"
+    ),
     "acquisition"
   )
   components <- c("record", "streams", "scans", "arrays")
@@ -996,6 +1015,7 @@ print.summary_measure_acquisition <- function(x, ...) {
   )
   .vocab_validate_attached(x)
   .parser_validate_attached(x)
+  .ms_meta_validate_attached(x)
   invisible(x)
 }
 

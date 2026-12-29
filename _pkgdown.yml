@@ -576,6 +576,12 @@ reference:
   - measure_acquisition
   - is_measure_acquisition
   - validate_measure_acquisition
+  - measure_ms_metadata
+  - is_measure_ms_metadata
+  - validate_measure_ms_metadata
+  - measure_get_ms_metadata
+  - measure_set_ms_metadata
+  - tidy.measure_ms_metadata
   - measure_ms_trace
   - measure_read_mzml
   - measure_write_mzml

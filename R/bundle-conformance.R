@@ -159,7 +159,8 @@ check_measure_bundle <- function(
     detected_version = NA_character_,
     has_annotations = FALSE,
     has_parser = FALSE,
-    parser = NULL
+    parser = NULL,
+    has_ms_metadata = FALSE
   ) {
     viol_tbl <- if (length(state$violations) == 0L) {
       tibble::tibble(
@@ -189,6 +190,7 @@ check_measure_bundle <- function(
         supported_versions = supported,
         has_annotations = has_annotations,
         has_parser_declaration = has_parser,
+        has_ms_metadata = has_ms_metadata,
         parser = parser,
         violations = viol_tbl
       ),
@@ -390,6 +392,16 @@ check_measure_bundle <- function(
   has_parser <- isTRUE(parser_sidecar$valid_present)
   parsed_parser <- parser_sidecar$parser
 
+  ms_meta_sidecar <- .conformance_check_ms_metadata_sidecar(
+    directory = directory,
+    delim = delim,
+    expected_profile = detected_format,
+    read_within_budget = read_within_budget,
+    max_bytes = max_bytes,
+    add_violation = add_violation
+  )
+  has_ms_metadata <- isTRUE(ms_meta_sidecar$valid_present)
+
   # 5. If all structural, semantic, and sidecar checks passed, run full profile
   #    reader as final semantic gate (e.g., monotonicity, finite values, point indices)
   if (length(state$violations) == 0L) {
@@ -422,6 +434,9 @@ check_measure_bundle <- function(
       has_annotations <- nrow(measure_annotations(loaded)) > 0L
       parsed_parser <- measure_parser(loaded)
       has_parser <- !is.null(parsed_parser)
+      if (is_measure_acquisition(loaded)) {
+        has_ms_metadata <- !is.null(measure_get_ms_metadata(loaded))
+      }
     }
   }
 
@@ -448,7 +463,8 @@ check_measure_bundle <- function(
     detected_version = detected_version,
     has_annotations = has_annotations,
     has_parser = has_parser,
-    parser = parsed_parser
+    parser = parsed_parser,
+    has_ms_metadata = has_ms_metadata
   )
 }
 
@@ -525,6 +541,9 @@ print.measure_bundle_check <- function(x, ...) {
       "\n",
       sep = ""
     )
+  }
+  if (isTRUE(x$has_ms_metadata)) {
+    cat("  MS metadata: present\n", sep = "")
   }
   cat("  Violations: ", nrow(x$violations), "\n", sep = "")
   if (nrow(x$violations) > 0L) {
@@ -1194,6 +1213,82 @@ tidy.measure_bundle_check <- function(x, ...) {
   )
 }
 
+.conformance_check_ms_metadata_sidecar <- function(
+  directory,
+  delim,
+  expected_profile,
+  read_within_budget,
+  max_bytes,
+  add_violation
+) {
+  detected <- .ms_meta_io_detect_files(directory, delim)
+  if (!detected$any_present) {
+    return(list(present = FALSE, valid_present = FALSE))
+  }
+  if (!identical(expected_profile, "measure-acquisition")) {
+    add_violation(
+      rule = "ms_metadata_unsupported_profile",
+      table = "MSMetadata",
+      key = .ms_meta_io_manifest_name,
+      message = paste0(
+        "MS metadata sidecar is only valid for profile 'measure-acquisition', not '",
+        expected_profile,
+        "'."
+      )
+    )
+    return(list(present = TRUE, valid_present = FALSE))
+  }
+  if (detected$has_manifest) {
+    if (
+      is.null(read_within_budget(
+        detected$manifest_path,
+        "MSMetadata",
+        .ms_meta_io_manifest_name
+      ))
+    ) {
+      return(list(present = TRUE, valid_present = FALSE))
+    }
+  }
+  for (table in names(detected$payload_paths)) {
+    if (isTRUE(detected$has_payloads[[table]])) {
+      if (
+        is.null(read_within_budget(
+          detected$payload_paths[[table]],
+          "MSMetadata",
+          detected$payload_names[[table]]
+        ))
+      ) {
+        return(list(present = TRUE, valid_present = FALSE))
+      }
+    }
+  }
+  ok <- tryCatch(
+    {
+      sidecar <- .ms_meta_io_read_sidecar(
+        directory = directory,
+        delim = delim,
+        remaining = max_bytes,
+        target = NULL
+      )
+      !is.null(sidecar$metadata) && !.ms_meta_is_empty(sidecar$metadata)
+    },
+    error = function(e) {
+      classified <- .conformance_classify_error(
+        conditionMessage(e),
+        phase = "ms_metadata"
+      )
+      add_violation(
+        rule = classified$rule,
+        table = classified$table,
+        key = classified$key,
+        message = conditionMessage(e)
+      )
+      NA
+    }
+  )
+  list(present = TRUE, valid_present = isTRUE(ok))
+}
+
 .conformance_classify_error <- function(msg, phase = "bundle") {
   lower <- tolower(msg)
   if (grepl("max_bytes", lower, fixed = TRUE)) {
@@ -1234,6 +1329,24 @@ tidy.measure_bundle_check <- function(x, ...) {
       rule = "invalid_parser_declaration",
       table = "Parser",
       key = "parser"
+    ))
+  }
+  if (
+    identical(phase, "ms_metadata") ||
+      grepl("ms metadata", lower, fixed = TRUE) ||
+      grepl("ms-metadata-manifest.dcf", lower, fixed = TRUE)
+  ) {
+    if (grepl("hash", lower, fixed = TRUE)) {
+      return(list(
+        rule = "ms_metadata_hash_mismatch",
+        table = "MSMetadata",
+        key = "SHA256"
+      ))
+    }
+    return(list(
+      rule = "invalid_ms_metadata",
+      table = "MSMetadata",
+      key = "ms_metadata"
     ))
   }
   if (

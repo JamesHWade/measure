@@ -1,5 +1,13 @@
 # measure 0.0.1.9004
 
+* Added optional MS acquisition metadata (`measure_ms_metadata()`,
+  `measure_get_ms_metadata()`, `measure_set_ms_metadata()`,
+  `validate_measure_ms_metadata()`) for stream-level ionization, resolution,
+  paired detector time offsets, instrument/method links, and scan-level MS/MS
+  precursor metadata, persisted in a backward-compatible `measure-ms-metadata`
+  v1 native bundle sidecar validated by `check_measure_bundle()`, alongside
+  documented open-format backend and `measure.ms` pack boundaries (#85).
+
 * New `measure_read_omnisec()` reads the text exports of OmniSEC, the software of
   Viscotek and Malvern triple-detection systems. It returns the raw refractive
   index, light scattering and viscometer signals. The two viscometer pressures,
