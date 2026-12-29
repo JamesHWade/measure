@@ -36,7 +36,7 @@ measure_parser(run)
     ## <measure_parser_declaration>
     ##   Parser: measure_read_mzml 0.0.1.9004
     ##   Profile: measure-acquisition v1
-    ##   Source format: mzML 1.1.0 centroid MS1
+    ##   Source format: mzML 1.1.0
     ##   Source digests: 1
     ##   Omitted fields: 3
     ##   Assumptions: 4
@@ -69,7 +69,7 @@ copy$record$sources
     ## # A tibble: 1 × 3
     ##   source_id   source_name           source_sha256                               
     ##   <chr>       <chr>                 <chr>                                       
-    ## 1 shared-copy file3866295d26af.mzML e6d2b7cd376e81686680d49b49900244933ac9232dc…
+    ## 1 shared-copy file36553c53be1d.mzML e6d2b7cd376e81686680d49b49900244933ac9232dc…
 
 ``` r
 

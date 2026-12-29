@@ -3,6 +3,43 @@
 ## measure 0.0.1.9004
 
 - New
+  [`measure_read_andi_ms()`](https://jameshwade.github.io/measure/dev/reference/measure_read_andi_ms.md)
+  reads ASTM E2077 / AIA ANDI-MS classic NetCDF-3 (`.cdf`) GC-MS and
+  LC-MS runs directly in base R without external C or Bioconductor
+  dependencies, preserving scan acquisition times in seconds, ragged m/z
+  and intensity arrays (both fixed and interleaved unlimited layouts),
+  declared intensity units, ionization/instrument stream context, and
+  source SHA-256 digests
+  ([\#85](https://github.com/JamesHWade/measure/issues/85)).
+
+- [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md)
+  now supports `<indexedmzML>` files, `<referenceableParamGroupRef>`
+  declarations, mixed polarities, MS1 and MSn scans with extracted
+  `<precursorList>` and `<instrumentConfiguration>` metadata (attached
+  via
+  [`measure_ms_metadata()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_metadata.md)),
+  profile and undeclared spectrum representations (retained raw while
+  [`measure_ms_trace()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_trace.md)
+  refuses centroid summation on them), 32-bit integer binary arrays,
+  empty zlib arrays, and non-fatal `<chromatogramList>` omission
+  notices. Pass `profile = "centroid_ms1"` to enforce the strict
+  unindexed centroid-MS1-only gate
+  ([\#85](https://github.com/JamesHWade/measure/issues/85)).
+
+- Added optional MS acquisition metadata
+  ([`measure_ms_metadata()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_metadata.md),
+  [`measure_get_ms_metadata()`](https://jameshwade.github.io/measure/dev/reference/measure_get_ms_metadata.md),
+  [`measure_set_ms_metadata()`](https://jameshwade.github.io/measure/dev/reference/measure_get_ms_metadata.md),
+  [`validate_measure_ms_metadata()`](https://jameshwade.github.io/measure/dev/reference/validate_measure_ms_metadata.md))
+  for stream-level ionization, resolution, paired detector time offsets,
+  instrument/method links, and scan-level MS/MS precursor metadata,
+  persisted in a backward-compatible `measure-ms-metadata` v1 native
+  bundle sidecar validated by
+  [`check_measure_bundle()`](https://jameshwade.github.io/measure/dev/reference/check_measure_bundle.md),
+  alongside documented open-format backend and `measure.ms` pack
+  boundaries ([\#85](https://github.com/JamesHWade/measure/issues/85)).
+
+- New
   [`measure_read_omnisec()`](https://jameshwade.github.io/measure/dev/reference/measure_read_omnisec.md)
   reads the text exports of OmniSEC, the software of Viscotek and
   Malvern triple-detection systems. It returns the raw refractive index,
