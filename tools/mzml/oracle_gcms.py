@@ -63,6 +63,17 @@ def apply_scaling(var: Any) -> np.ndarray:
     return data.astype(np.float64)
 
 
+def scaled_whole_ints(
+    var: Any, name: str, allow_negative: bool = False
+) -> np.ndarray:
+    vals = apply_scaling(var)
+    require(bool(np.all(np.isfinite(vals))), f"{name} contains non-finite values")
+    require(bool(np.all(vals == np.floor(vals))), f"{name} contains fractional values")
+    if not allow_negative:
+        require(bool(np.all(vals >= 0)), f"{name} contains negative values")
+    return vals.astype(np.int64)
+
+
 def main() -> None:
     args = parse_args()
     capture = json.loads(args.capture.read_text(encoding="utf-8"))
@@ -78,13 +89,17 @@ def main() -> None:
     require(capture["input"]["source_sha256"] == actual_sha, "Source SHA-256 differs")
 
     with netcdf_file(str(args.input), "r", mmap=False) as nc:
-        rt = np.asarray(nc.variables["scan_acquisition_time"].data, dtype=np.float64)
-        si = np.asarray(nc.variables["scan_index"].data, dtype=np.int64)
-        pc = np.asarray(nc.variables["point_count"].data, dtype=np.int64)
+        rt = apply_scaling(nc.variables["scan_acquisition_time"])
+        si = scaled_whole_ints(nc.variables["scan_index"], "scan_index")
+        pc = scaled_whole_ints(nc.variables["point_count"], "point_count")
         mz_all = apply_scaling(nc.variables["mass_values"])
         iv_all = apply_scaling(nc.variables["intensity_values"])
         asn = (
-            np.asarray(nc.variables["actual_scan_number"].data, dtype=np.int64)
+            scaled_whole_ints(
+                nc.variables["actual_scan_number"],
+                "actual_scan_number",
+                allow_negative=True,
+            )
             if "actual_scan_number" in nc.variables
             else None
         )
