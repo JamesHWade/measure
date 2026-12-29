@@ -261,6 +261,20 @@ test_that("measure_ms_metadata roundtrips through CSV and TSV native bundles wit
     expect_true(chk$valid)
     expect_true(chk$has_ms_metadata)
   }
+
+  # Sidecar round-trip succeeds regardless of attachment order with parser declaration
+  decl <- measure_parser_declaration(
+    parser_name = "test-parser",
+    parser_version = "0.1.0",
+    source_format = "synthetic",
+    profile = "measure-acquisition"
+  )
+  meta_first <- measure_set_parser(linked, decl)
+  order_dir <- file.path(withr::local_tempdir(), "order-test")
+  write_measure_acquisition(meta_first, order_dir)
+  order_restored <- read_measure_acquisition(order_dir)
+  expect_identical(measure_get_ms_metadata(order_restored), meta)
+  expect_identical(measure_parser(order_restored), decl)
 })
 
 test_that("corrupt, partial, or misplaced MS metadata sidecars are rejected by reader and conformance checker", {

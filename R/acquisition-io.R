@@ -1531,9 +1531,27 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     .nd_io_numeric_equal(x$value, y$value)
 }
 
+.acquisition_io_attrs_equal <- function(x, y) {
+  ax <- attributes(x)
+  ay <- attributes(y)
+  if (is.null(ax) && is.null(ay)) {
+    return(TRUE)
+  }
+  if (is.null(ax) || is.null(ay)) {
+    return(FALSE)
+  }
+  nx <- names(ax)
+  ny <- names(ay)
+  if (length(nx) != length(ny) || !setequal(nx, ny)) {
+    return(FALSE)
+  }
+  ord <- sort(nx)
+  identical(ax[ord], ay[ord])
+}
+
 .acquisition_io_fidelity_equal <- function(x, y) {
   if (
-    !identical(attributes(x), attributes(y)) ||
+    !.acquisition_io_attrs_equal(x, y) ||
       !identical(names(x), names(y)) ||
       !identical(x$record, y$record) ||
       !identical(x$streams, y$streams) ||
