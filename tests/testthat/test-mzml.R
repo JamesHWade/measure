@@ -246,6 +246,106 @@ test_that("general mzML handles broadband zero selected ion, missing polarity/re
   expect_error(read_ms1(path), "Chromatogram-only")
 })
 
+test_that("normalized collision energy (MS:1000138) is preserved with a normalized unit", {
+  skip_if_not_installed("xml2")
+  path <- withr::local_tempfile(fileext = ".mzML")
+  original <- paste(readLines(mzml_ms2_example()), collapse = "\n")
+
+  # Unitless MS:1000138 fallback
+  nce_unitless <- sub(
+    '<cvParam cvRef="MS" accession="MS:1000045" name="collision energy" value="20" unitCvRef="UO" unitAccession="UO:0000266" unitName="electronvolt"/>',
+    '<cvParam cvRef="MS" accession="MS:1000138" name="normalized collision energy" value="30"/>',
+    original,
+    fixed = TRUE
+  )
+  writeLines(nce_unitless, path)
+  run_nce <- read_ms1(path)
+  prec <- measure_get_ms_metadata(run_nce)$precursors
+  expect_identical(prec$collision_energy, 30)
+  expect_identical(prec$collision_energy_unit, "normalized")
+
+  # Percent-annotated MS:1000138 fallback
+  nce_pct <- sub(
+    '<cvParam cvRef="MS" accession="MS:1000045" name="collision energy" value="20" unitCvRef="UO" unitAccession="UO:0000266" unitName="electronvolt"/>',
+    '<cvParam cvRef="MS" accession="MS:1000138" name="normalized collision energy" value="28" unitCvRef="UO" unitAccession="UO:0000187" unitName="percent"/>',
+    original,
+    fixed = TRUE
+  )
+  writeLines(nce_pct, path)
+  prec_pct <- measure_get_ms_metadata(read_ms1(path))$precursors
+  expect_identical(prec_pct$collision_energy, 28)
+  expect_identical(prec_pct$collision_energy_unit, "normalized (%)")
+})
+
+test_that("scan instrumentConfigurationRef overrides and conflicts are respected for stream context", {
+  skip_if_not_installed("xml2")
+  path <- withr::local_tempfile(fileext = ".mzML")
+  original <- paste(readLines(mzml_ms2_example()), collapse = "\n")
+
+  two_configs <- sub(
+    '<instrumentConfigurationList count="1">',
+    '<instrumentConfigurationList count="2">',
+    original,
+    fixed = TRUE
+  )
+  second_cfg <- paste0(
+    '</instrumentConfiguration>\n',
+    '      <instrumentConfiguration id="orbi">\n',
+    '        <cvParam cvRef="MS" accession="MS:1001911" name="Q Exactive"/>\n',
+    '        <componentList count="3">\n',
+    '          <source order="1">\n',
+    '            <cvParam cvRef="MS" accession="MS:1000073" name="electrospray ionization"/>\n',
+    '          </source>\n',
+    '          <analyzer order="2">\n',
+    '            <cvParam cvRef="MS" accession="MS:1000484" name="orbitrap"/>\n',
+    '          </analyzer>\n',
+    '          <detector order="3">\n',
+    '            <cvParam cvRef="MS" accession="MS:1000624" name="inductive detector"/>\n',
+    '          </detector>\n',
+    '        </componentList>\n',
+    '      </instrumentConfiguration>'
+  )
+  two_configs <- sub(
+    "</instrumentConfiguration>",
+    second_cfg,
+    two_configs,
+    fixed = TRUE
+  )
+
+  # 1. All scans override run default to "orbi" -> stream context uses "orbi"
+  all_orbi <- gsub(
+    "<scan>",
+    '<scan instrumentConfigurationRef="orbi">',
+    two_configs,
+    fixed = TRUE
+  )
+  writeLines(all_orbi, path)
+  run_orbi <- read_ms1(path)
+  ctx_orbi <- measure_get_ms_metadata(run_orbi)$stream_context
+  expect_identical(ctx_orbi$ionization_mode, "esi")
+  expect_identical(ctx_orbi$instrument_model, "Q Exactive")
+  expect_identical(ctx_orbi$analyzer, "orbitrap")
+
+  # 2. Only first scan overrides to "orbi" while others use default "qtof" ->
+  # shared ionization_mode is kept; conflicting model & analyzer stay NA and noted
+  mixed_cfg <- sub(
+    "<scan>",
+    '<scan instrumentConfigurationRef="orbi">',
+    two_configs,
+    fixed = TRUE
+  )
+  writeLines(mixed_cfg, path)
+  run_mixed <- read_ms1(path)
+  ctx_mixed <- measure_get_ms_metadata(run_mixed)$stream_context
+  expect_identical(ctx_mixed$ionization_mode, "esi")
+  expect_true(is.na(ctx_mixed$instrument_model))
+  expect_true(is.na(ctx_mixed$analyzer))
+  expect_true(any(grepl(
+    "Conflicting scan instrumentConfigurationRef",
+    measure_parser(run_mixed)$omitted_fields
+  )))
+})
+
 test_that("mzML preserves binary64 scan times and rejects underflow", {
   skip_if_not_installed("xml2")
   xml <- readLines(mzml_example())

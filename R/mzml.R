@@ -132,6 +132,9 @@ measure_read_mzml <- function(
         if (parsed$n_chromatograms == 1L) " chromatogram" else " chromatograms",
         ") omitted"
       )
+    },
+    if (!is.null(parsed$instrument_conflict_note)) {
+      parsed$instrument_conflict_note
     }
   )
   assumptions <- c(
@@ -331,31 +334,7 @@ measure_read_mzml <- function(
   out
 }
 
-.mzml_parse_instrument_context <- function(root, run, groups) {
-  cfg_list <- xml2::xml_find_all(
-    root,
-    "./m:instrumentConfigurationList/m:instrumentConfiguration",
-    .mzml_ns
-  )
-  if (length(cfg_list) == 0L) {
-    return(NULL)
-  }
-  default_ref <- xml2::xml_attr(run, "defaultInstrumentConfigurationRef")
-  cfg <- NULL
-  if (!is.na(default_ref) && nzchar(default_ref)) {
-    cfg_ids <- xml2::xml_attr(cfg_list, "id")
-    idx <- match(default_ref, cfg_ids)
-    if (!is.na(idx)) {
-      cfg <- cfg_list[[idx]]
-    }
-  }
-  if (is.null(cfg) && length(cfg_list) == 1L) {
-    cfg <- cfg_list[[1L]]
-  }
-  if (is.null(cfg)) {
-    return(NULL)
-  }
-
+.mzml_extract_single_config <- function(cfg, groups) {
   cfg_cv <- .mzml_cv_params(cfg, groups)
   model_idx <- which(
     cfg_cv$cv_ref == "MS" &
@@ -434,15 +413,78 @@ measure_read_mzml <- function(
     }
   }
 
-  if (is.na(ionization_mode) && is.na(instrument_model) && is.na(analyzer)) {
-    return(NULL)
-  }
-
-  tibble::tibble(
-    stream_id = NA_character_,
+  list(
     ionization_mode = ionization_mode,
     instrument_model = instrument_model,
     analyzer = analyzer
+  )
+}
+
+.mzml_parse_instrument_context <- function(root, run, groups, scan_refs) {
+  cfg_list <- xml2::xml_find_all(
+    root,
+    "./m:instrumentConfigurationList/m:instrumentConfiguration",
+    .mzml_ns
+  )
+  if (length(cfg_list) == 0L) {
+    return(list(stream_context = NULL, conflict_note = NULL))
+  }
+  cfg_ids <- xml2::xml_attr(cfg_list, "id")
+  default_ref <- xml2::xml_attr(run, "defaultInstrumentConfigurationRef")
+  if (is.na(default_ref) || !nzchar(trimws(default_ref))) {
+    default_ref <- if (length(cfg_list) == 1L) cfg_ids[[1L]] else NA_character_
+  }
+
+  effective_refs <- ifelse(is.na(scan_refs), default_ref, scan_refs)
+  used_refs <- unique(effective_refs)
+  if (
+    length(used_refs) == 0L ||
+      anyNA(used_refs) ||
+      !all(used_refs %in% cfg_ids)
+  ) {
+    return(list(
+      stream_context = NULL,
+      conflict_note = "Scan instrumentConfigurationRef values could not be resolved to a single instrument configuration; stream instrument metadata omitted"
+    ))
+  }
+
+  configs <- lapply(used_refs, function(ref) {
+    .mzml_extract_single_config(cfg_list[[match(ref, cfg_ids)]], groups)
+  })
+  fields <- c("ionization_mode", "instrument_model", "analyzer")
+  resolved <- stats::setNames(rep(NA_character_, length(fields)), fields)
+  conflicting <- character()
+  for (field in fields) {
+    vals <- vapply(configs, `[[`, character(1), field)
+    uniq <- unique(vals)
+    if (length(uniq) == 1L) {
+      resolved[[field]] <- uniq[[1L]]
+    } else {
+      conflicting <- c(conflicting, field)
+    }
+  }
+
+  conflict_note <- if (length(conflicting) > 0L) {
+    paste0(
+      "Conflicting scan instrumentConfigurationRef values across scans; omitted stream context field(s): ",
+      paste(conflicting, collapse = ", ")
+    )
+  } else {
+    NULL
+  }
+
+  if (all(is.na(resolved))) {
+    return(list(stream_context = NULL, conflict_note = conflict_note))
+  }
+
+  list(
+    stream_context = tibble::tibble(
+      stream_id = NA_character_,
+      ionization_mode = unname(resolved[["ionization_mode"]]),
+      instrument_model = unname(resolved[["instrument_model"]]),
+      analyzer = unname(resolved[["analyzer"]])
+    ),
+    conflict_note = conflict_note
   )
 }
 
@@ -607,10 +649,11 @@ measure_read_mzml <- function(
     "had_unspecified_ce_unit"
   ))
 
-  stream_context <- if (strict_ms1) {
-    NULL
+  scan_refs <- vapply(scans, "[[", character(1), "instrument_ref")
+  inst_info <- if (strict_ms1) {
+    list(stream_context = NULL, conflict_note = NULL)
   } else {
-    .mzml_parse_instrument_context(root, run, groups)
+    .mzml_parse_instrument_context(root, run, groups, scan_refs = scan_refs)
   }
 
   offsets <- cumsum(sizes) - sizes
@@ -620,7 +663,8 @@ measure_read_mzml <- function(
     value_unit = intensity_units,
     indexed = indexed,
     n_chromatograms = n_chromatograms,
-    stream_context = stream_context,
+    stream_context = inst_info$stream_context,
+    instrument_conflict_note = inst_info$conflict_note,
     precursors = precursors,
     had_zero_selected_ion = had_zero_selected_ion,
     had_unspecified_ce_unit = had_unspecified_ce_unit,
@@ -753,6 +797,7 @@ measure_read_mzml <- function(
         act_method <- paste(unique(act_cv$name[method_idx]), collapse = "; ")
       }
       ce_idx <- which(act_cv$accession %in% c("MS:1000045", "MS:1000509"))
+      nce_idx <- which(act_cv$accession == "MS:1000138")
       if (length(ce_idx) > 0L) {
         k <- ce_idx[[1L]]
         ce_val <- .mzml_parse_nonneg_double(
@@ -768,6 +813,21 @@ measure_read_mzml <- function(
         } else {
           ce_unit <- "unspecified"
           had_unspec_ce <- TRUE
+        }
+      } else if (length(nce_idx) > 0L) {
+        k <- nce_idx[[1L]]
+        ce_val <- .mzml_parse_nonneg_double(
+          act_cv$value[[k]],
+          "normalized collision energy"
+        )
+        u_acc <- act_cv$unit_accession[[k]]
+        u_name <- act_cv$unit_name[[k]]
+        if (identical(u_acc, "UO:0000187")) {
+          ce_unit <- "normalized (%)"
+        } else if (!is.na(u_name) && nzchar(trimws(u_name))) {
+          ce_unit <- paste0("normalized (", trimws(u_name), ")")
+        } else {
+          ce_unit <- "normalized"
         }
       }
     }
@@ -939,6 +999,10 @@ measure_read_mzml <- function(
     cli::cli_abort("Each spectrum must have one scan.")
   }
   scan <- .mzml_one(scans, "./m:scan")
+  instrument_ref <- xml2::xml_attr(scan, "instrumentConfigurationRef")
+  if (is.na(instrument_ref) || !nzchar(trimws(instrument_ref))) {
+    instrument_ref <- NA_character_
+  }
   scan_cv <- .mzml_cv_params(scan, groups)
   start_idx <- which(scan_cv$accession == "MS:1000016")
   if (length(start_idx) != 1L) {
@@ -982,6 +1046,7 @@ measure_read_mzml <- function(
     unit = if (unit == "UO:0000031") "min" else "s",
     value_unit = arrays_info$value_unit,
     spectrum = arrays_info$spectrum,
+    instrument_ref = instrument_ref,
     precursors = prec_info$precursors,
     had_zero_selected_ion = prec_info$had_zero_selected_ion,
     had_unspecified_ce_unit = prec_info$had_unspecified_ce_unit

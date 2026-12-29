@@ -94,6 +94,17 @@ def py_precursors(scan: dict[str, Any]) -> list[dict[str, Any]]:
                 ce_unit = u
             else:
                 ce_unit = "unspecified"
+        else:
+            nce = act.get("normalized collision energy")
+            if nce is not None:
+                ce_val = float(nce)
+                u = str(getattr(nce, "unit_info", "") or "").strip()
+                if u.lower() == "percent":
+                    ce_unit = "normalized (%)"
+                elif u:
+                    ce_unit = f"normalized ({u})"
+                else:
+                    ce_unit = "normalized"
 
         slist = (prec.get("selectedIonList") or {}).get("selectedIon", [])
         if not slist:
