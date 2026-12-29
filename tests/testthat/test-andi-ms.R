@@ -141,3 +141,142 @@ test_that("measure_read_andi_ms rejects NetCDF-4/HDF5, truncated files, and malf
     "local"
   )
 })
+
+test_that("measure_read_andi_ms rejects fractional, nonfinite, and out-of-range scan offsets and counts", {
+  expect_error(
+    .andi_validate_whole_int(c(0, 1.5), "scan_index"),
+    "whole numbers"
+  )
+  expect_error(
+    .andi_validate_whole_int(c(1, 0.5), "point_count"),
+    "whole numbers"
+  )
+  expect_error(
+    .andi_validate_whole_int(c(0, NaN), "scan_index"),
+    "whole numbers"
+  )
+  expect_error(
+    .andi_validate_whole_int(c(0, Inf), "scan_index"),
+    "whole numbers"
+  )
+  expect_error(
+    .andi_validate_whole_int(c(0, 3e9), "scan_index"),
+    "whole numbers"
+  )
+  expect_error(.andi_validate_whole_int(c(-1), "scan_index"), "nonnegative")
+  expect_identical(.andi_validate_whole_int(c(0, 3), "scan_index"), c(0L, 3L))
+  expect_identical(
+    .andi_validate_whole_int(
+      c(-1, 2),
+      "actual_scan_number",
+      allow_negative = TRUE
+    ),
+    c(-1L, 2L)
+  )
+
+  # End-to-end NetCDF-3 file with NC_DOUBLE fractional scan_index and point_count
+  make_nc3_file <- function(scan_index_vals, point_count_vals) {
+    u32 <- function(v) {
+      hi <- as.integer(floor(v / 65536))
+      lo <- as.integer(v %% 65536)
+      c(
+        writeBin(hi, raw(), size = 2L, endian = "big"),
+        writeBin(lo, raw(), size = 2L, endian = "big")
+      )
+    }
+    nc_str <- function(s) {
+      b <- charToRaw(s)
+      pad <- (4L - (length(b) %% 4L)) %% 4L
+      c(u32(length(b)), b, raw(pad))
+    }
+    absent <- c(u32(0), u32(0))
+
+    n_scans <- length(scan_index_vals)
+    mz <- c(100, 200)
+    iv <- c(10, 20)
+    rt <- seq_len(n_scans) * 10
+    n_pts <- length(mz)
+
+    rt_bytes <- writeBin(as.double(rt), raw(), size = 8L, endian = "big")
+    si_bytes <- writeBin(
+      as.double(scan_index_vals),
+      raw(),
+      size = 8L,
+      endian = "big"
+    )
+    pc_bytes <- writeBin(
+      as.double(point_count_vals),
+      raw(),
+      size = 8L,
+      endian = "big"
+    )
+    mz_bytes <- writeBin(as.double(mz), raw(), size = 8L, endian = "big")
+    iv_bytes <- writeBin(as.double(iv), raw(), size = 8L, endian = "big")
+
+    build <- function(data_start) {
+      offsets <- data_start +
+        c(
+          0,
+          length(rt_bytes),
+          length(rt_bytes) + length(si_bytes),
+          length(rt_bytes) + length(si_bytes) + length(pc_bytes),
+          length(rt_bytes) +
+            length(si_bytes) +
+            length(pc_bytes) +
+            length(mz_bytes)
+        )
+      var_def <- function(name, dim_id, nc_type, vsize, begin) {
+        c(
+          nc_str(name),
+          u32(1),
+          u32(dim_id),
+          absent,
+          u32(nc_type),
+          u32(vsize),
+          u32(begin)
+        )
+      }
+      c(
+        as.raw(c(0x43, 0x44, 0x46, 0x01)),
+        u32(0),
+        u32(10),
+        u32(2),
+        nc_str("scan_number"),
+        u32(n_scans),
+        nc_str("point_number"),
+        u32(n_pts),
+        absent,
+        u32(11),
+        u32(5),
+        var_def("scan_acquisition_time", 0, 6, length(rt_bytes), offsets[1]),
+        var_def("scan_index", 0, 6, length(si_bytes), offsets[2]),
+        var_def("point_count", 0, 6, length(pc_bytes), offsets[3]),
+        var_def("mass_values", 1, 6, length(mz_bytes), offsets[4]),
+        var_def("intensity_values", 1, 6, length(iv_bytes), offsets[5])
+      )
+    }
+    hdr_len <- length(build(0))
+    bytes <- c(build(hdr_len), rt_bytes, si_bytes, pc_bytes, mz_bytes, iv_bytes)
+    tf <- withr::local_tempfile(fileext = ".cdf", .local_envir = parent.frame())
+    writeBin(bytes, tf)
+    tf
+  }
+
+  frac_si <- make_nc3_file(c(0, 1.5), c(1, 0))
+  expect_error(
+    measure_read_andi_ms(frac_si, "s", "i", "c", "st", "src"),
+    "scan_index"
+  )
+
+  frac_pc <- make_nc3_file(c(0, 1), c(1, 0.5))
+  expect_error(
+    measure_read_andi_ms(frac_pc, "s", "i", "c", "st", "src"),
+    "point_count"
+  )
+
+  oob_si <- make_nc3_file(c(0, 3e9), c(1, 0))
+  expect_error(
+    measure_read_andi_ms(oob_si, "s", "i", "c", "st", "src"),
+    "scan_index"
+  )
+})

@@ -605,6 +605,32 @@ measure_read_andi_ms <- function(
 # ASTM E2077 / AIA ANDI-MS semantic extraction
 # ------------------------------------------------------------------------------
 
+.andi_validate_whole_int <- function(
+  x,
+  field,
+  allow_negative = FALSE,
+  call = rlang::caller_env()
+) {
+  if (
+    anyNA(x) ||
+      !all(is.finite(x)) ||
+      any(x != floor(x)) ||
+      any(abs(x) > .Machine$integer.max) ||
+      (!allow_negative && any(x < 0))
+  ) {
+    qualifier <- if (allow_negative) {
+      "representable whole numbers"
+    } else {
+      "nonnegative representable whole numbers"
+    }
+    cli::cli_abort(
+      "ANDI-MS {.field {field}} must contain finite {qualifier}.",
+      call = call
+    )
+  }
+  as.integer(x)
+}
+
 .andi_ms_extract <- function(nc, bytes, call = rlang::caller_env()) {
   rt <- as.double(.andi_nc3_read_1d_numeric(
     nc,
@@ -635,19 +661,18 @@ measure_read_andi_ms <- function(
       call = call
     )
   }
-  if (
-    anyNA(scan_index) ||
-      anyNA(point_count) ||
-      any(scan_index < 0) ||
-      any(point_count < 0)
-  ) {
-    cli::cli_abort(
-      "ANDI-MS scan_index and point_count must be nonnegative integers.",
-      call = call
-    )
-  }
-  scan_index <- as.integer(scan_index)
-  point_count <- as.integer(point_count)
+  scan_index <- .andi_validate_whole_int(
+    scan_index,
+    "scan_index",
+    allow_negative = FALSE,
+    call = call
+  )
+  point_count <- .andi_validate_whole_int(
+    point_count,
+    "point_count",
+    allow_negative = FALSE,
+    call = call
+  )
 
   total_points <- sum(as.double(point_count))
   if (total_points > 1e7) {
@@ -691,13 +716,19 @@ measure_read_andi_ms <- function(
       "actual_scan_number",
       call = call
     )
-    if (length(asn) != n_scans || anyNA(asn)) {
+    if (length(asn) != n_scans) {
       cli::cli_abort(
         "ANDI-MS actual_scan_number must align with scan_acquisition_time.",
         call = call
       )
     }
-    source_scan_id <- paste0("scan=", as.integer(asn))
+    asn <- .andi_validate_whole_int(
+      asn,
+      "actual_scan_number",
+      allow_negative = TRUE,
+      call = call
+    )
+    source_scan_id <- paste0("scan=", asn)
     scan_id <- if (!anyDuplicated(source_scan_id)) {
       source_scan_id
     } else {
