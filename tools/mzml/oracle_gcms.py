@@ -33,8 +33,17 @@ def require(cond: bool, msg: str) -> None:
         raise ValueError(msg)
 
 
+CANONICAL_NAN = np.frombuffer(
+    b"\x00\x00\x00\x00\x00\x00\xf8\x7f", dtype="<f8"
+)[0]
+
+
 def f64_sha256(arr: np.ndarray) -> str:
-    return hashlib.sha256(np.asarray(arr, dtype="<f8").tobytes(order="C")).hexdigest()
+    out = np.asarray(arr, dtype="<f8").copy()
+    nan_mask = np.isnan(out)
+    if np.any(nan_mask):
+        out[nan_mask] = CANONICAL_NAN
+    return hashlib.sha256(out.tobytes(order="C")).hexdigest()
 
 
 def decode_attr(val: Any) -> str | None:
@@ -57,19 +66,23 @@ DEFAULT_FILL_VALUES: dict[str, int | float] = {
 def missing_mask(data: np.ndarray, attrs: dict[str, Any]) -> np.ndarray:
     sentinels: list[np.ndarray] = []
     if "_FillValue" in attrs:
-        sentinels.append(np.atleast_1d(np.asarray(attrs["_FillValue"])))
+        fv = np.atleast_1d(np.asarray(attrs["_FillValue"]))
+        if fv.size != 1 or not np.issubdtype(fv.dtype, np.number):
+            raise ValueError("Invalid _FillValue attribute")
+        sentinels.append(fv)
     else:
         default_fv = DEFAULT_FILL_VALUES.get(data.dtype.str[1:])
         if default_fv is not None:
             sentinels.append(np.asarray([default_fv], dtype=data.dtype))
     if "missing_value" in attrs:
-        sentinels.append(np.atleast_1d(np.asarray(attrs["missing_value"])))
+        mv = np.atleast_1d(np.asarray(attrs["missing_value"]))
+        if mv.size < 1 or not np.issubdtype(mv.dtype, np.number):
+            raise ValueError("Invalid missing_value attribute")
+        sentinels.append(mv)
 
     mask = np.zeros(data.shape, dtype=bool)
     is_float_data = np.issubdtype(data.dtype, np.floating)
     for arr in sentinels:
-        if not np.issubdtype(arr.dtype, np.number):
-            raise ValueError("Non-numeric fill/missing sentinel attribute")
         arr_f64 = arr.astype(np.float64, copy=False)
         nan_sent = np.isnan(arr_f64)
         if is_float_data and np.any(nan_sent):
@@ -91,30 +104,50 @@ def missing_mask(data: np.ndarray, attrs: dict[str, Any]) -> np.ndarray:
     return mask
 
 
-def apply_scaling(var: Any) -> np.ndarray:
+def parse_scaling_attr(attrs: dict[str, Any], name: str, default: float) -> float:
+    if name not in attrs:
+        return default
+    arr = np.atleast_1d(np.asarray(attrs[name]))
+    if arr.size != 1 or not np.issubdtype(arr.dtype, np.number):
+        raise ValueError(f"Invalid {name} attribute")
+    val = float(arr.reshape(-1)[0])
+    if not math.isfinite(val):
+        raise ValueError(f"Non-finite {name} attribute")
+    return val
+
+
+def decode_var(var: Any) -> tuple[np.ndarray, np.ndarray]:
     data = np.asarray(var.data)
     attrs = getattr(var, "_attributes", {})
     mask = missing_mask(data, attrs)
-    scale = attrs.get("scale_factor")
-    offset = attrs.get("add_offset")
-    has_scale = scale is not None and float(scale) != 1.0
-    has_offset = offset is not None and float(offset) != 0.0
+    scale = parse_scaling_attr(attrs, "scale_factor", 1.0)
+    offset = parse_scaling_attr(attrs, "add_offset", 0.0)
     out = data.astype(np.float64, copy=True)
-    if has_scale:
-        out *= float(scale)
-    if has_offset:
-        out += float(offset)
+    if scale != 1.0:
+        out *= scale
+    if offset != 0.0:
+        out += offset
     if np.any(mask):
-        out[mask] = np.nan
+        out[mask] = CANONICAL_NAN
+    return out, mask
+
+
+def apply_scaling(var: Any) -> np.ndarray:
+    out, _ = decode_var(var)
     return out
 
 
 def scaled_whole_ints(
     var: Any, name: str, allow_negative: bool = False
 ) -> np.ndarray:
-    vals = apply_scaling(var)
+    vals, mask = decode_var(var)
+    require(not bool(np.any(mask)), f"{name} contains fill/missing values")
     require(bool(np.all(np.isfinite(vals))), f"{name} contains non-finite values")
     require(bool(np.all(vals == np.floor(vals))), f"{name} contains fractional values")
+    require(
+        bool(np.all(np.abs(vals) <= 2147483647)),
+        f"{name} exceeds 32-bit integer bounds",
+    )
     if not allow_negative:
         require(bool(np.all(vals >= 0)), f"{name} contains negative values")
     return vals.astype(np.int64)
@@ -135,15 +168,15 @@ def main() -> None:
     require(capture["input"]["source_sha256"] == actual_sha, "Source SHA-256 differs")
 
     with netcdf_file(str(args.input), "r", mmap=False) as nc:
-        rt = apply_scaling(nc.variables["scan_acquisition_time"])
+        rt, rt_miss = decode_var(nc.variables["scan_acquisition_time"])
         require(
-            bool(np.all(np.isfinite(rt))),
-            "scan_acquisition_time contains non-finite values",
+            not bool(np.any(rt_miss)) and bool(np.all(np.isfinite(rt) & (rt >= 0))),
+            "scan_acquisition_time must be finite and nonnegative",
         )
         si = scaled_whole_ints(nc.variables["scan_index"], "scan_index")
         pc = scaled_whole_ints(nc.variables["point_count"], "point_count")
-        mz_all = apply_scaling(nc.variables["mass_values"])
-        iv_all = apply_scaling(nc.variables["intensity_values"])
+        mz_all, mz_miss = decode_var(nc.variables["mass_values"])
+        iv_all, iv_miss = decode_var(nc.variables["intensity_values"])
         asn = (
             scaled_whole_ints(
                 nc.variables["actual_scan_number"],
@@ -190,8 +223,20 @@ def main() -> None:
         cnt = int(pc[i])
         start = int(si[i])
         mz_i = mz_all[start : start + cnt]
+        mz_miss_i = mz_miss[start : start + cnt]
         iv_i = iv_all[start : start + cnt]
+        iv_miss_i = iv_miss[start : start + cnt]
         total_points += cnt
+
+        require(
+            not bool(np.any(mz_miss_i)) and bool(np.all(np.isfinite(mz_i) & (mz_i > 0))),
+            f"Scan {i} contains missing, non-finite, or non-positive m/z values",
+        )
+        non_miss_iv = iv_i[~iv_miss_i]
+        require(
+            bool(np.all(np.isfinite(non_miss_iv) & (non_miss_iv >= 0))),
+            f"Scan {i} contains non-finite or negative intensities",
+        )
 
         require(r_scan["scan_index"] == i + 1, f"Scan {i} scan_index mismatch")
         if asn is not None:
@@ -212,22 +257,72 @@ def main() -> None:
         require(r_scan["mz_f64_sha256"] == f64_sha256(mz_i), f"Scan {i} m/z array SHA-256 mismatch")
         require(r_scan["intensity_f64_sha256"] == f64_sha256(iv_i), f"Scan {i} intensity array SHA-256 mismatch")
 
-        tic_py = math.fsum(iv_i.tolist())
-        tic_r = float(r_scan["tic_value"])
-        tic_err = abs(tic_r - tic_py)
-        max_tic_err = max(max_tic_err, tic_err)
-        require(tic_err <= max(1e-9, 1e-12 * abs(tic_py)), f"Scan {i} TIC mismatch: {tic_r} vs {tic_py}")
-        total_tic += tic_py
+        if cnt == 0:
+            expected_tic_status = "empty_scan"
+            expected_tic: float | None = 0.0
+        elif bool(np.any(iv_miss_i)):
+            expected_tic_status = "missing_intensity"
+            expected_tic = None
+        else:
+            expected_tic_status = "calculated"
+            expected_tic = math.fsum(iv_i.tolist())
+
+        require(
+            r_scan["tic_status"] == expected_tic_status,
+            f"Scan {i} TIC status mismatch: {r_scan['tic_status']} vs {expected_tic_status}",
+        )
+        if expected_tic is None:
+            require(
+                r_scan["tic_value"] is None,
+                f"Scan {i} expected null TIC value for missing_intensity",
+            )
+        else:
+            require(r_scan["tic_value"] is not None, f"Scan {i} unexpected null TIC value")
+            tic_r = float(r_scan["tic_value"])
+            tic_err = abs(tic_r - expected_tic)
+            max_tic_err = max(max_tic_err, tic_err)
+            require(
+                tic_err <= max(1e-9, 1e-12 * abs(expected_tic)),
+                f"Scan {i} TIC mismatch: {tic_r} vs {expected_tic}",
+            )
+            total_tic += expected_tic
 
         mask = (mz_i >= 72.5) & (mz_i <= 73.5)
-        xic_py = math.fsum(iv_i[mask].tolist())
-        xic_r = float(r_scan["xic73_value"])
-        xic_err = abs(xic_r - xic_py)
-        max_xic_err = max(max_xic_err, xic_err)
-        require(xic_err <= max(1e-9, 1e-12 * abs(xic_py)), f"Scan {i} XIC mismatch: {xic_r} vs {xic_py}")
-        require(r_scan["xic73_points"] == int(np.sum(mask)), f"Scan {i} XIC point count mismatch")
-        total_xic += xic_py
-        xic_contributors += int(np.sum(mask))
+        sel_count = int(np.sum(mask))
+        require(r_scan["xic73_points"] == sel_count, f"Scan {i} XIC point count mismatch")
+        if cnt == 0:
+            expected_xic_status = "empty_scan"
+            expected_xic: float | None = 0.0
+        elif sel_count == 0:
+            expected_xic_status = "empty_window"
+            expected_xic = 0.0
+        elif bool(np.any(iv_miss_i[mask])):
+            expected_xic_status = "missing_intensity"
+            expected_xic = None
+        else:
+            expected_xic_status = "calculated"
+            expected_xic = math.fsum(iv_i[mask].tolist())
+
+        require(
+            r_scan.get("xic73_status") == expected_xic_status,
+            f"Scan {i} XIC status mismatch: {r_scan.get('xic73_status')} vs {expected_xic_status}",
+        )
+        if expected_xic is None:
+            require(
+                r_scan["xic73_value"] is None,
+                f"Scan {i} expected null XIC value for missing_intensity",
+            )
+        else:
+            require(r_scan["xic73_value"] is not None, f"Scan {i} unexpected null XIC value")
+            xic_r = float(r_scan["xic73_value"])
+            xic_err = abs(xic_r - expected_xic)
+            max_xic_err = max(max_xic_err, xic_err)
+            require(
+                xic_err <= max(1e-9, 1e-12 * abs(expected_xic)),
+                f"Scan {i} XIC mismatch: {xic_r} vs {expected_xic}",
+            )
+            total_xic += expected_xic
+        xic_contributors += sel_count
 
     report = {
         "input": str(args.input.name),

@@ -535,9 +535,72 @@ measure_read_andi_ms <- function(
       call = call
     )
   }
+
+  # Validate fill/missing and scaling attributes up front so invalid
+  # declarations are rejected even on empty arrays and never silently ignored.
+  sentinels <- list()
+  if ("_FillValue" %in% names(v$attrs)) {
+    fv <- v$attrs[["_FillValue"]]
+    if (!is.numeric(fv) || length(fv) != 1L) {
+      cli::cli_abort(
+        "ANDI-MS variable {.field {var_name}} has an invalid {.field _FillValue} attribute.",
+        call = call
+      )
+    }
+    sentinels <- c(sentinels, list(fv))
+  } else {
+    default_fv <- .andi_nc3_default_fill[[as.character(v$nc_type)]]
+    if (!is.null(default_fv)) {
+      sentinels <- c(sentinels, list(default_fv))
+    }
+  }
+  if ("missing_value" %in% names(v$attrs)) {
+    mv <- v$attrs[["missing_value"]]
+    if (!is.numeric(mv) || length(mv) < 1L) {
+      cli::cli_abort(
+        "ANDI-MS variable {.field {var_name}} has an invalid {.field missing_value} attribute.",
+        call = call
+      )
+    }
+    sentinels <- c(sentinels, list(mv))
+  }
+
+  has_scale <- FALSE
+  scale_val <- 1
+  if ("scale_factor" %in% names(v$attrs)) {
+    scale <- v$attrs[["scale_factor"]]
+    if (!is.numeric(scale) || length(scale) != 1L || !is.finite(scale)) {
+      cli::cli_abort(
+        "ANDI-MS variable {.field {var_name}} has an invalid {.field scale_factor} attribute.",
+        call = call
+      )
+    }
+    scale_val <- as.double(scale)
+    has_scale <- scale_val != 1
+  }
+  has_offset <- FALSE
+  offset_val <- 0
+  if ("add_offset" %in% names(v$attrs)) {
+    offset <- v$attrs[["add_offset"]]
+    if (!is.numeric(offset) || length(offset) != 1L || !is.finite(offset)) {
+      cli::cli_abort(
+        "ANDI-MS variable {.field {var_name}} has an invalid {.field add_offset} attribute.",
+        call = call
+      )
+    }
+    offset_val <- as.double(offset)
+    has_offset <- offset_val != 0
+  }
+
   n_int <- as.integer(n_el)
   if (n_int == 0L) {
-    return(if (v$nc_type %in% c(3L, 4L)) integer() else double())
+    return(
+      if (!has_scale && !has_offset && v$nc_type %in% c(3L, 4L)) {
+        integer()
+      } else {
+        double()
+      }
+    )
   }
 
   n_bytes <- length(bytes)
@@ -591,33 +654,6 @@ measure_read_andi_ms <- function(
 
   # Detect NetCDF _FillValue / missing_value sentinels on raw stored values
   # before applying scale_factor / add_offset per NetCDF attribute conventions.
-  sentinels <- list()
-  if ("_FillValue" %in% names(v$attrs)) {
-    fv <- v$attrs[["_FillValue"]]
-    if (!is.numeric(fv) || length(fv) != 1L) {
-      cli::cli_abort(
-        "ANDI-MS variable {.field {var_name}} has an invalid {.field _FillValue} attribute.",
-        call = call
-      )
-    }
-    sentinels <- c(sentinels, list(fv))
-  } else {
-    default_fv <- .andi_nc3_default_fill[[as.character(v$nc_type)]]
-    if (!is.null(default_fv)) {
-      sentinels <- c(sentinels, list(default_fv))
-    }
-  }
-  if ("missing_value" %in% names(v$attrs)) {
-    mv <- v$attrs[["missing_value"]]
-    if (!is.numeric(mv) || length(mv) < 1L) {
-      cli::cli_abort(
-        "ANDI-MS variable {.field {var_name}} has an invalid {.field missing_value} attribute.",
-        call = call
-      )
-    }
-    sentinels <- c(sentinels, list(mv))
-  }
-
   # readBin() maps signed 32-bit INT_MIN (-2^31) to NA_integer_; distinguish
   # declared INT_MIN sentinels from ordinary negative INT_MIN values.
   sentinel_has_int32_min <- any(vapply(
@@ -684,25 +720,13 @@ measure_read_andi_ms <- function(
     }
   }
 
-  scale <- v$attrs$scale_factor
-  offset <- v$attrs$add_offset
-  has_scale <- !is.null(scale) &&
-    is.numeric(scale) &&
-    length(scale) == 1L &&
-    is.finite(scale) &&
-    scale != 1
-  has_offset <- !is.null(offset) &&
-    is.numeric(offset) &&
-    length(offset) == 1L &&
-    is.finite(offset) &&
-    offset != 0
   if (has_scale || has_offset) {
     vals <- as.double(vals)
     if (has_scale) {
-      vals <- vals * as.double(scale)
+      vals <- vals * scale_val
     }
     if (has_offset) {
-      vals <- vals + as.double(offset)
+      vals <- vals + offset_val
     }
     if (any(is_missing)) {
       vals[is_missing] <- NA_real_

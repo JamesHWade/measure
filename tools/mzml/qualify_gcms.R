@@ -75,9 +75,31 @@ opt_scalar <- function(x) {
 
 # Store exact per-scan SHA-256 digests of IEEE-754 little-endian float64 arrays
 # alongside scalar summaries so large 3,000+ scan GC-MS files verify bit-exact
-# in seconds without gigabyte JSON captures.
+# in seconds without gigabyte JSON captures. Ordinary R NA_real_ values are
+# normalized to canonical IEEE-754 quiet NaN bytes (0x7ff8000000000000) so R
+# and Python hash missing intensities identically.
 hash_f64 <- function(x) {
-  raw <- writeBin(as.double(x), raw(), size = 8L, endian = "little")
+  vals <- as.double(x)
+  if (length(vals) == 0L) {
+    return(digest::digest(raw(), algo = "sha256", serialize = FALSE))
+  }
+  stopifnot(!any(is.nan(vals)))
+  is_miss <- is.na(vals)
+  raw <- writeBin(vals, raw(), size = 8L, endian = "little")
+  if (any(is_miss)) {
+    mat <- matrix(raw, nrow = 8L)
+    mat[, is_miss] <- as.raw(c(
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0xf8,
+      0x7f
+    ))
+    raw <- as.vector(mat)
+  }
   digest::digest(raw, algo = "sha256", serialize = FALSE)
 }
 
@@ -108,6 +130,7 @@ scan_rows <- lapply(seq_len(nrow(run$scans)), function(i) {
     tic_value = json_double(tic$value[[i]]),
     tic_status = tic$status[[i]],
     xic73_value = json_double(xic$value[[i]]),
+    xic73_status = xic$status[[i]],
     xic73_points = as.integer(xic$selected_points[[i]])
   )
 })

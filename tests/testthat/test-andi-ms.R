@@ -554,4 +554,41 @@ test_that("measure_read_andi_ms detects NetCDF _FillValue and missing_value befo
     measure_read_andi_ms(f_i4_neg, "s", "i", "c", "st", "src"),
     "intensities"
   )
+
+  # 9. Invalid scale_factor and add_offset attributes are rejected explicitly
+  f_inf_scale <- build_nc3(
+    iv = c(10, 20, 30),
+    iv_attrs = list(scale_factor = list(type = 6L, val = Inf))
+  )
+  expect_error(
+    measure_read_andi_ms(f_inf_scale, "s", "i", "c", "st", "src"),
+    "scale_factor"
+  )
+
+  f_nan_offset <- build_nc3(
+    iv = c(10, 20, 30),
+    iv_attrs = list(add_offset = list(type = 6L, val = NaN))
+  )
+  expect_error(
+    measure_read_andi_ms(f_nan_offset, "s", "i", "c", "st", "src"),
+    "add_offset"
+  )
+
+  f_str_scale <- build_nc3(
+    iv = c(10, 20, 30),
+    iv_attrs = list(scale_factor = list(type = 2L, val = "bad"))
+  )
+  expect_error(
+    measure_read_andi_ms(f_str_scale, "s", "i", "c", "st", "src"),
+    "scale_factor"
+  )
+
+  f_vec_offset <- build_nc3(
+    iv = c(10, 20, 30),
+    iv_attrs = list(add_offset = list(type = 6L, val = c(1, 2)))
+  )
+  expect_error(
+    measure_read_andi_ms(f_vec_offset, "s", "i", "c", "st", "src"),
+    "add_offset"
+  )
 })
