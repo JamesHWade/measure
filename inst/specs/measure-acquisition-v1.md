@@ -157,10 +157,14 @@ authentication.
 
 ## Capability boundaries
 
-This profile does not define precursor/adduct/ion identity, feature alignment,
-MS/MS library matching, profile integration, instrument/method/pump metadata,
-executable gradients, arbitrary-dimensional acquisition records, vendor
-readers/writers, or a processing graph. Native flat-file support and named
-external-reader interoperability are separate capabilities. A scalar record
-export cannot retain many-to-one extraction ancestry; preserve raw acquisition
-and linked trace output separately when that lineage matters.
+This profile does not define adduct/ion identity, feature alignment,
+MS/MS library matching, profile integration, executable gradients,
+arbitrary-dimensional acquisition records, vendor readers/writers, or a
+processing graph. Optional stream-level MS context (ionization mode, mass
+resolution mode, paired detector offsets, instrument/method links) and
+scan-level MS/MS precursor metadata are stored in the companion
+`measure-ms-metadata` v1 sidecar profile (`inst/specs/measure-ms-metadata-v1.md`),
+leaving the twelve core tables and `manifest.dcf` unchanged. Native flat-file
+support and named external-reader interoperability are separate capabilities.
+A scalar record export cannot retain many-to-one extraction ancestry; preserve
+raw acquisition and linked trace output separately when that lineage matters.

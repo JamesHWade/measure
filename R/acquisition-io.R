@@ -151,6 +151,7 @@ write_measure_acquisition <- function(x, path, delim = c(",", "\t")) {
   .acquisition_io_write_manifest(manifest, manifest_stage)
   staged_annotations <- .vocab_io_stage_sidecar(x, stage, delim)
   staged_parser <- .parser_io_stage_sidecar(x, stage, delim)
+  staged_ms_meta <- .ms_meta_io_stage_sidecar(x, stage, delim)
 
   staged_paths <- file.path(
     stage,
@@ -163,7 +164,8 @@ write_measure_acquisition <- function(x, path, delim = c(",", "\t")) {
         delim = delim
       ),
       staged_annotations$files,
-      staged_parser$files
+      staged_parser$files,
+      staged_ms_meta$files
     )
   )
   staged_bytes <- sum(file.info(staged_paths)$size)
@@ -190,6 +192,7 @@ write_measure_acquisition <- function(x, path, delim = c(",", "\t")) {
   }
   .vocab_io_copy_sidecar(staged_annotations, stage, destination)
   .parser_io_copy_sidecar(staged_parser, stage, destination)
+  .ms_meta_io_copy_sidecar(staged_ms_meta, stage, destination)
   .record_io_copy_file(manifest_stage, file.path(destination, "manifest.dcf"))
   invisible(destination)
 }
@@ -254,8 +257,19 @@ read_measure_acquisition <- function(path, max_bytes = 100 * 1024^2) {
     target = acq,
     call = call
   )
+  remaining <- parser_sidecar$remaining
   if (!is.null(parser_sidecar$parser)) {
     attr(acq, "measure_parser") <- parser_sidecar$parser
+  }
+  ms_meta_sidecar <- .ms_meta_io_read_sidecar(
+    directory = directory,
+    delim = delim,
+    remaining = remaining,
+    target = acq,
+    call = call
+  )
+  if (!is.null(ms_meta_sidecar$metadata)) {
+    attr(acq, "measure_ms_metadata") <- ms_meta_sidecar$metadata
   }
   acq
 }
