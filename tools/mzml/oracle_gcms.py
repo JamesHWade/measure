@@ -46,21 +46,67 @@ def decode_attr(val: Any) -> str | None:
     return text or None
 
 
+DEFAULT_FILL_VALUES: dict[str, int | float] = {
+    "i2": -32767,
+    "i4": -2147483647,
+    "f4": 9.9692099683868690e+36,
+    "f8": 9.9692099683868690e+36,
+}
+
+
+def missing_mask(data: np.ndarray, attrs: dict[str, Any]) -> np.ndarray:
+    sentinels: list[np.ndarray] = []
+    if "_FillValue" in attrs:
+        sentinels.append(np.atleast_1d(np.asarray(attrs["_FillValue"])))
+    else:
+        default_fv = DEFAULT_FILL_VALUES.get(data.dtype.str[1:])
+        if default_fv is not None:
+            sentinels.append(np.asarray([default_fv], dtype=data.dtype))
+    if "missing_value" in attrs:
+        sentinels.append(np.atleast_1d(np.asarray(attrs["missing_value"])))
+
+    mask = np.zeros(data.shape, dtype=bool)
+    is_float_data = np.issubdtype(data.dtype, np.floating)
+    for arr in sentinels:
+        if not np.issubdtype(arr.dtype, np.number):
+            raise ValueError("Non-numeric fill/missing sentinel attribute")
+        arr_f64 = arr.astype(np.float64, copy=False)
+        nan_sent = np.isnan(arr_f64)
+        if is_float_data and np.any(nan_sent):
+            mask |= np.isnan(data)
+        finite_or_inf = arr_f64[~nan_sent]
+        if finite_or_inf.size > 0:
+            if data.dtype.str[1:] == "f4":
+                in_f32 = np.isfinite(finite_or_inf) & (
+                    np.abs(finite_or_inf) <= np.finfo(np.float32).max
+                )
+                if np.any(in_f32):
+                    rounded = finite_or_inf[in_f32].astype(np.float32).astype(
+                        np.float64
+                    )
+                    finite_or_inf = np.unique(
+                        np.concatenate([finite_or_inf, rounded])
+                    )
+            mask |= np.isin(data.astype(np.float64, copy=False), finite_or_inf)
+    return mask
+
+
 def apply_scaling(var: Any) -> np.ndarray:
     data = np.asarray(var.data)
     attrs = getattr(var, "_attributes", {})
+    mask = missing_mask(data, attrs)
     scale = attrs.get("scale_factor")
     offset = attrs.get("add_offset")
     has_scale = scale is not None and float(scale) != 1.0
     has_offset = offset is not None and float(offset) != 0.0
-    if has_scale or has_offset:
-        out = data.astype(np.float64, copy=True)
-        if has_scale:
-            out *= float(scale)
-        if has_offset:
-            out += float(offset)
-        return out
-    return data.astype(np.float64)
+    out = data.astype(np.float64, copy=True)
+    if has_scale:
+        out *= float(scale)
+    if has_offset:
+        out += float(offset)
+    if np.any(mask):
+        out[mask] = np.nan
+    return out
 
 
 def scaled_whole_ints(
@@ -90,6 +136,10 @@ def main() -> None:
 
     with netcdf_file(str(args.input), "r", mmap=False) as nc:
         rt = apply_scaling(nc.variables["scan_acquisition_time"])
+        require(
+            bool(np.all(np.isfinite(rt))),
+            "scan_acquisition_time contains non-finite values",
+        )
         si = scaled_whole_ints(nc.variables["scan_index"], "scan_index")
         pc = scaled_whole_ints(nc.variables["point_count"], "point_count")
         mz_all = apply_scaling(nc.variables["mass_values"])

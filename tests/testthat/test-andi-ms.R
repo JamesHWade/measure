@@ -280,3 +280,278 @@ test_that("measure_read_andi_ms rejects fractional, nonfinite, and out-of-range 
     "scan_index"
   )
 })
+
+test_that("measure_read_andi_ms detects NetCDF _FillValue and missing_value before scaling", {
+  u32 <- function(v) {
+    hi <- as.integer(floor(v / 65536))
+    lo <- as.integer(v %% 65536)
+    c(
+      writeBin(hi, raw(), size = 2L, endian = "big"),
+      writeBin(lo, raw(), size = 2L, endian = "big")
+    )
+  }
+  nc_str <- function(s) {
+    b <- charToRaw(s)
+    pad <- (4L - (length(b) %% 4L)) %% 4L
+    c(u32(length(b)), b, raw(pad))
+  }
+  encode_vals <- function(vals, nc_type) {
+    if (nc_type == 2L) {
+      b <- charToRaw(vals)
+      pad <- (4L - (length(b) %% 4L)) %% 4L
+      return(list(nelems = length(b), raw = c(b, raw(pad))))
+    }
+    raw_v <- if (nc_type == 3L) {
+      writeBin(as.integer(vals), raw(), size = 2L, endian = "big")
+    } else if (nc_type == 4L) {
+      if (is.raw(vals)) {
+        vals
+      } else {
+        writeBin(as.integer(vals), raw(), size = 4L, endian = "big")
+      }
+    } else if (nc_type == 5L) {
+      writeBin(as.double(vals), raw(), size = 4L, endian = "big")
+    } else {
+      writeBin(as.double(vals), raw(), size = 8L, endian = "big")
+    }
+    nelems <- if (is.raw(vals)) length(vals) %/% 4L else length(vals)
+    pad <- (4L - (length(raw_v) %% 4L)) %% 4L
+    list(nelems = nelems, raw = c(raw_v, raw(pad)))
+  }
+  encode_attrs <- function(attr_list) {
+    if (length(attr_list) == 0L) {
+      return(c(u32(0), u32(0)))
+    }
+    chunks <- lapply(names(attr_list), function(nm) {
+      spec <- attr_list[[nm]]
+      enc <- encode_vals(spec$val, spec$type)
+      c(nc_str(nm), u32(spec$type), u32(enc$nelems), enc$raw)
+    })
+    c(u32(12), u32(length(attr_list)), unlist(chunks, use.names = FALSE))
+  }
+
+  build_nc3 <- function(
+    rt = c(10),
+    si = c(0L),
+    pc = c(3L),
+    mz = c(100, 200, 300),
+    iv = c(100, 99999, 199998),
+    iv_type = 6L,
+    mz_type = 6L,
+    rt_attrs = list(),
+    si_attrs = list(),
+    pc_attrs = list(),
+    mz_attrs = list(),
+    iv_attrs = list()
+  ) {
+    gatts <- encode_attrs(list(
+      experiment_type = list(type = 2L, val = "Centroided Mass Spectrum"),
+      test_ionization_polarity = list(type = 2L, val = "Positive Polarity"),
+      test_scan_function = list(type = 2L, val = "Mass Scan")
+    ))
+
+    rt_b <- encode_vals(rt, 6L)$raw
+    si_b <- encode_vals(si, 4L)$raw
+    pc_b <- encode_vals(pc, 4L)$raw
+    mz_b <- encode_vals(mz, mz_type)$raw
+    iv_b <- encode_vals(iv, iv_type)$raw
+
+    n_scans <- length(rt)
+    n_pts <- length(mz)
+
+    build <- function(data_start) {
+      lens <- c(
+        length(rt_b),
+        length(si_b),
+        length(pc_b),
+        length(mz_b),
+        length(iv_b)
+      )
+      offsets <- data_start + c(0, cumsum(lens)[-length(lens)])
+      var_def <- function(name, dim_id, vattrs, nc_type, vsize, begin) {
+        c(
+          nc_str(name),
+          u32(1),
+          u32(dim_id),
+          encode_attrs(vattrs),
+          u32(nc_type),
+          u32(vsize),
+          u32(begin)
+        )
+      }
+      c(
+        as.raw(c(0x43, 0x44, 0x46, 0x01)),
+        u32(0),
+        u32(10),
+        u32(2),
+        nc_str("scan_number"),
+        u32(n_scans),
+        nc_str("point_number"),
+        u32(n_pts),
+        gatts,
+        u32(11),
+        u32(5),
+        var_def("scan_acquisition_time", 0, rt_attrs, 6L, lens[1], offsets[1]),
+        var_def("scan_index", 0, si_attrs, 4L, lens[2], offsets[2]),
+        var_def("point_count", 0, pc_attrs, 4L, lens[3], offsets[3]),
+        var_def("mass_values", 1, mz_attrs, mz_type, lens[4], offsets[4]),
+        var_def("intensity_values", 1, iv_attrs, iv_type, lens[5], offsets[5])
+      )
+    }
+    hdr_len <- length(build(0))
+    bytes <- c(build(hdr_len), rt_b, si_b, pc_b, mz_b, iv_b)
+    tf <- withr::local_tempfile(fileext = ".cdf", .local_envir = parent.frame())
+    writeBin(bytes, tf)
+    tf
+  }
+
+  # 1. Positive finite _FillValue with scale_factor: detect BEFORE scaling
+  # Raw 99999 -> NA_real_ (not 49999.5); raw 199998 -> 99999 (not falsely masked)
+  f_fill_scale <- build_nc3(
+    iv = c(100, 99999, 199998),
+    iv_attrs = list(
+      `_FillValue` = list(type = 6L, val = 99999),
+      scale_factor = list(type = 6L, val = 0.5)
+    )
+  )
+  run <- measure_read_andi_ms(f_fill_scale, "s", "i", "c", "st", "src")
+  vals <- run$scans$.measures[[1L]]$value
+  expect_identical(vals, c(50, NA_real_, 99999))
+  expect_false(is.nan(vals[[2L]]))
+
+  tic <- measure_ms_trace(run, "st", "positive", 1L)
+  expect_identical(tic$status, "missing_intensity")
+  expect_true(is.na(tic$value))
+
+  xic_missing <- measure_ms_trace(run, "st", "positive", 1L, c(199.5, 200.5))
+  expect_identical(xic_missing$status, "missing_intensity")
+  expect_true(is.na(xic_missing$value))
+
+  xic_valid1 <- measure_ms_trace(run, "st", "positive", 1L, c(99.5, 100.5))
+  expect_identical(xic_valid1$status, "calculated")
+  expect_equal(xic_valid1$value, 50)
+
+  xic_valid3 <- measure_ms_trace(run, "st", "positive", 1L, c(299.5, 300.5))
+  expect_identical(xic_valid3$status, "calculated")
+  expect_equal(xic_valid3$value, 99999)
+
+  # Native bundle round-trip preserves ordinary NA intensity identically
+  bundle <- file.path(withr::local_tempdir(), "fill-bundle")
+  write_measure_acquisition(run, bundle)
+  expect_identical(read_measure_acquisition(bundle), run)
+
+  # 2. Negative _FillValue with large add_offset: must NOT scale to +1
+  f_neg_offset <- build_nc3(
+    iv = c(100, -9999, 200),
+    iv_attrs = list(
+      `_FillValue` = list(type = 6L, val = -9999),
+      add_offset = list(type = 6L, val = 10000)
+    )
+  )
+  run_off <- measure_read_andi_ms(f_neg_offset, "s", "i", "c", "st", "src")
+  expect_identical(
+    run_off$scans$.measures[[1L]]$value,
+    c(10100, NA_real_, 10200)
+  )
+  expect_identical(
+    measure_ms_trace(run_off, "st", "positive", 1L)$status,
+    "missing_intensity"
+  )
+
+  # 3. Multi-value missing_value attribute
+  f_mv <- build_nc3(
+    iv = c(10, 88888, 99999),
+    iv_attrs = list(
+      missing_value = list(type = 6L, val = c(88888, 99999))
+    )
+  )
+  run_mv <- measure_read_andi_ms(f_mv, "s", "i", "c", "st", "src")
+  expect_identical(
+    run_mv$scans$.measures[[1L]]$value,
+    c(10, NA_real_, NA_real_)
+  )
+
+  # 4. Default NetCDF-3 NC_FILL_FLOAT when _FillValue is undeclared
+  f_default_f32 <- build_nc3(
+    iv = c(10, 9.9692099683868690e+36, 30),
+    iv_type = 5L
+  )
+  run_f32 <- measure_read_andi_ms(f_default_f32, "s", "i", "c", "st", "src")
+  expect_identical(run_f32$scans$.measures[[1L]]$value, c(10, NA_real_, 30))
+
+  # 5. Undeclared NaN intensity is still rejected
+  f_nan <- build_nc3(iv = c(10, NaN, 30))
+  expect_error(
+    measure_read_andi_ms(f_nan, "s", "i", "c", "st", "src"),
+    "intensities"
+  )
+
+  # 6. _FillValue on coordinates or scan metadata is rejected explicitly
+  f_mz_fill <- build_nc3(
+    mz = c(100, 99999, 300),
+    iv = c(10, 20, 30),
+    mz_attrs = list(`_FillValue` = list(type = 6L, val = 99999))
+  )
+  expect_error(
+    measure_read_andi_ms(f_mz_fill, "s", "i", "c", "st", "src"),
+    "m/z"
+  )
+
+  f_rt_fill <- build_nc3(
+    rt = c(99999),
+    iv = c(10, 20, 30),
+    rt_attrs = list(`_FillValue` = list(type = 6L, val = 99999))
+  )
+  expect_error(
+    measure_read_andi_ms(f_rt_fill, "s", "i", "c", "st", "src"),
+    "scan_acquisition_time"
+  )
+
+  f_pc_fill <- build_nc3(
+    pc = c(99999L),
+    iv = c(10, 20, 30),
+    pc_attrs = list(`_FillValue` = list(type = 4L, val = 99999L))
+  )
+  expect_error(
+    measure_read_andi_ms(f_pc_fill, "s", "i", "c", "st", "src"),
+    "point_count"
+  )
+
+  # 7. Unused trailing fill points outside scan slices do not fail
+  f_unused_fill <- build_nc3(
+    pc = c(2L),
+    mz = c(100, 200, 99999),
+    iv = c(10, 20, 99999),
+    mz_attrs = list(`_FillValue` = list(type = 6L, val = 99999)),
+    iv_attrs = list(`_FillValue` = list(type = 6L, val = 99999))
+  )
+  run_unused <- measure_read_andi_ms(f_unused_fill, "s", "i", "c", "st", "src")
+  expect_identical(run_unused$scans$.measures[[1L]]$value, c(10, 20))
+
+  # 8. NC_INT INT_MIN (0x80000000): sentinel vs non-sentinel
+  int32_min_raw <- as.raw(c(0x80, 0x00, 0x00, 0x00))
+  iv_i4_raw <- c(
+    writeBin(10L, raw(), size = 4L, endian = "big"),
+    int32_min_raw,
+    writeBin(30L, raw(), size = 4L, endian = "big")
+  )
+  f_i4_sent <- build_nc3(
+    iv = iv_i4_raw,
+    iv_type = 4L,
+    iv_attrs = list(`_FillValue` = list(type = 4L, val = int32_min_raw))
+  )
+  run_i4_sent <- measure_read_andi_ms(f_i4_sent, "s", "i", "c", "st", "src")
+  expect_identical(
+    run_i4_sent$scans$.measures[[1L]]$value,
+    c(10L, NA_integer_, 30L)
+  )
+
+  f_i4_neg <- build_nc3(
+    iv = iv_i4_raw,
+    iv_type = 4L
+  )
+  expect_error(
+    measure_read_andi_ms(f_i4_neg, "s", "i", "c", "st", "src"),
+    "intensities"
+  )
+})

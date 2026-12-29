@@ -47,7 +47,12 @@ Supports classic NetCDF-3 (\verb{CDF\\x01}) and 64-bit-offset NetCDF-3
 (\code{scan_acquisition_time}, \code{scan_index}, \code{point_count}, \code{mass_values}, and
 \code{intensity_values}, with optional \code{actual_scan_number}). Both fixed and
 unlimited (interleaved record) \code{point_number} layouts are supported, along
-with \code{scale_factor} and \code{add_offset} attributes when declared.
+with \code{scale_factor} and \code{add_offset} attributes when declared. NetCDF
+\verb{_FillValue} (or the NetCDF-3 type default when undeclared) and
+\code{missing_value} sentinels are detected on raw stored values before scaling
+is applied; missing intensities are preserved as ordinary \code{NA} (propagating
+as \code{"missing_intensity"} in \code{\link[=measure_ms_trace]{measure_ms_trace()}}), while missing m/z
+coordinates or scan metadata are rejected.
 
 Per ASTM E2077, \code{scan_acquisition_time} is stored in seconds (\code{"s"}).
 Intensity units are preserved verbatim from \code{intensity_values@units} (or

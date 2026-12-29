@@ -28,7 +28,12 @@
 #' (`scan_acquisition_time`, `scan_index`, `point_count`, `mass_values`, and
 #' `intensity_values`, with optional `actual_scan_number`). Both fixed and
 #' unlimited (interleaved record) `point_number` layouts are supported, along
-#' with `scale_factor` and `add_offset` attributes when declared.
+#' with `scale_factor` and `add_offset` attributes when declared. NetCDF
+#' `_FillValue` (or the NetCDF-3 type default when undeclared) and
+#' `missing_value` sentinels are detected on raw stored values before scaling
+#' is applied; missing intensities are preserved as ordinary `NA` (propagating
+#' as `"missing_intensity"` in [measure_ms_trace()]), while missing m/z
+#' coordinates or scan metadata are rejected.
 #'
 #' Per ASTM E2077, `scan_acquisition_time` is stored in seconds (`"s"`).
 #' Intensity units are preserved verbatim from `intensity_values@units` (or
@@ -182,6 +187,13 @@ measure_read_andi_ms <- function(
   `4` = 4L, # NC_INT
   `5` = 4L, # NC_FLOAT
   `6` = 8L # NC_DOUBLE
+)
+
+.andi_nc3_default_fill <- list(
+  `3` = -32767L, # NC_FILL_SHORT
+  `4` = -2147483647L, # NC_FILL_INT
+  `5` = 9.9692099683868690e+36, # NC_FILL_FLOAT (15 * 2^119)
+  `6` = 9.9692099683868690e+36 # NC_FILL_DOUBLE (15 * 2^119)
 )
 
 .andi_nc3_parse <- function(bytes, call = rlang::caller_env()) {
@@ -577,6 +589,101 @@ measure_read_andi_ms <- function(
     endian = "big"
   )
 
+  # Detect NetCDF _FillValue / missing_value sentinels on raw stored values
+  # before applying scale_factor / add_offset per NetCDF attribute conventions.
+  sentinels <- list()
+  if ("_FillValue" %in% names(v$attrs)) {
+    fv <- v$attrs[["_FillValue"]]
+    if (!is.numeric(fv) || length(fv) != 1L) {
+      cli::cli_abort(
+        "ANDI-MS variable {.field {var_name}} has an invalid {.field _FillValue} attribute.",
+        call = call
+      )
+    }
+    sentinels <- c(sentinels, list(fv))
+  } else {
+    default_fv <- .andi_nc3_default_fill[[as.character(v$nc_type)]]
+    if (!is.null(default_fv)) {
+      sentinels <- c(sentinels, list(default_fv))
+    }
+  }
+  if ("missing_value" %in% names(v$attrs)) {
+    mv <- v$attrs[["missing_value"]]
+    if (!is.numeric(mv) || length(mv) < 1L) {
+      cli::cli_abort(
+        "ANDI-MS variable {.field {var_name}} has an invalid {.field missing_value} attribute.",
+        call = call
+      )
+    }
+    sentinels <- c(sentinels, list(mv))
+  }
+
+  # readBin() maps signed 32-bit INT_MIN (-2^31) to NA_integer_; distinguish
+  # declared INT_MIN sentinels from ordinary negative INT_MIN values.
+  sentinel_has_int32_min <- any(vapply(
+    sentinels,
+    function(s) {
+      (is.integer(s) && anyNA(s)) ||
+        (is.double(s) && any(!is.na(s) & s == -2147483648))
+    },
+    logical(1)
+  ))
+  sentinel_has_nan <- any(vapply(
+    sentinels,
+    function(s) is.double(s) && any(is.nan(s)),
+    logical(1)
+  ))
+  non_na_sentinels <- unlist(
+    lapply(sentinels, function(s) {
+      if (is.integer(s)) {
+        as.double(s[!is.na(s)])
+      } else {
+        s[!is.na(s)]
+      }
+    }),
+    use.names = FALSE
+  )
+  if (v$nc_type == 5L && length(non_na_sentinels) > 0L) {
+    in_f32 <- is.finite(non_na_sentinels) &
+      abs(non_na_sentinels) <= 3.4028234663852886e+38
+    if (any(in_f32)) {
+      f32_rounded <- readBin(
+        writeBin(non_na_sentinels[in_f32], raw(), size = 4L, endian = "big"),
+        what = "numeric",
+        n = sum(in_f32),
+        size = 4L,
+        endian = "big"
+      )
+      non_na_sentinels <- unique(c(non_na_sentinels, f32_rounded))
+    }
+  }
+
+  is_missing <- rep(FALSE, n_int)
+  if (v$nc_type == 4L && anyNA(vals)) {
+    if (sentinel_has_int32_min) {
+      is_missing <- is_missing | is.na(vals)
+    } else {
+      vals <- as.double(vals)
+      vals[is.na(vals)] <- -2147483648
+    }
+  }
+  if (sentinel_has_nan && is.double(vals)) {
+    is_missing <- is_missing | is.nan(vals)
+  }
+  if (length(non_na_sentinels) == 1L) {
+    is_missing <- is_missing | (!is.na(vals) & vals == non_na_sentinels)
+  } else if (length(non_na_sentinels) > 1L) {
+    is_missing <- is_missing |
+      (!is.na(vals) & as.double(vals) %in% non_na_sentinels)
+  }
+  if (any(is_missing)) {
+    vals[is_missing] <- if (typeof(vals) == "integer") {
+      NA_integer_
+    } else {
+      NA_real_
+    }
+  }
+
   scale <- v$attrs$scale_factor
   offset <- v$attrs$add_offset
   has_scale <- !is.null(scale) &&
@@ -596,6 +703,9 @@ measure_read_andi_ms <- function(
     }
     if (has_offset) {
       vals <- vals + as.double(offset)
+    }
+    if (any(is_missing)) {
+      vals[is_missing] <- NA_real_
     }
   }
   vals
@@ -832,11 +942,14 @@ measure_read_andi_ms <- function(
       iv_i <- intensity_values[idx]
       if (!all(is.finite(mz_i)) || any(mz_i <= 0)) {
         cli::cli_abort(
-          "ANDI-MS scan {.val {scan_id[[i]]}} contains non-finite or non-positive m/z values.",
+          "ANDI-MS scan {.val {scan_id[[i]]}} contains missing, non-finite, or non-positive m/z values.",
           call = call
         )
       }
-      if (!all(is.finite(iv_i)) || any(iv_i < 0)) {
+      invalid_iv <- is.nan(iv_i) |
+        is.infinite(iv_i) |
+        (!is.na(iv_i) & iv_i < 0)
+      if (any(invalid_iv)) {
         cli::cli_abort(
           "ANDI-MS scan {.val {scan_id[[i]]}} contains non-finite or negative intensities.",
           call = call
