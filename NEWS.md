@@ -1,5 +1,12 @@
 # measure 0.0.1.9004
 
+* New `measure_read_andi_ms()` reads ASTM E2077 / AIA ANDI-MS classic NetCDF-3
+  (`.cdf`) GC-MS and LC-MS runs directly in base R without external C or
+  Bioconductor dependencies, preserving scan acquisition times in seconds,
+  ragged m/z and intensity arrays (both fixed and interleaved unlimited
+  layouts), declared intensity units, ionization/instrument stream context, and
+  source SHA-256 digests (#85).
+
 * `measure_read_mzml()` now supports `<indexedmzML>` files,
   `<referenceableParamGroupRef>` declarations, mixed polarities, MS1 and MSn
   scans with extracted `<precursorList>` and `<instrumentConfiguration>`

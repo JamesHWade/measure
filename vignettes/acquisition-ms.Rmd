@@ -861,23 +861,34 @@ with unknown saturation, an mzML file can also serve an external reader.
 
 | Format | Import | Export | Evidence |
 |:--|:--|:--|:--|
-| Native measure-acquisition v1 | `read_measure_acquisition()` | `write_measure_acquisition()` | Native round trip and [independent Python checks](https://github.com/JamesHWade/measure/tree/main/tools/acquisition-interchange) of the tables and traces |
-| Unindexed mzML 1.1.0, centroid MS1 | `measure_read_mzml()` | `measure_write_mzml()` | Reopened in R and [compared in Pyteomics](https://github.com/JamesHWade/measure/tree/main/tools/mzml) on a synthetic run and MM8 |
-| Vendor files and mzXML | Outside this profile | Outside this profile | No reader comparison |
+| Native `measure-acquisition` v1 (+ optional `measure-ms-metadata` v1 sidecar) | `read_measure_acquisition()` | `write_measure_acquisition()` | Native round trip, conformance checks, and [independent Python checks](https://github.com/JamesHWade/measure/tree/main/tools/acquisition-interchange) of the tables and traces |
+| Unindexed & indexed mzML 1.1.0 (MS1/MSn, mixed polarity, centroid/profile) | `measure_read_mzml()` | `measure_write_mzml()` (single centroid MS1 stream) | Reopened in R and [compared in Pyteomics](https://github.com/JamesHWade/measure/tree/main/tools/mzml) on synthetic runs, `MM8.mzML`, `extracted.mzML`, and `MSMSpos20_6.mzML` |
+| Classic NetCDF-3 ANDI-MS (`.cdf`, ASTM E2077 GC-MS / LC-MS) | `measure_read_andi_ms()` | Outside this profile (use native bundle) | Reopened in R and [compared in SciPy](https://github.com/JamesHWade/measure/tree/main/tools/mzml) on `gcms-ei.cdf`, `0709_468.CDF`, and `STDmix_GC_01.CDF` |
+| `mzXML`, MS-Numpress, NetCDF-4/HDF5, and vendor files | Outside core (optional `Spectra`/`mzR` adapter in `measure.ms`) | Outside this profile | Recorded in `inst/specs/ms-backend-boundary-v1.md` |
 
-The mzML path selects one stream in one polarity. Inputs may use binary32
-or binary64, with or without zlib compression. Outputs use uncompressed
-binary64. Supplying the pinned local XSD checks document structure.
-Independent decoding checks the numerical content.
+`measure_read_mzml()` accepts unindexed `<mzML>` and `<indexedmzML>` version
+1.1.0, resolves `<referenceableParamGroupRef>`, retains mixed polarities,
+profile or undeclared spectrum representations, and MS/MS `<precursorList>`
+and `<instrumentConfiguration>` metadata (stored via `measure_ms_metadata()`),
+and records omitted `<chromatogramList>` counts in the parser declaration.
+Pass `profile = "centroid_ms1"` to require a single-polarity unindexed
+centroid MS1 stream. `measure_write_mzml()` exports one centroid MS1 stream as
+uncompressed binary64. Supplying the pinned local XSD checks document
+structure; independent decoding checks the numerical content.
 
-| Field | What reaches the mzML recipient |
+`measure_read_andi_ms()` decodes classic NetCDF-3 (`CDF\x01` / `CDF\x02`)
+ANDI-MS files directly in base R without C or Bioconductor libraries, keeping
+`scan_acquisition_time` in seconds, declared intensity units verbatim, and
+ionization/instrument context in `measure_ms_metadata()`.
+
+| Field | What survives exchange (`mzML` / `ANDI-MS` / native) |
 |:--|:--|
-| Scan IDs, times and polarity | Spectrum IDs in scan-index order, start times in seconds or minutes, polarity and MS level |
-| Ragged spectra | All m/z and count values in point order, including repeated m/z and acquired-empty spectra |
-| Missing data and saturation | Missing scans or points and known saturation flags prevent export. Unknown saturation stays unknown. |
-| Experimental identity | Sample ID as the sample name. Injection, channel, stream and available source IDs, digest and source scan IDs as user parameters. Supply experimental IDs again on import. |
-| Processing | The conversion step and measure version. Keep the original file for method, instrument and earlier processing details. |
-| Point links and other streams | The reader assigns point ordinals and a digest for the exchanged file. Original row references, other streams, arrays and annotations stay with the native bundle. |
+| Scan IDs, times, polarity, and MS level | Preserved on import for mzML 1.1.0 (seconds or minutes) and ANDI-MS (seconds). Outbound `measure_write_mzml()` requires acquired centroid MS1 scans in one polarity. |
+| Ragged spectra and representation | All m/z and intensity values in point order, including repeated m/z and acquired-empty spectra. Profile and undeclared spectra stay raw; `measure_ms_trace()` refuses centroid sums on them. |
+| MS/MS precursors and stream context | Imported into `measure_ms_metadata()` (`precursors` and `stream_context`, including paired DAD/MS `detector_offset`) and persisted in the `measure-ms-metadata` v1 sidecar. Omitted by single-stream `measure_write_mzml()`. |
+| Missing data and saturation | Missing scans or points and known saturation flags stay in the native bundle and prevent `measure_write_mzml()`. External mzML and ANDI-MS inputs leave saturation unknown. |
+| Experimental identity | Caller supplies sample, injection, channel, stream, and source IDs on import. `measure_write_mzml()` records sample name and run user parameters; reimport still requires explicit IDs. |
+| Omitted source fields | Reported TIC/base peak, `chromatogramList` traces, full vendor instrument/method settings, ANDI-MS `total_intensity`/`flag_count`, and index byte offsets stay in the original source file and are listed in `measure_parser()`. |
 
 This API retains scan metadata, ragged raw spectra, explicit missingness and
 saturation states, arrays, and derivation links. It does not infer ion or

@@ -182,3 +182,84 @@ synthetic mixture with one common anchor and different companion ions.
 When the first two features swap order and the signals increase tenfold,
 the matched pairs have cosine 1 and the other pairs have cosine 0.2.
 The third feature has no match in the second run and its area stays missing.
+
+## LC-MS/MS, indexed mzML, and mixed-mode qualification
+
+`qualify_ms2.R` and `oracle_ms2.py` verify `measure_read_mzml()` (default
+`profile = "general"`) on `<indexedmzML>`, `<referenceableParamGroupRef>`,
+mixed polarities, profile retention, MS1/MS2/MS3 scans, and extracted
+`measure_ms_metadata()` precursor tables against Pyteomics 5.0.2, with
+native bundle round-trip and `check_measure_bundle()` validation.
+
+```sh
+Rscript tools/mzml/qualify_ms2.R inst/extdata/lc-ms2-mixed.mzML \
+  "$RUN/lc-ms2-mixed.json" "$XSD" "$LIB"
+"$WORK/oracle/bin/python" tools/mzml/oracle_ms2.py \
+  --input inst/extdata/lc-ms2-mixed.mzML \
+  --capture "$RUN/lc-ms2-mixed.json" \
+  --report "$RUN/lc-ms2-mixed-report.json"
+
+for rel in iontrap/extracted.mzML microtofq/MSMSpos20_6.mzML; do
+  base=$(basename "$rel" .mzML)
+  Rscript tools/mzml/qualify_ms2.R "$WORK/msdata/inst/$rel" \
+    "$RUN/$base.json" "$XSD" "$LIB"
+  "$WORK/oracle/bin/python" tools/mzml/oracle_ms2.py \
+    --input "$WORK/msdata/inst/$rel" \
+    --capture "$RUN/$base.json" \
+    --report "$RUN/$base-report.json"
+done
+```
+
+Pass `--negative-control` to `oracle_ms2.py` to perturb a captured precursor
+m/z or collision energy and verify non-zero exit status.
+
+| Source | Format | Spectra | MS levels | Points | Arrays exact | Precursors matched | Source SHA-256 (prefix) |
+| --- | --- | ---: | --- | ---: | ---: | ---: | --- |
+| `inst/extdata/lc-ms2-mixed.mzML` | `indexedmzML` 1.1.0 | 4 | 1, 2 (pos+neg, centroid+profile) | 8 | 8 | 1 | `589a23ee5625` |
+| `msdata` `iontrap/extracted.mzML` | `indexedmzML` 1.1.0 | 144 | 1, 2, 3 (undeclared rep.) | 159,214 | 288 | 44 | `a39ac1a87cc7` |
+| `msdata` `microtofq/MSMSpos20_6.mzML` | `mzML` 1.1.0 | 1,973 | 1, 2 (centroid, 982 empty zlib) | 505,730 | 3,946 | 1,612 | `ce4557c136a2` |
+
+Note that `MSMSpos20_6.mzML` is a broadband CID run that encodes
+`selected ion m/z = 0`; `measure_read_mzml()` stores `NA_real_` for
+`selected_ion_mz`, preserves `collision_energy = 20 eV` and activation method,
+and records the broadband assumption in `measure_parser()`.
+
+## GC-MS ANDI-MS NetCDF-3 qualification
+
+`qualify_gcms.R` and `oracle_gcms.py` verify the pure-R `measure_read_andi_ms()`
+reader against `scipy.io.netcdf_file` on bundled `inst/extdata/gcms-ei.cdf`
+and measured Bioconductor GC-MS EI archives (`gcspikelite` 1.52.0 LGPL and
+`metaMSdata` 1.50.0 GPL >= 2):
+
+```sh
+"$WORK/oracle/bin/python" -m pip install scipy
+curl -fLsS \
+  https://bioconductor.org/packages/3.24/data/experiment/src/contrib/gcspikelite_1.52.0.tar.gz \
+  -o "$WORK/gcspikelite.tar.gz"
+tar -xzf "$WORK/gcspikelite.tar.gz" -C "$WORK"
+
+Rscript tools/mzml/qualify_gcms.R inst/extdata/gcms-ei.cdf \
+  "$RUN/gcms-ei.json" "$LIB"
+"$WORK/oracle/bin/python" tools/mzml/oracle_gcms.py \
+  --input inst/extdata/gcms-ei.cdf \
+  --capture "$RUN/gcms-ei.json" \
+  --report "$RUN/gcms-ei-report.json"
+
+Rscript tools/mzml/qualify_gcms.R "$WORK/gcspikelite/data/0709_468.CDF" \
+  "$RUN/0709_468.json" "$LIB"
+"$WORK/oracle/bin/python" tools/mzml/oracle_gcms.py \
+  --input "$WORK/gcspikelite/data/0709_468.CDF" \
+  --capture "$RUN/0709_468.json" \
+  --report "$RUN/0709_468-report.json"
+```
+
+| Source | Layout & types | Spectra | Points | Arrays exact (SHA-256) | Max TIC / XIC error | Source SHA-256 (prefix) |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| `inst/extdata/gcms-ei.cdf` | NetCDF-3 v1, 2 record vars (`f4`/`f4`) | 8 | 17 | 16 | `0.0` / `0.0` | `2859fd4f115b` |
+| `gcspikelite` `0709_468.CDF` | NetCDF-3 v1, 3 record vars (`f4`/`f4`) | 3,238 | 508,641 | 6,476 | `0.0` / `0.0` | `0e863147bae3` |
+| `metaMSdata` `STDmix_GC_01.CDF` | NetCDF-3 v1, 2 record vars (`f8`/`i4`) | 10,136 | 3,004,471 | 20,272 | `0.0` / `0.0` | `b0eba20810a8` |
+
+Pass `--negative-control` to `oracle_gcms.py` to alter a captured array digest
+and confirm non-zero exit status. CI runs both bundled synthetic checks
+(`lc-ms2-mixed.mzML` and `gcms-ei.cdf`, plus negative controls) alongside the
+existing mzML export verification.

@@ -25,12 +25,12 @@ jobs:
           needs: check
       - name: Install the checked-out candidate
         run: R CMD INSTALL .
-      - name: Check the installed mzML reader and writer against the pinned PSI schema
+      - name: Check the installed mzML, ANDI-MS, and MS metadata tests against the pinned PSI schema
         run: |
           export MEASURE_MZML_XSD="$RUNNER_TEMP/mzML1.1.0.xsd"
           curl --fail --location --retry 3 -o "$MEASURE_MZML_XSD" \
             https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/mzML1.1.0.xsd
-          Rscript -e 'testthat::test_dir("tests/testthat", filter = "^mzml", package = "measure", load_package = "installed", stop_on_failure = TRUE)'
+          Rscript -e 'testthat::test_dir("tests/testthat", filter = "^(mzml|andi-ms|ms-metadata)", package = "measure", load_package = "installed", stop_on_failure = TRUE)'
       - name: Run the acquisition oracle unit tests
         run: python3 -m unittest discover -s tools/acquisition-interchange -p 'test_*.py'
       - name: Run the installed R and independent Python qualification
@@ -60,9 +60,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compare the synthetic export with Pyteomics
+      - name: Compare synthetic mzML export, indexed MS2, and GC-MS ANDI-MS with Python oracles
         run: |
-          python -m pip install "pyteomics==5.0.2" numpy lxml psims
+          python -m pip install "pyteomics==5.0.2" numpy lxml psims scipy
           input=inst/extdata/centroid-ms1.mzML
           output="$RUNNER_TEMP/exchange.mzML"
           schema="$RUNNER_TEMP/mzML1.1.0.xsd"
@@ -70,6 +70,36 @@ jobs:
           python tools/mzml/verify_export.py --case synthetic \
             --input "$input" --output "$output" --schema "$schema" \
             --report "$RUNNER_TEMP/mzml-export.json"
+
+          Rscript tools/mzml/qualify_ms2.R inst/extdata/lc-ms2-mixed.mzML \
+            "$RUNNER_TEMP/lc-ms2-mixed.json" "$schema"
+          python tools/mzml/oracle_ms2.py \
+            --input inst/extdata/lc-ms2-mixed.mzML \
+            --capture "$RUNNER_TEMP/lc-ms2-mixed.json" \
+            --report "$RUNNER_TEMP/mzml-ms2.json"
+          if python tools/mzml/oracle_ms2.py \
+            --input inst/extdata/lc-ms2-mixed.mzML \
+            --capture "$RUNNER_TEMP/lc-ms2-mixed.json" \
+            --report "$RUNNER_TEMP/mzml-ms2-neg.json" \
+            --negative-control; then
+            echo "MS2 negative control unexpectedly passed" >&2
+            exit 1
+          fi
+
+          Rscript tools/mzml/qualify_gcms.R inst/extdata/gcms-ei.cdf \
+            "$RUNNER_TEMP/gcms-ei.json"
+          python tools/mzml/oracle_gcms.py \
+            --input inst/extdata/gcms-ei.cdf \
+            --capture "$RUNNER_TEMP/gcms-ei.json" \
+            --report "$RUNNER_TEMP/gcms-andi.json"
+          if python tools/mzml/oracle_gcms.py \
+            --input inst/extdata/gcms-ei.cdf \
+            --capture "$RUNNER_TEMP/gcms-ei.json" \
+            --report "$RUNNER_TEMP/gcms-andi-neg.json" \
+            --negative-control; then
+            echo "GC-MS negative control unexpectedly passed" >&2
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -80,4 +110,6 @@ jobs:
             ${{ runner.temp }}/acquisition-interchange.log
             ${{ runner.temp }}/acquisition-interchange-copied.log
             ${{ runner.temp }}/mzml-export.json
+            ${{ runner.temp }}/mzml-ms2.json
+            ${{ runner.temp }}/gcms-andi.json
           if-no-files-found: ignore
