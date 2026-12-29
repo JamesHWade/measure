@@ -1,6 +1,20 @@
-# Decode the narrowly supported mzML binaryDataArrayList representation.
+# Decode the supported mzML binaryDataArrayList representation.
 
-.mzml_arrays <- function(node, n) {
+.mzml_arrays <- function(node, n, groups = list(), strict_ms1 = FALSE) {
+  .mzml_arrays_with_unit(
+    node = node,
+    n = n,
+    groups = groups,
+    strict_ms1 = strict_ms1
+  )$spectrum
+}
+
+.mzml_arrays_with_unit <- function(
+  node,
+  n,
+  groups = list(),
+  strict_ms1 = FALSE
+) {
   if (!requireNamespace("xml2", quietly = TRUE)) {
     cli::cli_abort(
       "Reading mzML binary arrays requires the {.pkg xml2} package."
@@ -39,7 +53,13 @@
   decoded <- vector("list", length(arrays))
   roles <- character(length(arrays))
   for (i in seq_along(arrays)) {
-    decoded[[i]] <- .mzml_arrays_decode(arrays[[i]], n, i)
+    decoded[[i]] <- .mzml_arrays_decode(
+      arrays[[i]],
+      n,
+      i,
+      groups = groups,
+      strict_ms1 = strict_ms1
+    )
     roles[[i]] <- decoded[[i]]$role
   }
 
@@ -50,7 +70,8 @@
   }
 
   mz <- decoded[[match("mz", roles)]]$values
-  intensity <- decoded[[match("intensity", roles)]]$values
+  intensity_entry <- decoded[[match("intensity", roles)]]
+  intensity <- intensity_entry$values
   if (!all(is.finite(mz)) || any(mz <= 0)) {
     cli::cli_abort("mzML m/z values must be finite and strictly positive.")
   }
@@ -58,25 +79,39 @@
     cli::cli_abort("mzML intensity values must be finite and non-negative.")
   }
 
-  new_measure_tbl(mz, intensity)
+  list(
+    spectrum = new_measure_tbl(mz, intensity),
+    value_unit = intensity_entry$unit
+  )
 }
 
-.mzml_arrays_decode <- function(node, n, index) {
+.mzml_arrays_decode <- function(
+  node,
+  n,
+  index,
+  groups = list(),
+  strict_ms1 = FALSE
+) {
+  allowed_children <- if (strict_ms1) {
+    c("cvParam", "binary")
+  } else {
+    c("cvParam", "referenceableParamGroupRef", "binary")
+  }
   children <- xml2::xml_name(xml2::xml_children(node))
-  if (!all(children %in% c("cvParam", "binary"))) {
+  if (!all(children %in% allowed_children)) {
     cli::cli_abort(
       "mzML binaryDataArray {.field {index}} contains an unsupported child element."
     )
   }
 
-  cv <- xml2::xml_find_all(node, "./m:cvParam", .mzml_ns)
-  if (!length(cv)) {
+  cv <- .mzml_cv_params(node, groups)
+  if (!length(cv$accession)) {
     cli::cli_abort(
       "mzML binaryDataArray {.field {index}} must declare its CV parameters."
     )
   }
-  cv_ref <- xml2::xml_attr(cv, "cvRef")
-  accession <- xml2::xml_attr(cv, "accession")
+  cv_ref <- cv$cv_ref
+  accession <- cv$accession
   if (
     anyNA(cv_ref) ||
       anyNA(accession) ||
@@ -89,11 +124,29 @@
     )
   }
 
+  numpress <- c(
+    "MS:1002312",
+    "MS:1002313",
+    "MS:1002314",
+    "MS:1002746",
+    "MS:1002747",
+    "MS:1002748"
+  )
+  if (any(accession %in% numpress)) {
+    cli::cli_abort(
+      "mzML binaryDataArray {.field {index}} uses MS-Numpress compression, which requires an optional Spectra/mzR adapter."
+    )
+  }
+
+  precision_accs <- if (strict_ms1) {
+    c("MS:1000521", "MS:1000523")
+  } else {
+    c("MS:1000519", "MS:1000521", "MS:1000523")
+  }
   known <- c(
     "MS:1000514", # m/z array
     "MS:1000515", # intensity array
-    "MS:1000521", # 32-bit float
-    "MS:1000523", # 64-bit float
+    precision_accs,
     "MS:1000574", # zlib compression
     "MS:1000576" # no compression
   )
@@ -110,7 +163,7 @@
   }
 
   role_index <- which(accession %in% c("MS:1000514", "MS:1000515"))
-  precision_index <- which(accession %in% c("MS:1000521", "MS:1000523"))
+  precision_index <- which(accession %in% precision_accs)
   compression_index <- which(accession %in% c("MS:1000574", "MS:1000576"))
   if (length(role_index) != 1L) {
     cli::cli_abort(
@@ -119,7 +172,7 @@
   }
   if (length(precision_index) != 1L) {
     cli::cli_abort(
-      "mzML binaryDataArray {.field {index}} must declare exactly one 32- or 64-bit float precision."
+      "mzML binaryDataArray {.field {index}} must declare exactly one supported numeric encoding."
     )
   }
   if (length(compression_index) != 1L) {
@@ -127,21 +180,51 @@
       "mzML binaryDataArray {.field {index}} must declare exactly one compression mode."
     )
   }
-  role_cv <- cv[[role_index]]
   role_accession <- accession[[role_index]]
-  expected_unit <- if (role_accession == "MS:1000514") {
-    "MS:1000040"
+  unit_cv_ref <- cv$unit_cv_ref[[role_index]]
+  unit_accession <- cv$unit_accession[[role_index]]
+  unit_label <- NA_character_
+
+  if (role_accession == "MS:1000514") {
+    if (
+      !identical(unit_cv_ref, "MS") ||
+        !identical(unit_accession, "MS:1000040")
+    ) {
+      cli::cli_abort(
+        "mzML binaryDataArray {.field {index}} has an incorrect unit for its array role."
+      )
+    }
+    unit_label <- "m/z"
   } else {
-    "MS:1000131"
-  }
-  unit_cv_ref <- xml2::xml_attr(role_cv, "unitCvRef")
-  unit_accession <- xml2::xml_attr(role_cv, "unitAccession")
-  if (
-    !identical(unit_cv_ref, "MS") || !identical(unit_accession, expected_unit)
-  ) {
-    cli::cli_abort(
-      "mzML binaryDataArray {.field {index}} has an incorrect unit for its array role."
-    )
+    if (strict_ms1) {
+      if (
+        !identical(unit_cv_ref, "MS") ||
+          !identical(unit_accession, "MS:1000131")
+      ) {
+        cli::cli_abort(
+          "mzML binaryDataArray {.field {index}} has an incorrect unit for its array role."
+        )
+      }
+      unit_label <- "counts"
+    } else if (is.na(unit_accession) && is.na(unit_cv_ref)) {
+      unit_label <- NA_character_
+    } else if (identical(unit_cv_ref, "MS")) {
+      intensity_map <- c(
+        "MS:1000131" = "counts",
+        "MS:1000132" = "percent_base_peak",
+        "MS:1000905" = "percent_base_peak_x100"
+      )
+      if (!unit_accession %in% names(intensity_map)) {
+        cli::cli_abort(
+          "mzML binaryDataArray {.field {index}} has an unsupported intensity unit {.val {unit_accession}}."
+        )
+      }
+      unit_label <- unname(intensity_map[[unit_accession]])
+    } else {
+      cli::cli_abort(
+        "mzML binaryDataArray {.field {index}} has an incorrect unit for its array role."
+      )
+    }
   }
 
   binary <- xml2::xml_find_all(node, "./m:binary", .mzml_ns)
@@ -160,19 +243,25 @@
   raw_payload <- .mzml_arrays_base64(encoded, encoded_length, index)
 
   if (accession[[compression_index]] == "MS:1000574") {
-    payload <- tryCatch(
-      memDecompress(raw_payload, type = "gzip"),
-      error = function(e) {
-        cli::cli_abort(
-          "mzML binaryDataArray {.field {index}} has malformed zlib compression: {conditionMessage(e)}."
-        )
-      }
-    )
+    if (n == 0L && length(raw_payload) == 0L) {
+      payload <- raw()
+    } else {
+      payload <- tryCatch(
+        memDecompress(raw_payload, type = "gzip"),
+        error = function(e) {
+          cli::cli_abort(
+            "mzML binaryDataArray {.field {index}} has malformed zlib compression: {conditionMessage(e)}."
+          )
+        }
+      )
+    }
   } else {
     payload <- raw_payload
   }
 
-  width <- if (accession[[precision_index]] == "MS:1000521") 4 else 8
+  prec_acc <- accession[[precision_index]]
+  width <- if (prec_acc == "MS:1000523") 8 else 4
+  what <- if (prec_acc == "MS:1000519") "integer" else "numeric"
   expected_bytes <- as.double(n) * width
   if (!is.finite(expected_bytes) || expected_bytes > .Machine$integer.max) {
     cli::cli_abort("mzML defaultArrayLength is too large to decode safely.")
@@ -184,19 +273,19 @@
   }
 
   values <- if (n == 0L) {
-    double()
+    if (identical(what, "integer")) integer() else double()
   } else {
     tryCatch(
       readBin(
         payload,
-        what = "numeric",
+        what = what,
         n = n,
         size = width,
         endian = "little"
       ),
       error = function(e) {
         cli::cli_abort(
-          "mzML binaryDataArray {.field {index}} could not be decoded as little-endian floats: {conditionMessage(e)}."
+          "mzML binaryDataArray {.field {index}} could not be decoded as little-endian values: {conditionMessage(e)}."
         )
       }
     )
@@ -204,6 +293,7 @@
 
   list(
     role = if (role_accession == "MS:1000514") "mz" else "intensity",
+    unit = unit_label,
     values = values
   )
 }

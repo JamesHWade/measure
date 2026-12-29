@@ -1,5 +1,15 @@
 # measure 0.0.1.9004
 
+* `measure_read_mzml()` now supports `<indexedmzML>` files,
+  `<referenceableParamGroupRef>` declarations, mixed polarities, MS1 and MSn
+  scans with extracted `<precursorList>` and `<instrumentConfiguration>`
+  metadata (attached via `measure_ms_metadata()`), profile and undeclared
+  spectrum representations (retained raw while `measure_ms_trace()` refuses
+  centroid summation on them), 32-bit integer binary arrays, empty zlib arrays,
+  and non-fatal `<chromatogramList>` omission notices. Pass
+  `profile = "centroid_ms1"` to enforce the strict unindexed centroid-MS1-only
+  gate (#85).
+
 * Added optional MS acquisition metadata (`measure_ms_metadata()`,
   `measure_get_ms_metadata()`, `measure_set_ms_metadata()`,
   `validate_measure_ms_metadata()`) for stream-level ionization, resolution,

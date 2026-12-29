@@ -229,3 +229,114 @@ test_that("mzML arrays reject malformed base64, compression, lengths, and values
   expect_error(decode(zero_mz, n = 1L), "positive")
   expect_error(decode(negative_intensity, n = 1L), "non-negative")
 })
+
+test_that("mzML arrays handle empty zlib arrays, 32-bit integer intensity, and reject numpress", {
+  skip_if_not_installed("xml2")
+
+  # Empty array with zlib CV term and empty <binary/> (as emitted by CompassXport)
+  empty_zlib_doc <- xml2::read_xml(paste0(
+    '<mzML xmlns="http://psi.hupo.org/ms/mzml"><spectrum defaultArrayLength="0">',
+    '<binaryDataArrayList count="2">',
+    '<binaryDataArray encodedLength="0">',
+    '<cvParam cvRef="MS" accession="MS:1000514" unitCvRef="MS" unitAccession="MS:1000040"/>',
+    '<cvParam cvRef="MS" accession="MS:1000521"/>',
+    '<cvParam cvRef="MS" accession="MS:1000574"/>',
+    '<binary/></binaryDataArray>',
+    '<binaryDataArray encodedLength="0">',
+    '<cvParam cvRef="MS" accession="MS:1000515" unitCvRef="MS" unitAccession="MS:1000131"/>',
+    '<cvParam cvRef="MS" accession="MS:1000521"/>',
+    '<cvParam cvRef="MS" accession="MS:1000574"/>',
+    '<binary/></binaryDataArray>',
+    '</binaryDataArrayList></spectrum></mzML>'
+  ))
+  res_empty <- .mzml_arrays(
+    xml2::xml_find_first(
+      empty_zlib_doc,
+      "/m:mzML/m:spectrum/m:binaryDataArrayList",
+      .mzml_ns
+    ),
+    0L
+  )
+  expect_identical(nrow(res_empty), 0L)
+
+  # 32-bit integer intensity with missing intensity unit -> NA_character_
+  mz_b64 <- gsub(
+    "[\r\n]",
+    "",
+    jsonlite::base64_enc(writeBin(
+      c(100, 200),
+      raw(),
+      size = 8,
+      endian = "little"
+    ))
+  )
+  int_b64 <- gsub(
+    "[\r\n]",
+    "",
+    jsonlite::base64_enc(writeBin(
+      c(10L, 25L),
+      raw(),
+      size = 4,
+      endian = "little"
+    ))
+  )
+  int32_doc <- xml2::read_xml(paste0(
+    '<mzML xmlns="http://psi.hupo.org/ms/mzml"><spectrum defaultArrayLength="2">',
+    '<binaryDataArrayList count="2">',
+    '<binaryDataArray encodedLength="',
+    nchar(mz_b64, type = "bytes"),
+    '">',
+    '<cvParam cvRef="MS" accession="MS:1000514" unitCvRef="MS" unitAccession="MS:1000040"/>',
+    '<cvParam cvRef="MS" accession="MS:1000523"/>',
+    '<cvParam cvRef="MS" accession="MS:1000576"/>',
+    '<binary>',
+    mz_b64,
+    '</binary></binaryDataArray>',
+    '<binaryDataArray encodedLength="',
+    nchar(int_b64, type = "bytes"),
+    '">',
+    '<cvParam cvRef="MS" accession="MS:1000515"/>',
+    '<cvParam cvRef="MS" accession="MS:1000519"/>',
+    '<cvParam cvRef="MS" accession="MS:1000576"/>',
+    '<binary>',
+    int_b64,
+    '</binary></binaryDataArray>',
+    '</binaryDataArrayList></spectrum></mzML>'
+  ))
+  res_int <- .mzml_arrays_with_unit(
+    xml2::xml_find_first(
+      int32_doc,
+      "/m:mzML/m:spectrum/m:binaryDataArrayList",
+      .mzml_ns
+    ),
+    2L
+  )
+  expect_identical(res_int$spectrum$value, c(10L, 25L))
+  expect_true(is.na(res_int$value_unit))
+
+  # Numpress fails with explicit adapter guidance
+  numpress_doc <- xml2::read_xml(paste0(
+    '<mzML xmlns="http://psi.hupo.org/ms/mzml"><spectrum defaultArrayLength="1">',
+    '<binaryDataArrayList count="2">',
+    '<binaryDataArray encodedLength="4">',
+    '<cvParam cvRef="MS" accession="MS:1000514" unitCvRef="MS" unitAccession="MS:1000040"/>',
+    '<cvParam cvRef="MS" accession="MS:1002312"/>',
+    '<binary>AAAA</binary></binaryDataArray>',
+    '<binaryDataArray encodedLength="4">',
+    '<cvParam cvRef="MS" accession="MS:1000515" unitCvRef="MS" unitAccession="MS:1000131"/>',
+    '<cvParam cvRef="MS" accession="MS:1002313"/>',
+    '<binary>AAAA</binary></binaryDataArray>',
+    '</binaryDataArrayList></spectrum></mzML>'
+  ))
+  expect_error(
+    .mzml_arrays(
+      xml2::xml_find_first(
+        numpress_doc,
+        "/m:mzML/m:spectrum/m:binaryDataArrayList",
+        .mzml_ns
+      ),
+      1L
+    ),
+    "MS-Numpress"
+  )
+})
