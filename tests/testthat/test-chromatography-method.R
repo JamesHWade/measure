@@ -475,3 +475,34 @@ test_that("a tight budget can leave just one feasible flow and runtime", {
   expect_equal(design$summary$total_solvent_volume, rep(0.75, 3))
   expect_identical(design$provenance$n_attempts, 3L)
 })
+
+test_that("conditioning has independent timing, flow and solvent accounting", {
+  program <- measure_gradient_program(
+    data.frame(duration = c(0, 60), A = 0.5, B = 0.5),
+    time_unit = "s",
+    flow_unit = "mL/min",
+    pre_flush_time = 15,
+    conditioning_time = 30,
+    conditioning_flow = 2,
+    conditioning_composition = c(B = 0.25, A = 0.75),
+    post_flush_time = 15,
+    equilibration_time = 30,
+    detector_delay = 10
+  )
+  usage <- tidy(program, "solvent")
+  expect_identical(
+    unique(usage$phase),
+    c(
+      "pre_flush",
+      "conditioning",
+      "analysis",
+      "post_flush",
+      "equilibration"
+    )
+  )
+  expect_equal(usage$volume[usage$phase == "conditioning"], c(0.75, 0.25))
+  expect_equal(program$resources$total_solvent, c(A = 1.75, B = 1.25))
+  expect_equal(program$resources$total_instrument_time, 150)
+  expect_equal(program$resources$detector_delay, 10)
+  expect_equal(sum(usage$volume), 3)
+})

@@ -23,7 +23,8 @@ measure_method_space(
   temp_unit = "C",
   space_revision = "space-v1",
   max_instrument_time = NULL,
-  max_solvent_volume = NULL
+  max_solvent_volume = NULL,
+  equipment = NULL
 )
 
 \method{print}{measure_method_space}(x, ...)
@@ -57,8 +58,9 @@ column temperature (in \code{temp_unit}).}
 \item{instruments}{Optional character vector of allowed \code{instrument_id} values.}
 
 \item{overheads}{Named list of default overhead timings
-(\code{pre_flush_time}, \code{post_flush_time}, \code{equilibration_time},
-\code{detector_delay}) applied when sampling candidates.}
+(\code{pre_flush_time}, \code{conditioning_time}, \code{post_flush_time},
+\code{equilibration_time}, \code{detector_delay}) applied to sampled and suggested
+candidates. Reported programs can have different overheads.}
 
 \item{time_unit}{Time unit declaration. Default \code{"min"}.}
 
@@ -74,6 +76,20 @@ instrument occupancy time (in \code{time_unit}). Detector delay is excluded.}
 
 \item{max_solvent_volume}{Optional finite non-negative ceiling on total
 solvent volume (in the volume numerator of \code{flow_unit}).}
+
+\item{equipment}{Optional data frame of compatible setups. Supply this in
+place of \code{columns}, \code{detectors} and \code{instruments} when choices depend on
+one another. Each row gives a unique combination of character
+\code{instrument_id}, \code{column_id} and \code{detector_id}. Optional numeric columns
+\code{max_flow} and \code{max_temperature} limit each setup in \code{flow_unit} and
+\code{temp_unit}. Temperature limits require \code{temperature_bounds}.
+
+For a pressure screen, supply both \code{max_pressure_bar} and \code{bar_per_flow}.
+The latter is a caller-supplied upper bound on pressure in bar per unit
+of flow over the entire declared range of solvents and temperatures.
+The screen multiplies this bound by the highest flow in each active
+phase. Use it only if you have established such a bound for that setup.
+It cannot verify actual pressure or qualify hardware.}
 
 \item{x}{A \code{measure_method_space} object.}
 
@@ -103,5 +119,5 @@ space
 }
 \seealso{
 \code{\link[=measure_gradient_program]{measure_gradient_program()}}, \code{\link[=measure_method_feasibility]{measure_method_feasibility()}},
-\code{\link[=measure_method_sample]{measure_method_sample()}}
+\code{\link[=measure_method_sample]{measure_method_sample()}}, \code{\link[=measure_method_domain]{measure_method_domain()}}
 }

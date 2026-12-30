@@ -32,9 +32,11 @@ A \code{measure_method_feasibility} S3 object with \code{feasible} (logical),
 Checks units, solvent channels, segment count and durations, total analytical
 runtime, solvent fraction bounds, flow rate, optional temperature and
 gradient-slope limits, total instrument-time and solvent-volume ceilings,
-and categorical column/detector/instrument compatibility. Flow and solvent
-bounds are checked separately for every active overhead phase. Returns every
+and categorical column/detector/instrument compatibility. Each active
+overhead phase has its own flow, pressure and solvent checks. Returns every
 violated constraint with units and bounds without mutating the program.
+Rebuild an edited program with \code{\link[=measure_gradient_program]{measure_gradient_program()}} first.
+Inconsistent schedules and stale resource totals raise an error.
 }
 \seealso{
 \code{\link[=measure_gradient_program]{measure_gradient_program()}}, \code{\link[=measure_method_space]{measure_method_space()}},

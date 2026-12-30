@@ -178,3 +178,53 @@ test_that("replay uses the recorded generator and retains rejected attempts", {
   initial$programs[[1]]$metadata$method_id <- "edited"
   expect_snapshot(error = TRUE, measure_method_extend(initial, 2))
 })
+
+test_that("scouting replays compatible setups even at binding equipment limits", {
+  setups <- data.frame(
+    instrument_id = c("LC1", "LC2"),
+    column_id = c("C8", "C18"),
+    detector_id = c("MS", "UV"),
+    max_temperature = c(25, 30),
+    bar_per_flow = c(200, 300),
+    max_pressure_bar = c(100, 150)
+  )
+  space <- measure_method_space(
+    list(A = 0:1, B = 0:1),
+    c(2, 5),
+    c(1, 5),
+    flow_bounds = c(0.5, 1),
+    temperature_bounds = c(25, 40),
+    equipment = setups,
+    overheads = list(conditioning_time = 1, detector_delay = 0.2),
+    max_solvent_volume = 1.5
+  )
+  for (strategy in c("random_gradient", "isocratic_scouting")) {
+    initial <- measure_method_sample(
+      space,
+      3,
+      strategy,
+      seed = 92,
+      max_attempts = 3
+    )
+    extended <- measure_method_extend(initial, 7, max_attempts = 10)
+    expect_identical(
+      extended,
+      measure_method_sample(space, 10, strategy, seed = 92)
+    )
+    results <- tidy(extended)
+    expect_setequal(results$instrument_id, setups$instrument_id)
+    i <- match(results$instrument_id, setups$instrument_id)
+    expect_identical(results$column_id, setups$column_id[i])
+    expect_identical(results$detector_id, setups$detector_id[i])
+    expect_equal(results$flow_rate, rep(0.5, 10))
+    expect_equal(results$total_instrument_time, rep(3, 10))
+    expect_equal(results$total_solvent_volume, rep(1.5, 10))
+    expect_lte(max(results$temperature - setups$max_temperature[i]), 0)
+    for (program in extended$programs) {
+      expect_identical(
+        measure_method_feasibility(program, space)$feasible,
+        TRUE
+      )
+    }
+  }
+})

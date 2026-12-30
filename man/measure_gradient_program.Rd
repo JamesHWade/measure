@@ -30,7 +30,10 @@ measure_gradient_program(
   method_id = NULL,
   method_revision = "method-v1",
   allow_step = FALSE,
-  sum_tol = 1e-06
+  sum_tol = 1e-06,
+  conditioning_time = 0,
+  conditioning_composition = NULL,
+  conditioning_flow = NULL
 )
 
 \method{print}{measure_gradient_program}(x, ...)
@@ -69,7 +72,7 @@ and \code{flow_rate}. Names must be unique. The fields \code{knot_id}, \code{pha
 \item{temp_unit}{Single non-empty string declaring temperature units. Default
 \code{"C"}.}
 
-\item{pre_flush_time}{Non-negative finite pre-acquisition flush/conditioning
+\item{pre_flush_time}{Non-negative finite pre-acquisition flush
 duration (in \code{time_unit}). Default \code{0}.}
 
 \item{pre_flush_composition}{Optional named numeric solvent composition vector
@@ -116,6 +119,12 @@ Default \code{"method-v1"}.}
 \item{sum_tol}{Tolerance for checking solvent fraction row sums equal 1.
 Default \code{1e-6}.}
 
+\item{conditioning_time}{Duration of a separate conditioning phase between
+pre-flush and acquisition, in \code{time_unit}. Zero omits this phase.}
+
+\item{conditioning_composition, conditioning_flow}{Solvent fractions and
+flow during conditioning. Both default to the initial gradient state.}
+
 \item{x}{A \code{measure_gradient_program} object.}
 
 \item{...}{Additional arguments (unused).}
@@ -130,7 +139,8 @@ A \code{measure_gradient_program} S3 object with components:
 \itemize{
 \item \code{schedule}: Canonical tibble with \code{knot_id}, \code{time}, \code{duration},
 \code{flow_rate}, and solvent fraction columns.
-\item \code{overheads}: Tibble of \code{phase} (\code{"pre_flush"}, \code{"post_flush"},
+\item \code{overheads}: Tibble of \code{phase} (\code{"pre_flush"}, optional
+\code{"conditioning"}, \code{"post_flush"},
 \code{"equilibration"}), \code{duration}, \code{flow_rate}, and solvent fractions.
 \item \code{resources}: Named list of exact \code{analytical_runtime}, \code{overhead_time},
 \code{total_instrument_time}, \code{detector_delay}, \code{analytical_solvent},
@@ -148,7 +158,7 @@ program from either absolute-time knots (\code{time}) or segment durations
 multi-solvent programs without imposing monotonic composition rules.
 }
 \details{
-Analytical gradient runtime, pre/post flush and equilibration overheads,
+Analytical gradient runtime, pre/post flush, conditioning, equilibration,
 detector delay, total instrument occupancy time, and exact piecewise solvent
 consumption per solvent channel are computed and stored separately.
 Use \code{tidy(program, type = "solvent")} to audit each phase. Volumes use

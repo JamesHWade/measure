@@ -34,7 +34,7 @@
         unknown_time = 1))
     Condition
       Error in `measure_method_space()`:
-      ! `overheads` must be a list with unique names drawn from "pre_flush_time", "post_flush_time", "equilibration_time", and "detector_delay".
+      ! `overheads` must be a list with unique names drawn from "pre_flush_time", "conditioning_time", "post_flush_time", "equilibration_time", and "detector_delay".
 
 # method space rejects budgets below unavoidable requirements
 

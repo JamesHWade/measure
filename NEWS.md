@@ -1,5 +1,11 @@
 # measure 0.0.1.9004
 
+* `measure_method_domain()` describes the variables an optimizer can change.
+  `measure_method_candidate()` checks a suggestion and keeps the original
+  values with the resulting LC program. You can now budget conditioning
+  separately and specify compatible equipment with flow, temperature and
+  pressure limits in `measure_method_space()` (#92).
+
 * New `measure_read_andi_ms()` reads ASTM E2077 / AIA ANDI-MS classic NetCDF-3
   (`.cdf`) GC-MS and LC-MS runs directly in base R without external C or
   Bioconductor dependencies, preserving scan acquisition times in seconds,

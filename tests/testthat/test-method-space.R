@@ -250,3 +250,150 @@ test_that("unit mismatches do not create spurious numerical violations", {
     c("time_unit", "flow_unit", "volume_unit")
   )
 })
+
+test_that("a setup constrains the whole cycle including conditioning", {
+  equipment <- data.frame(
+    instrument_id = c("LC1", "LC2"),
+    column_id = c("C18", "C8"),
+    detector_id = c("UV", "MS"),
+    max_flow = c(0.8, 1),
+    max_temperature = c(35, 45),
+    max_pressure_bar = c(120, 250),
+    bar_per_flow = c(200, 250)
+  )
+  space <- measure_method_space(
+    list(A = 0:1, B = 0:1),
+    c(2, 2),
+    c(2, 2),
+    n_segments = 1,
+    flow_bounds = c(0.5, 1),
+    temperature_bounds = c(30, 45),
+    equipment = equipment,
+    overheads = list(conditioning_time = 1)
+  )
+  domain <- measure_method_domain(space, isocratic = TRUE)
+  point <- list(
+    instrument_id = "LC1",
+    column_id = "C18",
+    detector_id = "UV",
+    flow_rate = 0.6,
+    temperature = 35,
+    fraction_0_A = 0.2
+  )
+  plan <- measure_method_candidate(domain, point)
+  expect_identical(measure_method_feasibility(plan, space)$feasible, TRUE)
+  expect_equal(plan$resources$total_solvent_volume, 1.8)
+  point$column_id <- "C8"
+  mismatch <- expect_error(
+    measure_method_candidate(domain, point),
+    class = "measure_error_infeasible_method"
+  )
+  expect_identical(mismatch$violations$constraint, "equipment")
+  expect_identical(mismatch$violations$observed, "LC1/C8/UV")
+
+  reported <- measure_gradient_program(
+    data.frame(time = c(0, 2), flow_rate = c(0.5, 0.7), A = 0.2, B = 0.8),
+    instrument_id = "LC1",
+    column_id = "C18",
+    detector_id = "UV",
+    temperature = 40,
+    conditioning_time = 1,
+    conditioning_flow = 1,
+    post_flush_flow = 4
+  )
+  violations <- tidy(measure_method_feasibility(reported, space))
+  expect_setequal(
+    violations$constraint,
+    c(
+      "max_pressure_analysis",
+      "max_pressure_conditioning",
+      "max_flow_conditioning",
+      "max_temperature"
+    )
+  )
+  pressure <- violations[violations$unit == "bar", ]
+  expect_identical(pressure$observed, c("140", "200"))
+  expect_identical(pressure$limit, rep("<= 120", 2))
+})
+
+test_that("equipment declarations reject impossible and ambiguous choices", {
+  setup <- data.frame(
+    instrument_id = "LC1",
+    column_id = "C8",
+    detector_id = "UV"
+  )
+  make_space <- function(equipment, ...) {
+    measure_method_space(
+      list(A = 0:1, B = 0:1),
+      c(1, 3),
+      c(1, 3),
+      flow_bounds = c(0.5, 1),
+      equipment = equipment,
+      ...
+    )
+  }
+  expect_error(make_space(setup, columns = "C8"), "independent")
+  expect_error(make_space(rbind(setup, setup)), "unique")
+  expect_error(make_space(setup[0, ]), "at least one")
+  expect_error(
+    make_space(transform(setup, column_id = NA_character_)),
+    "column_id"
+  )
+  expect_error(make_space(transform(setup, max_flow = Inf)), "finite")
+  expect_error(make_space(transform(setup, max_flow = 0.4)), "0.5 mL/min")
+  expect_error(
+    make_space(transform(setup, max_temperature = 35)),
+    "temperature_bounds"
+  )
+  expect_error(
+    make_space(
+      transform(setup, max_temperature = 35),
+      temperature_bounds = c(40, 50)
+    ),
+    "40 C"
+  )
+  expect_error(
+    make_space(transform(setup, max_pressure_bar = 90)),
+    "bar_per_flow"
+  )
+  expect_error(
+    make_space(transform(setup, max_pressure_bar = 90, bar_per_flow = 200)),
+    "pressure limit"
+  )
+  expect_error(
+    make_space(
+      setup,
+      overheads = list(conditioning_time = 2),
+      max_instrument_time = 2
+    ),
+    "minimum required occupancy"
+  )
+})
+
+test_that("feasibility checks the stored recipe for the whole program", {
+  space <- measure_method_space(list(A = 0:1, B = 0:1), c(1, 5), c(1, 5))
+  plan <- measure_gradient_program(data.frame(time = c(0, 3), A = 0.4, B = 0.6))
+  edited <- plan
+  edited$schedule$A <- c(0.3, 0.5)
+  expect_error(measure_method_feasibility(edited, space), "sum to 1")
+  edited <- plan
+  edited$schedule$duration[[2]] <- 2
+  expect_error(
+    measure_method_feasibility(edited, space),
+    class = "measure_error_inconsistent_program"
+  )
+  edited <- plan
+  edited$resources$total_solvent_volume <- 0.1
+  expect_error(
+    measure_method_feasibility(edited, space),
+    class = "measure_error_inconsistent_program"
+  )
+  loose <- measure_gradient_program(
+    data.frame(time = c(0, 3), A = 0.4, B = 0.5),
+    sum_tol = 0.2
+  )
+  expect_identical(
+    tidy(measure_method_feasibility(loose, space))$constraint,
+    "solvent_sum"
+  )
+})

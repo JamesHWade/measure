@@ -46,7 +46,7 @@ A list with class \code{measure_method_design} containing:
 \item \code{summary}: Tibble summarizing each candidate's \code{method_id},
 \code{n_segments}, \code{analytical_runtime}, \code{total_instrument_time},
 \code{total_solvent_volume}, \code{flow_rate}, declared units, \code{temperature},
-\code{column_id},
+\code{column_id}, \code{detector_id}, \code{instrument_id},
 \code{is_isocratic}, and \code{feasible}.
 \item \code{space}: The \code{measure_method_space} used for sampling.
 \item \code{provenance}: Named list recording \code{strategy}, \code{seed}, \code{rng_kind},
@@ -58,7 +58,8 @@ A list with class \code{measure_method_design} containing:
 Generates \code{n} distinct, feasibility-verified \code{\link[=measure_gradient_program]{measure_gradient_program()}}
 candidates from a \code{\link[=measure_method_space]{measure_method_space()}} using either \code{"random_gradient"}
 or \code{"isocratic_scouting"} initialization, retaining seed and RNG provenance.
-Sampling uses constant flow throughout the cycle. Occupancy and solvent
+Sampling uses constant flow throughout the cycle. When the space lists
+compatible setups, each draw uses one row and its limits. Occupancy and solvent
 limits narrow the runtime and flow draws before the full feasibility
 check. The resulting draws need not be uniform over the space.
 }

@@ -23,6 +23,8 @@ library(ggplot2)
 Allow four to eight minutes for analysis. A one-minute wash and a minute
 of equilibration leave at most eight minutes for the gradient. The detector
 delay is a timing offset and consumes no additional solvent.
+If the column needs conditioning before acquisition, include
+`conditioning_time` in the overheads. It counts toward both budgets.
 
 ```{r budget}
 space <- measure_method_space(
@@ -41,6 +43,54 @@ space <- measure_method_space(
   space_revision = "scout-01"
 )
 ```
+
+## Check an optimizer suggestion
+
+Try three two-minute segments. The optimizer chooses the duration of each
+segment, the fraction of A at each knot and the flow rate. Measure fills
+in B so the fractions sum to one. These settings control the LC method.
+The reaction and sample formulation stay the same across injections.
+
+```{r candidate}
+domain <- measure_method_domain(space, n_segments = 3, backend = "continuous")
+suggestion <- list(
+  duration_1 = 2, duration_2 = 2, duration_3 = 2,
+  fraction_0_A = 0.8, fraction_1_A = 0.3,
+  fraction_2_A = 0.3, fraction_3_A = 0.8,
+  flow_rate = 0.75
+)
+candidate <- measure_method_candidate(domain, suggestion)
+tidy(candidate, "resources")
+stopifnot(identical(candidate$metadata$optimizer$parameters, suggestion))
+```
+
+Follow solvent B through the ramp, hold and return. The last point marks
+the end of acquisition. The wash and equilibration add two more minutes.
+
+```{r suggested-gradient, echo=FALSE, fig.width=7, fig.height=3.3, fig.alt="In a simulated gradient, solvent B rises from 20% to 70% over two minutes, holds until minute four, then returns to 20% by minute six."}
+autoplot(candidate) +
+  labs(title = "Simulated LC gradient", subtitle = NULL) +
+  scale_colour_manual(values = c(A = "#006A78", B = "#AA4619"))
+```
+
+At 0.75 mL/min the eight-minute cycle uses exactly 6 mL. Raising the flow
+to 0.8 mL/min stays within its own bounds but takes the cycle to 6.4 mL.
+Return the violation to the optimizer so it can request another point.
+
+```{r rejected-suggestion}
+suggestion$flow_rate <- 0.8
+violations <- tryCatch(
+  measure_method_candidate(domain, suggestion),
+  measure_error_infeasible_method = function(error) error$violations
+)
+stopifnot(identical(violations$constraint, "max_solvent_volume"))
+violations
+```
+
+For a choice of instruments, supply `equipment` to `measure_method_space()`
+with one row per compatible instrument, column and detector combination.
+Use `backend = "mixed"` when the optimizer can choose between them.
+The program still needs an instrument-specific adapter before a physical run.
 
 ## Continue a saved design
 
