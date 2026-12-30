@@ -5,7 +5,7 @@
 #' (`duration`), supporting general increasing, decreasing, hold, or
 #' multi-solvent programs without imposing monotonic composition rules.
 #'
-#' Analytical gradient runtime, pre/post flush and equilibration overheads,
+#' Analytical gradient runtime, pre/post flush, conditioning, equilibration,
 #' detector delay, total instrument occupancy time, and exact piecewise solvent
 #' consumption per solvent channel are computed and stored separately.
 #' Use `tidy(program, type = "solvent")` to audit each phase. Volumes use
@@ -34,12 +34,16 @@
 #' @param temperature Optional finite scalar column temperature.
 #' @param temp_unit Single non-empty string declaring temperature units. Default
 #'   `"C"`.
-#' @param pre_flush_time Non-negative finite pre-acquisition flush/conditioning
+#' @param pre_flush_time Non-negative finite pre-acquisition flush
 #'   duration (in `time_unit`). Default `0`.
 #' @param pre_flush_composition Optional named numeric solvent composition vector
 #'   for pre-flush (defaults to initial gradient composition).
 #' @param pre_flush_flow Optional positive flow rate for pre-flush (defaults to
 #'   initial gradient flow rate).
+#' @param conditioning_time Duration of a separate conditioning phase between
+#'   pre-flush and acquisition, in `time_unit`. Zero omits this phase.
+#' @param conditioning_composition,conditioning_flow Solvent fractions and
+#'   flow during conditioning. Both default to the initial gradient state.
 #' @param post_flush_time Non-negative finite post-acquisition flush duration.
 #'   Default `0`.
 #' @param post_flush_composition Optional named numeric solvent composition
@@ -68,7 +72,8 @@
 #' @return A `measure_gradient_program` S3 object with components:
 #'   - `schedule`: Canonical tibble with `knot_id`, `time`, `duration`,
 #'     `flow_rate`, and solvent fraction columns.
-#'   - `overheads`: Tibble of `phase` (`"pre_flush"`, `"post_flush"`,
+#'   - `overheads`: Tibble of `phase` (`"pre_flush"`, optional
+#'     `"conditioning"`, `"post_flush"`,
 #'     `"equilibration"`), `duration`, `flow_rate`, and solvent fractions.
 #'   - `resources`: Named list of exact `analytical_runtime`, `overhead_time`,
 #'     `total_instrument_time`, `detector_delay`, `analytical_solvent`,
@@ -121,7 +126,10 @@ measure_gradient_program <- function(
   method_id = NULL,
   method_revision = "method-v1",
   allow_step = FALSE,
-  sum_tol = 1e-6
+  sum_tol = 1e-6,
+  conditioning_time = 0,
+  conditioning_composition = NULL,
+  conditioning_flow = NULL
 ) {
   rlang::check_data_frame(program)
   if (anyDuplicated(names(program))) {
@@ -163,6 +171,11 @@ measure_gradient_program <- function(
   )
   rlang::check_number_decimal(
     pre_flush_time,
+    min = 0,
+    allow_infinite = FALSE
+  )
+  rlang::check_number_decimal(
+    conditioning_time,
     min = 0,
     allow_infinite = FALSE
   )
@@ -318,7 +331,7 @@ measure_gradient_program <- function(
     sched[[nm]] <- solv_mat[, nm]
   }
 
-  # Resolve overhead phases (pre_flush, post_flush, equilibration)
+  # Each overhead holds its own flow and composition constant.
   init_comp <- stats::setNames(as.numeric(solv_mat[1L, ]), solvent_cols)
   final_comp <- stats::setNames(
     as.numeric(solv_mat[nrow(solv_mat), ]),
@@ -331,6 +344,13 @@ measure_gradient_program <- function(
     solvent_cols = solvent_cols,
     sum_tol = sum_tol,
     arg_name = "pre_flush_composition"
+  )
+  cond_comp <- .validate_overhead_composition(
+    conditioning_composition,
+    default = init_comp,
+    solvent_cols = solvent_cols,
+    sum_tol = sum_tol,
+    arg_name = "conditioning_composition"
   )
   post_comp <- .validate_overhead_composition(
     post_flush_composition,
@@ -352,6 +372,11 @@ measure_gradient_program <- function(
     flows[[1L]],
     "pre_flush_flow"
   )
+  cond_flow <- .validate_overhead_flow(
+    conditioning_flow,
+    flows[[1L]],
+    "conditioning_flow"
+  )
   post_flow <- .validate_overhead_flow(
     post_flush_flow,
     flows[[length(flows)]],
@@ -364,16 +389,26 @@ measure_gradient_program <- function(
   )
 
   overheads_tbl <- tibble::tibble(
-    phase = c("pre_flush", "post_flush", "equilibration"),
+    phase = c("pre_flush", "conditioning", "post_flush", "equilibration"),
     duration = c(
       as.numeric(pre_flush_time),
+      as.numeric(conditioning_time),
       as.numeric(post_flush_time),
       as.numeric(equilibration_time)
     ),
-    flow_rate = c(pre_flow, post_flow, eq_flow)
+    flow_rate = c(pre_flow, cond_flow, post_flow, eq_flow)
   )
   for (nm in solvent_cols) {
-    overheads_tbl[[nm]] <- c(pre_comp[[nm]], post_comp[[nm]], eq_comp[[nm]])
+    overheads_tbl[[nm]] <- c(
+      pre_comp[[nm]],
+      cond_comp[[nm]],
+      post_comp[[nm]],
+      eq_comp[[nm]]
+    )
+  }
+  # Seeded designs compare the complete program on replay.
+  if (conditioning_time == 0) {
+    overheads_tbl <- overheads_tbl[-2L, ]
   }
 
   # Reconcile time_unit with flow_unit time denominator before integrating solvent use
@@ -694,7 +729,11 @@ autoplot.measure_gradient_program <- function(object, ...) {
   overhead <- .overhead_volumes(x$overheads, m$solvent_cols, units$scale)
   volumes <- rbind(overhead, x$resources$analytical_solvent)
   rownames(volumes) <- c(x$overheads$phase, "analysis")
-  phases <- c("pre_flush", "analysis", "post_flush", "equilibration")
+  phases <- append(
+    x$overheads$phase,
+    "analysis",
+    after = match("post_flush", x$overheads$phase) - 1L
+  )
   durations <- c(x$overheads$duration, x$resources$analytical_runtime)
   tibble::tibble(
     phase = rep(phases, each = ncol(volumes)),
@@ -815,4 +854,66 @@ autoplot.measure_gradient_program <- function(object, ...) {
     "Cannot reconcile {.arg time_unit} ({.val {time_unit}}) with {.arg flow_unit} ({.val {flow_unit}}).",
     call = call
   )
+}
+
+# Programs are editable lists. Reconstruct from the declared representation
+# before trusting the second time axis, integrated volumes or cached slope.
+.check_method_program <- function(program) {
+  m <- program$metadata
+  overheads <- program$overheads
+  fields <- c(
+    "solvent_cols",
+    "time_unit",
+    "flow_unit",
+    "temperature",
+    "temp_unit",
+    "column_id",
+    "detector_id",
+    "instrument_id",
+    "method_id",
+    "method_revision",
+    "allow_step",
+    "sum_tol"
+  )
+  if (
+    !is.list(m) ||
+      !all(fields %in% names(m)) ||
+      !is.data.frame(overheads) ||
+      !all(
+        overheads$phase %in%
+          c("pre_flush", "conditioning", "post_flush", "equilibration")
+      ) ||
+      anyDuplicated(overheads$phase)
+  ) {
+    cli::cli_abort("Rebuild the program with {.fn measure_gradient_program}.")
+  }
+  args <- m[fields]
+  args$program <- switch(
+    rlang::arg_match0(m$representation, c("time", "duration")),
+    time = as_gradient_times(program),
+    duration = as_gradient_durations(program)
+  )
+  args$detector_delay <- program$resources$detector_delay
+  for (i in seq_len(nrow(overheads))) {
+    phase <- overheads$phase[[i]]
+    args[[paste0(phase, "_time")]] <- overheads$duration[[i]]
+    args[[paste0(phase, "_flow")]] <- overheads$flow_rate[[i]]
+    args[[paste0(phase, "_composition")]] <- unlist(overheads[
+      i,
+      m$solvent_cols
+    ])
+  }
+  rebuilt <- rlang::exec("measure_gradient_program", !!!args)
+  if (
+    !identical(rebuilt$schedule, program$schedule) ||
+      !identical(rebuilt$overheads, overheads) ||
+      !identical(rebuilt$resources, program$resources) ||
+      !identical(rebuilt$metadata$volume_unit, .gradient_volume_unit(program))
+  ) {
+    cli::cli_abort(
+      "Inconsistent schedule or resource totals. Rebuild the program with {.fn measure_gradient_program}.",
+      class = "measure_error_inconsistent_program"
+    )
+  }
+  invisible(program)
 }

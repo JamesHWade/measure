@@ -3,7 +3,8 @@
 #' Generates `n` distinct, feasibility-verified [measure_gradient_program()]
 #' candidates from a [measure_method_space()] using either `"random_gradient"`
 #' or `"isocratic_scouting"` initialization, retaining seed and RNG provenance.
-#' Sampling uses constant flow throughout the cycle. Occupancy and solvent
+#' Sampling uses constant flow throughout the cycle. When the space lists
+#' compatible setups, each draw uses one row and its limits. Occupancy and solvent
 #' limits narrow the runtime and flow draws before the full feasibility
 #' check. The resulting draws need not be uniform over the space.
 #'
@@ -22,7 +23,7 @@
 #'   - `summary`: Tibble summarizing each candidate's `method_id`,
 #'     `n_segments`, `analytical_runtime`, `total_instrument_time`,
 #'     `total_solvent_volume`, `flow_rate`, declared units, `temperature`,
-#'     `column_id`,
+#'     `column_id`, `detector_id`, `instrument_id`,
 #'     `is_isocratic`, and `feasible`.
 #'   - `space`: The `measure_method_space` used for sampling.
 #'   - `provenance`: Named list recording `strategy`, `seed`, `rng_kind`,
@@ -62,17 +63,10 @@ measure_method_sample <- function(
     solv_names <- names(space$solvent_bounds)
     # The sampler uses one flow for all phases. At the minimum flow,
     # the solvent budget gives an upper bound on total occupied time.
-    timing <- space$overheads
-    overhead <- timing$pre_flush_time +
-      timing$post_flush_time +
-      timing$equilibration_time
+    overhead <- .method_overhead(space$overheads)
     scale <- .resolve_time_to_flow_scale(space$time_unit, space$flow_unit)$scale
     volume <- space$max_solvent_volume %||% Inf
-    max_runtime <- min(
-      space$runtime_bounds[[2L]],
-      (space$max_instrument_time %||% Inf) - overhead,
-      volume / (scale * space$flow_bounds[[1L]]) - overhead
-    )
+    max_runtime <- .method_max_runtime(space)
     valid_k <- seq.int(space$n_segments[[1L]], space$n_segments[[2L]])
     valid_k <- valid_k[
       valid_k * space$segment_duration_bounds[[1L]] <= max_runtime + 1e-12 &
@@ -142,8 +136,12 @@ measure_method_sample <- function(
         }
       }
 
+      setup <- NULL
+      if (!is.null(space$equipment)) {
+        setup <- space$equipment[sample.int(nrow(space$equipment), 1L), ]
+      }
       max_flow <- min(
-        space$flow_bounds[[2L]],
+        .method_flow_limit(space, setup),
         volume / ((target_rt + overhead) * scale)
       )
       fl <- if (space$flow_bounds[[1L]] >= max_flow) {
@@ -152,13 +150,14 @@ measure_method_sample <- function(
         stats::runif(1L, space$flow_bounds[[1L]], max_flow)
       }
       temp <- if (!is.null(space$temperature_bounds)) {
-        if (space$temperature_bounds[[1L]] == space$temperature_bounds[[2L]]) {
+        hi_temp <- min(space$temperature_bounds[[2L]], setup$max_temperature)
+        if (space$temperature_bounds[[1L]] == hi_temp) {
           space$temperature_bounds[[1L]]
         } else {
           stats::runif(
             1L,
             space$temperature_bounds[[1L]],
-            space$temperature_bounds[[2L]]
+            hi_temp
           )
         }
       } else {
@@ -181,21 +180,14 @@ measure_method_sample <- function(
         prog_df[[nm]] <- comp_mat[, nm]
       }
 
-      cand <- measure_gradient_program(
+      cand <- .method_from_space(
+        space,
         program = prog_df,
         flow_rate = fl,
-        solvent_cols = solv_names,
-        time_unit = space$time_unit,
-        flow_unit = space$flow_unit,
         temperature = temp,
-        temp_unit = space$temp_unit,
-        pre_flush_time = space$overheads$pre_flush_time,
-        post_flush_time = space$overheads$post_flush_time,
-        equilibration_time = space$overheads$equilibration_time,
-        detector_delay = space$overheads$detector_delay,
-        column_id = col_id,
-        detector_id = det_id,
-        instrument_id = inst_id,
+        column_id = setup$column_id %||% col_id,
+        detector_id = setup$detector_id %||% det_id,
+        instrument_id = setup$instrument_id %||% inst_id,
         method_id = sprintf("%s-%03d", method_id_prefix, n_found + 1L),
         method_revision = paste0(space$space_revision, "-init")
       )
@@ -252,6 +244,8 @@ measure_method_sample <- function(
       flow_rate = p$schedule$flow_rate[[1L]],
       temperature = p$metadata$temperature %||% NA_real_,
       column_id = p$metadata$column_id %||% NA_character_,
+      detector_id = p$metadata$detector_id %||% NA_character_,
+      instrument_id = p$metadata$instrument_id %||% NA_character_,
       is_isocratic = p$resources$is_isocratic,
       feasible = TRUE
     )
@@ -508,4 +502,19 @@ tidy.measure_method_design <- function(x, ...) {
   out[[k]] <- max(los[[k]], min(his[[k]], rem))
   names(out) <- names(solvent_bounds)
   out
+}
+
+.method_from_space <- function(space, ...) {
+  measure_gradient_program(
+    ...,
+    solvent_cols = names(space$solvent_bounds),
+    time_unit = space$time_unit,
+    flow_unit = space$flow_unit,
+    temp_unit = space$temp_unit,
+    pre_flush_time = space$overheads$pre_flush_time,
+    conditioning_time = space$overheads$conditioning_time %||% 0,
+    post_flush_time = space$overheads$post_flush_time,
+    equilibration_time = space$overheads$equilibration_time,
+    detector_delay = space$overheads$detector_delay
+  )
 }

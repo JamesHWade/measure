@@ -27,9 +27,23 @@
 #' @param columns Optional character vector of allowed `column_id` values.
 #' @param detectors Optional character vector of allowed `detector_id` values.
 #' @param instruments Optional character vector of allowed `instrument_id` values.
+#' @param equipment Optional data frame of compatible setups. Supply this in
+#'   place of `columns`, `detectors` and `instruments` when choices depend on
+#'   one another. Each row gives a unique combination of character
+#'   `instrument_id`, `column_id` and `detector_id`. Optional numeric columns
+#'   `max_flow` and `max_temperature` limit each setup in `flow_unit` and
+#'   `temp_unit`. Temperature limits require `temperature_bounds`.
+#'
+#'   For a pressure screen, supply both `max_pressure_bar` and `bar_per_flow`.
+#'   The latter is a caller-supplied upper bound on pressure in bar per unit
+#'   of flow over the entire declared range of solvents and temperatures.
+#'   The screen multiplies this bound by the highest flow in each active
+#'   phase. Use it only if you have established such a bound for that setup.
+#'   It cannot verify actual pressure or qualify hardware.
 #' @param overheads Named list of default overhead timings
-#'   (`pre_flush_time`, `post_flush_time`, `equilibration_time`,
-#'   `detector_delay`) applied when sampling candidates.
+#'   (`pre_flush_time`, `conditioning_time`, `post_flush_time`,
+#'   `equilibration_time`, `detector_delay`) applied to sampled and suggested
+#'   candidates. Reported programs can have different overheads.
 #' @param time_unit Time unit declaration. Default `"min"`.
 #' @param flow_unit Flow-rate unit declaration. Default `"mL/min"`.
 #' @param temp_unit Temperature unit declaration. Default `"C"`.
@@ -43,7 +57,7 @@
 #' @return A `measure_method_space` S3 object.
 #'
 #' @seealso [measure_gradient_program()], [measure_method_feasibility()],
-#'   [measure_method_sample()]
+#'   [measure_method_sample()], [measure_method_domain()]
 #'
 #' @examples
 #' space <- measure_method_space(
@@ -79,7 +93,8 @@ measure_method_space <- function(
   temp_unit = "C",
   space_revision = "space-v1",
   max_instrument_time = NULL,
-  max_solvent_volume = NULL
+  max_solvent_volume = NULL,
+  equipment = NULL
 ) {
   if (!is.list(solvent_bounds) || length(solvent_bounds) < 2L) {
     cli::cli_abort(
@@ -203,6 +218,7 @@ measure_method_space <- function(
 
   overhead_names <- c(
     "pre_flush_time",
+    "conditioning_time",
     "post_flush_time",
     "equilibration_time",
     "detector_delay"
@@ -220,7 +236,7 @@ measure_method_space <- function(
 
   overheads_norm <- list()
   for (nm in overhead_names) {
-    value <- overheads[[nm]] %||% 0
+    value <- if (nm %in% names(overheads)) overheads[[nm]] else 0
     if (
       !is.numeric(value) ||
         length(value) != 1L ||
@@ -255,13 +271,7 @@ measure_method_space <- function(
 
   # Sampling uses the declared phase durations and excludes detector delay.
   min_instrument_time <- min_analytical_runtime +
-    sum(
-      unlist(overheads_norm[c(
-        "pre_flush_time",
-        "post_flush_time",
-        "equilibration_time"
-      )])
-    )
+    .method_overhead(overheads_norm)
   if (
     !is.null(max_instrument_time) &&
       max_instrument_time < min_instrument_time - 1e-12
@@ -281,6 +291,21 @@ measure_method_space <- function(
     )
   }
 
+  if (!is.null(equipment)) {
+    if (!is.null(columns) || !is.null(detectors) || !is.null(instruments)) {
+      cli::cli_abort(
+        "Supply either {.arg equipment} or independent equipment choices."
+      )
+    }
+    equipment <- .check_method_equipment(
+      equipment,
+      fl_b,
+      temp_b,
+      flow_unit,
+      temp_unit
+    )
+  }
+
   structure(
     list(
       solvent_bounds = clean_solv,
@@ -293,6 +318,7 @@ measure_method_space <- function(
       columns = check_cat(columns, "columns"),
       detectors = check_cat(detectors, "detectors"),
       instruments = check_cat(instruments, "instruments"),
+      equipment = equipment,
       overheads = overheads_norm,
       time_unit = time_unit,
       flow_unit = flow_unit,
@@ -401,9 +427,11 @@ print.measure_method_space <- function(x, ...) {
 #' Checks units, solvent channels, segment count and durations, total analytical
 #' runtime, solvent fraction bounds, flow rate, optional temperature and
 #' gradient-slope limits, total instrument-time and solvent-volume ceilings,
-#' and categorical column/detector/instrument compatibility. Flow and solvent
-#' bounds are checked separately for every active overhead phase. Returns every
+#' and categorical column/detector/instrument compatibility. Each active
+#' overhead phase has its own flow, pressure and solvent checks. Returns every
 #' violated constraint with units and bounds without mutating the program.
+#' Rebuild an edited program with [measure_gradient_program()] first.
+#' Inconsistent schedules and stale resource totals raise an error.
 #'
 #' @param program A `measure_gradient_program` object.
 #' @param space A `measure_method_space` object.
@@ -427,6 +455,7 @@ measure_method_feasibility <- function(program, space, tol = 1e-9) {
       "{.arg space} must be a {.cls measure_method_space} object."
     )
   }
+  .check_method_program(program)
   rlang::check_number_decimal(
     tol,
     min = 0,
@@ -610,6 +639,29 @@ measure_method_feasibility <- function(program, space, tol = 1e-9) {
     }
   }
 
+  setup <- NULL
+  if (!is.null(space$equipment)) {
+    ids <- c("instrument_id", "column_id", "detector_id")
+    matches <- rep(TRUE, nrow(space$equipment))
+    for (id in ids) {
+      matches <- matches & space$equipment[[id]] %in% m[[id]]
+    }
+    if (!any(matches)) {
+      record_v(
+        "equipment",
+        paste(
+          vapply(ids, \(id) m[[id]] %||% "NA", character(1)),
+          collapse = "/"
+        ),
+        "listed setup",
+        "categorical",
+        "Choose a listed combination of instrument, column and detector."
+      )
+    } else {
+      setup <- space$equipment[matches, ]
+    }
+  }
+
   # Check each active phase independently so a failed wash is identifiable.
   common_solvs <- intersect(m$solvent_cols, space_solvs)
   check_phase <- function(data, phase) {
@@ -621,7 +673,28 @@ measure_method_feasibility <- function(program, space, tol = 1e-9) {
         m$flow_unit,
         phase
       )
+      check_ceiling(
+        paste0("max_flow_", phase),
+        max(data$flow_rate),
+        setup$max_flow,
+        m$flow_unit
+      )
+      if (!is.null(setup$max_pressure_bar)) {
+        check_ceiling(
+          paste0("max_pressure_", phase),
+          max(data$flow_rate) * setup$bar_per_flow,
+          setup$max_pressure_bar,
+          "bar"
+        )
+      }
     }
+    check_range(
+      "solvent_sum",
+      rowSums(data[m$solvent_cols]),
+      c(1, 1),
+      "fraction",
+      phase
+    )
     for (nm in common_solvs) {
       check_range(
         paste0("solvent_", nm),
@@ -639,6 +712,14 @@ measure_method_feasibility <- function(program, space, tol = 1e-9) {
   }
 
   # Temperature bounds
+  if (!is.null(m$temperature) && identical(m$temp_unit, space$temp_unit)) {
+    check_ceiling(
+      "max_temperature",
+      m$temperature,
+      setup$max_temperature,
+      m$temp_unit
+    )
+  }
   if (!is.null(space$temperature_bounds)) {
     if (is.null(m$temperature)) {
       record_v(
@@ -791,4 +872,115 @@ tidy.measure_method_feasibility <- function(x, ...) {
     )
   }
   as.numeric(x)
+}
+
+.method_overhead <- function(timing) {
+  timing$pre_flush_time +
+    (timing$conditioning_time %||% 0) +
+    timing$post_flush_time +
+    timing$equilibration_time
+}
+
+.method_flow_limit <- function(space, setup) {
+  pmin(
+    space$flow_bounds[[2L]],
+    setup$max_flow %||% Inf,
+    (setup$max_pressure_bar %||% Inf) / (setup$bar_per_flow %||% 1)
+  )
+}
+
+.method_max_runtime <- function(space) {
+  overhead <- .method_overhead(space$overheads)
+  scale <- .resolve_time_to_flow_scale(space$time_unit, space$flow_unit)$scale
+  min(
+    space$runtime_bounds[[2L]],
+    (space$max_instrument_time %||% Inf) - overhead,
+    (space$max_solvent_volume %||% Inf) /
+      (scale * space$flow_bounds[[1L]]) -
+      overhead
+  )
+}
+
+.check_method_equipment <- function(
+  equipment,
+  flow,
+  temp,
+  flow_unit,
+  temp_unit
+) {
+  rlang::check_data_frame(equipment)
+  ids <- c("instrument_id", "column_id", "detector_id")
+  pressure <- c("max_pressure_bar", "bar_per_flow")
+  limits <- c("max_flow", "max_temperature", pressure)
+  fields <- names(equipment)
+  if (
+    !nrow(equipment) ||
+      anyDuplicated(fields) ||
+      !all(ids %in% fields) ||
+      !all(fields %in% c(ids, limits))
+  ) {
+    cli::cli_abort(
+      "Supply at least one {.arg equipment} row with {.field {ids}} and optional limits {.field {limits}}."
+    )
+  }
+  equipment <- as.data.frame(equipment)
+  for (id in ids) {
+    x <- equipment[[id]]
+    if (
+      !is.character(x) ||
+        !is.null(dim(x)) ||
+        anyNA(x) ||
+        !all(nzchar(trimws(x)))
+    ) {
+      cli::cli_abort("Equipment {.field {id}} must contain non-empty strings.")
+    }
+  }
+  if (anyDuplicated(equipment[ids])) {
+    cli::cli_abort(
+      "Each instrument, column and detector combination must be unique."
+    )
+  }
+  for (field in intersect(limits, fields)) {
+    x <- equipment[[field]]
+    if (
+      !is.numeric(x) ||
+        !is.null(dim(x)) ||
+        !all(is.finite(x)) ||
+        (field != "max_temperature" && any(x <= 0))
+    ) {
+      cli::cli_abort(
+        "Supply finite numeric limits for {.field {field}}. Flow and pressure limits must be positive."
+      )
+    }
+  }
+  if (sum(pressure %in% fields) == 1L) {
+    cli::cli_abort(
+      "Supply both {.field max_pressure_bar} and {.field bar_per_flow}."
+    )
+  }
+  if (!is.null(equipment$max_temperature)) {
+    if (is.null(temp)) {
+      cli::cli_abort(
+        "Supply {.arg temperature_bounds} for temperature-limited equipment."
+      )
+    }
+    if (any(equipment$max_temperature < temp[[1L]])) {
+      cli::cli_abort(
+        "An equipment temperature limit is below the minimum {temp[[1L]]} {temp_unit}."
+      )
+    }
+  }
+  if (any(equipment$max_flow < flow[[1L]])) {
+    cli::cli_abort(
+      "An equipment flow limit is below the minimum {flow[[1L]]} {flow_unit}."
+    )
+  }
+  if (
+    any(equipment$max_pressure_bar < flow[[1L]] * equipment$bar_per_flow - 1e-9)
+  ) {
+    cli::cli_abort(
+      "An equipment pressure limit (bar) excludes the minimum flow of {flow[[1L]]} {flow_unit}."
+    )
+  }
+  equipment
 }
