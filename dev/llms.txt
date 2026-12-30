@@ -849,6 +849,9 @@ objectives
   [`tidy(`*`<measure_method_feasibility>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.md)
   : Evaluate feasibility of a gradient program against a method search
   space
+- [`measure_method_domain()`](https://jameshwade.github.io/measure/dev/reference/measure_method_domain.md)
+  [`measure_method_candidate()`](https://jameshwade.github.io/measure/dev/reference/measure_method_domain.md)
+  : Map optimizer suggestions to feasible chromatography programs
 - [`measure_method_sample()`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md)
   [`print(`*`<measure_method_design>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md)
   [`tidy(`*`<measure_method_design>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md)

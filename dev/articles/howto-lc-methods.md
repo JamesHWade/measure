@@ -16,7 +16,9 @@ library(ggplot2)
 
 Allow four to eight minutes for analysis. A one-minute wash and a minute
 of equilibration leave at most eight minutes for the gradient. The
-detector delay is a timing offset and consumes no additional solvent.
+detector delay is a timing offset and consumes no additional solvent. If
+the column needs conditioning before acquisition, include
+`conditioning_time` in the overheads. It counts toward both budgets.
 
 ``` r
 
@@ -37,6 +39,74 @@ space <- measure_method_space(
 )
 ```
 
+## Check an optimizer suggestion
+
+Try three two-minute segments. The optimizer chooses the duration of
+each segment, the fraction of A at each knot and the flow rate. Measure
+fills in B so the fractions sum to one. These settings control the LC
+method. The reaction and sample formulation stay the same across
+injections.
+
+``` r
+
+domain <- measure_method_domain(space, n_segments = 3, backend = "continuous")
+suggestion <- list(
+  duration_1 = 2, duration_2 = 2, duration_3 = 2,
+  fraction_0_A = 0.8, fraction_1_A = 0.3,
+  fraction_2_A = 0.3, fraction_3_A = 0.8,
+  flow_rate = 0.75
+)
+candidate <- measure_method_candidate(domain, suggestion)
+tidy(candidate, "resources")
+```
+
+    ## # A tibble: 1 × 10
+    ##   analytical_runtime overhead_time total_instrument_time detector_delay
+    ##                <dbl>         <dbl>                 <dbl>          <dbl>
+    ## 1                  6             2                     8            0.1
+    ## # ℹ 6 more variables: total_solvent_volume <dbl>, max_gradient_slope <dbl>,
+    ## #   is_isocratic <lgl>, time_unit <chr>, flow_unit <chr>, volume_unit <chr>
+
+``` r
+
+stopifnot(identical(candidate$metadata$optimizer$parameters, suggestion))
+```
+
+Follow solvent B through the ramp, hold and return. The last point marks
+the end of acquisition. The wash and equilibration add two more minutes.
+
+![In a simulated gradient, solvent B rises from 20% to 70% over two
+minutes, holds until minute four, then returns to 20% by minute
+six.](howto-lc-methods_files/figure-html/suggested-gradient-1.png)
+
+At 0.75 mL/min the eight-minute cycle uses exactly 6 mL. Raising the
+flow to 0.8 mL/min stays within its own bounds but takes the cycle to
+6.4 mL. Return the violation to the optimizer so it can request another
+point.
+
+``` r
+
+suggestion$flow_rate <- 0.8
+violations <- tryCatch(
+  measure_method_candidate(domain, suggestion),
+  measure_error_infeasible_method = function(error) error$violations
+)
+stopifnot(identical(violations$constraint, "max_solvent_volume"))
+violations
+```
+
+    ## # A tibble: 1 × 5
+    ##   constraint         observed limit unit  message                               
+    ##   <chr>              <chr>    <chr> <chr> <chr>                                 
+    ## 1 max_solvent_volume 6.4      <= 6  mL    max_solvent_volume exceeded (6.4 mL, …
+
+For a choice of instruments, supply `equipment` to
+[`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
+with one row per compatible instrument, column and detector combination.
+Use `backend = "mixed"` when the optimizer can choose between them. The
+program still needs an instrument-specific adapter before a physical
+run.
+
 ## Continue a saved design
 
 Start with two methods, save the design, then add a third. Save the
@@ -54,15 +124,16 @@ stopifnot(identical(design$programs, measure_method_sample(space, 3, seed = 92)$
 tidy(design)
 ```
 
-    ## # A tibble: 3 × 14
+    ## # A tibble: 3 × 16
     ##   method_id n_segments analytical_runtime overhead_time total_instrument_time
     ##   <chr>          <int>              <dbl>         <dbl>                 <dbl>
     ## 1 M-001              2               6.57             2                  8.57
     ## 2 M-002              3               4.16             2                  6.16
     ## 3 M-003              2               4.82             2                  6.82
-    ## # ℹ 9 more variables: total_solvent_volume <dbl>, time_unit <chr>,
+    ## # ℹ 11 more variables: total_solvent_volume <dbl>, time_unit <chr>,
     ## #   volume_unit <chr>, flow_unit <chr>, flow_rate <dbl>, temperature <dbl>,
-    ## #   column_id <chr>, is_isocratic <lgl>, feasible <lgl>
+    ## #   column_id <chr>, detector_id <chr>, instrument_id <chr>,
+    ## #   is_isocratic <lgl>, feasible <lgl>
 
 ## Review a longer wash
 

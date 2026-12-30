@@ -6,9 +6,10 @@ candidates from a
 [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
 using either `"random_gradient"` or `"isocratic_scouting"`
 initialization, retaining seed and RNG provenance. Sampling uses
-constant flow throughout the cycle. Occupancy and solvent limits narrow
-the runtime and flow draws before the full feasibility check. The
-resulting draws need not be uniform over the space.
+constant flow throughout the cycle. When the space lists compatible
+setups, each draw uses one row and its limits. Occupancy and solvent
+limits narrow the runtime and flow draws before the full feasibility
+check. The resulting draws need not be uniform over the space.
 
 ## Usage
 
@@ -74,7 +75,8 @@ A list with class `measure_method_design` containing:
 - `summary`: Tibble summarizing each candidate's `method_id`,
   `n_segments`, `analytical_runtime`, `total_instrument_time`,
   `total_solvent_volume`, `flow_rate`, declared units, `temperature`,
-  `column_id`, `is_isocratic`, and `feasible`.
+  `column_id`, `detector_id`, `instrument_id`, `is_isocratic`, and
+  `feasible`.
 
 - `space`: The `measure_method_space` used for sampling.
 

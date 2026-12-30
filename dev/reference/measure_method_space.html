@@ -112,7 +112,8 @@ segment duration exceeding maximum runtime) are rejected upfront.</p>
 <span>  temp_unit <span class="op">=</span> <span class="st">"C"</span>,</span>
 <span>  space_revision <span class="op">=</span> <span class="st">"space-v1"</span>,</span>
 <span>  max_instrument_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  max_solvent_volume <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  max_solvent_volume <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  equipment <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'measure_method_space'</span></span>
@@ -172,8 +173,9 @@ column temperature (in <code>temp_unit</code>).</p></dd>
 
 <dt id="arg-overheads">overheads<a class="anchor" aria-label="anchor" href="#arg-overheads"></a></dt>
 <dd><p>Named list of default overhead timings
-(<code>pre_flush_time</code>, <code>post_flush_time</code>, <code>equilibration_time</code>,
-<code>detector_delay</code>) applied when sampling candidates.</p></dd>
+(<code>pre_flush_time</code>, <code>conditioning_time</code>, <code>post_flush_time</code>,
+<code>equilibration_time</code>, <code>detector_delay</code>) applied to sampled and suggested
+candidates. Reported programs can have different overheads.</p></dd>
 
 
 <dt id="arg-time-unit">time_unit<a class="anchor" aria-label="anchor" href="#arg-time-unit"></a></dt>
@@ -203,6 +205,21 @@ instrument occupancy time (in <code>time_unit</code>). Detector delay is exclude
 solvent volume (in the volume numerator of <code>flow_unit</code>).</p></dd>
 
 
+<dt id="arg-equipment">equipment<a class="anchor" aria-label="anchor" href="#arg-equipment"></a></dt>
+<dd><p>Optional data frame of compatible setups. Supply this in
+place of <code>columns</code>, <code>detectors</code> and <code>instruments</code> when choices depend on
+one another. Each row gives a unique combination of character
+<code>instrument_id</code>, <code>column_id</code> and <code>detector_id</code>. Optional numeric columns
+<code>max_flow</code> and <code>max_temperature</code> limit each setup in <code>flow_unit</code> and
+<code>temp_unit</code>. Temperature limits require <code>temperature_bounds</code>.</p>
+<p>For a pressure screen, supply both <code>max_pressure_bar</code> and <code>bar_per_flow</code>.
+The latter is a caller-supplied upper bound on pressure in bar per unit
+of flow over the entire declared range of solvents and temperatures.
+The screen multiplies this bound by the highest flow in each active
+phase. Use it only if you have established such a bound for that setup.
+It cannot verify actual pressure or qualify hardware.</p></dd>
+
+
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A <code>measure_method_space</code> object.</p></dd>
 
@@ -218,7 +235,7 @@ solvent volume (in the volume numerator of <code>flow_unit</code>).</p></dd>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="measure_gradient_program.html">measure_gradient_program()</a></code>, <code><a href="measure_method_feasibility.html">measure_method_feasibility()</a></code>,
-<code><a href="measure_method_sample.html">measure_method_sample()</a></code></p></div>
+<code><a href="measure_method_sample.html">measure_method_sample()</a></code>, <code><a href="measure_method_domain.html">measure_method_domain()</a></code></p></div>
     </div>
 
     <div class="section level2">

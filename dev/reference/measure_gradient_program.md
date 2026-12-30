@@ -32,7 +32,10 @@ measure_gradient_program(
   method_id = NULL,
   method_revision = "method-v1",
   allow_step = FALSE,
-  sum_tol = 1e-06
+  sum_tol = 1e-06,
+  conditioning_time = 0,
+  conditioning_composition = NULL,
+  conditioning_flow = NULL
 )
 
 # S3 method for class 'measure_gradient_program'
@@ -90,8 +93,8 @@ tidy(x, type = c("schedule", "overheads", "resources", "solvent"), ...)
 
 - pre_flush_time:
 
-  Non-negative finite pre-acquisition flush/conditioning duration (in
-  `time_unit`). Default `0`.
+  Non-negative finite pre-acquisition flush duration (in `time_unit`).
+  Default `0`.
 
 - pre_flush_composition:
 
@@ -166,6 +169,16 @@ tidy(x, type = c("schedule", "overheads", "resources", "solvent"), ...)
   Tolerance for checking solvent fraction row sums equal 1. Default
   `1e-6`.
 
+- conditioning_time:
+
+  Duration of a separate conditioning phase between pre-flush and
+  acquisition, in `time_unit`. Zero omits this phase.
+
+- conditioning_composition, conditioning_flow:
+
+  Solvent fractions and flow during conditioning. Both default to the
+  initial gradient state.
+
 - x:
 
   A `measure_gradient_program` object.
@@ -188,8 +201,9 @@ A `measure_gradient_program` S3 object with components:
 - `schedule`: Canonical tibble with `knot_id`, `time`, `duration`,
   `flow_rate`, and solvent fraction columns.
 
-- `overheads`: Tibble of `phase` (`"pre_flush"`, `"post_flush"`,
-  `"equilibration"`), `duration`, `flow_rate`, and solvent fractions.
+- `overheads`: Tibble of `phase` (`"pre_flush"`, optional
+  `"conditioning"`, `"post_flush"`, `"equilibration"`), `duration`,
+  `flow_rate`, and solvent fractions.
 
 - `resources`: Named list of exact `analytical_runtime`,
   `overhead_time`, `total_instrument_time`, `detector_delay`,
@@ -202,12 +216,13 @@ A `measure_gradient_program` S3 object with components:
 
 ## Details
 
-Analytical gradient runtime, pre/post flush and equilibration overheads,
-detector delay, total instrument occupancy time, and exact piecewise
-solvent consumption per solvent channel are computed and stored
-separately. Use `tidy(program, type = "solvent")` to audit each phase.
-Volumes use the numerator of `flow_unit`. Detector delay describes a
-timing offset and adds neither occupancy nor solvent consumption.
+Analytical gradient runtime, pre/post flush, conditioning,
+equilibration, detector delay, total instrument occupancy time, and
+exact piecewise solvent consumption per solvent channel are computed and
+stored separately. Use `tidy(program, type = "solvent")` to audit each
+phase. Volumes use the numerator of `flow_unit`. Detector delay
+describes a timing offset and adds neither occupancy nor solvent
+consumption.
 
 ## See also
 

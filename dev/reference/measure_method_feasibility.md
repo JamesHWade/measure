@@ -4,9 +4,11 @@ Checks units, solvent channels, segment count and durations, total
 analytical runtime, solvent fraction bounds, flow rate, optional
 temperature and gradient-slope limits, total instrument-time and
 solvent-volume ceilings, and categorical column/detector/instrument
-compatibility. Flow and solvent bounds are checked separately for every
-active overhead phase. Returns every violated constraint with units and
-bounds without mutating the program.
+compatibility. Each active overhead phase has its own flow, pressure and
+solvent checks. Returns every violated constraint with units and bounds
+without mutating the program. Rebuild an edited program with
+[`measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md)
+first. Inconsistent schedules and stale resource totals raise an error.
 
 ## Usage
 

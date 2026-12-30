@@ -28,7 +28,8 @@ measure_method_space(
   temp_unit = "C",
   space_revision = "space-v1",
   max_instrument_time = NULL,
-  max_solvent_volume = NULL
+  max_solvent_volume = NULL,
+  equipment = NULL
 )
 
 # S3 method for class 'measure_method_space'
@@ -87,8 +88,9 @@ print(x, ...)
 - overheads:
 
   Named list of default overhead timings (`pre_flush_time`,
-  `post_flush_time`, `equilibration_time`, `detector_delay`) applied
-  when sampling candidates.
+  `conditioning_time`, `post_flush_time`, `equilibration_time`,
+  `detector_delay`) applied to sampled and suggested candidates.
+  Reported programs can have different overheads.
 
 - time_unit:
 
@@ -117,6 +119,24 @@ print(x, ...)
   Optional finite non-negative ceiling on total solvent volume (in the
   volume numerator of `flow_unit`).
 
+- equipment:
+
+  Optional data frame of compatible setups. Supply this in place of
+  `columns`, `detectors` and `instruments` when choices depend on one
+  another. Each row gives a unique combination of character
+  `instrument_id`, `column_id` and `detector_id`. Optional numeric
+  columns `max_flow` and `max_temperature` limit each setup in
+  `flow_unit` and `temp_unit`. Temperature limits require
+  `temperature_bounds`.
+
+  For a pressure screen, supply both `max_pressure_bar` and
+  `bar_per_flow`. The latter is a caller-supplied upper bound on
+  pressure in bar per unit of flow over the entire declared range of
+  solvents and temperatures. The screen multiplies this bound by the
+  highest flow in each active phase. Use it only if you have established
+  such a bound for that setup. It cannot verify actual pressure or
+  qualify hardware.
+
 - x:
 
   A `measure_method_space` object.
@@ -133,7 +153,8 @@ A `measure_method_space` S3 object.
 
 [`measure_gradient_program()`](https://jameshwade.github.io/measure/dev/reference/measure_gradient_program.md),
 [`measure_method_feasibility()`](https://jameshwade.github.io/measure/dev/reference/measure_method_feasibility.md),
-[`measure_method_sample()`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md)
+[`measure_method_sample()`](https://jameshwade.github.io/measure/dev/reference/measure_method_sample.md),
+[`measure_method_domain()`](https://jameshwade.github.io/measure/dev/reference/measure_method_domain.md)
 
 ## Examples
 

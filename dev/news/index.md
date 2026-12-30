@@ -2,6 +2,15 @@
 
 ## measure 0.0.1.9004
 
+- [`measure_method_domain()`](https://jameshwade.github.io/measure/dev/reference/measure_method_domain.md)
+  describes the variables an optimizer can change.
+  [`measure_method_candidate()`](https://jameshwade.github.io/measure/dev/reference/measure_method_domain.md)
+  checks a suggestion and keeps the original values with the resulting
+  LC program. You can now budget conditioning separately and specify
+  compatible equipment with flow, temperature and pressure limits in
+  [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
+  ([\#92](https://github.com/JamesHWade/measure/issues/92)).
+
 - New
   [`measure_read_andi_ms()`](https://jameshwade.github.io/measure/dev/reference/measure_read_andi_ms.md)
   reads ASTM E2077 / AIA ANDI-MS classic NetCDF-3 (`.cdf`) GC-MS and
