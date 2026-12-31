@@ -32,9 +32,11 @@
 #'     `run_id`).
 #'   - `location`: Finite numeric retention time (or axis coordinate).
 #'   Optional columns:
-#'   - `predicted_location`: Finite numeric retention coordinate projected onto
-#'     a common reference retention axis or method (used for cross-method
-#'     matching when available on both observations).
+#'   - `predicted_location`: Retention time projected onto a common axis, for
+#'     example to correct drift between runs or to compare methods. Two
+#'     observations are compared by `predicted_location` when both have a finite
+#'     value, and by `location` otherwise. Reference standards are always
+#'     compared by `location`.
 #'   - `width`: Positive numeric peak width.
 #'   - `area`, `height`: Numeric peak metrics (carried into tracks and the
 #'     analyte-by-run matrix; area changes are never treated as proof of a
@@ -103,7 +105,9 @@
 #'   - `tracks`: One row per track summarizing `n_runs`, `mean_location`,
 #'     `sd_location`, `analyte_label`, `is_unknown`, `record_level`,
 #'     `reference_analyte_id`, and `assignment_revision`.
-#'   - `edges`: Candidate inter-run correspondence edges with component
+#'   - `edges`: Candidate inter-run correspondence edges with the retention
+#'     difference `rt_diff`, the column it compares (`rt_source`, either
+#'     `"location"` or `"predicted_location"`), component
 #'     similarities (`rt_sim`, `width_sim`, `uv_cosine`, `ms_cosine`),
 #'     combined `similarity`, `edge_status`, and `evidence_note`.
 #'   - `matrix`: Complete analyte-by-run table (`track_id` x `run_id`) with
@@ -1343,16 +1347,13 @@ tidy.measure_correspondence <- function(
   has_predictions <- is.finite(a$predicted_location) &
     is.finite(b$predicted_location)
 
-  # Across methods, compare the coordinates projected onto a common reference
-  # retention axis when both observations have one, rather than residuals.
-  rt_diff <- abs(a$location - b$location)
-  projected <- !polarity_differs &
-    method_differs &
-    has_predictions &
-    params$cross_method_policy != "disallow"
-  rt_diff[projected] <- abs(a$predicted_location - b$predicted_location)[
-    projected
-  ]
+  # Compare times on the common retention axis when both observations have one.
+  # Drift within a method and shifts between methods are treated alike.
+  rt_diff <- ifelse(
+    has_predictions,
+    abs(a$predicted_location - b$predicted_location),
+    abs(a$location - b$location)
+  )
 
   list(
     polarity_differs = polarity_differs,
@@ -1363,6 +1364,7 @@ tidy.measure_correspondence <- function(
       !has_predictions &
       params$cross_method_policy == "require_evidence",
     has_retention_model = !method_differs | has_predictions,
+    aligned = has_predictions,
     rt_diff = rt_diff
   )
 }
@@ -1558,6 +1560,9 @@ tidy.measure_correspondence <- function(
       run_b = run_id[idx_b],
       feature_b = feature_id[idx_b],
       rt_diff = score$rt_diff[keep],
+      rt_source = c("location", "predicted_location")[
+        comparison$aligned[keep] + 1L
+      ],
       rt_sim = score$rt_sim[keep],
       width_sim = score$width_sim[keep],
       uv_cosine = score$uv_cosine[keep],
@@ -1584,6 +1589,7 @@ tidy.measure_correspondence <- function(
     run_b = character(),
     feature_b = character(),
     rt_diff = double(),
+    rt_source = character(),
     rt_sim = double(),
     width_sim = double(),
     uv_cosine = double(),

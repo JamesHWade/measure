@@ -59,6 +59,65 @@ test_that("measure_correspondence resolves elution-order swap, missing peak, and
   expect_true(is.na(miss_c_r2$feature_id))
 })
 
+test_that("aligned times correct drift between runs of one method", {
+  # The second run drifts by one peak spacing, so its raw times line up with
+  # the wrong ions.
+  ions <- tibble::tibble(
+    run_id = rep(c("R1", "R2"), each = 4),
+    feature_id = rep(c("A", "B", "C", "D"), 2),
+    location = c(1, 2, 3, 4, 2, 3, 4, 5),
+    method_id = "gradient-1"
+  )
+  aligned <- ions
+  aligned$predicted_location <- c(1, 2, 3, 4, 1.01, 2.02, 2.99, 4)
+
+  raw <- tidy(measure_correspondence(ions, rt_max_diff = 0.5), "edges")
+  expect_equal(raw$feature_a, c("B", "C", "D"))
+  expect_equal(raw$feature_b, c("A", "B", "C"))
+  expect_equal(raw$rt_source, rep("location", 3))
+
+  corr <- measure_correspondence(aligned, rt_max_diff = 0.5)
+  edges <- tidy(corr, "edges")
+  expect_equal(edges$feature_a, c("A", "B", "C", "D"))
+  expect_equal(edges$feature_b, edges$feature_a)
+  expect_equal(edges$rt_diff, c(0.01, 0.02, 0.01, 0))
+  expect_equal(edges$rt_source, rep("predicted_location", 4))
+  expect_equal(corr$tracks$n_runs, rep(2L, 4))
+  # Tracks still report the measured times.
+  expect_equal(corr$tracks$mean_location, c(1.5, 2.5, 3.5, 4.5))
+
+  # The method does not have to be declared.
+  aligned$method_id <- NULL
+  expect_equal(
+    tidy(measure_correspondence(aligned, rt_max_diff = 0.5), "edges"),
+    edges
+  )
+})
+
+test_that("pairs without two aligned times are compared by location", {
+  ions <- tibble::tibble(
+    run_id = c("R1", "R2", "R3"),
+    feature_id = "A",
+    location = c(1, 1.1, 1.2),
+    method_id = "gradient-1"
+  )
+  expected <- measure_correspondence(ions)
+  expect_equal(expected$edges$rt_diff, c(0.1, 0.2, 0.1))
+
+  ions$predicted_location <- NA_real_
+  without <- measure_correspondence(ions)
+  expect_identical(without$edges, expected$edges)
+  expect_identical(without$tracks, expected$tracks)
+
+  ions$predicted_location <- c(1, Inf, 1.05)
+  partial <- measure_correspondence(ions)$edges
+  expect_equal(partial$rt_diff, c(0.1, 0.05, 0.1))
+  expect_equal(
+    partial$rt_source,
+    c("location", "predicted_location", "location")
+  )
+})
+
 test_that("measure_correspondence flags ambiguous competitions instead of forcing a match", {
   # Two nearly identical isomers in R2 compete for one peak in R1 within ambiguity_margin
   s1 <- c(0.1, 0.9, 0.5, 0.1)
