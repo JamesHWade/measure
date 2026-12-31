@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* New `measure_file_format()` tells JCAMP-DX text from an Agilent OpenLab run
+  when both use the `.dx` extension. `measure_read_folder()` uses it, and other
+  tools can call it to pick the same reader (#312).
+
 * `measure_method_domain()` describes the variables an optimizer can change.
   `measure_method_candidate()` checks a suggestion and keeps the original
   values with the resulting LC program. You can now budget conditioning

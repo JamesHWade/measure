@@ -494,3 +494,84 @@ test_that("detector sources stay distinct across a changing multichannel run", {
   )
   expect_equal(record$curves$source_id, record$sources$source_id[c(1, 1, 2)])
 })
+
+test_that("JCAMP-DX text reads the same under each of its extensions", {
+  local_mocked_bindings(
+    .vendor_convert = function(...) stop("The vendor reader was called.")
+  )
+  original <- system.file("extdata", "ir-film.jdx", package = "measure")
+  expected <- measure_read_jcamp(original, "film", "film", "ir", "film", "film")
+
+  for (extension in c("jdx", "jcamp", "dx", "DX")) {
+    folder <- withr::local_tempdir()
+    path <- file.path(folder, paste0("film.", extension))
+    file.copy(original, path)
+    expect_identical(measure_file_format(path), "jcamp")
+
+    record <- measure_read_folder(folder)
+    expect_equal(nrow(measure_import_problems(record)), 0L)
+    expect_identical(record$curves$.measures, expected$curves$.measures)
+    expect_identical(record$curves$axis_unit, expected$curves$axis_unit)
+    expect_identical(record$curves$value_unit, expected$curves$value_unit)
+    expect_identical(
+      record$sources$source_sha256,
+      expected$sources$source_sha256
+    )
+  }
+})
+
+test_that("an Agilent .dx archive goes to the vendor reader", {
+  folder <- withr::local_tempdir()
+  path <- file.path(folder, "run-01.dx")
+  writeBin(as.raw(c(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00)), path)
+  expect_identical(measure_file_format(path), "vendor")
+
+  local_mocked_bindings(.vendor_convert = function(arguments) {
+    list(data.frame(rt = c(1, 2), intensity = c(3, 4)))
+  })
+  record <- measure_read_folder(folder)
+  expect_equal(record$curves$.measures[[1]]$value, c(3, 4))
+  expect_equal(
+    record$sources$source_sha256,
+    digest::digest(path, algo = "sha256", file = TRUE)
+  )
+})
+
+test_that("a .dx file that is neither text nor an archive says so", {
+  folder <- withr::local_tempdir()
+  path <- file.path(folder, "run-01.dx")
+  for (bytes in list(raw(), as.raw(c(0x01, 0x00, 0x02)))) {
+    writeBin(bytes, path)
+    expect_snapshot(measure_file_format(path), error = TRUE)
+    expect_error(
+      measure_read_folder(folder),
+      "neither JCAMP-DX text nor an Agilent run"
+    )
+  }
+  writeLines("PK is not a spectrum", path)
+  expect_identical(measure_file_format(path), "jcamp")
+  expect_error(measure_read_folder(folder), "JCAMP-DX block")
+})
+
+test_that("other files are classified by name alone", {
+  folder <- withr::local_tempdir()
+  format_of <- function(name, directory = FALSE) {
+    path <- file.path(folder, name)
+    if (directory) {
+      dir.create(path)
+    } else {
+      file.create(path)
+    }
+    measure_file_format(path)
+  }
+  expect_identical(format_of("run-01.D", directory = TRUE), "vendor")
+  expect_identical(
+    measure_file_format(paste0(file.path(folder, "run-01.D"), "/")),
+    "vendor"
+  )
+  expect_identical(format_of("dad1A.ch"), "vendor")
+  expect_identical(format_of("run-01.csv"), NA_character_)
+  expect_identical(format_of("run-01"), NA_character_)
+  expect_error(measure_file_format(file.path(folder, "absent.dx")), "exist")
+  expect_error(format_of("folder.dx", directory = TRUE), "neither")
+})

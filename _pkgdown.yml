@@ -521,6 +521,7 @@ reference:
   - measure_record_curves
   - measure_record_from_long
   - measure_read_folder
+  - measure_file_format
   - measure_read_chromatogram
   - measure_read_delim
   - measure_read_omnisec
