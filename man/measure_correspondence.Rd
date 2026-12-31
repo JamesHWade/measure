@@ -72,7 +72,9 @@ strictly separate from automatic cross-run tracking. Required columns:
 \code{exp(-0.5 * (diff / rt_sigma)^2)}. Default \code{0.25}.}
 
 \item{rt_max_diff}{Positive numeric hard gate on retention-time difference
-(default \code{Inf}, allowing spectral evidence to resolve elution-order swaps).}
+(default \code{Inf}, allowing spectral evidence to resolve elution-order swaps).
+Set a limit when each run has thousands of features. Without one, every
+feature is compared with all the features in every other run.}
 
 \item{rt_weight}{Non-negative finite weight for retention similarity.
 Default \code{1.0}.}

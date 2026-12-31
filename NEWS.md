@@ -1,5 +1,9 @@
 # measure 0.0.1.9004
 
+* `measure_correspondence()` handles thousands of features per run. Matching
+  2,000 ion features in each of two runs takes about a second with a retention
+  limit, where 400 took 9 seconds before. Results are unchanged (#353).
+
 * `measure_method_domain()` describes the variables an optimizer can change.
   `measure_method_candidate()` checks a suggestion and keeps the original
   values with the resulting LC program. You can now budget conditioning

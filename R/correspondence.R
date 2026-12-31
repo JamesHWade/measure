@@ -58,6 +58,8 @@
 #'   `exp(-0.5 * (diff / rt_sigma)^2)`. Default `0.25`.
 #' @param rt_max_diff Positive numeric hard gate on retention-time difference
 #'   (default `Inf`, allowing spectral evidence to resolve elution-order swaps).
+#'   Set a limit when each run has thousands of features. Without one, every
+#'   feature is compared with all the features in every other run.
 #' @param rt_weight Non-negative finite weight for retention similarity.
 #'   Default `1.0`.
 #' @param width_weight Non-negative finite weight for peak-width similarity
@@ -172,7 +174,8 @@ measure_correspondence <- function(
   n_obs <- nrow(obs)
 
   # 1. Score all inter-run observation pairs with explicit compatibility rules
-  edges <- .build_correspondence_edges(obs, params)
+  ms_spectra <- lapply(obs$ms_spectrum, .prepare_ms_spectrum)
+  edges <- .build_correspondence_edges(obs, ms_spectra, params)
 
   # 2. Identify mutual best-match edges, ambiguous competitions, and split/merge alternatives
   edge_eval <- .evaluate_correspondence_edges(obs, edges, params)
@@ -185,6 +188,7 @@ measure_correspondence <- function(
   # polarity, and method-compatibility guards
   cluster_res <- .cluster_mutual_edges(
     obs = obs,
+    ms_spectra = ms_spectra,
     edges = edges,
     ambiguous_nodes = ambiguous_nodes,
     conflict_flags = conflict_flags,
@@ -1176,77 +1180,83 @@ tidy.measure_correspondence <- function(
 }
 
 .ms_cosine_similarity <- function(m1, m2, mz_tol = 0.05) {
-  if (is.null(m1) || is.null(m2)) {
-    return(NA_real_)
-  }
-  if (
-    !is.data.frame(m1) ||
-      !is.data.frame(m2) ||
-      !all(c("mz", "intensity") %in% names(m1)) ||
-      !all(c("mz", "intensity") %in% names(m2))
-  ) {
-    return(NA_real_)
-  }
-  ok1 <- is.finite(m1$mz) & is.finite(m1$intensity) & m1$intensity > 0
-  ok2 <- is.finite(m2$mz) & is.finite(m2$intensity) & m2$intensity > 0
-  mz1 <- as.numeric(m1$mz[ok1])
-  int1 <- as.numeric(m1$intensity[ok1])
-  mz2 <- as.numeric(m2$mz[ok2])
-  int2 <- as.numeric(m2$intensity[ok2])
-  if (length(mz1) == 0L || length(mz2) == 0L) {
-    return(NA_real_)
-  }
+  .ms_cosine_prepared(
+    .prepare_ms_spectrum(m1),
+    .prepare_ms_spectrum(m2),
+    mz_tol
+  )
+}
 
+# Usable centroids of one spectrum in canonical order, or NULL without any.
+.prepare_ms_spectrum <- function(x) {
+  if (!is.data.frame(x) || !all(c("mz", "intensity") %in% names(x))) {
+    return(NULL)
+  }
+  ok <- is.finite(x$mz) & is.finite(x$intensity) & x$intensity > 0
+  mz <- as.numeric(x$mz[ok])
+  intensity <- as.numeric(x$intensity[ok])
+  if (length(mz) == 0L) {
+    return(NULL)
+  }
   # Normalize before products and norms so finite intensity scales cannot
   # overflow or underflow the cosine calculation.
-  int1 <- int1 / max(int1)
-  int2 <- int2 / max(int2)
+  intensity <- intensity / max(intensity)
+  # Give tied matches the same priority after permuting the spectrum.
+  ord <- order(mz, -intensity, method = "radix")
+  intensity <- intensity[ord]
+  list(
+    mz = mz[ord],
+    intensity = intensity,
+    # At least 1, because the largest intensity is 1.
+    sum_sq = sum(intensity * intensity)
+  )
+}
 
-  # Give tied matches the same priority after permuting either spectrum.
-  ord1 <- order(mz1, -int1, method = "radix")
-  ord2 <- order(mz2, -int2, method = "radix")
-  mz1 <- mz1[ord1]
-  int1 <- int1[ord1]
-  mz2 <- mz2[ord2]
-  int2 <- int2[ord2]
+# Positions of the `sorted` m/z values within `mz_tol` of each `query` value,
+# ordered by query and then by sorted position.
+.mz_neighbors <- function(query, sorted, mz_tol) {
+  # Search slightly wide, then apply the exact tolerance to the differences.
+  reach <- mz_tol + 1e-9 * (abs(query) + mz_tol)
+  before <- findInterval(query - reach, sorted, left.open = TRUE)
+  n_near <- findInterval(query + reach, sorted) - before
+  from <- rep.int(seq_along(query), n_near)
+  to <- sequence(n_near, from = before + 1L)
+  diff <- abs(sorted[to] - query[from])
+  ok <- diff <= mz_tol
+  list(query = from[ok], sorted = to[ok], diff = diff[ok])
+}
 
-  # Use the same spectrum as the primary tie-breaker in either run order.
-  key1 <- as.vector(rbind(mz1, int1))
-  key2 <- as.vector(rbind(mz2, int2))
-  common <- seq_len(min(length(key1), length(key2)))
-  first <- match(TRUE, key1[common] != key2[common])
-  swap <- if (is.na(first)) {
-    length(key1) > length(key2)
-  } else {
-    key1[[first]] > key2[[first]]
+.ms_cosine_prepared <- function(s1, s2, mz_tol) {
+  if (is.null(s1) || is.null(s2)) {
+    return(NA_real_)
   }
+  near <- .mz_neighbors(s1$mz, s2$mz, mz_tol)
+  cand_i <- near$query
+  cand_j <- near$sorted
+  cand_prod <- s1$intensity[cand_i] * s2$intensity[cand_j]
 
-  # Greedy one-to-one pairing within mz_tol: descending normalized product,
-  # then closest m/z, then canonical centroid indices.
-  cand_i <- integer()
-  cand_j <- integer()
-  cand_prod <- double()
-  cand_diff <- double()
-  for (i in seq_along(mz1)) {
-    diffs <- abs(mz2 - mz1[[i]])
-    hits <- which(diffs <= mz_tol)
-    if (length(hits) > 0L) {
-      cand_i <- c(cand_i, rep(i, length(hits)))
-      cand_j <- c(cand_j, hits)
-      cand_prod <- c(cand_prod, int1[[i]] * int2[hits])
-      cand_diff <- c(cand_diff, diffs[hits])
-    }
-  }
-
-  matched <- logical(length(cand_i))
-  if (length(cand_i) > 0L) {
-    ord <- if (swap) {
-      order(-cand_prod, cand_diff, cand_j, cand_i)
+  if (anyDuplicated(cand_i) > 0L || anyDuplicated(cand_j) > 0L) {
+    # Use the same spectrum as the primary tie-breaker in either run order.
+    key1 <- as.vector(rbind(s1$mz, s1$intensity))
+    key2 <- as.vector(rbind(s2$mz, s2$intensity))
+    common <- seq_len(min(length(key1), length(key2)))
+    first <- match(TRUE, key1[common] != key2[common])
+    swap <- if (is.na(first)) {
+      length(key1) > length(key2)
     } else {
-      order(-cand_prod, cand_diff, cand_i, cand_j)
+      key1[[first]] > key2[[first]]
     }
-    used1 <- rep(FALSE, length(mz1))
-    used2 <- rep(FALSE, length(mz2))
+
+    # Greedy one-to-one pairing within mz_tol: descending normalized product,
+    # then closest m/z, then canonical centroid indices.
+    ord <- if (swap) {
+      order(-cand_prod, near$diff, cand_j, cand_i)
+    } else {
+      order(-cand_prod, near$diff, cand_i, cand_j)
+    }
+    matched <- logical(length(cand_i))
+    used1 <- logical(length(s1$mz))
+    used2 <- logical(length(s2$mz))
     for (k in ord) {
       ii <- cand_i[[k]]
       jj <- cand_j[[k]]
@@ -1256,243 +1266,313 @@ tidy.measure_correspondence <- function(
         matched[[k]] <- TRUE
       }
     }
+    cand_prod <- cand_prod[matched]
   }
 
-  # Each rescaled spectrum contains at least one unit intensity.
-  norm <- sqrt(sum(int1 * int1) * sum(int2 * int2))
-  min(1, sum(cand_prod[matched]) / norm)
+  min(1, sum(cand_prod) / sqrt(s1$sum_sq * s2$sum_sq))
 }
 
-.score_observation_pair <- function(obs1, obs2, params) {
-  # Polarity compatibility guard
-  pol1 <- obs1$polarity
-  pol2 <- obs2$polarity
-  if (!is.na(pol1) && !is.na(pol2) && pol1 != pol2) {
-    return(list(
-      compatible = FALSE,
-      reason = "polarity_mismatch",
-      rt_diff = abs(obs1$location - obs2$location),
-      rt_sim = NA_real_,
-      width_sim = NA_real_,
-      uv_cosine = NA_real_,
-      ms_cosine = NA_real_,
-      similarity = NA_real_
-    ))
+# `.ms_cosine_prepared()` for many pairs of prepared spectra. Each spectrum is
+# compared with all its partners at once. Only pairs in which one centroid is
+# near several others need the greedy matching.
+.ms_cosine_pairs <- function(idx_a, idx_b, spectra, mz_tol) {
+  out <- rep(NA_real_, length(idx_a))
+  size <- vapply(spectra, function(s) length(s$mz), integer(1))
+  usable <- which(size[idx_a] > 0L & size[idx_b] > 0L)
+  if (length(usable) == 0L) {
+    return(out)
   }
-
-  # Method compatibility guard
-  m1 <- obs1$method_id
-  m2 <- obs2$method_id
-  diff_method <- !is.na(m1) && !is.na(m2) && m1 != m2
-  has_pred <- is.finite(obs1$predicted_location) &&
-    is.finite(obs2$predicted_location)
-
-  uv_cos <- .uv_cosine_similarity(obs1$uv_spectrum, obs2$uv_spectrum)
-  ms_cos <- .ms_cosine_similarity(
-    obs1$ms_spectrum,
-    obs2$ms_spectrum,
-    mz_tol = params$mz_tol
+  all_mz <- unlist(lapply(spectra, `[[`, "mz"), use.names = FALSE)
+  all_intensity <- unlist(
+    lapply(spectra, `[[`, "intensity"),
+    use.names = FALSE
   )
-  has_spec_bridge <- is.finite(uv_cos) || is.finite(ms_cos)
+  sum_sq <- vapply(spectra, function(s) s$sum_sq %||% NA_real_, double(1))
+  start <- cumsum(c(1L, size))
 
-  if (diff_method) {
-    if (params$cross_method_policy == "disallow") {
-      return(list(
-        compatible = FALSE,
-        reason = "method_incompatible",
-        rt_diff = abs(obs1$location - obs2$location),
-        rt_sim = NA_real_,
-        width_sim = NA_real_,
-        uv_cosine = uv_cos,
-        ms_cosine = ms_cos,
-        similarity = NA_real_
-      ))
+  for (pairs in split(usable, idx_a[usable])) {
+    a <- spectra[[idx_a[[pairs[[1L]]]]]]
+    b <- idx_b[pairs]
+    at <- sequence(size[b], from = start[b])
+    near <- .mz_neighbors(all_mz[at], a$mz, mz_tol)
+    pair <- rep.int(seq_along(b), size[b])[near$query]
+    product <- a$intensity[near$sorted] * all_intensity[at[near$query]]
+
+    total <- double(length(b))
+    n_matches <- tabulate(pair, length(b))
+    alone <- n_matches[pair] == 1L
+    total[pair[alone]] <- product[alone]
+    if (!all(alone)) {
+      several <- which(n_matches > 1L)
+      total[several] <- vapply(
+        split(product[!alone], pair[!alone]),
+        sum,
+        double(1)
+      )
     }
-    if (
-      params$cross_method_policy == "require_evidence" &&
-        !has_pred &&
-        !has_spec_bridge
-    ) {
-      return(list(
-        compatible = FALSE,
-        reason = "method_incompatible_no_bridge_evidence",
-        rt_diff = abs(obs1$location - obs2$location),
-        rt_sim = NA_real_,
-        width_sim = NA_real_,
-        uv_cosine = uv_cos,
-        ms_cosine = ms_cos,
-        similarity = NA_real_
-      ))
+    cosine <- pmin(1, total / sqrt(a$sum_sq * sum_sq[b]))
+
+    contested <- duplicated(near$query) |
+      duplicated((pair - 1) * length(a$mz) + near$sorted)
+    for (k in unique(pair[contested])) {
+      cosine[[k]] <- .ms_cosine_prepared(a, spectra[[b[[k]]]], mz_tol)
     }
+    out[pairs] <- cosine
   }
+  out
+}
 
-  # Compute retention difference: when cross-method and predicted_location
-  # (projected onto a common reference retention axis) is available on both
-  # observations, compare the aligned coordinates directly rather than residuals.
-  if (diff_method && has_pred) {
-    rt_diff <- abs(obs1$predicted_location - obs2$predicted_location)
-  } else {
-    rt_diff <- abs(obs1$location - obs2$location)
+.uv_cosine_pairs <- function(idx_a, idx_b, spectra) {
+  out <- rep(NA_real_, length(idx_a))
+  has_spectrum <- !vapply(spectra, is.null, logical(1))
+  for (k in which(has_spectrum[idx_a] & has_spectrum[idx_b])) {
+    out[[k]] <- .uv_cosine_similarity(
+      spectra[[idx_a[[k]]]],
+      spectra[[idx_b[[k]]]]
+    )
   }
+  out
+}
 
-  if (rt_diff > params$rt_max_diff) {
-    return(list(
-      compatible = FALSE,
-      reason = "exceeds_rt_max_diff",
-      rt_diff = rt_diff,
-      rt_sim = exp(-0.5 * (rt_diff / params$rt_sigma)^2),
-      width_sim = NA_real_,
-      uv_cosine = uv_cos,
-      ms_cosine = ms_cos,
-      similarity = NA_real_
-    ))
-  }
+# Compatibility and retention difference for paired observations. `a` and `b`
+# hold vectors of `location`, `predicted_location`, `polarity` and `method_id`.
+.compare_observations <- function(a, b, params) {
+  differs <- function(x, y) !is.na(x) & !is.na(y) & x != y
+  polarity_differs <- differs(a$polarity, b$polarity)
+  method_differs <- differs(a$method_id, b$method_id)
+  has_predictions <- is.finite(a$predicted_location) &
+    is.finite(b$predicted_location)
 
-  if (
-    !is.null(params$min_uv_cosine) &&
-      is.finite(uv_cos) &&
-      uv_cos < params$min_uv_cosine
-  ) {
-    return(list(
-      compatible = FALSE,
-      reason = "below_min_uv_cosine",
-      rt_diff = rt_diff,
-      rt_sim = exp(-0.5 * (rt_diff / params$rt_sigma)^2),
-      width_sim = NA_real_,
-      uv_cosine = uv_cos,
-      ms_cosine = ms_cos,
-      similarity = NA_real_
-    ))
-  }
-  if (
-    !is.null(params$min_ms_cosine) &&
-      is.finite(ms_cos) &&
-      ms_cos < params$min_ms_cosine
-  ) {
-    return(list(
-      compatible = FALSE,
-      reason = "below_min_ms_cosine",
-      rt_diff = rt_diff,
-      rt_sim = exp(-0.5 * (rt_diff / params$rt_sigma)^2),
-      width_sim = NA_real_,
-      uv_cosine = uv_cos,
-      ms_cosine = ms_cos,
-      similarity = NA_real_
-    ))
-  }
+  # Across methods, compare the coordinates projected onto a common reference
+  # retention axis when both observations have one, rather than residuals.
+  rt_diff <- abs(a$location - b$location)
+  projected <- !polarity_differs &
+    method_differs &
+    has_predictions &
+    params$cross_method_policy != "disallow"
+  rt_diff[projected] <- abs(a$predicted_location - b$predicted_location)[
+    projected
+  ]
 
-  rt_sim <- if (diff_method && !has_pred) {
-    # Without a retention model across different methods, do not penalize RT shift
-    NA_real_
-  } else {
-    exp(-0.5 * (rt_diff / params$rt_sigma)^2)
-  }
-
-  width_sim <- if (is.finite(obs1$width) && is.finite(obs2$width)) {
-    1 - abs(obs1$width - obs2$width) / max(obs1$width, obs2$width)
-  } else {
-    NA_real_
-  }
-
-  # Weighted normalized average across available active modalities
-  w_sum <- 0
-  s_sum <- 0
-  if (params$rt_weight > 0 && is.finite(rt_sim)) {
-    w_sum <- w_sum + params$rt_weight
-    s_sum <- s_sum + params$rt_weight * rt_sim
-  }
-  if (params$width_weight > 0 && is.finite(width_sim)) {
-    w_sum <- w_sum + params$width_weight
-    s_sum <- s_sum + params$width_weight * width_sim
-  }
-  if (params$uv_weight > 0 && is.finite(uv_cos)) {
-    w_sum <- w_sum + params$uv_weight
-    s_sum <- s_sum + params$uv_weight * max(0, uv_cos)
-  }
-  if (params$ms_weight > 0 && is.finite(ms_cos)) {
-    w_sum <- w_sum + params$ms_weight
-    s_sum <- s_sum + params$ms_weight * max(0, ms_cos)
-  }
-
-  sim <- if (w_sum > 0) s_sum / w_sum else NA_real_
   list(
-    compatible = is.finite(sim),
-    reason = if (is.finite(sim)) "ok" else "no_active_evidence",
+    polarity_differs = polarity_differs,
+    method_differs = method_differs,
+    method_blocked = method_differs & params$cross_method_policy == "disallow",
+    # Blocked as well unless the spectra supply the evidence.
+    needs_spectra = method_differs &
+      !has_predictions &
+      params$cross_method_policy == "require_evidence",
+    has_retention_model = !method_differs | has_predictions,
+    rt_diff = rt_diff
+  )
+}
+
+# Reasons that rule a pair out before its retention is considered.
+.correspondence_guards <- c(
+  "polarity_mismatch",
+  "method_incompatible",
+  "method_incompatible_no_bridge_evidence"
+)
+
+# Score compared observations from their spectral cosines. The inputs are
+# vectors with one element per pair.
+.score_comparison <- function(
+  comparison,
+  width_a,
+  width_b,
+  uv_cosine,
+  ms_cosine,
+  params
+) {
+  rt_diff <- comparison$rt_diff
+  n <- length(rt_diff)
+  below <- function(cosine, minimum) {
+    if (is.null(minimum)) {
+      return(logical(n))
+    }
+    is.finite(cosine) & cosine < minimum
+  }
+
+  # Checks run from last to first, so each pair keeps its first failure.
+  reason <- rep("ok", n)
+  reason[below(ms_cosine, params$min_ms_cosine)] <- "below_min_ms_cosine"
+  reason[below(uv_cosine, params$min_uv_cosine)] <- "below_min_uv_cosine"
+  reason[rt_diff > params$rt_max_diff] <- "exceeds_rt_max_diff"
+  reason[
+    comparison$needs_spectra & !is.finite(uv_cosine) & !is.finite(ms_cosine)
+  ] <- "method_incompatible_no_bridge_evidence"
+  reason[comparison$method_blocked] <- "method_incompatible"
+  reason[comparison$polarity_differs] <- "polarity_mismatch"
+  ok <- reason == "ok"
+
+  rt_sim <- exp(-0.5 * (rt_diff / params$rt_sigma)^2)
+  # Without a retention model across methods, do not penalize the shift.
+  rt_sim[
+    (ok & !comparison$has_retention_model) | reason %in% .correspondence_guards
+  ] <- NA_real_
+  width_sim <- 1 - abs(width_a - width_b) / pmax(width_a, width_b)
+  width_sim[!ok | !is.finite(width_a) | !is.finite(width_b)] <- NA_real_
+
+  # Weighted normalized average across the available modalities
+  modalities <- list(
+    list(params$rt_weight, rt_sim),
+    list(params$width_weight, width_sim),
+    list(params$uv_weight, pmax(0, uv_cosine)),
+    list(params$ms_weight, pmax(0, ms_cosine))
+  )
+  weight_sum <- double(n)
+  score_sum <- double(n)
+  for (modality in modalities) {
+    weight <- modality[[1L]]
+    used <- weight > 0 & is.finite(modality[[2L]])
+    weight_sum[used] <- weight_sum[used] + weight
+    score_sum[used] <- score_sum[used] + weight * modality[[2L]][used]
+  }
+  similarity <- score_sum / weight_sum
+  similarity[!ok | weight_sum == 0] <- NA_real_
+
+  compatible <- is.finite(similarity)
+  reason[ok & !compatible] <- "no_active_evidence"
+  list(
+    compatible = compatible,
+    reason = reason,
     rt_diff = rt_diff,
     rt_sim = rt_sim,
     width_sim = width_sim,
-    uv_cosine = uv_cos,
-    ms_cosine = ms_cos,
-    similarity = sim
+    uv_cosine = uv_cosine,
+    ms_cosine = ms_cosine,
+    similarity = similarity
   )
 }
 
-.build_correspondence_edges <- function(obs, params) {
+.score_observation_pair <- function(obs1, obs2, params) {
+  comparison <- .compare_observations(obs1, obs2, params)
+  uv_cosine <- NA_real_
+  ms_cosine <- NA_real_
+  if (!comparison$polarity_differs) {
+    uv_cosine <- .uv_cosine_similarity(obs1$uv_spectrum, obs2$uv_spectrum)
+    ms_cosine <- .ms_cosine_similarity(
+      obs1$ms_spectrum,
+      obs2$ms_spectrum,
+      mz_tol = params$mz_tol
+    )
+  }
+  score <- .score_comparison(
+    comparison,
+    obs1$width,
+    obs2$width,
+    uv_cosine,
+    ms_cosine,
+    params
+  )
+  if (is.na(score$rt_diff) && !score$reason %in% .correspondence_guards) {
+    cli::cli_abort("Reference {.field location} values must not be missing.")
+  }
+  score
+}
+
+.build_correspondence_edges <- function(obs, ms_spectra, params) {
   n <- nrow(obs)
   if (n < 2L) {
     return(.empty_correspondence_edges())
   }
-
-  obs_list <- lapply(seq_len(n), function(i) {
-    list(
-      run_id = obs$run_id[[i]],
-      feature_id = obs$feature_id[[i]],
-      location = obs$location[[i]],
-      predicted_location = obs$predicted_location[[i]],
-      width = obs$width[[i]],
-      polarity = obs$polarity[[i]],
-      method_id = obs$method_id[[i]],
-      uv_spectrum = obs$uv_spectrum[[i]],
-      ms_spectrum = obs$ms_spectrum[[i]]
+  run_id <- unname(obs$run_id)
+  feature_id <- unname(obs$feature_id)
+  code <- function(x) match(x, unique(x[!is.na(x)]))
+  run <- code(run_id)
+  fields <- list(
+    location = obs$location,
+    predicted_location = obs$predicted_location,
+    polarity = code(obs$polarity),
+    method_id = code(obs$method_id)
+  )
+  compare <- function(i, j) {
+    .compare_observations(
+      lapply(fields, `[`, i),
+      lapply(fields, `[`, j),
+      params
     )
-  })
+  }
 
-  rows <- list()
-  idx_out <- 0L
-  for (i in seq_len(n - 1L)) {
-    for (j in seq.int(i + 1L, n)) {
-      if (obs_list[[i]]$run_id == obs_list[[j]]$run_id) {
-        next
-      }
-      sc <- .score_observation_pair(obs_list[[i]], obs_list[[j]], params)
-      keep <- (sc$compatible &&
-        is.finite(sc$similarity) &&
-        sc$similarity >= params$min_similarity) ||
-        sc$reason %in%
+  # Later observations from other runs that can still produce an edge. Pairs
+  # beyond the retention limit are dropped here, before their spectra are
+  # compared, unless the edge table records them for another reason.
+  partners <- function(i) {
+    j <- seq.int(i + 1L, n)
+    j <- j[run[j] != run[[i]]]
+    comparison <- compare(i, j)
+    j[
+      comparison$rt_diff <= params$rt_max_diff |
+        comparison$polarity_differs |
+        comparison$method_blocked |
+        comparison$needs_spectra
+    ]
+  }
+
+  score_block <- function(firsts) {
+    partner <- lapply(firsts, partners)
+    idx_a <- rep.int(firsts, lengths(partner))
+    idx_b <- unlist(partner)
+    if (length(idx_b) == 0L) {
+      return(.empty_correspondence_edges())
+    }
+    comparison <- compare(idx_a, idx_b)
+    uv_cosine <- rep(NA_real_, length(idx_a))
+    ms_cosine <- uv_cosine
+    same <- which(!comparison$polarity_differs)
+    uv_cosine[same] <- .uv_cosine_pairs(
+      idx_a[same],
+      idx_b[same],
+      obs$uv_spectrum
+    )
+    ms_cosine[same] <- .ms_cosine_pairs(
+      idx_a[same],
+      idx_b[same],
+      ms_spectra,
+      params$mz_tol
+    )
+    score <- .score_comparison(
+      comparison,
+      obs$width[idx_a],
+      obs$width[idx_b],
+      uv_cosine,
+      ms_cosine,
+      params
+    )
+    keep <- which(
+      (score$compatible & score$similarity >= params$min_similarity) |
+        score$reason %in%
           c(
-            "polarity_mismatch",
-            "method_incompatible",
-            "method_incompatible_no_bridge_evidence",
+            .correspondence_guards,
             "below_min_uv_cosine",
             "below_min_ms_cosine"
           )
-      if (keep) {
-        idx_out <- idx_out + 1L
-        rows[[idx_out]] <- tibble::tibble(
-          idx_a = i,
-          idx_b = j,
-          run_a = obs_list[[i]]$run_id,
-          feature_a = obs_list[[i]]$feature_id,
-          run_b = obs_list[[j]]$run_id,
-          feature_b = obs_list[[j]]$feature_id,
-          rt_diff = sc$rt_diff,
-          rt_sim = sc$rt_sim,
-          width_sim = sc$width_sim,
-          uv_cosine = sc$uv_cosine,
-          ms_cosine = sc$ms_cosine,
-          similarity = sc$similarity,
-          compatible = sc$compatible,
-          edge_status = if (sc$compatible) "candidate" else "incompatible",
-          evidence_note = sc$reason
-        )
-      }
-    }
+    )
+    idx_a <- idx_a[keep]
+    idx_b <- idx_b[keep]
+    tibble::tibble(
+      idx_a = idx_a,
+      idx_b = idx_b,
+      run_a = run_id[idx_a],
+      feature_a = feature_id[idx_a],
+      run_b = run_id[idx_b],
+      feature_b = feature_id[idx_b],
+      rt_diff = score$rt_diff[keep],
+      rt_sim = score$rt_sim[keep],
+      width_sim = score$width_sim[keep],
+      uv_cosine = score$uv_cosine[keep],
+      ms_cosine = score$ms_cosine[keep],
+      similarity = score$similarity[keep],
+      compatible = score$compatible[keep],
+      edge_status = c("incompatible", "candidate")[score$compatible[keep] + 1L],
+      evidence_note = score$reason[keep]
+    )
   }
 
-  if (length(rows) == 0L) {
-    return(.empty_correspondence_edges())
-  }
-  purrr::list_rbind(rows)
+  # Limit each block to about a million pairs to bound working memory.
+  firsts <- seq_len(n - 1L)
+  block <- ceiling(cumsum(as.numeric(n - firsts)) / 1e6)
+  purrr::list_rbind(unname(lapply(split(firsts, block), score_block)))
 }
 
 .empty_correspondence_edges <- function() {
@@ -1521,15 +1601,6 @@ tidy.measure_correspondence <- function(
   conflict_flags <- rep(NA_character_, n)
   n_alternatives <- integer(n)
 
-  if (nrow(edges) == 0L) {
-    return(list(
-      edges = edges,
-      ambiguous_nodes = ambiguous_nodes,
-      conflict_flags = conflict_flags,
-      n_alternatives = n_alternatives
-    ))
-  }
-
   cand_idx <- which(edges$compatible & edges$edge_status == "candidate")
   if (length(cand_idx) == 0L) {
     return(list(
@@ -1540,76 +1611,58 @@ tidy.measure_correspondence <- function(
     ))
   }
 
-  # For each (node u, target_run r), rank candidate edges from u into run r
+  # List each candidate edge from both ends, then rank the edges from each
+  # observation into each other run.
+  node <- c(edges$idx_a[cand_idx], edges$idx_b[cand_idx])
+  other <- c(edges$idx_b[cand_idx], edges$idx_a[cand_idx])
+  run <- match(obs$run_id, unique(obs$run_id))[other]
+  edge <- rep(cand_idx, 2L)
+  ord <- order(
+    node,
+    run,
+    -edges$similarity[edge],
+    edges$rt_diff[edge],
+    edge
+  )
+  node <- node[ord]
+  run <- run[ord]
+  edge <- edge[ord]
+  similarity <- edges$similarity[edge]
+
+  is_best <- c(TRUE, diff(node) != 0L | diff(run) != 0L)
+  best <- which(is_best)
+  group <- cumsum(is_best)
+  group_size <- tabulate(group)
+  margin <- similarity[best][group] - similarity
+  runner_up <- best[group_size >= 2L] + 1L
+
   # Determine clear best vs ambiguous competition (within ambiguity_margin)
-  best_for_node_run <- list()
-  ambig_edge_flags <- rep(FALSE, nrow(edges))
+  is_ambiguous <- logical(length(best))
+  is_ambiguous[group[runner_up]] <- margin[runner_up] <= params$ambiguity_margin
+  ambiguous <- node[best[is_ambiguous]]
+  ambiguous_nodes[ambiguous] <- TRUE
+  conflict_flags[ambiguous] <- "ambiguous_candidate_competition"
+  n_alternatives <- tabulate(node[!is_best], n)
 
-  for (u in seq_len(n)) {
-    incident <- cand_idx[
-      edges$idx_a[cand_idx] == u | edges$idx_b[cand_idx] == u
-    ]
-    if (length(incident) == 0L) {
-      next
-    }
-    other <- ifelse(
-      edges$idx_a[incident] == u,
-      edges$idx_b[incident],
-      edges$idx_a[incident]
-    )
-    other_runs <- obs$run_id[other]
-    uniq_runs <- unique(other_runs)
+  # Later assignments take precedence. An edge that is ambiguous from either
+  # end stays ambiguous; a runner-up from either end is an alternative.
+  tied <- edge[is_ambiguous[group] & margin <= params$ambiguity_margin]
+  secondary <- edge[!is_ambiguous[group] & !is_best]
+  clear_best <- edge[is_best & !is_ambiguous[group]]
+  mutual <- clear_best[duplicated(clear_best)]
 
-    for (r in uniq_runs) {
-      in_r <- incident[other_runs == r]
-      sims <- edges$similarity[in_r]
-      ord <- order(-sims, edges$rt_diff[in_r], in_r)
-      in_r <- in_r[ord]
-      sims <- sims[ord]
-
-      if (length(in_r) >= 2L) {
-        n_alternatives[[u]] <- n_alternatives[[u]] + (length(in_r) - 1L)
-        if ((sims[[1L]] - sims[[2L]]) <= params$ambiguity_margin) {
-          ambiguous_nodes[[u]] <- TRUE
-          conflict_flags[[u]] <- "ambiguous_candidate_competition"
-          # Mark all near-tied edges as ambiguous competition
-          tied <- in_r[(sims[[1L]] - sims) <= params$ambiguity_margin]
-          ambig_edge_flags[tied] <- TRUE
-          next
-        } else {
-          # Clear winner, but retain split/merge runner-up awareness
-          other_edges <- in_r[-1L]
-          edges$edge_status[other_edges] <- "split_merge_alternative"
-          edges$evidence_note[other_edges] <- "secondary_candidate_in_run"
-        }
-      }
-
-      key <- paste0(u, "->", r)
-      best_for_node_run[[key]] <- in_r[[1L]]
-    }
-  }
-
-  # Mark mutual clear-best edges vs non-mutual alternatives
-  for (e_i in cand_idx) {
-    if (ambig_edge_flags[[e_i]]) {
-      edges$edge_status[[e_i]] <- "ambiguous_competition"
-      edges$evidence_note[[e_i]] <- "within_ambiguity_margin"
-      next
-    }
-    a <- edges$idx_a[[e_i]]
-    b <- edges$idx_b[[e_i]]
-    key_ab <- paste0(a, "->", obs$run_id[[b]])
-    key_ba <- paste0(b, "->", obs$run_id[[a]])
-    is_mutual <- identical(best_for_node_run[[key_ab]], e_i) &&
-      identical(best_for_node_run[[key_ba]], e_i)
-    if (is_mutual) {
-      edges$edge_status[[e_i]] <- "selected_mutual"
-      edges$evidence_note[[e_i]] <- "mutual_best_match"
-    } else if (edges$edge_status[[e_i]] == "candidate") {
-      edges$edge_status[[e_i]] <- "non_mutual_alternative"
-      edges$evidence_note[[e_i]] <- "non_mutual_candidate"
-    }
-  }
+  status <- edges$edge_status
+  note <- edges$evidence_note
+  status[cand_idx] <- "non_mutual_alternative"
+  note[cand_idx] <- "non_mutual_candidate"
+  status[secondary] <- "split_merge_alternative"
+  note[secondary] <- "secondary_candidate_in_run"
+  status[mutual] <- "selected_mutual"
+  note[mutual] <- "mutual_best_match"
+  status[tied] <- "ambiguous_competition"
+  note[tied] <- "within_ambiguity_margin"
+  edges$edge_status <- status
+  edges$evidence_note <- note
 
   list(
     edges = edges,
@@ -1621,56 +1674,58 @@ tidy.measure_correspondence <- function(
 
 .cluster_mutual_edges <- function(
   obs,
+  ms_spectra,
   edges,
   ambiguous_nodes,
   conflict_flags,
   params
 ) {
   n <- nrow(obs)
-  sel_edges <- which(edges$edge_status == "selected_mutual")
+  idx_a <- edges$idx_a
+  idx_b <- edges$idx_b
+  similarity <- edges$similarity
+  status <- edges$edge_status
+  note <- edges$evidence_note
+  sel_edges <- which(status == "selected_mutual")
 
-  # Greedy union-find ordered by descending similarity (deterministic tie-break):
-  # prevents transitive same-run collisions cleanly!
-  parent <- seq_len(n)
-  find_root <- function(x) {
-    while (parent[[x]] != x) {
-      x <- parent[[x]]
-    }
-    x
-  }
+  # Greedy merging ordered by descending similarity (deterministic tie-break):
+  # prevents transitive same-run collisions cleanly! `roots` labels the
+  # component of each observation; `members` lists it under that label.
+  roots <- seq_len(n)
+  members <- as.list(roots)
 
   if (length(sel_edges) > 0L) {
     ord <- order(
-      -edges$similarity[sel_edges],
+      -similarity[sel_edges],
       edges$rt_diff[sel_edges],
-      edges$idx_a[sel_edges],
-      edges$idx_b[sel_edges]
+      idx_a[sel_edges],
+      idx_b[sel_edges]
     )
     sel_edges <- sel_edges[ord]
     accepted_edges <- integer()
 
     for (e_i in sel_edges) {
-      a <- edges$idx_a[[e_i]]
-      b <- edges$idx_b[[e_i]]
+      a <- idx_a[[e_i]]
+      b <- idx_b[[e_i]]
       if (ambiguous_nodes[[a]] || ambiguous_nodes[[b]]) {
-        edges$edge_status[[e_i]] <- "withheld_ambiguous_endpoint"
+        status[[e_i]] <- "withheld_ambiguous_endpoint"
         next
       }
-      ra <- find_root(a)
-      rb <- find_root(b)
+      ra <- roots[[a]]
+      rb <- roots[[b]]
       if (ra == rb) {
         next
       }
 
-      members_a <- which(vapply(seq_len(n), find_root, integer(1)) == ra)
-      members_b <- which(vapply(seq_len(n), find_root, integer(1)) == rb)
+      members_a <- members[[ra]]
+      members_b <- members[[rb]]
 
       # 1. Component-wide polarity compatibility check
       pol_a <- unique(obs$polarity[members_a][!is.na(obs$polarity[members_a])])
       pol_b <- unique(obs$polarity[members_b][!is.na(obs$polarity[members_b])])
       if (length(unique(c(pol_a, pol_b))) > 1L) {
-        edges$edge_status[[e_i]] <- "rejected_transitive_polarity_conflict"
-        edges$evidence_note[[e_i]] <- "component_polarity_mismatch"
+        status[[e_i]] <- "rejected_transitive_polarity_conflict"
+        note[[e_i]] <- "component_polarity_mismatch"
         if (is.na(conflict_flags[[a]])) {
           conflict_flags[[a]] <- "transitive_polarity_conflict"
         }
@@ -1708,11 +1763,8 @@ tidy.measure_correspondence <- function(
                 obs$uv_spectrum[[ia]],
                 obs$uv_spectrum[[ib]]
               ))
-              has_ms_bridge <- is.finite(.ms_cosine_similarity(
-                obs$ms_spectrum[[ia]],
-                obs$ms_spectrum[[ib]],
-                mz_tol = params$mz_tol
-              ))
+              has_ms_bridge <- !is.null(ms_spectra[[ia]]) &&
+                !is.null(ms_spectra[[ib]])
               if (!has_pred_bridge && !has_uv_bridge && !has_ms_bridge) {
                 method_blocked <- TRUE
                 block_note <- "component_method_incompatible_no_bridge"
@@ -1725,8 +1777,8 @@ tidy.measure_correspondence <- function(
           }
         }
         if (method_blocked) {
-          edges$edge_status[[e_i]] <- "rejected_transitive_method_conflict"
-          edges$evidence_note[[e_i]] <- block_note
+          status[[e_i]] <- "rejected_transitive_method_conflict"
+          note[[e_i]] <- block_note
           if (is.na(conflict_flags[[a]])) {
             conflict_flags[[a]] <- "transitive_method_conflict"
           }
@@ -1755,10 +1807,10 @@ tidy.measure_correspondence <- function(
               }
             }
             if (!is.null(params$min_ms_cosine)) {
-              ms_cos <- .ms_cosine_similarity(
-                obs$ms_spectrum[[ia]],
-                obs$ms_spectrum[[ib]],
-                mz_tol = params$mz_tol
+              ms_cos <- .ms_cosine_prepared(
+                ms_spectra[[ia]],
+                ms_spectra[[ib]],
+                params$mz_tol
               )
               if (is.finite(ms_cos) && ms_cos < params$min_ms_cosine) {
                 spec_blocked <- TRUE
@@ -1772,8 +1824,8 @@ tidy.measure_correspondence <- function(
           }
         }
         if (spec_blocked) {
-          edges$edge_status[[e_i]] <- "rejected_transitive_spectral_conflict"
-          edges$evidence_note[[e_i]] <- spec_note
+          status[[e_i]] <- "rejected_transitive_spectral_conflict"
+          note[[e_i]] <- spec_note
           if (is.na(conflict_flags[[a]])) {
             conflict_flags[[a]] <- "transitive_spectral_conflict"
           }
@@ -1790,30 +1842,29 @@ tidy.measure_correspondence <- function(
       ) {
         comp_nodes <- c(members_a, members_b)
         comp_acc <- accepted_edges[
-          (edges$idx_a[accepted_edges] %in% comp_nodes) &
-            (edges$idx_b[accepted_edges] %in% comp_nodes)
+          (idx_a[accepted_edges] %in% comp_nodes) &
+            (idx_b[accepted_edges] %in% comp_nodes)
         ]
         min_acc_sim <- if (length(comp_acc) > 0L) {
-          min(edges$similarity[comp_acc])
+          min(similarity[comp_acc])
         } else {
           Inf
         }
-        if (
-          (min_acc_sim - edges$similarity[[e_i]]) <= params$ambiguity_margin
-        ) {
+        if ((min_acc_sim - similarity[[e_i]]) <= params$ambiguity_margin) {
           ambiguous_nodes[comp_nodes] <- TRUE
           conflict_flags[comp_nodes] <- "transitive_bridge_ambiguous"
-          edges$edge_status[c(comp_acc, e_i)] <- "ambiguous_transitive_bridge"
-          edges$evidence_note[c(
+          status[c(comp_acc, e_i)] <- "ambiguous_transitive_bridge"
+          note[c(
             comp_acc,
             e_i
           )] <- "transitive_bridge_within_ambiguity_margin"
           # Dissolve the tied components back to unresolved nodes
-          parent[comp_nodes] <- comp_nodes
+          roots[comp_nodes] <- comp_nodes
+          members[comp_nodes] <- as.list(comp_nodes)
           accepted_edges <- setdiff(accepted_edges, comp_acc)
         } else {
-          edges$edge_status[[e_i]] <- "rejected_transitive_collision"
-          edges$evidence_note[[e_i]] <- "same_run_transitive_collision"
+          status[[e_i]] <- "rejected_transitive_collision"
+          note[[e_i]] <- "same_run_transitive_collision"
           if (is.na(conflict_flags[[a]])) {
             conflict_flags[[a]] <- "transitive_bridge_conflict"
           }
@@ -1824,57 +1875,46 @@ tidy.measure_correspondence <- function(
         next
       }
 
-      parent[[rb]] <- ra
+      roots[members_b] <- ra
+      members[[ra]] <- sort(c(members_a, members_b))
       accepted_edges <- c(accepted_edges, e_i)
     }
   }
 
-  roots <- vapply(seq_len(n), find_root, integer(1))
   track_id <- rep(NA_character_, n)
-  assignment_status <- rep("matched", n)
-
   # Ambiguous observations without a resolved track stay explicitly unresolved
-  for (i in seq_len(n)) {
-    if (ambiguous_nodes[[i]]) {
-      assignment_status[[i]] <- "unresolved_ambiguous"
-    }
-  }
+  assignment_status <- ifelse(
+    ambiguous_nodes,
+    "unresolved_ambiguous",
+    "matched"
+  )
 
   resolved_nodes <- which(!ambiguous_nodes)
   if (length(resolved_nodes) > 0L) {
-    uniq_roots <- unique(roots[resolved_nodes])
     # Deterministic track ordering by mean location, first run_id, first feature_id
+    track_members <- unname(split(resolved_nodes, roots[resolved_nodes]))
+    first <- vapply(track_members, `[[`, integer(1), 1L)
     mean_locs <- vapply(
-      uniq_roots,
-      function(r) mean(obs$location[roots == r & !ambiguous_nodes]),
+      track_members,
+      function(m) mean(obs$location[m]),
       double(1)
     )
-    first_runs <- vapply(
-      uniq_roots,
-      function(r) obs$run_id[which(roots == r & !ambiguous_nodes)[[1L]]],
-      character(1)
+    track_members <- track_members[order(
+      mean_locs,
+      obs$run_id[first],
+      obs$feature_id[first]
+    )]
+    n_members <- lengths(track_members)
+    nodes <- unlist(track_members)
+    track_id[nodes] <- rep.int(
+      sprintf("TRK-%03d", seq_along(track_members)),
+      n_members
     )
-    first_feats <- vapply(
-      uniq_roots,
-      function(r) obs$feature_id[which(roots == r & !ambiguous_nodes)[[1L]]],
-      character(1)
-    )
-    root_ord <- order(mean_locs, first_runs, first_feats)
-    uniq_roots <- uniq_roots[root_ord]
-
-    for (k in seq_along(uniq_roots)) {
-      r <- uniq_roots[[k]]
-      members <- which(roots == r & !ambiguous_nodes)
-      tid <- sprintf("TRK-%03d", k)
-      track_id[members] <- tid
-      if (length(members) == 1L) {
-        assignment_status[members] <- "singleton"
-      } else {
-        assignment_status[members] <- "matched"
-      }
-    }
+    assignment_status[unlist(track_members[n_members == 1L])] <- "singleton"
   }
 
+  edges$edge_status <- status
+  edges$evidence_note <- note
   # Drop internal integer index columns from edges before returning
   edges_public <- edges[setdiff(names(edges), c("idx_a", "idx_b"))]
 
@@ -2250,37 +2290,56 @@ tidy.measure_correspondence <- function(
     confirmed_compound = 5L
   )
 
-  rows <- lapply(tids, function(tid) {
-    sub <- assignments[
-      !is.na(assignments$track_id) & assignments$track_id == tid,
-      ,
-      drop = FALSE
-    ]
-    lvls <- sub$record_level
-    top_lvl <- lvls[[which.max(level_rank[lvls])]]
-    ref_ids <- unique(sub$reference_analyte_id[
-      !is.na(sub$reference_analyte_id)
-    ])
-    ref_id <- if (length(ref_ids) == 1L) ref_ids[[1L]] else NA_character_
-    lbl <- sub$analyte_label[[1L]]
-    is_unk <- is.na(ref_id) && top_lvl != "confirmed_compound"
+  assigned <- which(!is.na(assignments$track_id))
+  members <- split(
+    assigned,
+    factor(assignments$track_id[assigned], levels = tids)
+  )
+  per_track <- function(x, summarize, type) {
+    unname(vapply(members, function(m) summarize(x[m]), type))
+  }
+  record_level <- per_track(
+    assignments$record_level,
+    function(x) x[[which.max(level_rank[x])]],
+    character(1)
+  )
+  reference_id <- per_track(
+    assignments$reference_analyte_id,
+    function(x) {
+      ids <- unique(x[!is.na(x)])
+      if (length(ids) == 1L) ids[[1L]] else NA_character_
+    },
+    character(1)
+  )
+  location <- assignments$location
 
-    tibble::tibble(
-      track_id = tid,
-      analyte_label = lbl,
-      reference_analyte_id = ref_id,
-      is_unknown = is_unk,
-      record_level = top_lvl,
-      n_runs = length(unique(sub$run_id)),
-      mean_location = mean(sub$location),
-      sd_location = if (nrow(sub) > 1L) stats::sd(sub$location) else NA_real_,
-      min_location = min(sub$location),
-      max_location = max(sub$location),
-      has_conflict = !all(is.na(sub$conflict_flag)),
-      assignment_revision = assignment_revision
-    )
-  })
-  out <- purrr::list_rbind(rows)
+  out <- tibble::tibble(
+    track_id = tids,
+    analyte_label = per_track(
+      assignments$analyte_label,
+      function(x) x[[1L]],
+      character(1)
+    ),
+    reference_analyte_id = reference_id,
+    is_unknown = is.na(reference_id) & record_level != "confirmed_compound",
+    record_level = record_level,
+    n_runs = per_track(
+      assignments$run_id,
+      function(x) length(unique(x)),
+      integer(1)
+    ),
+    mean_location = per_track(location, mean, double(1)),
+    # NA for a single observation
+    sd_location = per_track(location, stats::sd, double(1)),
+    min_location = per_track(location, min, double(1)),
+    max_location = per_track(location, max, double(1)),
+    has_conflict = per_track(
+      assignments$conflict_flag,
+      function(x) !all(is.na(x)),
+      logical(1)
+    ),
+    assignment_revision = assignment_revision
+  )
   out[order(out$mean_location, out$track_id), , drop = FALSE]
 }
 
@@ -2308,119 +2367,85 @@ tidy.measure_correspondence <- function(
     ))
   }
 
-  # Pre-identify unresolved observations and ambiguous candidate edges so the
-  # matrix distinguishes unresolved correspondence from genuine absence.
-  unresolved_asg <- assignments[is.na(assignments$track_id), , drop = FALSE]
-  ambig_edge_statuses <- c(
-    "ambiguous_competition",
-    "ambiguous_transitive_bridge",
-    "withheld_ambiguous_endpoint"
+  # One cell per track and run, with the runs of each track together
+  n_runs <- length(all_runs)
+  n_cells <- nrow(tracks) * n_runs
+  track <- rep(seq_len(nrow(tracks)), each = n_runs)
+  run_id <- rep(all_runs, times = nrow(tracks))
+  track_of <- match(assignments$track_id, tracks$track_id, incomparables = NA)
+  run_of <- match(assignments$run_id, all_runs)
+  cell_of <- (track_of - 1) * n_runs + run_of
+  hit <- match(seq_len(n_cells), cell_of)
+  detected <- !is.na(hit)
+
+  # Count the unresolved observations with an ambiguous edge to a member of the
+  # track, so the matrix distinguishes unresolved correspondence from genuine
+  # absence.
+  n_ambiguous <- integer(n_cells)
+  ambig_edges <- which(
+    edges$edge_status %in%
+      c(
+        "ambiguous_competition",
+        "ambiguous_transitive_bridge",
+        "withheld_ambiguous_endpoint"
+      )
   )
-  ambig_edges <- if (!is.null(edges) && nrow(edges) > 0L) {
-    edges[edges$edge_status %in% ambig_edge_statuses, , drop = FALSE]
-  } else {
-    NULL
-  }
-
-  grid_list <- vector("list", nrow(tracks) * length(all_runs))
-  k <- 0L
-  for (t_i in seq_len(nrow(tracks))) {
-    tid <- tracks$track_id[[t_i]]
-    lbl <- tracks$analyte_label[[t_i]]
-    ref_id <- tracks$reference_analyte_id[[t_i]]
-    lvl <- tracks$record_level[[t_i]]
-    sub_t <- assignments[
-      !is.na(assignments$track_id) & assignments$track_id == tid,
-      ,
-      drop = FALSE
-    ]
-
-    for (r_id in all_runs) {
-      k <- k + 1L
-      hit <- sub_t[sub_t$run_id == r_id, , drop = FALSE]
-      if (nrow(hit) >= 1L) {
-        grid_list[[k]] <- tibble::tibble(
-          track_id = tid,
-          analyte_label = lbl,
-          reference_analyte_id = ref_id,
-          record_level = lvl,
-          run_id = r_id,
-          detection_status = "detected",
-          feature_id = hit$feature_id[[1L]],
-          location = hit$location[[1L]],
-          area = hit$area[[1L]],
-          assignment_status = hit$assignment_status[[1L]],
-          n_alternatives = hit$n_alternatives[[1L]],
-          assignment_revision = hit$assignment_revision[[1L]]
-        )
-      } else {
-        # Check whether any unresolved observation in r_id has an ambiguous edge
-        # to a member of this track.
-        ambig_feats <- character()
-        if (
-          nrow(unresolved_asg) > 0L &&
-            !is.null(ambig_edges) &&
-            nrow(ambig_edges) > 0L
-        ) {
-          unres_r <- unresolved_asg[
-            unresolved_asg$run_id == r_id,
-            ,
-            drop = FALSE
-          ]
-          if (nrow(unres_r) > 0L) {
-            for (u_i in seq_len(nrow(unres_r))) {
-              uf <- unres_r$feature_id[[u_i]]
-              linked <- FALSE
-              for (m_i in seq_len(nrow(sub_t))) {
-                mr <- sub_t$run_id[[m_i]]
-                mf <- sub_t$feature_id[[m_i]]
-                has_edge <- any(
-                  (ambig_edges$run_a == r_id &
-                    ambig_edges$feature_a == uf &
-                    ambig_edges$run_b == mr &
-                    ambig_edges$feature_b == mf) |
-                    (ambig_edges$run_b == r_id &
-                      ambig_edges$feature_b == uf &
-                      ambig_edges$run_a == mr &
-                      ambig_edges$feature_a == mf)
-                )
-                if (has_edge) {
-                  linked <- TRUE
-                  break
-                }
-              }
-              if (linked) {
-                ambig_feats <- c(ambig_feats, uf)
-              }
-            }
-          }
-        }
-
-        is_unresolved_cell <- length(ambig_feats) > 0L
-        grid_list[[k]] <- tibble::tibble(
-          track_id = tid,
-          analyte_label = lbl,
-          reference_analyte_id = ref_id,
-          record_level = lvl,
-          run_id = r_id,
-          detection_status = if (is_unresolved_cell) {
-            "unresolved_ambiguous"
-          } else {
-            "missing"
-          },
-          feature_id = NA_character_,
-          location = NA_real_,
-          area = NA_real_,
-          assignment_status = if (is_unresolved_cell) {
-            "unresolved_ambiguous"
-          } else {
-            "missing"
-          },
-          n_alternatives = length(ambig_feats),
-          assignment_revision = assignment_revision
-        )
-      }
+  if (length(ambig_edges) > 0L) {
+    features <- unique(assignments$feature_id)
+    observation <- function(run, feature) {
+      match(
+        (match(run, all_runs) - 1) *
+          length(features) +
+          match(feature, features),
+        (run_of - 1) *
+          length(features) +
+          match(assignments$feature_id, features),
+        incomparables = NA
+      )
     }
+    end_a <- observation(
+      edges$run_a[ambig_edges],
+      edges$feature_a[ambig_edges]
+    )
+    end_b <- observation(
+      edges$run_b[ambig_edges],
+      edges$feature_b[ambig_edges]
+    )
+    links <- unique(data.frame(
+      unresolved = c(end_a, end_b),
+      track = track_of[c(end_b, end_a)]
+    ))
+    links <- links[
+      is.na(assignments$track_id[links$unresolved]) & !is.na(links$track),
+    ]
+    n_ambiguous <- tabulate(
+      (links$track - 1) * n_runs + run_of[links$unresolved],
+      n_cells
+    )
   }
-  purrr::list_rbind(grid_list)
+  n_ambiguous[detected] <- 0L
+
+  absent <- ifelse(n_ambiguous > 0L, "unresolved_ambiguous", "missing")
+  from_hit <- function(x, otherwise) {
+    x <- unname(x[hit])
+    x[!detected] <- otherwise[!detected]
+    x
+  }
+  tibble::tibble(
+    track_id = tracks$track_id[track],
+    analyte_label = tracks$analyte_label[track],
+    reference_analyte_id = tracks$reference_analyte_id[track],
+    record_level = tracks$record_level[track],
+    run_id = run_id,
+    detection_status = ifelse(detected, "detected", absent),
+    feature_id = unname(assignments$feature_id[hit]),
+    location = unname(assignments$location[hit]),
+    area = unname(assignments$area[hit]),
+    assignment_status = from_hit(assignments$assignment_status, absent),
+    n_alternatives = from_hit(assignments$n_alternatives, n_ambiguous),
+    assignment_revision = from_hit(
+      assignments$assignment_revision,
+      rep(assignment_revision, n_cells)
+    )
+  )
 }
