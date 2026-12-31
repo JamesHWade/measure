@@ -369,7 +369,19 @@ measure_retention_clock_fit <- function(
       return(NULL)
     }
   }
-  .retention_clock_error("The shared clock fit did not converge.")
+  # An analyte with few observed peaks can ask for coefficients outside their
+  # limits, which stops the search for every analyte. Name it.
+  aim <- t(theta + step)
+  beyond <- aim < settings$lower_theta | aim > settings$upper_theta
+  ids <- names(data$rows)[colSums(beyond) > 0]
+  .retention_clock_error(
+    c(
+      "The shared clock fit did not converge.",
+      i = if (length(ids)) {
+        "These programs do not determine the retention of {.val {ids}}. Add programs, or leave {cli::qty(ids)}{?it/them} out of the clock fit."
+      }
+    )
+  )
 }
 
 .retention_clock_information <- function(columns, state, settings) {

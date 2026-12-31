@@ -206,6 +206,30 @@ test_that("a clock on a limit is not returned", {
   )
 })
 
+test_that("a fit that cannot settle names the analyte responsible", {
+  truth <- clock_methods(0.5, 0.83)
+  runs <- clock_runs(truth, linear)
+  # Its best quadratic slope is negative, which the limits rule out.
+  few <- truth[c("A", "B", "D", "H")]
+  thin <- clock_runs(few, list(thin = linear[[1]]))
+  thin$location <- .retention_batch(
+    .retention_batch_grid(.retention_profiles(few)),
+    1:4,
+    matrix(c(0, -1, -8), 4, 3, byrow = TRUE),
+    rep(0.5, 4),
+    rep(0.83, 4)
+  )$time
+  expect_error(
+    measure_retention_clock_fit(
+      dplyr::bind_rows(runs, thin),
+      clock_methods(),
+      model = "quadratic"
+    ),
+    "do not determine the retention of \"thin\". Add programs, or leave it out",
+    class = "measure_retention_calibration_error"
+  )
+})
+
 test_that("unobserved runs stay in the evidence and carry no weight", {
   runs <- clock_runs(clock_methods(0.5, 0.83), linear)
   lost <- runs$analyte_id == "first" & runs$method_id == "B"
