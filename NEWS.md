@@ -144,6 +144,12 @@
   blank with a flat-topped peak could pass and a saturated sample was reported
   as a missing peak (#282).
 
+* New `measure_separation_probability()` predicts how likely each of many LC
+  gradients is to separate every target. It draws retention coefficients, peak
+  widths, run errors and, if you supply a fitted clock, timing constants.
+  Peaks outside the calibrated range are reported next to the probability and
+  never change it (#93, #100).
+
 * New `measure_retention_clock_fit()` estimates the column hold-up time, the
   inlet delay or both along with the retention coefficients of every analyte.
   It reports a standard error that allows for errors shared within a program,

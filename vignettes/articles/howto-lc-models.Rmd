@@ -356,6 +356,50 @@ left a substantial error in the constant-plate width prediction.
 The [peak width investigation](howto-lc-widths.html) checks the
 integration boundaries and tests the impact on separation decisions.
 
+## How often would each gradient pass?
+
+A yes or no at 1.5 hides how close a prediction is.
+`measure_separation_probability()` draws coefficients, plate counts and peak
+errors from the quadratic fits in minutes. It reports the share of 1,000 draws
+in which all seven targets separate. Compare it with the measured outcome on
+the twelve complete gradients.
+
+```{r probability}
+held_out <- filter(new_runs, split == "holdout")
+chance <- measure_separation_probability(
+  models[["quadratic-minutes"]], unname(methods[held_out$run_id]), names(targets),
+  seed = 1, draws = 1000
+)
+panel_chance <- chance$summary |>
+  mutate(run_id = held_out$run_id) |>
+  inner_join(
+    filter(panels, candidate_id == "quadratic-minutes", !is.na(observed_critical_resolution)) |>
+      select(run_id, measured = observed_critical_resolution),
+    by = "run_id"
+  ) |>
+  transmute(
+    run_id, probability, low = resolution_q05, high = resolution_q95, measured,
+    inside = measured >= low & measured <= high, n_extrapolated
+  ) |>
+  arrange(probability)
+knitr::kable(panel_chance, digits = 2)
+```
+
+The one gradient that failed when measured, experiment 187, got a probability
+of `r sprintf("%.2f", panel_chance$probability[panel_chance$run_id == "Experiment_187"])`.
+Ten of the eleven that passed got at least
+`r sprintf("%.2f", floor(100 * sort(panel_chance$probability)[3]) / 100)`. The other is experiment 124 again. The measured resolution fell inside the 5% to 95% range on
+`r sum(panel_chance$inside)` of 12 gradients.
+
+Six of these gradients have at least one target outside its training range, and
+all six separated the targets when measured. Treating the flag as a failure
+would have turned down five gradients that the model otherwise got right. Six
+is too few to say that extrapolation is safe. The function reports the flag next
+to the probability and leaves the choice to you.
+
+This check looks back at gradients we have already studied. One failure can't
+tell us how often a high probability is wrong.
+
 ## Can these runs tell us the clock?
 
 We assumed 0.50 minutes of hold-up and 1.00 minute of inlet delay.

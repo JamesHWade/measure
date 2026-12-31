@@ -88,36 +88,10 @@ measure_predict_separation <- function(
       "Supply one {.fn measure_retention_method} in {.arg method}."
     )
   }
-  expected <- unname(expected_analytes)
-  if (
-    !is.character(expected) ||
-      !is.null(dim(expected)) ||
-      length(expected) < 2L ||
-      anyNA(expected) ||
-      !all(nzchar(trimws(expected))) ||
-      anyDuplicated(expected)
-  ) {
-    cli::cli_abort(
-      "{.arg expected_analytes} must contain at least two distinct, non-empty character IDs."
-    )
-  }
-  if (
-    !is.list(fits) ||
-      length(fits) != length(expected) ||
-      !all(vapply(fits, inherits, logical(1), "measure_retention_width_fit"))
-  ) {
-    cli::cli_abort(
-      "Supply exactly one {.cls measure_retention_width_fit} per expected analyte."
-    )
-  }
-  ids <- vapply(fits, function(x) x$retention$analyte_id, character(1))
-  if (!setequal(ids, expected)) {
-    cli::cli_abort(
-      "The width fits must contain exactly one fit for each {.arg expected_analytes} ID."
-    )
-  }
+  fits <- .separation_fits(fits, expected_analytes)
+  expected <- names(fits)
   predictions <- lapply(
-    fits[match(expected, ids)],
+    unname(fits),
     stats::predict,
     newdata = method
   ) |>

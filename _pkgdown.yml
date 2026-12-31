@@ -424,6 +424,7 @@ reference:
   - measure_retention_clock_fit
   - measure_retention_width_fit
   - measure_predict_separation
+  - measure_separation_probability
   - measure_retention_track
   - measure_retention_index
   - step_measure_retention_index

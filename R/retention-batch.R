@@ -22,10 +22,13 @@
     matrix(unlist(rows), nrow = length(cells), byrow = TRUE)
   }
   last <- vapply(profiles, function(x) x$fraction[[length(x$fraction)]], 0)
+  start <- pad("start", last)
   list(
     duration = pad("duration", 0),
-    start = pad("start", last),
+    start = start,
     end = pad("end", last),
+    # Strongest solvent up to the start of each cell.
+    highest = matrix(t(apply(start, 1, cummax)), nrow = length(cells)),
     first = vapply(profiles, function(x) x$fraction[[1]], numeric(1)),
     window_end = vapply(profiles, function(x) max(x$time), numeric(1)),
     delay = vapply(profiles, `[[`, numeric(1), "detector_delay")
@@ -114,7 +117,7 @@
     proposal[outside] <- (low + high)[outside] / 2
     moved <- abs(proposal - share)[inside]
     share[inside] <- proposal[inside]
-    if (!base::length(moved) || max(moved, na.rm = TRUE) <= 4e-16) {
+    if (!base::length(moved) || max(moved, na.rm = TRUE) <= 1e-14) {
       break
     }
   }
@@ -140,6 +143,11 @@
     time = time,
     numerical = numerical,
     fraction = ifelse(is.na(time), NA_real_, fraction),
+    highest = pmax(
+      ifelse(inside, grid$highest[program, , drop = FALSE][at], 0),
+      fraction
+    ) *
+      (k / k),
     mean_fraction = moments[[2]] / hold_up * (k / k),
     mean_square = moments[[3]] / hold_up * (k / k),
     # Change in minutes per unit of each coefficient and each clock constant.
