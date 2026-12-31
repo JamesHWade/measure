@@ -13,7 +13,13 @@ autoplot(object, ...)
 autoplot(object, summary = FALSE, max_spectra = 50, alpha = 0.3, ...)
 
 # S3 method for class 'recipe'
-autoplot(object, n_samples = 10, which = c("before_after", "summary"), ...)
+autoplot(
+  object,
+  n_samples = 10,
+  which = c("before_after", "summary"),
+  data = NULL,
+  ...
+)
 ```
 
 ## Arguments
@@ -49,6 +55,12 @@ autoplot(object, n_samples = 10, which = c("before_after", "summary"), ...)
   side-by-side before/after comparison, `"summary"` shows summary
   statistics (mean +/- SD) for the processed data.
 
+- data:
+
+  Data to plot, in the layout that the recipe was prepared with, such as
+  the original training data. The default, `NULL`, uses the processed
+  training spectra that the recipe holds and shows no *Before* panel.
+
 ## Value
 
 A ggplot2 object.
@@ -69,11 +81,30 @@ For `measure_list` (multiple spectra):
 
 For `recipe`:
 
-- Shows before/after comparison of preprocessing
-
 - Requires a prepped recipe
 
+- Shows spectra before and after preprocessing when you supply `data`
+
 - Use `n_samples` to control number of samples shown
+
+## Spectra before preprocessing
+
+[`recipes::prep()`](https://recipes.tidymodels.org/reference/prep.html)
+replaces the training data with the processed result, so a prepped
+recipe no longer holds the original spectra. Supply them as `data`, in
+the layout that the recipe expects, to see both stages. Without `data`
+the plot shows the processed training spectra and a message says so.
+
+Both panels come from `data`. *Before* shows the spectra as the input
+step creates them. *After* shows the same samples after the remaining
+steps, in the same colors. A sample that a later step removes is left
+out of both panels. As in
+[`recipes::bake()`](https://recipes.tidymodels.org/reference/bake.html),
+steps with `skip = TRUE` do not run, so *After* can differ from the
+training spectra that the recipe holds.
+
+A recipe prepared with `retain = FALSE` holds no spectra, so it always
+needs `data`.
 
 ## Examples
 
@@ -102,11 +133,6 @@ rec_snv <- recipe(water + fat + protein ~ ., data = sub_meats) |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   step_measure_snv() |>
   prep()
-autoplot(rec_snv, n_samples = 5)
-#> Warning: Could not extract 'before' data for comparison.
-#> ℹ Showing processed data only.
-#> ✖ Required column not found in data: transmittance ℹ These columns were
-#>   expected from recipe preparation. ✖ Ensure new_data has the same structure as
-#>   training data.
+autoplot(rec_snv, data = sub_meats)
 
 ```

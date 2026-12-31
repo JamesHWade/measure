@@ -801,6 +801,10 @@ Calibration curves, LOD/LOQ, and quantitation
   evidence
 - [`measure_correspondence_revise()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence_revise.md)
   : Revise a correspondence graph under a new assignment revision
+- [`measure_correspondence_quantify()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence_quantify.md)
+  : Calculate concentrations for a tracked compound
+- [`measure_correspondence_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence_peaks.md)
+  : Prepare the tracked peaks of one run for separation objectives
 - [`is_measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/is_measure_correspondence.md)
   : Test whether an object is a correspondence result
 - [`is_measure_calibration()`](https://jameshwade.github.io/measure/dev/reference/is_measure_calibration.md)
@@ -1281,6 +1285,9 @@ Identity-linked raw MS scans and two-dimensional arrays
 - [`measure_ms_coherence()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_coherence.md)
   : Compare targeted MS1 ion traces with a chosen peak
 
+- [`measure_ms_match_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_match_peaks.md)
+  : Match ion peaks to the peaks of another detector
+
 - [`write_measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure-acquisition-bundle.md)
   [`read_measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure-acquisition-bundle.md)
   : Read and write native measurement acquisition bundles
@@ -1479,6 +1486,8 @@ Task-oriented guides for solving specific problems
   planes](https://jameshwade.github.io/measure/dev/articles/howto-nmr-2d.md):
 - [How-to: quantify an externally calibrated scalar chromatography
   batch](https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.md):
+- [How-to: follow a compound when the elution order
+  changes](https://jameshwade.github.io/measure/dev/articles/howto-lc-tracking.md):
 - [Plan and review an LC scouting
   run](https://jameshwade.github.io/measure/dev/articles/howto-lc-methods.md):
 - [Predict LC retention, peak width and

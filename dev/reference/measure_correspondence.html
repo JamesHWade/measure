@@ -40,6 +40,7 @@ spectra, and polarity-specific MS spectra)."><meta property="og:image" content="
     <li><a class="dropdown-item" href="../articles/howto-nmr-fid.html">Import and Process a Raw 1D NMR FID</a></li>
     <li><a class="dropdown-item" href="../articles/howto-nmr-2d.html">Verify 2D NMR Correlation Planes</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-tracking.html">Follow a Compound Between LC Runs</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-review.html">Check What an LC Rule Misses</a></li>
@@ -133,9 +134,11 @@ spectra, and polarity-specific MS spectra).</p>
 <code>run_id</code>).</p></li>
 <li><p><code>location</code>: Finite numeric retention time (or axis coordinate).
 Optional columns:</p></li>
-<li><p><code>predicted_location</code>: Finite numeric retention coordinate projected onto
-a common reference retention axis or method (used for cross-method
-matching when available on both observations).</p></li>
+<li><p><code>predicted_location</code>: Retention time projected onto a common axis, for
+example to correct drift between runs or to compare methods. Two
+observations are compared by <code>predicted_location</code> when both have a finite
+value, and by <code>location</code> otherwise. Reference standards are always
+compared by <code>location</code>.</p></li>
 <li><p><code>width</code>: Positive numeric peak width.</p></li>
 <li><p><code>area</code>, <code>height</code>: Numeric peak metrics (carried into tracks and the
 analyte-by-run matrix; area changes are never treated as proof of a
@@ -168,7 +171,9 @@ strictly separate from automatic cross-run tracking. Required columns:
 
 <dt id="arg-rt-max-diff">rt_max_diff<a class="anchor" aria-label="anchor" href="#arg-rt-max-diff"></a></dt>
 <dd><p>Positive numeric hard gate on retention-time difference
-(default <code>Inf</code>, allowing spectral evidence to resolve elution-order swaps).</p></dd>
+(default <code>Inf</code>, allowing spectral evidence to resolve elution-order swaps).
+Set a limit when each run has thousands of features. Without one, every
+feature is compared with all the features in every other run.</p></dd>
 
 
 <dt id="arg-rt-weight">rt_weight<a class="anchor" aria-label="anchor" href="#arg-rt-weight"></a></dt>
@@ -264,7 +269,9 @@ unresolved), <code>assignment_status</code>, <code>record_level</code>, <code>an
 <li><p><code>tracks</code>: One row per track summarizing <code>n_runs</code>, <code>mean_location</code>,
 <code>sd_location</code>, <code>analyte_label</code>, <code>is_unknown</code>, <code>record_level</code>,
 <code>reference_analyte_id</code>, and <code>assignment_revision</code>.</p></li>
-<li><p><code>edges</code>: Candidate inter-run correspondence edges with component
+<li><p><code>edges</code>: Candidate inter-run correspondence edges with the retention
+difference <code>rt_diff</code>, the column it compares (<code>rt_source</code>, either
+<code>"location"</code> or <code>"predicted_location"</code>), component
 similarities (<code>rt_sim</code>, <code>width_sim</code>, <code>uv_cosine</code>, <code>ms_cosine</code>),
 combined <code>similarity</code>, <code>edge_status</code>, and <code>evidence_note</code>.</p></li>
 <li><p><code>matrix</code>: Complete analyte-by-run table (<code>track_id</code> x <code>run_id</code>) with
@@ -290,7 +297,8 @@ computed and stored separately from automatic cross-run clustering.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="measure_correspondence_revise.html">measure_correspondence_revise()</a></code>, <code><a href="measure_quantify_batch.html">measure_quantify_batch()</a></code>,
+    <div class="dont-index"><p><code><a href="measure_correspondence_revise.html">measure_correspondence_revise()</a></code>,
+<code><a href="measure_correspondence_quantify.html">measure_correspondence_quantify()</a></code>, <code><a href="measure_correspondence_peaks.html">measure_correspondence_peaks()</a></code>,
 <code><a href="measure_batch_integrals.html">measure_batch_integrals()</a></code></p></div>
     </div>
 

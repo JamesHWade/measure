@@ -69,7 +69,7 @@ copy$record$sources
     ## # A tibble: 1 × 3
     ##   source_id   source_name           source_sha256                               
     ##   <chr>       <chr>                 <chr>                                       
-    ## 1 shared-copy file35ca2c0f9a5f.mzML e6d2b7cd376e81686680d49b49900244933ac9232dc…
+    ## 1 shared-copy file37514c9005ba.mzML e6d2b7cd376e81686680d49b49900244933ac9232dc…
 
 ``` r
 
@@ -320,6 +320,126 @@ to `write_measure_acquisition(run, "mixture-bundle")`. Keep the target
 table, threshold and chosen window with your analysis script so you can
 reproduce the review after
 [`read_measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure-acquisition-bundle.md).
+
+## Match ions to UV peaks
+
+A mass spectrometer often sees each peak a little later than the UV
+detector, because the sample passes through extra tubing. Record that
+delay before you decide which ion belongs with which UV peak.
+
+This simulated injection has UV peaks at 2.0 and 2.1 minutes. The mass
+spectrometer runs 0.1 minutes late, so ion A1 reaches it at 2.1 minutes,
+just as the UV detector sees the second peak. Ion C1 has no UV signal.
+
+``` r
+
+time <- seq(180, 260) / 100
+gauss <- function(center, height) {
+  height * exp(-0.5 * ((time - center) / 0.02)^2)
+}
+uv <- data.frame(id = "inj-02", time, absorbance = gauss(2, 80) + gauss(2.1, 60))
+counts <- cbind(gauss(2.1, 900), gauss(2.2, 700), gauss(2.4, 500))
+
+paired <- measure_acquisition(
+  measure_record(
+    samples = tibble::tibble(sample_id = "mixture"),
+    injections = tibble::tibble(injection_id = "inj-02", sample_id = "mixture"),
+    channels = tibble::tibble(channel_id = c("uv", "ms"))
+  ),
+  streams = tibble::tibble(
+    stream_id = c("uv", "ms1"), injection_id = "inj-02",
+    channel_id = c("uv", "ms"), kind = c("nd", "ms"),
+    time_unit = c(NA, "min"), mz_unit = c(NA, "m/z")
+  ),
+  scans = tibble::tibble(
+    scan_id = paste0("scan=", seq_along(time)), stream_id = "ms1",
+    scan_index = seq_along(time), scan_status = "acquired",
+    retention_time = time, polarity = "positive", ms_level = 1L,
+    spectrum_type = "centroid",
+    .measures = lapply(seq_along(time), function(i) {
+      new_measure_tbl(c(200, 300, 400), counts[i, ])
+    })
+  )
+)
+paired <- measure_set_ms_metadata(paired, measure_ms_metadata(tibble::tibble(
+  stream_id = c("uv", "ms1"),
+  detector_offset = c(0, 0.1), detector_offset_unit = "min"
+)))
+```
+
+Find the peaks in each signal, then compare their apex times. Accept a
+distance of up to 0.02 minutes.
+
+``` r
+
+uv_peaks <- recipes::recipe(~., data = uv) |>
+  recipes::update_role(id, new_role = "id") |>
+  step_measure_input_long(absorbance, location = vars(time)) |>
+  step_measure_peaks_detect(min_height = 10, min_prominence = 5) |>
+  recipes::prep() |>
+  recipes::bake(new_data = NULL)
+
+ions <- measure_ms_targets(
+  paired, "ms1", "positive",
+  data.frame(
+    candidate_id = c("A", "B", "C"), ion_id = c("A1", "B1", "C1"),
+    mz = c(200, 300, 400)
+  ),
+  time_range = c(1.8, 2.6), tolerance = 0.01, tolerance_unit = "mz"
+)
+matches <- measure_ms_match_peaks(
+  paired, ions, uv_peaks$.peaks[[1]], "uv", max_delta = 0.02
+)
+matches$ions[c("ion_id", "ion_status", "match_status", "peak_ids")]
+```
+
+    ## # A tibble: 3 × 4
+    ##   ion_id ion_status match_status peak_ids 
+    ##   <chr>  <chr>      <chr>        <list>   
+    ## 1 A1     detected   one_peak     <int [1]>
+    ## 2 B1     detected   one_peak     <int [1]>
+    ## 3 C1     detected   no_peak      <int [0]>
+
+``` r
+
+matches$links[c("ion_id", "peak_id", "ion_time", "peak_time", "delta", "decision")]
+```
+
+    ## # A tibble: 6 × 6
+    ##   ion_id peak_id ion_time peak_time  delta decision     
+    ##   <chr>    <int>    <dbl>     <dbl>  <dbl> <chr>        
+    ## 1 A1           1      2         2    0     matched      
+    ## 2 A1           2      2         2.1 -0.100 time_mismatch
+    ## 3 B1           1      2.1       2    0.100 time_mismatch
+    ## 4 B1           2      2.1       2.1  0     matched      
+    ## 5 C1           1      2.3       2    0.300 time_mismatch
+    ## 6 C1           2      2.3       2.1  0.200 time_mismatch
+
+``` r
+
+stopifnot(identical(matches$ions$peak_ids, list(1L, 2L, integer())))
+```
+
+![Two stacked panels of scaled signals against time, with dashed lines
+at the UV peaks at 2.0 and 2.1 minutes. In the upper panel, with times
+as recorded, ion A1 lies on the second UV peak. In the lower panel, with
+the 0.1 minute offset removed, A1 lies on the first UV peak and B1 on
+the second. Ion C1 matches
+neither.](howto-ms1-targets_files/figure-html/plot-uv-ms-1.png)
+
+Simulated UV and ion signals, each scaled to its highest point. Dashed
+lines mark the UV peaks.
+
+Without the offset, A1 would match the second UV peak and B1 would match
+nothing. If you have not recorded an offset,
+[`measure_ms_match_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_match_peaks.md)
+stops and asks for one. Record 0 when the detectors have no delay
+between them.
+
+The `links` table also keeps the pairs that failed, with their
+distances. A match means two signals occurred together within your
+limit. A compound that absorbs no UV light, such as C here, still needs
+review, and two compounds that elute together can match the same peak.
 
 ## Check a measured run
 

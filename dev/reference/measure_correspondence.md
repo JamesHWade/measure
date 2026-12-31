@@ -54,9 +54,11 @@ tidy(
   - `location`: Finite numeric retention time (or axis coordinate).
     Optional columns:
 
-  - `predicted_location`: Finite numeric retention coordinate projected
-    onto a common reference retention axis or method (used for
-    cross-method matching when available on both observations).
+  - `predicted_location`: Retention time projected onto a common axis,
+    for example to correct drift between runs or to compare methods. Two
+    observations are compared by `predicted_location` when both have a
+    finite value, and by `location` otherwise. Reference standards are
+    always compared by `location`.
 
   - `width`: Positive numeric peak width.
 
@@ -95,7 +97,9 @@ tidy(
 - rt_max_diff:
 
   Positive numeric hard gate on retention-time difference (default
-  `Inf`, allowing spectral evidence to resolve elution-order swaps).
+  `Inf`, allowing spectral evidence to resolve elution-order swaps). Set
+  a limit when each run has thousands of features. Without one, every
+  feature is compared with all the features in every other run.
 
 - rt_weight:
 
@@ -194,9 +198,11 @@ A `measure_correspondence` S3 object with components:
   `sd_location`, `analyte_label`, `is_unknown`, `record_level`,
   `reference_analyte_id`, and `assignment_revision`.
 
-- `edges`: Candidate inter-run correspondence edges with component
-  similarities (`rt_sim`, `width_sim`, `uv_cosine`, `ms_cosine`),
-  combined `similarity`, `edge_status`, and `evidence_note`.
+- `edges`: Candidate inter-run correspondence edges with the retention
+  difference `rt_diff`, the column it compares (`rt_source`, either
+  `"location"` or `"predicted_location"`), component similarities
+  (`rt_sim`, `width_sim`, `uv_cosine`, `ms_cosine`), combined
+  `similarity`, `edge_status`, and `evidence_note`.
 
 - `matrix`: Complete analyte-by-run table (`track_id` x `run_id`) with
   `detection_status` (`"detected"` or `"missing"`), `feature_id`,
@@ -229,7 +235,8 @@ automatic cross-run clustering.
 ## See also
 
 [`measure_correspondence_revise()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence_revise.md),
-[`measure_quantify_batch()`](https://jameshwade.github.io/measure/dev/reference/measure_quantify_batch.md),
+[`measure_correspondence_quantify()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence_quantify.md),
+[`measure_correspondence_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence_peaks.md),
 [`measure_batch_integrals()`](https://jameshwade.github.io/measure/dev/reference/measure_batch_integrals.md)
 
 ## Examples

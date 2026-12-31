@@ -19,6 +19,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-retention.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-review.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-timing.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-tracking.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-widths.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ms1-targets.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-nmr-1d.html</loc></url>
@@ -144,6 +145,8 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_control_chart.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_control_limits.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_correspondence.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_correspondence_peaks.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_correspondence_quantify.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_correspondence_revise.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_criteria.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.html</loc></url>
@@ -176,6 +179,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_sample.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_method_space.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_coherence.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_match_peaks.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_metadata.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_separation.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_ms_targets.html</loc></url>

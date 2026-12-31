@@ -334,11 +334,16 @@ displayed sample traces.
 
 ## Visualizing preprocessing effects
 
-### Plotting the recipe output
+### Comparing spectra before and after
 
-This recipe applies a first derivative and SNV to each spectrum. The
-plot shows the processed signals; it does not include the original
-spectra.
+This recipe applies a first derivative and SNV to each spectrum. A
+prepped recipe keeps only the processed spectra, so give
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+the original data as well. Each sample has the same color in both
+panels, and each panel has its own y scale. The vertical offsets between
+the absorbance spectra disappear. Samples with a small bump near channel
+43 now stand out, because the falling side of the bump becomes a dip
+below zero.
 
 ``` r
 
@@ -350,26 +355,26 @@ rec <- recipe(water + fat + protein ~ ., data = meats_long) |>
   step_measure_snv() |>
   prep(retain = TRUE)
 
-autoplot(rec, n_samples = 10) +
+autoplot(rec, data = meats_long, n_samples = 10) +
   labs(
     x = "Spectral channel (index)",
-    y = "Processed signal (unitless)"
+    y = "Signal (unitless)"
   ) +
   article_plot_theme
-#> Warning: Could not extract 'before' data for comparison.
-#> ℹ Showing processed data only.
-#> ✖ Required column not found in data: transmittance ℹ These columns were
-#>   expected from recipe preparation. ✖ Ensure new_data has the same structure as
-#>   training data.
 ```
 
-![Overlay line chart of 10 processed meat spectra across the recorded
-channel range. Each line is a sample; the y-axis is the unitless
-processed
-signal.](howto-data-organization_files/figure-html/autoplot-recipe-1.png)
+![Two-panel line chart of the same 10 meat samples. The Before panel
+shows smooth absorbance spectra that are offset vertically and rise to a
+broad peak near channel 65. The After panel shows the processed spectra
+close together with a sharp maximum near channel 53. A few samples dip
+below zero near channel 45. Both y-axes are unitless and use different
+scales.](howto-data-organization_files/figure-html/autoplot-recipe-1.png)
 
-Processed spectra for 10 meat samples after a Savitzky-Golay first
-derivative and SNV.
+Ten meat spectra before and after a Savitzky-Golay first derivative and
+SNV. Each color is one sample.
+
+Without `data`, `autoplot(rec)` shows only the processed spectra and
+prints a message.
 
 ### Summary view
 

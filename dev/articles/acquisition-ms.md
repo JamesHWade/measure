@@ -926,6 +926,32 @@ and ionization/instrument context in
 | Experimental identity | Caller supplies sample, injection, channel, stream, and source IDs on import. [`measure_write_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_write_mzml.md) records sample name and run user parameters; reimport still requires explicit IDs. |
 | Omitted source fields | Reported TIC/base peak, `chromatogramList` traces, full vendor instrument/method settings, ANDI-MS `total_intensity`/`flag_count`, and index byte offsets stay in the original source file and are listed in [`measure_parser()`](https://jameshwade.github.io/measure/dev/reference/measure_parser.md). |
 
+### What OpenMS keeps
+
+[OpenMS](https://openms.de) can open a file from
+[`measure_write_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_write_mzml.md).
+This table shows what pyOpenMS 3.6.0 held after loading two exported
+streams. The
+[comparison](https://github.com/JamesHWade/measure/tree/main/tools/mzml#what-openms-keeps-from-an-exported-file)
+runs in CI. It covers this direction only.
+
+| Field | In OpenMS |
+|:---|:---|
+| Scan order, scan IDs, polarity, MS level and centroid declaration | Same |
+| Empty scans | Kept as spectra with no points |
+| m/z | Same 64-bit values. Points are sorted by m/z unless you turn sorting off. |
+| Intensity | Stored as a 32-bit float. Counts above 16,777,216 can round. |
+| Scan times | Always seconds. Minutes are multiplied by 60. |
+| Units | Not held for time, m/z or intensity |
+| Sample name | Same |
+| Injection, channel, stream and source IDs, and source digest | Kept as experiment metadata |
+| Software | measure version kept. The name reads “data processing software”. |
+| Other streams, instrument model, unknown saturation | Not in the exported file |
+| Missing scans or intensities, saturated points, profile or MS2 scans, mixed polarity | [`measure_write_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_write_mzml.md) stops, so no file is written |
+
+Keep the native bundle beside the mzML file when you need the original
+point order, units or missing data.
+
 This API retains scan metadata, ragged raw spectra, explicit missingness
 and saturation states, arrays, and derivation links. It does not infer
 ion or precursor identities, align features or scans, integrate profile

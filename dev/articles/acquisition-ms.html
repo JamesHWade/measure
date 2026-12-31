@@ -57,6 +57,7 @@
     <li><a class="dropdown-item" href="../articles/howto-nmr-fid.html">Import and Process a Raw 1D NMR FID</a></li>
     <li><a class="dropdown-item" href="../articles/howto-nmr-2d.html">Verify 2D NMR Correlation Planes</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-tracking.html">Follow a Compound Between LC Runs</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-review.html">Check What an LC Rule Misses</a></li>
@@ -1322,6 +1323,80 @@ offsets stay in the original source file and are listed in
 </tr>
 </tbody>
 </table>
+<div class="section level3">
+<h3 id="what-openms-keeps">What OpenMS keeps<a class="anchor" aria-label="anchor" href="#what-openms-keeps"></a>
+</h3>
+<p><a href="https://openms.de" class="external-link">OpenMS</a> can open a file from
+<code><a href="../reference/measure_write_mzml.html">measure_write_mzml()</a></code>. This table shows what pyOpenMS 3.6.0
+held after loading two exported streams. The <a href="https://github.com/JamesHWade/measure/tree/main/tools/mzml#what-openms-keeps-from-an-exported-file" class="external-link">comparison</a>
+runs in CI. It covers this direction only.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Field</th>
+<th align="left">In OpenMS</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Scan order, scan IDs, polarity, MS level and centroid
+declaration</td>
+<td align="left">Same</td>
+</tr>
+<tr class="even">
+<td align="left">Empty scans</td>
+<td align="left">Kept as spectra with no points</td>
+</tr>
+<tr class="odd">
+<td align="left">m/z</td>
+<td align="left">Same 64-bit values. Points are sorted by m/z unless you
+turn sorting off.</td>
+</tr>
+<tr class="even">
+<td align="left">Intensity</td>
+<td align="left">Stored as a 32-bit float. Counts above 16,777,216 can
+round.</td>
+</tr>
+<tr class="odd">
+<td align="left">Scan times</td>
+<td align="left">Always seconds. Minutes are multiplied by 60.</td>
+</tr>
+<tr class="even">
+<td align="left">Units</td>
+<td align="left">Not held for time, m/z or intensity</td>
+</tr>
+<tr class="odd">
+<td align="left">Sample name</td>
+<td align="left">Same</td>
+</tr>
+<tr class="even">
+<td align="left">Injection, channel, stream and source IDs, and source
+digest</td>
+<td align="left">Kept as experiment metadata</td>
+</tr>
+<tr class="odd">
+<td align="left">Software</td>
+<td align="left">measure version kept. The name reads “data processing
+software”.</td>
+</tr>
+<tr class="even">
+<td align="left">Other streams, instrument model, unknown
+saturation</td>
+<td align="left">Not in the exported file</td>
+</tr>
+<tr class="odd">
+<td align="left">Missing scans or intensities, saturated points, profile
+or MS2 scans, mixed polarity</td>
+<td align="left">
+<code><a href="../reference/measure_write_mzml.html">measure_write_mzml()</a></code> stops, so no file is
+written</td>
+</tr>
+</tbody>
+</table>
+<p>Keep the native bundle beside the mzML file when you need the
+original point order, units or missing data.</p>
 <p>This API retains scan metadata, ragged raw spectra, explicit
 missingness and saturation states, arrays, and derivation links. It does
 not infer ion or precursor identities, align features or scans,
@@ -1334,6 +1409,7 @@ vectors in the <a href="https://bioconductor.org/packages/3.23/bioc/manuals/Spec
 package manual</a>. The comparison above covers the selected mzML
 profile. Spectra interoperability and full PSI semantic validation
 remain outside its scope.</p>
+</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

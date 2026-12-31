@@ -27,6 +27,8 @@ Task-oriented guides for solving specific problems
   planes](https://jameshwade.github.io/measure/dev/articles/howto-nmr-2d.md):
 - [How-to: quantify an externally calibrated scalar chromatography
   batch](https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.md):
+- [How-to: follow a compound when the elution order
+  changes](https://jameshwade.github.io/measure/dev/articles/howto-lc-tracking.md):
 - [Plan and review an LC scouting
   run](https://jameshwade.github.io/measure/dev/articles/howto-lc-methods.md):
 - [Predict LC retention, peak width and

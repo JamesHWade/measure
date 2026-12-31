@@ -57,6 +57,7 @@
     <li><a class="dropdown-item" href="../articles/howto-nmr-fid.html">Import and Process a Raw 1D NMR FID</a></li>
     <li><a class="dropdown-item" href="../articles/howto-nmr-2d.html">Verify 2D NMR Correlation Planes</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-tracking.html">Follow a Compound Between LC Runs</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-retention.html">Predict LC Retention and Separation</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-review.html">Check What an LC Rule Misses</a></li>
@@ -481,11 +482,15 @@ displayed sample traces.
 <h2 id="visualizing-preprocessing-effects">Visualizing preprocessing effects<a class="anchor" aria-label="anchor" href="#visualizing-preprocessing-effects"></a>
 </h2>
 <div class="section level3">
-<h3 id="plotting-the-recipe-output">Plotting the recipe output<a class="anchor" aria-label="anchor" href="#plotting-the-recipe-output"></a>
+<h3 id="comparing-spectra-before-and-after">Comparing spectra before and after<a class="anchor" aria-label="anchor" href="#comparing-spectra-before-and-after"></a>
 </h3>
-<p>This recipe applies a first derivative and SNV to each spectrum. The
-plot shows the processed signals; it does not include the original
-spectra.</p>
+<p>This recipe applies a first derivative and SNV to each spectrum. A
+prepped recipe keeps only the processed spectra, so give
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> the original data as well. Each sample has the
+same color in both panels, and each panel has its own y scale. The
+vertical offsets between the absorbance spectra disappear. Samples with
+a small bump near channel 43 now stand out, because the falling side of
+the bump becomes a dip below zero.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Create a preprocessing recipe</span></span>
 <span><span class="va">rec</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://recipes.tidymodels.org/reference/recipe.html" class="external-link">recipe</a></span><span class="op">(</span><span class="va">water</span> <span class="op">+</span> <span class="va">fat</span> <span class="op">+</span> <span class="va">protein</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">meats_long</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -495,23 +500,20 @@ spectra.</p>
 <span>  <span class="fu"><a href="../reference/step_measure_snv.html">step_measure_snv</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://recipes.tidymodels.org/reference/prep.html" class="external-link">prep</a></span><span class="op">(</span>retain <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">rec</span>, n_samples <span class="op">=</span> <span class="fl">10</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">rec</span>, data <span class="op">=</span> <span class="va">meats_long</span>, n_samples <span class="op">=</span> <span class="fl">10</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
 <span>    x <span class="op">=</span> <span class="st">"Spectral channel (index)"</span>,</span>
-<span>    y <span class="op">=</span> <span class="st">"Processed signal (unitless)"</span></span>
+<span>    y <span class="op">=</span> <span class="st">"Signal (unitless)"</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="va">article_plot_theme</span></span>
-<span><span class="co">#&gt; Warning: Could not extract 'before' data for comparison.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Showing processed data only.</span></span>
-<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> Required column not found in data: <span style="color: #00BB00;">transmittance</span> <span style="color: #00BBBB;">ℹ</span> These columns were</span></span>
-<span><span class="co">#&gt;   expected from recipe preparation. <span style="color: #BB0000;">✖</span> Ensure new_data has the same structure as</span></span>
-<span><span class="co">#&gt;   training data.</span></span></code></pre></div>
+<span>  <span class="va">article_plot_theme</span></span></code></pre></div>
 <div class="figure">
-<img src="howto-data-organization_files/figure-html/autoplot-recipe-1.png" class="r-plt" alt="Overlay line chart of 10 processed meat spectra across the recorded channel range. Each line is a sample; the y-axis is the unitless processed signal." width="672"><p class="caption">
-Processed spectra for 10 meat samples after a Savitzky-Golay first
-derivative and SNV.
+<img src="howto-data-organization_files/figure-html/autoplot-recipe-1.png" class="r-plt" alt="Two-panel line chart of the same 10 meat samples. The Before panel shows smooth absorbance spectra that are offset vertically and rise to a broad peak near channel 65. The After panel shows the processed spectra close together with a sharp maximum near channel 53. A few samples dip below zero near channel 45. Both y-axes are unitless and use different scales." width="672"><p class="caption">
+Ten meat spectra before and after a Savitzky-Golay first derivative and
+SNV. Each color is one sample.
 </p>
 </div>
+<p>Without <code>data</code>, <code>autoplot(rec)</code> shows only the
+processed spectra and prints a message.</p>
 </div>
 <div class="section level3">
 <h3 id="summary-view">Summary view<a class="anchor" aria-label="anchor" href="#summary-view"></a>

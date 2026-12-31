@@ -19,6 +19,20 @@
   [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
   ([\#92](https://github.com/JamesHWade/measure/issues/92)).
 
+- [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+  now compares `predicted_location` whenever both observations have it,
+  including within one method, so aligned times can correct drift
+  between runs. Before, it ignored those values within a method without
+  saying so. Tracks can change if you supply `predicted_location`. The
+  new `rt_source` column in `edges` shows which time was compared
+  ([\#356](https://github.com/JamesHWade/measure/issues/356)).
+
+- [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+  handles thousands of features per run. Matching 2,000 ion features in
+  each of two runs takes about a second with a retention limit, where
+  400 took 9 seconds before. Results are unchanged
+  ([\#353](https://github.com/JamesHWade/measure/issues/353)).
+
 - New
   [`measure_read_andi_ms()`](https://jameshwade.github.io/measure/dev/reference/measure_read_andi_ms.md)
   reads ASTM E2077 / AIA ANDI-MS classic NetCDF-3 (`.cdf`) GC-MS and
@@ -28,6 +42,12 @@
   declared intensity units, ionization/instrument stream context, and
   source SHA-256 digests
   ([\#85](https://github.com/JamesHWade/measure/issues/85)).
+
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  for a prepped recipe has a new `data` argument. Supply the original
+  data to compare the same samples before and after preprocessing. The
+  comparison used to fail for every recipe with an input step
+  ([\#322](https://github.com/JamesHWade/measure/issues/322)).
 
 - [`measure_read_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_read_mzml.md)
   now supports `<indexedmzML>` files, `<referenceableParamGroupRef>`
@@ -43,6 +63,11 @@
   unindexed centroid-MS1-only gate
   ([\#85](https://github.com/JamesHWade/measure/issues/85)).
 
+- The acquisition guide now lists what OpenMS keeps, changes and drops
+  when it opens a file from
+  [`measure_write_mzml()`](https://jameshwade.github.io/measure/dev/reference/measure_write_mzml.md)
+  ([\#107](https://github.com/JamesHWade/measure/issues/107)).
+
 - Added optional MS acquisition metadata
   ([`measure_ms_metadata()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_metadata.md),
   [`measure_get_ms_metadata()`](https://jameshwade.github.io/measure/dev/reference/measure_get_ms_metadata.md),
@@ -57,6 +82,13 @@
   boundaries ([\#85](https://github.com/JamesHWade/measure/issues/85)).
 
 - New
+  [`measure_ms_match_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_ms_match_peaks.md)
+  matches ion peaks to the peaks of a UV or other detector on the same
+  injection. It removes the time offset recorded for each detector and
+  keeps every match and mismatch
+  ([\#99](https://github.com/JamesHWade/measure/issues/99)).
+
+- New
   [`measure_read_omnisec()`](https://jameshwade.github.io/measure/dev/reference/measure_read_omnisec.md)
   reads the text exports of OmniSEC, the software of Viscotek and
   Malvern triple-detection systems. It returns the raw refractive index,
@@ -65,6 +97,15 @@
   [`measure_omnisec_settings()`](https://jameshwade.github.io/measure/dev/reference/measure_read_omnisec.md)
   returns the solvent, flow rate, injection volume, concentration and
   dn/dc from the file.
+
+- New
+  [`measure_correspondence_quantify()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence_quantify.md)
+  calculates concentrations for a compound tracked across runs, and
+  [`measure_correspondence_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence_peaks.md)
+  prepares its peaks for
+  [`measure_separation_objectives()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_objectives.md).
+  Neither uses an unresolved match
+  ([\#98](https://github.com/JamesHWade/measure/issues/98)).
 
 - New readers take instrument files to a
   [`measure_record()`](https://jameshwade.github.io/measure/dev/reference/measure_record.md)
