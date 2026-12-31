@@ -31,6 +31,9 @@
   `profile = "centroid_ms1"` to enforce the strict unindexed centroid-MS1-only
   gate (#85).
 
+* The acquisition guide now lists what OpenMS keeps, changes and drops when it
+  opens a file from `measure_write_mzml()` (#107).
+
 * Added optional MS acquisition metadata (`measure_ms_metadata()`,
   `measure_get_ms_metadata()`, `measure_set_ms_metadata()`,
   `validate_measure_ms_metadata()`) for stream-level ionization, resolution,
