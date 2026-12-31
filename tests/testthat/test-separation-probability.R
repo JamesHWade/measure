@@ -261,6 +261,49 @@ test_that("a timing error can bring a late peak back into the window", {
   }
 })
 
+test_that("a timing error cannot place a peak before the injection", {
+  early <- noisy
+  early[[1]]$retention$sigma <- 3
+  result <- measure_separation_probability(
+    early,
+    draw_method("strong", 0.6),
+    panel,
+    3,
+    draws = 400
+  )
+  expect_gt(result$summary$not_eluted, 50)
+  expect_gt(result$peaks$time_q05[[1]], 0)
+  expect_identical(
+    sum(is.na(result$draws$critical_resolution)),
+    result$summary$not_eluted
+  )
+})
+
+test_that("draws outside the numerical range are counted, not raised", {
+  wide <- lapply(c(4, 4.3), function(ln_k0) {
+    runs <- draw_runs("A", ln_k0, error = 0.02, spread = 0.1)
+    runs$analyte_id <- if (ln_k0 == 4) "A" else "B"
+    measure_retention_width_fit(measure_retention_fit(runs, draw_scouting))
+  })
+  wide[[1]]$retention$covariance[] <- diag(c(1e6, 1))
+  for (residual in c(TRUE, FALSE)) {
+    result <- measure_separation_probability(
+      wide,
+      draw_method("ramp", c(0.1, 0.5)),
+      c("A", "B"),
+      3,
+      draws = 200,
+      include_residual = residual
+    )
+    expect_gt(result$summary$failed, 0)
+    expect_true(is.finite(result$summary$nominal_resolution))
+    expect_lte(
+      result$summary$passed + result$summary$failed + result$summary$not_eluted,
+      200
+    )
+  }
+})
+
 test_that("each draw refits the variance floor", {
   scale <- log(c(0.02, 0.03, 0.05, 0.08, 0.13, 0.2))
   measured <- log(sqrt(exp(2 * scale) + 0.04^2)) +

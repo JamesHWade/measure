@@ -340,18 +340,20 @@ measure_separation_probability <- function(
     # bring it back. The window applies to the time with its error.
     end <- max(profile$time)
     last <- profile$fraction[[length(profile$fraction)]]
-    reach <- if (log_loss) {
-      k <- exp(sample$theta %*% c(1, -last, last^2))
-      min(1e6, max(0, -sample$scatter[, 1] * sample$hold_up * drop(k)))
-    } else {
-      max(0, -sample$scatter[, 1])
+    early <- -sample$scatter[, 1]
+    if (log_loss) {
+      early <- early *
+        sample$hold_up *
+        drop(exp(sample$theta %*% c(1, -last, last^2)))
     }
+    # A draw outside the numerical range is marked by the transport itself.
+    reach <- min(1e6, max(0, early[is.finite(early)]))
     peak <- run(list(profile), rep(1L, size), seq_len(size), reach)
     # A log residual acts like a change in ln_k0.
     late <- sample$scatter[, 1] *
       (if (log_loss) peak$coefficients[, "ln_k0"] else 1)
     time <- peak$time + late
-    time[!is.na(time) & time > end] <- NA_real_
+    time[!is.na(time) & (time <= 0 | time > end)] <- NA_real_
     width <- sqrt((peak$width * exp(offset))^2 + floor^2) *
       exp(sample$scatter[, 2])
     lost <- is.na(time)
