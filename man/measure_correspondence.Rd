@@ -43,9 +43,11 @@ measure_correspondence(
 \code{run_id}).
 \item \code{location}: Finite numeric retention time (or axis coordinate).
 Optional columns:
-\item \code{predicted_location}: Finite numeric retention coordinate projected onto
-a common reference retention axis or method (used for cross-method
-matching when available on both observations).
+\item \code{predicted_location}: Retention time projected onto a common axis, for
+example to correct drift between runs or to compare methods. Two
+observations are compared by \code{predicted_location} when both have a finite
+value, and by \code{location} otherwise. Reference standards are always
+compared by \code{location}.
 \item \code{width}: Positive numeric peak width.
 \item \code{area}, \code{height}: Numeric peak metrics (carried into tracks and the
 analyte-by-run matrix; area changes are never treated as proof of a
@@ -140,7 +142,9 @@ unresolved), \code{assignment_status}, \code{record_level}, \code{analyte_label}
 \item \code{tracks}: One row per track summarizing \code{n_runs}, \code{mean_location},
 \code{sd_location}, \code{analyte_label}, \code{is_unknown}, \code{record_level},
 \code{reference_analyte_id}, and \code{assignment_revision}.
-\item \code{edges}: Candidate inter-run correspondence edges with component
+\item \code{edges}: Candidate inter-run correspondence edges with the retention
+difference \code{rt_diff}, the column it compares (\code{rt_source}, either
+\code{"location"} or \code{"predicted_location"}), component
 similarities (\code{rt_sim}, \code{width_sim}, \code{uv_cosine}, \code{ms_cosine}),
 combined \code{similarity}, \code{edge_status}, and \code{evidence_note}.
 \item \code{matrix}: Complete analyte-by-run table (\code{track_id} x \code{run_id}) with
