@@ -144,6 +144,11 @@
   blank with a flat-topped peak could pass and a saturated sample was reported
   as a missing peak (#282).
 
+* New `measure_retention_clock_fit()` estimates the column hold-up time, the
+  inlet delay or both along with the retention coefficients of every analyte.
+  It reports a standard error that allows for errors shared within a program,
+  and stops when the programs cannot determine the clock (#100).
+
 * Compare measured chromatograms with predicted peak times and widths
   in `vignette("lc-separation")`. The guides also show how to read an
   integration window, choose an IR band and inspect MS1 evidence (#277).

@@ -159,6 +159,29 @@ measure_retention_fit <- function(
       "Supply two increasing {.arg slope_bounds} between 0 and 100."
     )
   }
+  .retention_fit(
+    observations,
+    methods,
+    slope_bounds,
+    fit_revision,
+    model,
+    loss
+  )
+}
+
+# `start` holds coefficients for a fit in minutes that is already close.
+# Without it, begin with the log fit.
+.retention_fit <- function(
+  observations,
+  methods,
+  slope_bounds,
+  fit_revision,
+  model,
+  loss,
+  start = NULL,
+  call = rlang::caller_env()
+) {
+  rlang::local_error_call(call)
   runs <- .retention_observations(observations)
   profiles <- .retention_profiles(methods)
   key <- c("method_id", "method_revision")
@@ -202,11 +225,15 @@ measure_retention_fit <- function(
     lss = .retention_calibrate,
     quadratic = .retention_quadratic_calibrate
   )
-  calibration <- calibrate(
-    exposures,
-    profiles[[1]]$hold_up_time,
-    as.numeric(slope_bounds)
-  )
+  calibration <- if (is.null(start)) {
+    calibrate(
+      exposures,
+      profiles[[1]]$hold_up_time,
+      as.numeric(slope_bounds)
+    )
+  } else {
+    as.list(start)
+  }
   if (loss == "minutes") {
     calibration <- .retention_refit_minutes(
       profiles[index[observed]],
