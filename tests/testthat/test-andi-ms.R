@@ -274,6 +274,12 @@ test_that("measure_read_andi_ms rejects fractional, nonfinite, and out-of-range 
     "point_count"
   )
 
+  shared <- make_nc3_file(c(0, 0), c(1, 1))
+  expect_error(
+    measure_read_andi_ms(shared, "s", "i", "c", "st", "src"),
+    "share the same stored points"
+  )
+
   oob_si <- make_nc3_file(c(0, 3e9), c(1, 0))
   expect_error(
     measure_read_andi_ms(oob_si, "s", "i", "c", "st", "src"),
@@ -478,6 +484,12 @@ test_that("measure_read_andi_ms detects NetCDF _FillValue and missing_value befo
   )
   run_f32 <- measure_read_andi_ms(f_default_f32, "s", "i", "c", "st", "src")
   expect_identical(run_f32$scans$.measures[[1L]]$value, c(10, NA_real_, 30))
+
+  # The double default needs the exact value, which R cannot parse from decimal
+  # digits on every platform.
+  f_default_f64 <- build_nc3(iv = c(10, 15 * 2^119, 30), iv_type = 6L)
+  run_f64 <- measure_read_andi_ms(f_default_f64, "s", "i", "c", "st", "src")
+  expect_identical(run_f64$scans$.measures[[1L]]$value, c(10, NA_real_, 30))
 
   # 5. Undeclared NaN intensity is still rejected
   f_nan <- build_nc3(iv = c(10, NaN, 30))
