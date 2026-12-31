@@ -113,6 +113,59 @@ R tests also cover negative polarity, acquired-empty spectra and rejection
 of missing scans or known saturation. See the [field mapping](../../vignettes/acquisition-ms.Rmd#which-format-should-i-share)
 for omissions and the native alternative.
 
+## What OpenMS keeps from an exported file
+
+This check answers one question in one direction: what does
+[OpenMS](https://openms.de) hold after it opens a file from
+`measure_write_mzml()`? It does not test files that OpenMS writes.
+
+`export_openms.R` writes two streams and records what R held.
+`openms_fields.py` opens both files in pyOpenMS 3.6.0 and compares every field.
+Continue in the same shell as above.
+
+```sh
+"$WORK/oracle/bin/python" -m pip install "pyopenms==3.6.0"
+Rscript tools/mzml/export_openms.R "$XSD" "$RUN/openms"
+"$WORK/oracle/bin/python" tools/mzml/openms_fields.py "$RUN/openms" \
+  --expected tools/mzml/openms-fields.csv
+```
+
+[openms-fields.csv](openms-fields.csv) is the script's output. CI runs both
+steps on the installed package and fails if any status changes. The `seconds`
+stream is the bundled example. The `minutes` stream is constructed. It has an
+empty scan, a scan time that steps back, unsorted and repeated m/z, and counts
+that need more than 24 bits.
+
+| Status | Meaning |
+| --- | --- |
+| exact | OpenMS holds the same value. |
+| converted | OpenMS holds minutes multiplied by 60. |
+| sorted | OpenMS holds the same points, ordered by m/z. |
+| rounded | OpenMS holds the nearest 32-bit float. |
+| changed | OpenMS holds something else. |
+| not read | The file has the value. OpenMS does not hold it. |
+| not exported | measure had the information and left it out of the file. |
+| not present | This stream has no such value. |
+| refused | measure stops before it writes a file. |
+
+Four results need care in an OpenMS workflow:
+
+- **Point order.** OpenMS sorts each scan by m/z when it loads the file. Point
+  indices from R then refer to different points. To keep the order, call
+  `setSortSpectraByMZ(False)` on the `PeakFileOptions` before loading.
+- **Intensity.** OpenMS stores intensity as a 32-bit float. Whole counts are
+  exact up to 16,777,216. Above that they can round: 16,777,217 becomes
+  16,777,216. m/z keeps all 64 bits.
+- **Units.** OpenMS holds retention time in seconds and does not record the
+  original unit. It does not hold the m/z or intensity unit.
+- **Software.** OpenMS shows the name as "data processing software". The
+  measure version and the conversion step are kept.
+
+Injection, channel, stream and source IDs and the source digest arrive as
+metadata on the experiment, named `measure:injection_id` and so on. As a
+control, the script raises one recorded m/z by the smallest possible step and
+requires only the m/z rows to change.
+
 ## Findings for MM8
 
 The run contains 198 positive centroid MS1 spectra and 298,157 decoded

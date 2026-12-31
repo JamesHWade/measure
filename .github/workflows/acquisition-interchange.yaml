@@ -62,7 +62,7 @@ jobs:
           python-version: "3.12"
       - name: Compare synthetic mzML export, indexed MS2, and GC-MS ANDI-MS with Python oracles
         run: |
-          python -m pip install "pyteomics==5.0.2" numpy lxml psims scipy
+          python -m pip install "pyteomics==5.0.2" "pyopenms==3.6.0" numpy lxml psims scipy
           input=inst/extdata/centroid-ms1.mzML
           output="$RUNNER_TEMP/exchange.mzML"
           schema="$RUNNER_TEMP/mzML1.1.0.xsd"
@@ -70,6 +70,10 @@ jobs:
           python tools/mzml/verify_export.py --case synthetic \
             --input "$input" --output "$output" --schema "$schema" \
             --report "$RUNNER_TEMP/mzml-export.json"
+
+          Rscript tools/mzml/export_openms.R "$schema" "$RUNNER_TEMP/openms"
+          python tools/mzml/openms_fields.py "$RUNNER_TEMP/openms" \
+            --expected tools/mzml/openms-fields.csv
 
           Rscript tools/mzml/qualify_ms2.R inst/extdata/lc-ms2-mixed.mzML \
             "$RUNNER_TEMP/lc-ms2-mixed.json" "$schema"

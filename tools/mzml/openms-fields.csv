@@ -1,0 +1,34 @@
+field,seconds,minutes
+scan order,exact,exact
+scan_id,exact,exact
+source_scan_id,exact,exact
+retention_time,exact,converted
+time_unit,not read,not read
+polarity,exact,exact
+ms_level,exact,exact
+spectrum_type,exact,exact
+point order,sorted,sorted
+point order (sorting off),exact,exact
+m/z values,exact,exact
+mz_unit,not read,not read
+intensity values,exact,rounded
+value_unit,not read,not read
+acquired-empty scans,not present,exact
+unknown saturation,not exported,not exported
+sample_id,exact,exact
+injection_id,exact,exact
+channel_id,exact,exact
+stream_id,exact,exact
+source_id,exact,exact
+source_sha256,exact,exact
+software name,changed,changed
+software version,exact,exact
+conversion step,exact,exact
+other streams,not present,not exported
+instrument_model,not present,not exported
+missing scan,refused,refused
+missing intensity,refused,refused
+saturated point,refused,refused
+profile spectrum,refused,refused
+ms2 scan,refused,refused
+mixed polarity,refused,refused
