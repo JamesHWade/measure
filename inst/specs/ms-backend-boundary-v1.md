@@ -25,8 +25,8 @@ for LC-MS, LC-MS/MS, and GC-MS support in `measure` (#53, #85).
     `measure_read_mzml()`, `measure_write_mzml()`, and `measure_read_andi_ms()`.
   - Explicit centroid extraction and MS1 evidence primitives:
     `measure_ms_trace()`, `measure_ms_targets()`, `measure_ms_coherence()`,
-    `measure_ms_separation()`, `measure_correspondence()`, and GC
-    `measure_retention_index()`.
+    `measure_ms_match_peaks()`, `measure_ms_separation()`,
+    `measure_correspondence()`, and GC `measure_retention_index()`.
   - Vocabulary annotations (`psi-ms`, `chmo`, `ucum`, `qudt`, `prov`) and
     external parser conformance (`measure_parser_declaration()`,
     `check_measure_bundle()`).

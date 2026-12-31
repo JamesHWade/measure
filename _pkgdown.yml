@@ -591,6 +591,7 @@ reference:
   - measure_ms_targets
   - measure_ms_separation
   - measure_ms_coherence
+  - measure_ms_match_peaks
   - write_measure_acquisition
   - read_measure_acquisition
 - title: Utilities
