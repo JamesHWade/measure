@@ -978,3 +978,107 @@ test_that("measure_correspondence enforces component-level method policy, delimi
     asg_msg$track_id[asg_msg$feature_id == "M3"]
   ))
 })
+
+test_that("measure_correspondence matches thousands of ion features", {
+  n <- 2000
+  withr::local_seed(1)
+  mz <- sort(runif(n, 100, 1000))
+  location <- runif(n, 0, 600)
+  ions <- function(run) {
+    tibble::tibble(
+      run_id = run,
+      feature_id = paste0("F", seq_len(n)),
+      location = location + rnorm(n),
+      ms_spectrum = lapply(mz, \(m) data.frame(mz = m, intensity = 1)),
+      polarity = "positive",
+      record_level = "ion_feature"
+    )
+  }
+  corr <- measure_correspondence(
+    rbind(ions("a"), ions("b")),
+    rt_sigma = 5,
+    rt_max_diff = 10,
+    min_ms_cosine = 0.9,
+    mz_tol = 0.01
+  )
+
+  # The simulated ions are identical in both runs, so every selected edge
+  # should join a feature to itself.
+  selected <- corr$edges[corr$edges$edge_status == "selected_mutual", ]
+  expect_gt(nrow(selected), 0.95 * n)
+  expect_gt(mean(selected$feature_a == selected$feature_b), 0.99)
+  expect_lte(max(corr$edges$rt_diff), 10)
+  expect_equal(
+    sum(corr$assignments$n_alternatives == 0),
+    2 * n,
+    tolerance = 0.05
+  )
+})
+
+test_that("scoring many pairs at once agrees with scoring each pair", {
+  withr::local_seed(2)
+  # Crowded masses give shared, contested and tied centroids.
+  spectra <- lapply(1:40, function(i) {
+    k <- sample(0:6, 1)
+    data.frame(
+      mz = sample(seq(100, 101, by = 0.02), k),
+      intensity = sample(c(0, 1, 1, 2, 5), k, replace = TRUE)
+    )
+  })
+  spectra[c(3, 17)] <- list(NULL)
+  prepared <- lapply(spectra, .prepare_ms_spectrum)
+  pairs <- utils::combn(40, 2)
+
+  for (mz_tol in c(0.01, 0.05, 0.3)) {
+    one_by_one <- apply(pairs, 2, function(p) {
+      .ms_cosine_similarity(spectra[[p[[1]]]], spectra[[p[[2]]]], mz_tol)
+    })
+    expect_identical(
+      .ms_cosine_pairs(pairs[1, ], pairs[2, ], prepared, mz_tol),
+      one_by_one
+    )
+  }
+  expect_true(anyNA(one_by_one))
+})
+
+test_that("m/z tolerance includes centroids exactly at the limit", {
+  near <- .mz_neighbors(c(100, 200.5), c(99.5, 100.5, 100.75, 200), 0.5)
+  expect_equal(near$query, c(1, 1, 2))
+  expect_equal(near$sorted, c(1, 2, 4))
+  expect_equal(near$diff, c(0.5, 0.5, 0.5))
+})
+
+test_that("the retention limit keeps rows that explain other rejections", {
+  spectrum <- list(data.frame(mz = 200, intensity = 1))
+  obs <- tibble::tibble(
+    run_id = c("R1", "R2", "R2", "R2", "R2"),
+    feature_id = c("F1", "near", "far", "polarity", "method"),
+    location = c(1, 1.1, 9, 9, 9),
+    ms_spectrum = rep(spectrum, 5),
+    polarity = c("positive", "positive", "positive", "negative", "positive"),
+    method_id = c("m1", "m1", "m1", "m1", "m2")
+  )
+  corr <- measure_correspondence(
+    obs,
+    rt_max_diff = 0.5,
+    cross_method_policy = "disallow"
+  )
+  expect_equal(corr$edges$feature_b, c("near", "polarity", "method"))
+  expect_equal(
+    corr$edges$evidence_note,
+    c("mutual_best_match", "polarity_mismatch", "method_incompatible")
+  )
+  # Polarity rules a pair out before its spectra are compared.
+  expect_equal(corr$edges$ms_cosine, c(1, NA, 1))
+})
+
+test_that("a reference without a location is an error", {
+  obs <- tibble::tibble(run_id = "R1", feature_id = "F1", location = 1)
+  expect_error(
+    measure_correspondence(
+      obs,
+      reference_standards = data.frame(analyte_id = "A", location = NA_real_)
+    ),
+    "must not be missing"
+  )
+})

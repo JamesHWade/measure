@@ -10,6 +10,10 @@
   separately and specify compatible equipment with flow, temperature and
   pressure limits in `measure_method_space()` (#92).
 
+* `measure_correspondence()` handles thousands of features per run. Matching
+  2,000 ion features in each of two runs takes about a second with a retention
+  limit, where 400 took 9 seconds before. Results are unchanged (#353).
+
 * New `measure_read_andi_ms()` reads ASTM E2077 / AIA ANDI-MS classic NetCDF-3
   (`.cdf`) GC-MS and LC-MS runs directly in base R without external C or
   Bioconductor dependencies, preserving scan acquisition times in seconds,
