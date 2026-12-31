@@ -49,12 +49,9 @@ measure_retention_track <- function(correspondence, track_id, runs) {
   manifest <- .retention_manifest(runs)
   revision <- correspondence$method$assignment_revision
   .retention_id(revision, "correspondence_revision")
-  cells <- .retention_cells(correspondence, track_id, manifest$run_id)
-  assignments <- correspondence$assignments
-  key <- c("run_id", "feature_id")
-  index <- vctrs::vec_match(cells[key], assignments[key])
-  # Missing cells deliberately index an all-NA assignment row.
-  hit <- assignments[index, , drop = FALSE]
+  track <- .correspondence_track(correspondence, track_id, manifest$run_id)
+  cells <- track$cells
+  hit <- track$hit
   declared <- function(x) !is.na(x) & nzchar(trimws(x))
   for (field in intersect(
     c("method_id", "method_revision", "source_id"),
@@ -78,24 +75,8 @@ measure_retention_track <- function(correspondence, track_id, runs) {
     digest[declared(supplied)] <- supplied[declared(supplied)]
   }
 
-  # Repeating an unassignment records no previous track. Look up the
-  # last actual removal for each feature that is still unassigned.
-  history <- correspondence$history
-  removal <- history$action == "unassign" & !is.na(history$previous_track_id)
-  removed <- history[removal, ]
-  removed <- removed[!duplicated(removed[key], fromLast = TRUE), ]
-  current <- assignments[vctrs::vec_match(removed[key], assignments[key]), ]
-  active <- removed$previous_track_id == track_id &
-    current$assignment_status == "unresolved_manual"
-  manual <- is.na(index) & cells$run_id %in% removed$run_id[active]
-  cells$assignment_status[manual] <- "unresolved_manual"
-
-  status <- rep("missing", nrow(cells))
-  status[cells$detection_status == "detected"] <- "observed"
-  unresolved <- manual |
-    declared(hit$conflict_flag) |
-    cells$detection_status == "unresolved_ambiguous"
-  status[unresolved] <- "unresolved"
+  status <- track$status
+  unresolved <- status == "unresolved"
   cells$location[unresolved] <- NA_real_
   cells$feature_id[unresolved] <- NA_character_
 
@@ -122,6 +103,39 @@ measure_retention_track <- function(correspondence, track_id, runs) {
     source_sha256 = digest
   )
   .retention_observations(out)
+}
+
+# One track across runs: its matrix cells, the observation behind each cell, and
+# whether that observation can be used.
+.correspondence_track <- function(correspondence, track_id, run_id) {
+  rlang::local_error_call(rlang::caller_env())
+  cells <- .retention_cells(correspondence, track_id, run_id)
+  assignments <- correspondence$assignments
+  key <- c("run_id", "feature_id")
+  index <- vctrs::vec_match(cells[key], assignments[key])
+  # Missing cells deliberately index an all-NA assignment row.
+  hit <- assignments[index, , drop = FALSE]
+
+  # Repeating an unassignment records no previous track. Look up the
+  # last actual removal for each feature that is still unassigned.
+  history <- correspondence$history
+  removal <- history$action == "unassign" & !is.na(history$previous_track_id)
+  removed <- history[removal, ]
+  removed <- removed[!duplicated(removed[key], fromLast = TRUE), ]
+  current <- assignments[vctrs::vec_match(removed[key], assignments[key]), ]
+  active <- removed$previous_track_id == track_id &
+    current$assignment_status == "unresolved_manual"
+  manual <- is.na(index) & cells$run_id %in% removed$run_id[active]
+  cells$assignment_status[manual] <- "unresolved_manual"
+
+  conflict <- !is.na(hit$conflict_flag) & nzchar(trimws(hit$conflict_flag))
+  status <- rep("missing", nrow(cells))
+  status[cells$detection_status == "detected"] <- "observed"
+  unresolved <- manual |
+    conflict |
+    cells$detection_status == "unresolved_ambiguous"
+  status[unresolved] <- "unresolved"
+  list(cells = cells, hit = hit, status = status)
 }
 
 .retention_manifest <- function(runs) {

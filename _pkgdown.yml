@@ -72,6 +72,8 @@ navbar:
         href: articles/howto-nmr-2d.html
       - text: Quantify an LC Batch
         href: articles/howto-lc-batch.html
+      - text: Follow a Compound Between LC Runs
+        href: articles/howto-lc-tracking.html
       - text: Plan and Review LC Methods
         href: articles/howto-lc-methods.html
       - text: Predict LC Retention and Separation
@@ -122,6 +124,7 @@ articles:
   - articles/howto-nmr-fid
   - articles/howto-nmr-2d
   - articles/howto-lc-batch
+  - articles/howto-lc-tracking
   - articles/howto-lc-methods
   - articles/howto-lc-retention
   - articles/howto-lc-review
@@ -391,6 +394,8 @@ reference:
   - is_measure_reaction_metrics
   - measure_correspondence
   - measure_correspondence_revise
+  - measure_correspondence_quantify
+  - measure_correspondence_peaks
   - is_measure_correspondence
   - is_measure_calibration
   - tidy.measure_calibration
