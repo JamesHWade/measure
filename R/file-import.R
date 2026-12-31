@@ -844,8 +844,9 @@ measure_read_chromatogram <- function(
 #' [measure_import_problems()].
 #'
 #' The default reader handles JCAMP-DX files and the vendor formats covered by
-#' [measure_read_chromatogram()]. Text exports need a column mapping, so pass a
-#' reader for them, as in the example.
+#' [measure_read_chromatogram()]. [measure_file_format()] chooses between them.
+#' Text exports need a column mapping, so pass a reader for them, as in the
+#' example.
 #'
 #' Vendor folders such as `run-01.D` count as one run. With `recursive = TRUE`
 #' the relative path becomes part of each ID, so runs that share a file name in
@@ -982,12 +983,64 @@ measure_import_problems <- function(x) {
     tibble::tibble(file = character(), reason = character())
 }
 
+#' Choose the reader for a JCAMP-DX or vendor file
+#'
+#' JCAMP-DX text and Agilent OpenLab runs share the `.dx` extension.
+#' `measure_file_format()` tells them apart, so that other tools can pick the
+#' same reader as [measure_read_folder()].
+#'
+#' Only a `.dx` file is opened. An Agilent run is a ZIP archive and JCAMP-DX is
+#' plain text. A `.dx` file that is empty or holds other binary data is an
+#' error. Every other answer comes from the extension alone. The function does
+#' not check that the rest of the file is valid or that chromConverter is
+#' installed. The reader reports those problems.
+#'
+#' @param path Path of a file, or of a vendor folder such as `run-01.D`.
+#' @return One string:
+#'
+#'   - `"jcamp"`: read it with [measure_read_jcamp()].
+#'   - `"vendor"`: read it with [measure_read_chromatogram()].
+#'   - `NA`: the extension belongs to neither, as for `.csv` and `.mzML`.
+#' @seealso [measure_read_folder()]
+#' @examples
+#' spectrum <- system.file("extdata", "ir-film.jdx", package = "measure")
+#' measure_file_format(spectrum)
+#'
+#' # The same text under the extension that Agilent also uses
+#' renamed <- tempfile(fileext = ".dx")
+#' file.copy(spectrum, renamed)
+#' measure_file_format(renamed)
+#' @export
+measure_file_format <- function(path) {
+  rlang::check_string(path)
+  if (!file.exists(path)) {
+    cli::cli_abort("{.file {path}} does not exist.")
+  }
+  # basename() drops the trailing slash that a folder path may carry.
+  extension <- tolower(tools::file_ext(basename(path)))
+  if (extension %in% c("jdx", "jcamp")) {
+    return("jcamp")
+  }
+  if (extension != "dx") {
+    return(if (extension %in% .vendor_extensions) "vendor" else NA_character_)
+  }
+
+  start <- if (dir.exists(path)) raw() else readBin(path, "raw", 4096L)
+  if (identical(utils::head(start, 4L), as.raw(c(0x50, 0x4b, 0x03, 0x04)))) {
+    return("vendor")
+  }
+  if (length(start) == 0L || any(start == as.raw(0L))) {
+    cli::cli_abort(c(
+      "{.file {basename(path)}} is neither JCAMP-DX text nor an Agilent run.",
+      "i" = "A {.file .dx} file holds either text that starts with {.code ##TITLE=} or a ZIP archive from Agilent OpenLab."
+    ))
+  }
+  "jcamp"
+}
+
 .vendor_folders <- "\\.(d|raw|rslt)$"
 
-.import_extensions <- c(
-  "jdx",
-  "jcamp",
-  "dx",
+.vendor_extensions <- c(
   "d",
   "raw",
   "rslt",
@@ -999,6 +1052,8 @@ measure_import_problems <- function(x) {
   "gcd",
   "lcd"
 )
+
+.import_extensions <- c("jdx", "jcamp", "dx", .vendor_extensions)
 
 #' List runs, treating a vendor folder as one entry
 #' @noRd
@@ -1018,14 +1073,9 @@ measure_import_problems <- function(x) {
 }
 
 .read_known_format <- function(path) {
-  extension <- tolower(tools::file_ext(path))
-  # Agilent OpenLab and JCAMP-DX share the .dx extension. The Agilent file is a
-  # ZIP archive.
-  is_jcamp <- extension %in%
-    c("jdx", "jcamp") ||
-    (extension == "dx" &&
-      !identical(readBin(path, "raw", 2L), as.raw(c(0x50, 0x4b))))
-  if (!is_jcamp) {
+  # chromConverter covers more extensions than we list, so let it try a file
+  # that `pattern` picked out by name.
+  if (!identical(measure_file_format(path), "jcamp")) {
     return(measure_read_chromatogram(path))
   }
   stem <- .file_stem(path)

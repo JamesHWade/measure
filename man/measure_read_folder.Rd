@@ -37,8 +37,9 @@ be read do not stop the others. They are listed in a warning and in
 }
 \details{
 The default reader handles JCAMP-DX files and the vendor formats covered by
-\code{\link[=measure_read_chromatogram]{measure_read_chromatogram()}}. Text exports need a column mapping, so pass a
-reader for them, as in the example.
+\code{\link[=measure_read_chromatogram]{measure_read_chromatogram()}}. \code{\link[=measure_file_format]{measure_file_format()}} chooses between them.
+Text exports need a column mapping, so pass a reader for them, as in the
+example.
 
 Vendor folders such as \verb{run-01.D} count as one run. With \code{recursive = TRUE}
 the relative path becomes part of each ID, so runs that share a file name in
