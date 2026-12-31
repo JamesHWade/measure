@@ -53,6 +53,10 @@
   `measure_omnisec_settings()` returns the solvent, flow rate, injection volume,
   concentration and dn/dc from the file.
 
+* New `measure_correspondence_quantify()` calculates concentrations for a compound
+  tracked across runs, and `measure_correspondence_peaks()` prepares its peaks for
+  `measure_separation_objectives()`. Neither uses an unresolved match (#98).
+
 * New readers take instrument files to a `measure_record()` and store the
   SHA-256 digest of each file. `measure_read_chromatogram()` reads Agilent,
   Waters, Shimadzu, Chromeleon, Varian, ANDI and Allotrope chromatograms with

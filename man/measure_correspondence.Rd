@@ -187,6 +187,7 @@ tidy(corr, type = "matrix")
 
 }
 \seealso{
-\code{\link[=measure_correspondence_revise]{measure_correspondence_revise()}}, \code{\link[=measure_quantify_batch]{measure_quantify_batch()}},
+\code{\link[=measure_correspondence_revise]{measure_correspondence_revise()}},
+\code{\link[=measure_correspondence_quantify]{measure_correspondence_quantify()}}, \code{\link[=measure_correspondence_peaks]{measure_correspondence_peaks()}},
 \code{\link[=measure_batch_integrals]{measure_batch_integrals()}}
 }

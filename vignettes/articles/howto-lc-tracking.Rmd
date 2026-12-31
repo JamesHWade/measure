@@ -1,0 +1,165 @@
+---
+title: "How-to: follow a compound when the elution order changes"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{How-to: follow a compound when the elution order changes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Change the pH or the gradient and two peaks can trade places. If you then
+report "the first peak" from every run, you mix two compounds. This guide
+matches peaks between runs by their UV spectra, calculates concentrations for
+one compound, and holds back a result when the match is in doubt.
+
+```{r setup, message=FALSE}
+library(measure)
+library(ggplot2)
+```
+
+## Start from integrated peaks
+
+These three simulated runs contain compounds A, B and C. A and B trade places
+in run 2. In run 3, a small impurity hides under the tail of A and adds to its
+area. Each peak has a retention time, a width at the base, an area and a UV
+spectrum sampled at four wavelengths.
+
+```{r peaks}
+uv <- list(
+  A = c(0.1, 0.9, 0.4, 0.1),
+  B = c(0.8, 0.2, 0.1, 0.1),
+  C = c(0.1, 0.1, 0.2, 0.9)
+)
+peaks <- tibble::tribble(
+  ~run_id, ~feature_id, ~location, ~area, ~spectrum,
+  "run 1", "p1",        4.0,       100,   "A",
+  "run 1", "p2",        5.0,       200,   "B",
+  "run 1", "p3",        7.0,        50,   "C",
+  "run 2", "p1",        4.1,       210,   "B",
+  "run 2", "p2",        5.1,        90,   "A",
+  "run 3", "p1",        4.0,       150,   "A",
+  "run 3", "p2",        5.0,       190,   "B",
+  "run 3", "p3",        7.1,        55,   "C"
+)
+peaks$width <- 0.4
+peaks$uv_spectrum <- uv[peaks$spectrum]
+```
+
+## Match the peaks
+
+Require a UV cosine of at least 0.95. A wide `rt_sigma` lets a peak move
+without losing its match.
+
+```{r match}
+tracked <- measure_correspondence(
+  peaks[c("run_id", "feature_id", "location", "width", "area", "uv_spectrum")],
+  rt_sigma = 2, min_uv_cosine = 0.95
+)
+tracks <- setNames(tracked$assignments$track_id[1:3], c("A", "B", "C"))
+tidy(tracked, type = "matrix")[c("track_id", "run_id", "feature_id", "location")]
+```
+
+```{r plot-runs, echo=FALSE, fig.width=7, fig.height=5, fig.cap="Simulated chromatograms. Color and letter show the matched compound.", fig.alt="Three stacked chromatograms with peaks labeled by matched compound. In runs 1 and 3, A elutes at 4 minutes and B at 5. In run 2, B elutes first at 4.1 minutes and A follows at 5.1. C stays near 7 minutes in runs 1 and 3 and is absent from run 2. In run 3 the peak for A has a shoulder on its right side."}
+time <- seq(3.2, 7.8, by = 0.01)
+sigma <- 0.1
+gauss <- function(center, area) {
+  area / (sigma * sqrt(2 * pi)) * exp(-0.5 * ((time - center) / sigma)^2)
+}
+shown <- tracked$assignments
+shown$compound <- names(tracks)[match(shown$track_id, tracks)]
+lines <- do.call(rbind, lapply(seq_len(nrow(shown)), function(i) {
+  shoulder <- shown$run_id[i] == "run 3" && shown$compound[i] == "A"
+  signal <- if (shoulder) {
+    gauss(4, 110) + gauss(4.24, 40)
+  } else {
+    gauss(shown$location[i], shown$area[i])
+  }
+  data.frame(run_id = shown$run_id[i], compound = shown$compound[i], time, signal)
+}))
+lines <- lines[lines$signal > 1, ]
+shown <- merge(
+  shown,
+  aggregate(signal ~ run_id + compound, lines, max)
+)
+colors <- c(A = "#006A78", B = "#AA4619", C = "#7A5BA8")
+ggplot(lines, aes(time, signal, colour = compound)) +
+  geom_hline(yintercept = 0, colour = "grey70") +
+  geom_line(linewidth = 0.9) +
+  geom_text(
+    data = shown, aes(location, signal, label = compound),
+    vjust = -0.6, fontface = "bold", show.legend = FALSE
+  ) +
+  facet_wrap(~run_id, ncol = 1) +
+  scale_colour_manual(values = colors, guide = "none") +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.25))) +
+  labs(x = "Retention time (min)", y = "Absorbance (mAU)") +
+  theme_minimal(base_size = 12) +
+  theme(panel.grid.minor = element_blank())
+```
+
+A keeps its color although it moves behind B in run 2. The match rests on the
+spectrum. A high similarity score is not a probability that two peaks are the
+same compound, and two compounds with alike spectra need other evidence.
+
+## Calculate concentrations for one compound
+
+Fit the calibration for A, then apply it to A's track. The dilution factor can
+differ between runs.
+
+```{r quantify}
+standards <- data.frame(conc = c(1, 5, 10, 20), area = c(10.4, 49.2, 101, 199.6))
+curve <- measure_calibration_fit(standards, area ~ conc, conc_unit = "mg/L")
+
+result <- measure_correspondence_quantify(tracked, tracks[["A"]], curve)
+result[c("run_id", "feature_id", "location", "reported_conc", "conc_unit", "outcome")]
+```
+
+Run 2 uses its second peak. Reading the first peak instead would report B's
+area as A, more than twice the right answer.
+
+## Hold back a doubtful match
+
+The spectrum of A in run 3 still matches, but the shoulder means its area
+includes something else. Remove that assignment and give a reason. This makes a
+new revision, and the earlier result keeps the revision it came from.
+
+```{r revise}
+reviewed <- measure_correspondence_revise(
+  tracked, "unassign", revision = "reviewed",
+  run_ids = "run 3", feature_ids = "p1",
+  reason = "Shoulder on the tail of A"
+)
+held <- measure_correspondence_quantify(reviewed, tracks[["A"]], curve)
+held[c("run_id", "reported_conc", "outcome", "correspondence_revision")]
+stopifnot(
+  identical(held$outcome, c("ok", "ok", "unresolved")),
+  is.na(held$reported_conc[3])
+)
+```
+
+`"unresolved"` differs from `"missing_peak"`. There is a peak in run 3, and
+nobody has settled what it is. Ambiguous matches found by
+`measure_correspondence()` get the same outcome without a manual step.
+
+## Use the match in a separation objective
+
+`measure_correspondence_peaks()` sorts one run into the compounds you expect and
+everything else. Both tables go to `measure_separation_objectives()`.
+
+```{r objective}
+score <- function(correspondence, run_id) {
+  run <- measure_correspondence_peaks(correspondence, run_id, tracks[c("A", "B")])
+  objective <- measure_separation_objectives(
+    run$peaks,
+    expected_analytes = c("A", "B"), require_complete = TRUE,
+    unassigned = run$unassigned
+  )
+  summary(objective)[c("critical_resolution", "n_unassigned", "acceptance_pass")]
+}
+score(tracked, "run 2")
+score(reviewed, "run 3")
+```
+
+Run 2 passes with A and B in either order. Run 3 can't pass while A is
+unresolved, and its resolution stays empty. An optimizer that reads these
+values will not be rewarded for a peak nobody can name.

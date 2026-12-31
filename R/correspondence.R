@@ -113,7 +113,8 @@
 #'   - `method`: Named list of exact similarity weights, thresholds,
 #'     compatibility rules, and revision metadata.
 #'
-#' @seealso [measure_correspondence_revise()], [measure_quantify_batch()],
+#' @seealso [measure_correspondence_revise()],
+#'   [measure_correspondence_quantify()], [measure_correspondence_peaks()],
 #'   [measure_batch_integrals()]
 #'
 #' @examples
