@@ -55,8 +55,9 @@ A
 The default reader handles JCAMP-DX files and the vendor formats covered
 by
 [`measure_read_chromatogram()`](https://jameshwade.github.io/measure/dev/reference/measure_read_chromatogram.md).
-Text exports need a column mapping, so pass a reader for them, as in the
-example.
+[`measure_file_format()`](https://jameshwade.github.io/measure/dev/reference/measure_file_format.md)
+chooses between them. Text exports need a column mapping, so pass a
+reader for them, as in the example.
 
 Vendor folders such as `run-01.D` count as one run. With
 `recursive = TRUE` the relative path becomes part of each ID, so runs

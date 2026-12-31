@@ -134,8 +134,9 @@ every file when you supply <code>reader</code>.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The default reader handles JCAMP-DX files and the vendor formats covered by
-<code><a href="measure_read_chromatogram.html">measure_read_chromatogram()</a></code>. Text exports need a column mapping, so pass a
-reader for them, as in the example.</p>
+<code><a href="measure_read_chromatogram.html">measure_read_chromatogram()</a></code>. <code><a href="measure_file_format.html">measure_file_format()</a></code> chooses between them.
+Text exports need a column mapping, so pass a reader for them, as in the
+example.</p>
 <p>Vendor folders such as <code>run-01.D</code> count as one run. With <code>recursive = TRUE</code>
 the relative path becomes part of each ID, so runs that share a file name in
 different subfolders stay apart.</p>

@@ -2,6 +2,14 @@
 
 ## measure 0.0.1.9004
 
+- New
+  [`measure_file_format()`](https://jameshwade.github.io/measure/dev/reference/measure_file_format.md)
+  tells JCAMP-DX text from an Agilent OpenLab run when both use the
+  `.dx` extension.
+  [`measure_read_folder()`](https://jameshwade.github.io/measure/dev/reference/measure_read_folder.md)
+  uses it, and other tools can call it to pick the same reader
+  ([\#312](https://github.com/JamesHWade/measure/issues/312)).
+
 - [`measure_method_domain()`](https://jameshwade.github.io/measure/dev/reference/measure_method_domain.md)
   describes the variables an optimizer can change.
   [`measure_method_candidate()`](https://jameshwade.github.io/measure/dev/reference/measure_method_domain.md)

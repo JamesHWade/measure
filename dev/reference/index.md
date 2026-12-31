@@ -818,6 +818,9 @@ Explicit identities and metadata for independent measurement curves
 - [`measure_read_folder()`](https://jameshwade.github.io/measure/dev/reference/measure_read_folder.md)
   : Read every run in a folder
 
+- [`measure_file_format()`](https://jameshwade.github.io/measure/dev/reference/measure_file_format.md)
+  : Choose the reader for a JCAMP-DX or vendor file
+
 - [`measure_read_chromatogram()`](https://jameshwade.github.io/measure/dev/reference/measure_read_chromatogram.md)
   : Read a chromatogram from a vendor file
 
