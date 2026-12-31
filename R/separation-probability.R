@@ -379,8 +379,9 @@ measure_separation_probability <- function(
   size <- ncol(nominal)
   floor <- fit$floor_fwhm %||% 0
   if (floor == 0) {
-    change <- colMeans(nominal - nominal[, 1], na.rm = TRUE)
-    return(list(offset = fit$log_multiplier - change, floor = rep(0, size)))
+    # A draw can lose a scouting peak. Its offset then uses the other rows only.
+    offset <- colMeans(measured - nominal, na.rm = TRUE)
+    return(list(offset = offset, floor = rep(0, size)))
   }
   # Gauss-Newton on the log offset and log floor, all draws together.
   offset <- rep(fit$log_multiplier, size)

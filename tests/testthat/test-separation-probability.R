@@ -304,6 +304,18 @@ test_that("draws outside the numerical range are counted, not raised", {
   }
 })
 
+test_that("each draw refits the plates on the widths it keeps", {
+  scale <- log(c(0.02, 0.03, 0.05, 0.08))
+  measured <- scale + c(0.3, -0.1, 0.05, -0.05)
+  fit <- list(log_multiplier = mean(measured - scale))
+  # The second draw loses the row with the largest residual.
+  nominal <- cbind(scale, scale + c(NA, 0.01, 0.02, 0.03))
+  result <- .separation_width_fit(fit, nominal, measured)
+  expect_equal(result$offset[[1]], fit$log_multiplier)
+  expect_equal(result$offset[[2]], mean(c(-0.11, 0.03, -0.08)))
+  expect_identical(result$floor, c(0, 0))
+})
+
 test_that("each draw refits the variance floor", {
   scale <- log(c(0.02, 0.03, 0.05, 0.08, 0.13, 0.2))
   measured <- log(sqrt(exp(2 * scale) + 0.04^2)) +
