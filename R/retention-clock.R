@@ -339,6 +339,8 @@ measure_retention_clock_fit <- function(
     gain <- sum(qr.fitted(design, remaining)^2) +
       sum(vapply(projected, `[[`, numeric(1), "gain"))
     if (sqrt(gain) <= max(1e-9, 1e-7 * sqrt(state$value))) {
+      # The search may have started on a limit and stayed there.
+      .retention_clock_limit(clock, settings)
       return(list(clock = clock, theta = theta, state = state))
     }
 

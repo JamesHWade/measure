@@ -198,6 +198,12 @@ test_that("a clock on a limit is not returned", {
     "zero or less",
     class = "measure_retention_calibration_error"
   )
+  # So does a start that already fits, with no delay to find.
+  expect_error(
+    measure_retention_clock_fit(runs, clock_methods(0.5, 0)),
+    "zero or less",
+    class = "measure_retention_calibration_error"
+  )
   late <- clock_methods(2, 0.3)
   expect_error(
     measure_retention_clock_fit(runs, late),
