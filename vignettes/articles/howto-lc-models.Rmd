@@ -424,8 +424,14 @@ minutes. It nearly doubled the error on the repeat injections, from 0.013 to
 At 0.4 mL/min, 0.18 minutes is 0.07 mL, which is hard to square with
 the study's own column geometry. The clock is making up for error in the
 retention law. Use it to predict if it helps, but don't report it as the
-column's hold-up time. One injection of an unretained compound would settle
-the question. Then pass its standard error as `held_std_error`.
+column's hold-up time.
+
+The detector gives another clue. Its first peak comes at 0.51 minutes in the
+gradients that start at 41% acetonitrile, and never earlier in any run. Unless
+that material is kept out of the pores, the hold-up time can't be much longer,
+which argues against 0.65. The peak has no name, so it's a clue and not a
+measurement. One injection of an unretained compound would settle the
+question. Then pass its standard error as `held_std_error`.
 
 The [reproduction scripts](https://github.com/JamesHWade/measure/tree/main/tools/chromatography/scouting)
 export the fold predictions, full fits, transfer results and panel
