@@ -295,7 +295,7 @@ measure_separation_probability <- function(
       hold_up = timing[[1]] + shift[, 1],
       dwell = timing[[2]] + shift[, 2],
       offset = c(0, varied[, 1]),
-      floor = c(floor, pmax(0, floor + varied[, 2])),
+      floor = c(0, varied[, 2]),
       scatter = rbind(0, scatter * include_residual)
     )
   })
@@ -304,9 +304,9 @@ measure_separation_probability <- function(
 # One analyte on every program, as a list of tables with one row per draw.
 .separation_peaks <- function(fit, training, sample, profiles) {
   size <- nrow(sample$theta)
-  run <- function(profiles, program, row) {
+  run <- function(profiles, program, row, extend = 0) {
     .retention_batch(
-      .retention_batch_grid(profiles),
+      .retention_batch_grid(profiles, extend),
       program,
       sample$theta[row, , drop = FALSE],
       sample$hold_up[row],
@@ -314,7 +314,7 @@ measure_separation_probability <- function(
     )
   }
   # Changing the retention coefficients changes the nominal training widths.
-  # Shift the plate count to keep its fit to the measured ones.
+  # Refit the width model so that it still matches the measured ones.
   runs <- fit$retention$runs[fit$diagnostics$width_used, ]
   index <- vctrs::vec_match(
     runs[c("method_id", "method_revision")],
@@ -326,21 +326,33 @@ measure_separation_probability <- function(
     log(run(training[distinct], rows$program, rows$row)$width),
     ncol = size
   )
-  change <- colMeans(
-    (nominal - nominal[, 1])[match(index, distinct), , drop = FALSE],
-    na.rm = TRUE
+  width <- .separation_width_fit(
+    fit,
+    nominal[match(index, distinct), , drop = FALSE],
+    log(runs$fwhm_min)
   )
-  multiplier <- fit$log_multiplier + sample$offset - change
+  offset <- width$offset + sample$offset
+  floor <- pmax(0, width$floor + sample$floor)
 
   log_loss <- !identical(fit$retention$loss, "minutes")
   lapply(profiles, function(profile) {
-    peak <- run(list(profile), rep(1L, size), seq_len(size))
+    # Follow a peak past the end of the window as far as a timing error could
+    # bring it back. The window applies to the time with its error.
+    end <- max(profile$time)
+    last <- profile$fraction[[length(profile$fraction)]]
+    reach <- if (log_loss) {
+      k <- exp(sample$theta %*% c(1, -last, last^2))
+      min(1e6, max(0, -sample$scatter[, 1] * sample$hold_up * drop(k)))
+    } else {
+      max(0, -sample$scatter[, 1])
+    }
+    peak <- run(list(profile), rep(1L, size), seq_len(size), reach)
     # A log residual acts like a change in ln_k0.
     late <- sample$scatter[, 1] *
       (if (log_loss) peak$coefficients[, "ln_k0"] else 1)
     time <- peak$time + late
-    time[!is.na(time) & time > max(profile$time)] <- NA_real_
-    width <- sqrt((peak$width * exp(multiplier))^2 + sample$floor^2) *
+    time[!is.na(time) & time > end] <- NA_real_
+    width <- sqrt((peak$width * exp(offset))^2 + floor^2) *
       exp(sample$scatter[, 2])
     lost <- is.na(time)
     support <- fit$retention$support
@@ -357,6 +369,62 @@ measure_separation_probability <- function(
         (2 * sample$theta[, 3] * peak$highest > sample$theta[, 2]) %in% TRUE
     )
   })
+}
+
+# Width parameters for each draw. `nominal` has one row per measured width and
+# one column per draw, on a log scale. The first column is the fit itself.
+.separation_width_fit <- function(fit, nominal, measured) {
+  size <- ncol(nominal)
+  floor <- fit$floor_fwhm %||% 0
+  if (floor == 0) {
+    change <- colMeans(nominal - nominal[, 1], na.rm = TRUE)
+    return(list(offset = fit$log_multiplier - change, floor = rep(0, size)))
+  }
+  # Gauss-Newton on the log offset and log floor, all draws together.
+  offset <- rep(fit$log_multiplier, size)
+  height <- rep(log(floor), size)
+  lost <- is.na(nominal)
+  open <- colSums(!lost) >= 3L
+  settled <- rep(FALSE, size)
+  for (iteration in seq_len(50L)) {
+    plate <- sweep(nominal, 2, offset, `+`)
+    level <- matrix(height, nrow(nominal), size, byrow = TRUE)
+    share <- stats::plogis(2 * (plate - level))
+    error <- measured -
+      (pmax(plate, level) + 0.5 * log1p(exp(-2 * abs(plate - level))))
+    share[lost] <- 0
+    error[lost] <- 0
+    rest <- (1 - share) * !lost
+    aa <- colSums(share^2)
+    ab <- colSums(share * rest)
+    bb <- colSums(rest^2)
+    a <- colSums(share * error)
+    b <- colSums(rest * error)
+    determinant <- aa * bb - ab^2
+    move <- cbind(bb * a - ab * b, aa * b - ab * a) / determinant
+    largest <- pmax(abs(move[, 1]), abs(move[, 2]))
+    settled <- is.finite(largest) & largest < 1e-9
+    if (all(settled | !open)) {
+      break
+    }
+    # A long step can overshoot when one term is small.
+    move <- move * pmin(1, 1 / largest)
+    move[!is.finite(move) | settled | !open] <- 0
+    offset <- offset + move[, 1]
+    height <- height + move[, 2]
+  }
+  height <- exp(height)
+  # The full search handles draws whose best floor is zero.
+  for (i in which(!settled)) {
+    kept <- !lost[, i]
+    refit <- tryCatch(
+      .retention_fit_floor(exp(nominal[kept, i]), exp(measured[kept])),
+      error = function(error) list(offset = NA_real_, floor = NA_real_)
+    )
+    offset[[i]] <- refit$offset
+    height[[i]] <- refit$floor
+  }
+  list(offset = offset, floor = height)
 }
 
 .separation_score <- function(peaks, profile, min_resolution) {

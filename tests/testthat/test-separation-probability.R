@@ -232,6 +232,79 @@ test_that("a lost peak counts as a failure and is reported", {
   expect_named(empty$pairs, names(result$pairs))
 })
 
+test_that("a timing error can bring a late peak back into the window", {
+  for (loss in c("minutes", "log")) {
+    fits <- lapply(noisy, function(fit) {
+      measure_retention_width_fit(measure_retention_fit(
+        fit$retention$runs[names(draw_runs("A", 4))],
+        draw_scouting,
+        loss = loss
+      ))
+    })
+    full <- measure_separation_probability(
+      fits,
+      draw_method("full", 0.22),
+      panel,
+      3,
+      draws = 1000
+    )
+    # End the window where only the earliest 5% of draws for "C" are inside.
+    end <- full$peaks$time_q05[[3]]
+    short <- measure_separation_probability(
+      fits,
+      draw_method("short", 0.22, end = end),
+      panel,
+      3,
+      draws = 1000
+    )
+    expect_equal(short$peaks$eluted_share[[3]], 0.05, tolerance = 0.021)
+  }
+})
+
+test_that("each draw refits the variance floor", {
+  scale <- log(c(0.02, 0.03, 0.05, 0.08, 0.13, 0.2))
+  measured <- log(sqrt(exp(2 * scale) + 0.04^2)) +
+    0.05 * c(1, -1, 1, -1, -1, 1)
+  first <- .retention_fit_floor(exp(scale), exp(measured))
+  fit <- list(log_multiplier = first$offset, floor_fwhm = first$floor)
+  set.seed(1)
+  nominal <- cbind(scale, matrix(rnorm(6 * 60, scale, 0.15), 6))
+  nominal[2, 5] <- NA
+  # The best floor of this draw is zero.
+  nominal <- cbind(nominal, measured)
+  result <- .separation_width_fit(fit, nominal, measured)
+  for (i in seq_len(ncol(nominal))) {
+    kept <- !is.na(nominal[, i])
+    expected <- .retention_fit_floor(
+      exp(nominal[kept, i]),
+      exp(measured[kept])
+    )
+    expect_equal(result$offset[[i]], expected$offset, tolerance = 1e-6)
+    expect_equal(result$floor[[i]], expected$floor, tolerance = 1e-6)
+  }
+
+  # The refit reaches the peaks, not only the parameters.
+  runs <- noisy[[1]]$retention
+  runs$runs$fwhm_min <- sqrt(
+    (0.6 * noisy[[1]]$diagnostics$predicted_fwhm)^2 + 0.05^2
+  ) *
+    exp(0.02 * c(1, -1, 1, 1, -1, -1))
+  floored <- measure_retention_width_fit(runs, width_model = "variance-floor")
+  expect_gt(floored$floor_fwhm, 0)
+  predicted <- measure_separation_probability(
+    list(floored, noisy[[2]]),
+    draw_method("ramp", c(0.1, 0.5)),
+    c("A", "B"),
+    1,
+    draws = 100
+  )
+  expect_equal(
+    predicted$peaks$fwhm_min[[1]],
+    predict(floored, draw_method("ramp", c(0.1, 0.5)))$fwhm_min
+  )
+  expect_identical(predicted$summary$failed, 0L)
+})
+
 test_that("peaks can change places between draws", {
   close <- list(
     draw_fit("late", 4.02, error = 0.05, spread = 0.1),
