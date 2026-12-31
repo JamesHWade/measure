@@ -105,9 +105,25 @@ fortify.measure_list <- function(model, data = NULL, ...) {
 #' - Use `max_spectra` to limit number of individual lines
 #'
 #' For `recipe`:
-#' - Shows before/after comparison of preprocessing
 #' - Requires a prepped recipe
+#' - Shows spectra before and after preprocessing when you supply `data`
 #' - Use `n_samples` to control number of samples shown
+#'
+#' # Spectra before preprocessing
+#'
+#' [recipes::prep()] replaces the training data with the processed result, so a
+#' prepped recipe no longer holds the original spectra. Supply them as `data`,
+#' in the layout that the recipe expects, to see both stages. Without `data`
+#' the plot shows the processed training spectra and a message says so.
+#'
+#' Both panels come from `data`. *Before* shows the spectra as the input step
+#' creates them. *After* shows the same samples after the remaining steps, in
+#' the same colors. A sample that a later step removes is left out of both
+#' panels. As in [recipes::bake()], steps with `skip = TRUE` do not run, so
+#' *After* can differ from the training spectra that the recipe holds.
+#'
+#' A recipe prepared with `retain = FALSE` holds no spectra, so it always needs
+#' `data`.
 #'
 #' @return A ggplot2 object.
 #'
@@ -134,7 +150,7 @@ fortify.measure_list <- function(model, data = NULL, ...) {
 #'   step_measure_input_long(transmittance, location = vars(channel)) |>
 #'   step_measure_snv() |>
 #'   prep()
-#' autoplot(rec_snv, n_samples = 5)
+#' autoplot(rec_snv, data = sub_meats)
 #'
 #' @name autoplot-measure
 #' @export
@@ -260,11 +276,16 @@ plot_measure_lines <- function(plot_data, lines, summary, alpha, subtitle) {
 #' @param which Which comparison to show: `"before_after"` (default) shows
 #'   side-by-side before/after comparison, `"summary"` shows summary statistics
 #'   (mean +/- SD) for the processed data.
+#' @param data Data to plot, in the layout that the recipe was prepared with,
+#'   such as the original training data. The default, `NULL`, uses the
+#'   processed training spectra that the recipe holds and shows no *Before*
+#'   panel.
 #' @export
 autoplot.recipe <- function(
   object,
   n_samples = 10,
   which = c("before_after", "summary"),
+  data = NULL,
   ...
 ) {
   check_ggplot2()
@@ -278,14 +299,8 @@ autoplot.recipe <- function(
     ))
   }
 
-  # Get original and processed data
-  original_data <- object$template
-
-  # Check if original data has measure column or needs input processing
-  processed_data <- recipes::bake(object, new_data = NULL)
-
-  meas_cols <- find_measure_cols(processed_data)
-  if (length(meas_cols) == 0) {
+  meas_col <- find_measure_cols(object$template)[1]
+  if (is.na(meas_col)) {
     cli::cli_abort(c(
       "Processed data does not contain measure columns.",
       "i" = "Ensure recipe includes {.fn step_measure_input_wide} or {.fn step_measure_input_long}.",
@@ -293,28 +308,24 @@ autoplot.recipe <- function(
     ))
   }
 
-  meas_col <- meas_cols[1]
-  processed_measures <- processed_data[[meas_col]]
-
-  # Subset samples
-  n_available <- length(processed_measures)
-  n_show <- min(n_samples, n_available)
-  sample_idx <- seq_len(n_show)
-
-  processed_subset <- processed_measures[sample_idx]
+  stages <- NULL
+  if (which == "before_after" && !is.null(data)) {
+    stages <- recipe_stages(object, data, meas_col)
+  }
+  processed <- if (is.null(stages)) {
+    recipes::bake(object, new_data = data)[[meas_col]]
+  } else {
+    stages$after
+  }
+  n_show <- min(n_samples, length(processed))
+  processed_subset <- processed[seq_len(n_show)]
 
   if (which == "before_after") {
-    # Need to get "before" data by applying only the input step
-    before_data <- apply_input_step_only(object)
-
-    if (!is.null(before_data)) {
-      before_col <- find_measure_cols(before_data)[1]
-      before_measures <- before_data[[before_col]][sample_idx]
-
-      # Combine for faceted plot
-      before_df <- fortify.measure_list(new_measure_list(before_measures))
+    if (!is.null(stages)) {
+      # `sample` is the row in `stages`, so it matches across the panels.
+      before_subset <- stages$before[seq_len(n_show)]
+      before_df <- fortify.measure_list(new_measure_list(before_subset))
       before_df$stage <- "Before"
-
       after_df <- fortify.measure_list(new_measure_list(processed_subset))
       after_df$stage <- "After"
 
@@ -323,9 +334,15 @@ autoplot.recipe <- function(
 
       p <- ggplot2::ggplot(
         plot_data,
-        ggplot2::aes(x = .data$location, y = .data$value, group = .data$sample)
+        ggplot2::aes(
+          x = .data$location,
+          y = .data$value,
+          group = .data$sample,
+          color = factor(.data$sample)
+        )
       ) +
-        ggplot2::geom_line(alpha = 0.5, linewidth = 0.3) +
+        ggplot2::geom_line(alpha = 0.8, linewidth = 0.4) +
+        ggplot2::scale_color_viridis_d(end = 0.85, guide = "none") +
         ggplot2::facet_wrap(~stage, scales = "free_y") +
         ggplot2::labs(
           x = "Location",
@@ -335,7 +352,17 @@ autoplot.recipe <- function(
         ) +
         ggplot2::theme_minimal()
     } else {
-      # Can't extract before, just show after
+      if (is.null(data)) {
+        cli::cli_inform(c(
+          "Showing processed spectra only.",
+          "i" = "A prepped recipe does not keep the original spectra. Supply them as {.arg data} to add a {.emph Before} panel."
+        ))
+      } else {
+        cli::cli_warn(c(
+          "Showing processed spectra only.",
+          "i" = "{.field {meas_col}} could not be matched to spectra in {.arg data}."
+        ))
+      }
       plot_data <- fortify.measure_list(new_measure_list(processed_subset))
       p <- ggplot2::ggplot(
         plot_data,
@@ -400,41 +427,46 @@ autoplot.recipe <- function(
 }
 
 
-# Helper: extract input-only recipe --------------------------------------
+# Helper: spectra before and after preprocessing -------------------------
 
-#' Apply only input step to get "before" data
+#' Pair each sample's spectrum before and after the processing steps
+#'
+#' @return A tibble with the columns `before` and `after` and one row for each
+#'   sample that the steps kept. `NULL` if a processing step created `column`,
+#'   or if a step dropped the row numbers that match the samples.
 #' @noRd
-apply_input_step_only <- function(recipe) {
-  # Find input step index
-  step_classes <- vapply(recipe$steps, function(s) class(s)[1], character(1))
-
-  input_idx <- grep("^step_measure_input", step_classes)
-
-  if (length(input_idx) == 0) {
+recipe_stages <- function(recipe, data, column) {
+  is_input <- vapply(
+    recipe$steps,
+    function(step) {
+      inherits(step, c("step_measure_input_long", "step_measure_input_wide")) &&
+        identical(step$col_name, column)
+    },
+    logical(1)
+  )
+  # With no input step, `data` may already hold the measure column.
+  n_input <- max(0L, which(is_input))
+  input <- recipe
+  input$steps <- recipe$steps[seq_len(n_input)]
+  baked <- recipes::bake(input, new_data = data)
+  if (!column %in% find_measure_cols(baked)) {
     return(NULL)
   }
+  before <- baked[[column]]
 
-  tryCatch(
-    {
-      # Get the trained input step
-      input_step <- recipe$steps[[input_idx[1]]]
-
-      # Get template data (training data)
-      template_data <- recipe$template
-
-      # Apply just the input step's bake method to the template
-      result <- recipes::bake(input_step, new_data = template_data)
-      result
-    },
-    error = function(e) {
-      cli::cli_warn(c(
-        "Could not extract 'before' data for comparison.",
-        "i" = "Showing processed data only.",
-        "x" = conditionMessage(e)
-      ))
-      NULL
+  # Number the samples, because a step may reorder or remove them.
+  baked$.autoplot_row <- seq_along(before)
+  for (step in recipe$steps[seq_along(recipe$steps) > n_input]) {
+    if (!isTRUE(step$skip)) {
+      baked <- recipes::bake(step, new_data = baked)
     }
-  )
+  }
+  if (!".autoplot_row" %in% names(baked)) {
+    return(NULL)
+  }
+  # A second long input step turns the numbers into a list column.
+  row <- vapply(baked$.autoplot_row, function(x) x[[1L]], integer(1))
+  tibble::tibble(before = before[row], after = baked[[column]])
 }
 
 

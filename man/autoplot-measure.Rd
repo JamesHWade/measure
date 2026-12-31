@@ -11,7 +11,13 @@
 
 \method{autoplot}{measure_list}(object, summary = FALSE, max_spectra = 50, alpha = 0.3, ...)
 
-\method{autoplot}{recipe}(object, n_samples = 10, which = c("before_after", "summary"), ...)
+\method{autoplot}{recipe}(
+  object,
+  n_samples = 10,
+  which = c("before_after", "summary"),
+  data = NULL,
+  ...
+)
 }
 \arguments{
 \item{object}{A \code{measure_tbl}, \code{measure_list}, or \code{recipe} object.}
@@ -31,6 +37,11 @@ Default 10.}
 \item{which}{Which comparison to show: \code{"before_after"} (default) shows
 side-by-side before/after comparison, \code{"summary"} shows summary statistics
 (mean +/- SD) for the processed data.}
+
+\item{data}{Data to plot, in the layout that the recipe was prepared with,
+such as the original training data. The default, \code{NULL}, uses the
+processed training spectra that the recipe holds and shows no \emph{Before}
+panel.}
 }
 \value{
 A ggplot2 object.
@@ -54,11 +65,27 @@ For \code{measure_list} (multiple spectra):
 
 For \code{recipe}:
 \itemize{
-\item Shows before/after comparison of preprocessing
 \item Requires a prepped recipe
+\item Shows spectra before and after preprocessing when you supply \code{data}
 \item Use \code{n_samples} to control number of samples shown
 }
 }
+\section{Spectra before preprocessing}{
+\code{\link[recipes:prep]{recipes::prep()}} replaces the training data with the processed result, so a
+prepped recipe no longer holds the original spectra. Supply them as \code{data},
+in the layout that the recipe expects, to see both stages. Without \code{data}
+the plot shows the processed training spectra and a message says so.
+
+Both panels come from \code{data}. \emph{Before} shows the spectra as the input step
+creates them. \emph{After} shows the same samples after the remaining steps, in
+the same colors. A sample that a later step removes is left out of both
+panels. As in \code{\link[recipes:bake]{recipes::bake()}}, steps with \code{skip = TRUE} do not run, so
+\emph{After} can differ from the training spectra that the recipe holds.
+
+A recipe prepared with \code{retain = FALSE} holds no spectra, so it always needs
+\code{data}.
+}
+
 \examples{
 library(ggplot2)
 library(recipes)
@@ -82,6 +109,6 @@ rec_snv <- recipe(water + fat + protein ~ ., data = sub_meats) |>
   step_measure_input_long(transmittance, location = vars(channel)) |>
   step_measure_snv() |>
   prep()
-autoplot(rec_snv, n_samples = 5)
+autoplot(rec_snv, data = sub_meats)
 
 }

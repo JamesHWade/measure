@@ -1,10 +1,17 @@
-# autoplot.recipe shows processed spectra when raw columns are unavailable
+# autoplot.recipe shows processed spectra when it has no original data
 
     Code
       p <- autoplot(rec, n_samples = 5)
+    Message
+      Showing processed spectra only.
+      i A prepped recipe does not keep the original spectra. Supply them as `data` to add a Before panel.
+
+# autoplot.recipe warns when a step makes the plotted column
+
+    Code
+      p <- autoplot(rec, data = two)
     Condition
       Warning:
-      Could not extract 'before' data for comparison.
-      i Showing processed data only.
-      x Required column not found in data: transmittance i These columns were expected from recipe preparation. x Ensure new_data has the same structure as training data.
+      Showing processed spectra only.
+      i ratio_first_other could not be matched to spectra in `data`.
 
