@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import numbers
 import warnings
+from collections.abc import Callable
 
 import numpy as np
 
@@ -92,6 +93,23 @@ def _integer_parameter(value: object, *, name: str, minimum: int) -> int:
     if not np.isfinite(numeric) or not numeric.is_integer() or numeric < minimum:
         raise ValueError(f"{name} must be a finite integer >= {minimum}")
     return int(numeric)
+
+
+def _drop_false_flags(compute: Callable[[], np.ndarray]) -> np.ndarray:
+    """Evaluate ``compute()`` without false floating-point errors from matmul.
+
+    On Apple silicon with SME, Accelerate leaves error bits set after correct
+    products, and NumPy 2.0 to 2.2 report them
+    (https://github.com/numpy/numpy/issues/28687).  A real divide-by-zero,
+    overflow or invalid value leaves a nonfinite entry, so a finite result
+    clears them all.  Underflow is dropped with the rest because it only rounds
+    a term towards zero.  A nonfinite result is computed again under the
+    caller's error handling, so real errors still surface.
+    """
+
+    with np.errstate(all="ignore"):
+        result = compute()
+    return result if np.isfinite(result).all() else compute()
 
 
 def snv(values: object) -> np.ndarray:
@@ -197,7 +215,7 @@ def msc(values: object, reference: object) -> np.ndarray:
         slopes = np.full(array.shape[0], np.nan, dtype=np.float64)
         intercepts = levels.copy()
     else:
-        slopes = (centred @ ref_centred) / denominator
+        slopes = _drop_false_flags(lambda: centred @ ref_centred) / denominator
         intercepts = levels - slopes * ref_mean
 
     result = np.empty_like(array)
@@ -290,7 +308,7 @@ def savitzky_golay(
     # Compute the least-squares polynomial operator directly via SVD on
     # normalized offsets in [-1, 1] to keep the Vandermonde matrix well
     # conditioned for wider windows and higher polynomial orders.
-    operator = np.linalg.pinv(basis)
+    operator = _drop_false_flags(lambda: np.linalg.pinv(basis))
     coefficients = (math.factorial(derivative) / (scale**derivative)) * operator[
         derivative
     ]

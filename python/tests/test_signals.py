@@ -3,7 +3,13 @@
 import numpy as np
 import pytest
 
-from measure_spectra.signals import msc, msc_reference, savitzky_golay, snv
+from measure_spectra.signals import (
+    _drop_false_flags,
+    msc,
+    msc_reference,
+    savitzky_golay,
+    snv,
+)
 
 
 def test_snv_is_rowwise_sample_standardisation_and_preserves_missing_values():
@@ -235,3 +241,69 @@ def test_savitzky_golay_wide_window_high_polyorder_stays_well_conditioned():
 
     np.testing.assert_allclose(smooth[0], poly[25:-25], rtol=1e-10, atol=1e-10)
     np.testing.assert_allclose(first[0], dpoly[25:-25], rtol=1e-10, atol=1e-10)
+
+
+def _set_false_flags():
+    # What Accelerate does during a matrix product on affected NumPy builds.
+    np.divide(1.0, 0.0)
+
+
+@pytest.mark.parametrize("false_flags", [False, True])
+def test_wide_window_is_exact_when_floating_point_errors_raise(
+    monkeypatch, false_flags
+):
+    if false_flags:
+        pinv = np.linalg.pinv
+
+        def flagged_pinv(matrix):
+            _set_false_flags()
+            return pinv(matrix)
+
+        monkeypatch.setattr(np.linalg, "pinv", flagged_pinv)
+
+    locations = np.arange(61, dtype=float)
+    x = (locations - 30.0) / 30.0
+    poly = x**8 - 0.5 * x**5 + 2.0 * x**2 - 3.0 * x + 1.0
+    dpoly = (8.0 * x**7 - 2.5 * x**4 + 4.0 * x - 3.0) / 30.0
+
+    with np.errstate(all="raise"):
+        smooth = savitzky_golay(poly[None, :], locations, window=51, polyorder=8)
+        first = savitzky_golay(
+            poly[None, :], locations, window=51, polyorder=8, deriv=1
+        )
+
+    np.testing.assert_allclose(smooth[0], poly[25:-25], rtol=1e-10, atol=1e-10)
+    np.testing.assert_allclose(first[0], dpoly[25:-25], rtol=1e-10, atol=1e-10)
+
+
+def test_msc_recovers_the_reference_when_floating_point_errors_raise():
+    reference = np.sin(np.arange(200.0) / 20.0) + 2.0
+    slopes = np.linspace(0.5, 1.5, 20)
+    spectra = slopes[:, None] * reference + 0.3
+
+    with np.errstate(all="raise"):
+        result = msc(spectra, reference)
+
+    np.testing.assert_allclose(result, np.tile(reference, (20, 1)), rtol=1e-12)
+
+
+def test_false_flags_are_dropped_only_when_the_product_is_finite():
+    def finite():
+        _set_false_flags()
+        return np.ones(2)
+
+    def overflowing():
+        return np.array([1e200, 1.0]) * 1e200
+
+    with np.errstate(all="raise"):
+        np.testing.assert_array_equal(_drop_false_flags(finite), np.ones(2))
+        with pytest.raises(FloatingPointError, match="overflow"):
+            _drop_false_flags(overflowing)
+    with pytest.warns(RuntimeWarning, match="overflow"):
+        _drop_false_flags(overflowing)
+
+
+def test_msc_still_warns_when_the_regression_overflows():
+    signs = np.tile([1.0, -1.0], 10)
+    with pytest.warns(RuntimeWarning, match="overflow|invalid"):
+        msc(1e307 * signs[None, :], 100.0 * signs)
