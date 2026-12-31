@@ -31,6 +31,10 @@
   v1 native bundle sidecar validated by `check_measure_bundle()`, alongside
   documented open-format backend and `measure.ms` pack boundaries (#85).
 
+* New `measure_ms_match_peaks()` matches ion peaks to the peaks of a UV or other
+  detector on the same injection. It removes the time offset recorded for each
+  detector and keeps every match and mismatch (#99).
+
 * New `measure_read_omnisec()` reads the text exports of OmniSEC, the software of
   Viscotek and Malvern triple-detection systems. It returns the raw refractive
   index, light scattering and viscometer signals. The two viscometer pressures,
