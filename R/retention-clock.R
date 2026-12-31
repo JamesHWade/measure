@@ -133,6 +133,7 @@ measure_retention_clock_fit <- function(
   data <- list(
     grid = .retention_batch_grid(profiles),
     program = design$index[used],
+    schedule = .retention_schedule_id(profiles)[design$index[used]],
     location = design$runs$location[used],
     run_id = design$runs$run_id[used],
     rows = split(seq_along(used), design$runs$analyte_id[used])
@@ -156,7 +157,7 @@ measure_retention_clock_fit <- function(
   targets <- split(seq_len(nrow(design$runs)), design$runs$analyte_id)
   calibrate <- function(clock, model, theta = NULL) {
     timed <- .retention_set_clock(methods, clock)
-    fits <- lapply(seq_along(targets), function(i) {
+    fit <- function(i, model) {
       rows <- targets[[i]]
       .retention_fit(
         design$runs[rows, ],
@@ -169,6 +170,18 @@ measure_retention_clock_fit <- function(
           .retention_clock_start(theta[i, ], model)
         },
         call = call
+      )
+    }
+    fits <- lapply(seq_along(targets), function(i) {
+      tryCatch(
+        fit(i, model),
+        measure_retention_calibration_error = function(error) {
+          # A curved law can fit an analyte that has no admissible linear one.
+          if (!settings$quadratic || model == "quadratic") {
+            rlang::cnd_signal(error)
+          }
+          fit(i, "quadratic")
+        }
       )
     })
     rlang::set_names(fits, names(targets))
@@ -519,14 +532,15 @@ measure_retention_clock_fit <- function(
   all_columns <- do.call(rbind, lapply(projected, `[[`, "clock"))
   columns <- all_columns[, free, drop = FALSE]
   bread <- chol2inv(chol(crossprod(columns)))
-  program <- data$program[order]
+  # Copies of one schedule under other method keys are not new programs.
+  schedule <- data$schedule[order]
   spread <- .retention_clock_jackknife(
     projected,
     columns,
     state$residuals[order],
-    program
+    schedule
   )
-  groups <- length(unique(program))
+  groups <- length(unique(schedule))
   estimated <- (groups - 1) / groups * bread %*% crossprod(spread) %*% bread
 
   terms <- c("hold_up_time", "dwell_time")

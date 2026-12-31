@@ -206,6 +206,60 @@ test_that("a clock on a limit is not returned", {
   )
 })
 
+test_that("copies of a schedule under other method keys are one program", {
+  set.seed(4)
+  runs <- clock_runs(clock_methods(0.5, 0.83), linear, noise = 0.01)
+  clock <- measure_retention_clock_fit(runs, clock_methods())
+  copied <- runs
+  copied$run_id <- paste0(copied$run_id, "-again")
+  copied$method_id <- paste0(copied$method_id, "-again")
+  methods <- clock_methods()
+  again <- clock_methods(
+    programs = rlang::set_names(
+      clock_programs,
+      paste0(names(clock_programs), "-again")
+    )
+  )
+  twice <- measure_retention_clock_fit(
+    dplyr::bind_rows(runs, copied),
+    c(methods, again)
+  )
+  expect_equal(
+    twice$clock$estimate,
+    clock$clock$estimate,
+    tolerance = 1e-6
+  )
+  # Doubling the rows changes only the leverage of each program.
+  expect_equal(
+    twice$clock$std_error[[2]],
+    clock$clock$std_error[[2]],
+    tolerance = 1e-4
+  )
+})
+
+test_that("a quadratic clock fit does not need an admissible linear fit", {
+  # Retention rises with solvent strength over most of these programs.
+  coefficients <- c(linear, list(rising = c(0.2, 0.5, 3)))
+  names(coefficients$rising) <- c("ln_k0", "slope", "curvature")
+  runs <- clock_runs(clock_methods(0.5, 0.83), coefficients)
+  rising <- runs[runs$analyte_id == "rising", ]
+  expect_error(
+    measure_retention_fit(rising, clock_methods(), loss = "minutes"),
+    class = "measure_retention_calibration_error"
+  )
+  clock <- measure_retention_clock_fit(
+    runs,
+    clock_methods(),
+    model = "quadratic"
+  )
+  expect_equal(clock$clock$estimate[[2]], 0.83, tolerance = 1e-5)
+  expect_equal(
+    clock$fits$rising$coefficients,
+    coefficients$rising,
+    tolerance = 1e-4
+  )
+})
+
 test_that("a fit that cannot settle names the analyte responsible", {
   truth <- clock_methods(0.5, 0.83)
   runs <- clock_runs(truth, linear)

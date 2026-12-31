@@ -196,6 +196,14 @@ measure_retention_timing <- function(
   grid
 }
 
+# The same solvent schedule can appear under several method keys.
+.retention_schedule_id <- function(profiles) {
+  schedules <- lapply(profiles, function(x) {
+    list(as.numeric(x$time), as.numeric(x$fraction))
+  })
+  vctrs::vec_group_id(schedules)
+}
+
 .retention_folds <- function(observations, profiles) {
   rlang::check_data_frame(observations)
   if (
@@ -221,10 +229,7 @@ measure_retention_timing <- function(
     )
   }
   index <- .retention_shared_runs(runs, profiles)$index
-  schedules <- lapply(profiles, function(x) {
-    list(as.numeric(x$time), as.numeric(x$fraction))
-  })
-  group <- vctrs::vec_group_id(schedules)[index]
+  group <- .retention_schedule_id(profiles)[index]
   if (any(fold != fold[match(group, group)])) {
     cli::cli_abort("Keep all runs of the same program in one fold.")
   }
