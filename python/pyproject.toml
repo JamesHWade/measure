@@ -10,7 +10,9 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 dependencies = [
-    "numpy>=1.24",
+    # 2.3.0 reports false floating-point errors from every long dot product on
+    # Apple silicon (numpy/numpy#28687).
+    "numpy>=1.24,!=2.3.0",
     "pandas>=2",
     "polars>=1",
     "narwhals>=2.19",
