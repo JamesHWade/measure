@@ -17,6 +17,10 @@
   layouts), declared intensity units, ionization/instrument stream context, and
   source SHA-256 digests (#85).
 
+* `autoplot()` for a prepped recipe has a new `data` argument. Supply the
+  original data to compare the same samples before and after preprocessing.
+  The comparison used to fail for every recipe with an input step (#322).
+
 * `measure_read_mzml()` now supports `<indexedmzML>` files,
   `<referenceableParamGroupRef>` declarations, mixed polarities, MS1 and MSn
   scans with extracted `<precursorList>` and `<instrumentConfiguration>`
