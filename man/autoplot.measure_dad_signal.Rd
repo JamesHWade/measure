@@ -25,8 +25,8 @@ run <- measure_dad_prepare(
   outer(dnorm(1:60, 30, 4), dnorm(1:8, 4, 2)),
   time_range = c(10, 50)
 )
-autoplot(run)
-autoplot(run, type = "raw")
+ggplot2::autoplot(run)
+ggplot2::autoplot(run, type = "raw")
 }
 \seealso{
 Other dad-analysis:

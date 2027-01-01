@@ -47,8 +47,8 @@ x <- measure_dad_deconvolve(
     rnorm(length(times) * length(wavelengths), sd = 5e-5),
   times = times, wavelengths = wavelengths, shape = "gaussian"
 )
-autoplot(x)
-autoplot(x, type = "residuals")
+ggplot2::autoplot(x)
+ggplot2::autoplot(x, type = "residuals")
 }
 \seealso{
 Other dad-analysis:

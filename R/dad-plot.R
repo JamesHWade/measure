@@ -77,8 +77,8 @@
 #'   outer(dnorm(1:60, 30, 4), dnorm(1:8, 4, 2)),
 #'   time_range = c(10, 50)
 #' )
-#' autoplot(run)
-#' autoplot(run, type = "raw")
+#' ggplot2::autoplot(run)
+#' ggplot2::autoplot(run, type = "raw")
 #' @export
 autoplot.measure_dad_signal <- function(
   object,
@@ -212,8 +212,8 @@ autoplot.measure_dad_peaks <- function(object, ...) {
 #'     rnorm(length(times) * length(wavelengths), sd = 5e-5),
 #'   times = times, wavelengths = wavelengths, shape = "gaussian"
 #' )
-#' autoplot(x)
-#' autoplot(x, type = "residuals")
+#' ggplot2::autoplot(x)
+#' ggplot2::autoplot(x, type = "residuals")
 #' @export
 autoplot.measure_dad_deconvolution <- function(
   object,
