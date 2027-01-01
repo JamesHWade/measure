@@ -23,7 +23,8 @@
 #'   `location`, `width`, `area`, `height`, `record_level`
 #'   (`"deconvolved_component"`), `polarity`, `method_id`, `detector_id`,
 #'   `source_id`, `source_sha256`, `uv_spectrum` and `ms_spectrum`. The last is
-#'   the MS1 scan nearest the apex when the acquisition has one. Further columns
+#'   the MS1 scan nearest the apex. It is empty when the acquisition has none or
+#'   does not declare the clock offsets of both detectors. Further columns
 #'   lead back to the evidence: `window_id`, `window_start`, `window_end`,
 #'   `component_id`, `status`, `usable`, `response_wavelength`, `area_low`,
 #'   `area_high`, `raw_first_row`, `raw_apex_row`, `raw_last_row`,
@@ -227,7 +228,13 @@ measure_dad_observations <- function(
   if (is.null(ms)) {
     return(none)
   }
-  hit <- which(ms$component_id == id & ms$ms_level %in% 1L & ms$within_peak)
+  # With an undeclared clock offset the scan may belong to another component.
+  hit <- which(
+    ms$component_id == id &
+      ms$ms_level %in% 1L &
+      ms$within_peak &
+      ms$offset_known
+  )
   if (length(hit) != 1L) {
     return(none)
   }
@@ -414,6 +421,9 @@ measure_dad_refine <- function(
 
   for (id in names(batch$runs)) {
     run <- batch$runs[[id]]
+    if (length(run$results) == 0L) {
+      next
+    }
     done <- dplyr::bind_rows(lapply(names(run$results), function(w) {
       .dad_summary_row(id, w, run$results[[w]])
     }))

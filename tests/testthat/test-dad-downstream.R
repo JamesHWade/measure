@@ -162,6 +162,41 @@ test_that("refinement keeps profiles without a shape that way", {
   }
 })
 
+test_that("a run without peaks does not stop a refinement", {
+  batch <- dad_batch(c(a = 1, b = 0.3))
+  empty <- batch$runs$a
+  empty$results <- list()
+  empty$summary$window_id <- NA_character_
+  empty$summary$status <- "no_peaks"
+  empty$summary$run_id <- "empty"
+  batch$runs$empty <- empty
+  batch$summary <- dplyr::bind_rows(batch$summary, empty$summary)
+  tracks <- dad_tracks(measure_dad_observations(batch))
+  refined <- measure_dad_refine(batch, tracks, "r1")
+  expect_identical(unique(refined$changes$outcome), "refined")
+  expect_identical(refined$batch$runs$empty, empty)
+  expect_identical(refined$batch$summary$status[3], "no_peaks")
+})
+
+test_that("an MS spectrum needs declared clock offsets", {
+  observe <- function(offsets) {
+    data <- dad_acquisition(dad_pair(), offsets = offsets)
+    fit <- measure_dad_deconvolve(
+      data,
+      time_range = c(2, 4.5),
+      shape = "gaussian"
+    )
+    fit$signal$source$run_id <- "run"
+    measure_dad_observations(fit)
+  }
+  known <- observe(c(0, 0))
+  expect_false(is.null(known$ms_spectrum[[1]]))
+  expect_identical(known$polarity[1], "positive")
+  unknown <- observe(NULL)
+  expect_true(all(vapply(unknown$ms_spectrum, is.null, TRUE)))
+  expect_true(all(is.na(unknown$polarity)))
+})
+
 test_that("refinement does not resolve an unresolved window", {
   batch <- dad_batch(c(a = 1, b = 2, c = 1), same = "c")
   observations <- suppressWarnings(
