@@ -26,7 +26,7 @@ measure_dad_deconvolve(
   min_explained = 1e-04,
   max_spectral_cosine = 0.995,
   max_overlap = 0.05,
-  max_noise_ratio = 1.25,
+  max_noise_ratio = 1.1,
   max_area_shift = 0.1,
   r2_threshold = 0.995,
   max_iter = 300L,
@@ -81,7 +81,8 @@ above a tenth of the peak height, that support a decomposition.}
 
 \item{min_improvement, min_explained}{A further component must remove at least
 this fraction of the residual, and at least this fraction of the signal
-energy. The second limit is waived when the spectra alone call for it.}
+energy. When the spectra alone call for it, it only has to fit better than
+chance.}
 
 \item{max_spectral_cosine}{Two components with more similar spectra than this
 cannot be told apart by their spectra.}
@@ -89,15 +90,17 @@ cannot be told apart by their spectra.}
 \item{max_overlap}{Components with the same spectrum still count as separate
 when less than this fraction of the smaller one lies under the other.}
 
-\item{max_noise_ratio}{A peak shape counts as evidence for the split only when
-the residual is at most this many times the noise.}
+\item{max_noise_ratio}{Largest residual, as a multiple of the noise, at which
+a fit without a peak shape counts as complete.}
 
-\item{max_area_shift}{Without that evidence, the largest fraction by which an
-area may move inside \code{area_low} to \code{area_high} before the split is called
-unidentifiable.}
+\item{max_area_shift}{Largest fraction by which an area may be open before the
+split is called unidentifiable. With a fitted peak shape it applies to twice
+\code{area_se} and to a second solution. Without one it applies to the range from
+\code{area_low} to \code{area_high}.}
 
-\item{r2_threshold}{Explained variance at which MOCCA2 would stop adding
-components. It is reported as \code{meets_r2_threshold} and decides nothing.}
+\item{r2_threshold}{Share of the squared signal that a fit must explain, which
+is also where MOCCA2 stops adding components. A fit below it whose residual
+is clearly larger than the noise is not usable. Reaching it proves nothing.}
 
 \item{max_iter, tol}{Limits for the native engine. MOCCA2 sets its own.}
 
@@ -141,8 +144,9 @@ settle that answer. Read \code{status} before you use any number.
 \itemize{
 \item \code{"resolved"}: two or more components, and both the spectra and the fit
 support that number.
-\item \code{"single_component"}: one component explains the data. It says nothing about
-a second compound with the same spectrum under the same peak.
+\item \code{"single_component"}: one component explains the data. It cannot rule out a
+second compound with the same spectrum under the same peak, or one that
+rises and falls at exactly the same times.
 \item \code{"ambiguous_count"}: more than one count is defensible. See \code{candidates}.
 \item \code{"unidentifiable"}: the components have nearly the same spectrum and overlap,
 or their areas can shift freely, so other splits fit as well.
@@ -166,16 +170,28 @@ no peak shape. The second is the smallest number of fitted components after
 which one more does not help. Two peaks with the same spectrum add to the
 second count and not the first, which makes the result ambiguous unless the
 peaks are separated in time.
+
+An optimizer can get stuck, so that one more component does not help although
+two more would. While a fit leaves real signal behind, one further count is
+tried before the search ends.
 }
 
 \section{Area range}{
 
 \code{area_low} and \code{area_high} show how far each area can move if you require only
-non-negative profiles and spectra, one pair of components at a time. A wide
-range means the split depends on the assumed peak shape. If that shape does
-not fit down to the noise, or no shape was assumed, an area that can move by
-more than \code{max_area_shift} makes the result \code{"unidentifiable"}. The range is
-not a confidence interval.
+non-negative profiles and spectra, for one overlapping pair at a time. A wide
+range means the split depends on the assumed peak shape. It is not a
+confidence interval.
+
+\code{area_se} is the standard error of the area with the fitted shape. It covers
+noise and the trade-off between overlapping peaks. When the shape misses the
+data, the residuals form lobes instead of speckle, and the error grows to
+match. It is an approximation: for barely separated peaks it can be too small,
+and it is missing when no shape was fitted.
+
+Sometimes two quite different splits fit equally well with the same shape.
+When areas can move, the fit is repeated from both ends of the range, and a
+second solution makes the result \code{"unidentifiable"}.
 }
 
 \section{Descriptors}{

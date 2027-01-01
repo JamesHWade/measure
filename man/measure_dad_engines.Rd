@@ -30,6 +30,11 @@ co-workers. To install the version that was checked:
 measure works without Python. Another MOCCA2 version runs, but every result
 from it carries the condition \code{"engine_version_not_checked"}.
 
+MOCCA2 stops when the mean squared residual changes by less than 1e-10 in the
+units of the signal. To make the fit independent of those units, measure
+scales each window to a maximum of 1000 for MOCCA2 and scales the result back.
+\code{engine$data_scaled_to} in a result records this.
+
 Both engines keep spectra non-negative. They differ in what the elution
 profiles may do:
 \itemize{

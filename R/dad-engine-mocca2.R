@@ -25,6 +25,11 @@
 #' measure works without Python. Another MOCCA2 version runs, but every result
 #' from it carries the condition `"engine_version_not_checked"`.
 #'
+#' MOCCA2 stops when the mean squared residual changes by less than 1e-10 in the
+#' units of the signal. To make the fit independent of those units, measure
+#' scales each window to a maximum of 1000 for MOCCA2 and scales the result back.
+#' `engine$data_scaled_to` in a result records this.
+#'
 #' Both engines keep spectra non-negative. They differ in what the elution
 #' profiles may do:
 #'
@@ -119,7 +124,7 @@ measure_dad_engines <- function(check = FALSE) {
     cli::cli_abort(
       c(
         "The optional Python package {.pkg mocca2} is not available.",
-        i = "Install it with {.code reticulate::py_require(\"mocca2=={.mocca2_qualified}\", python_version = \">=3.10\")}.",
+        i = "Install it with {.code reticulate::py_require(\"mocca2=={(.mocca2_qualified)}\", python_version = \">=3.10\")}.",
         i = "Or use {.code engine = \"native\"}, which needs no Python."
       ),
       class = "measure_dad_engine_unavailable",
@@ -151,6 +156,16 @@ measure_dad_engines <- function(check = FALSE) {
   .measure_py$mocca2
 }
 
+# MOCCA2 stops on the absolute change of the mean squared residual (1e-10), so
+# the same peaks in other units would get another fit. Values near 1 stop
+# early, and raw counts take minutes. Every array is scaled to this maximum.
+.mocca2_scaled_max <- 1000
+
+.mocca2_scale <- function(D) {
+  largest <- max(abs(D))
+  if (largest > 0) .mocca2_scaled_max / largest else 1
+}
+
 .dad_even_grid <- function(times) {
   step <- diff(times)
   max(abs(step - mean(step))) <= 0.01 * mean(step)
@@ -158,18 +173,19 @@ measure_dad_engines <- function(check = FALSE) {
 
 .mocca2_fit <- function(D, k, shape, refine, seed, call = rlang::caller_env()) {
   loaded <- .mocca2(call)
+  scale <- .mocca2_scale(D)
   out <- loaded$bridge$deconvolve(
-    D,
+    D * scale,
     as.integer(k),
     shape,
     refine,
     as.integer(seed)
   )
-  .mocca2_candidate(out, k)
+  .mocca2_candidate(out, k, scale)
 }
 
-.mocca2_candidate <- function(out, k) {
-  C <- matrix(as.double(out$profiles), ncol = k)
+.mocca2_candidate <- function(out, k, scale) {
+  C <- matrix(as.double(out$profiles), ncol = k) / scale
   S <- matrix(as.double(out$spectra), nrow = k)
   if (!all(is.finite(C)) || !all(is.finite(S))) {
     cli::cli_abort("MOCCA2 returned values that are not finite.")
@@ -187,7 +203,9 @@ measure_dad_engines <- function(check = FALSE) {
 
 .mocca2_refit <- function(D, S, C, shape, call = rlang::caller_env()) {
   loaded <- .mocca2(call)
-  .mocca2_candidate(loaded$bridge$refit(D, S, C, shape), nrow(S))
+  scale <- .mocca2_scale(D)
+  out <- loaded$bridge$refit(D * scale, S, C * scale, shape)
+  .mocca2_candidate(out, nrow(S), scale)
 }
 
 .mocca2_baseline <- function(

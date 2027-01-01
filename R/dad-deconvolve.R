@@ -40,14 +40,15 @@
 #'   cannot be told apart by their spectra.
 #' @param max_overlap Components with the same spectrum still count as separate
 #'   when less than this fraction of the smaller one lies under the other.
-#' @param max_noise_ratio A peak shape counts as evidence for the split only when
-#'   the residual is at most this many times the noise.
 #' @param max_area_shift Largest fraction by which an area may be open before the
-#'   split is called unidentifiable. It applies to twice `area_se`. Without a
-#'   peak shape that fits, it also applies to the range from `area_low` to
-#'   `area_high`.
-#' @param r2_threshold Explained variance at which MOCCA2 would stop adding
-#'   components. It is reported as `meets_r2_threshold` and decides nothing.
+#'   split is called unidentifiable. With a fitted peak shape it applies to twice
+#'   `area_se` and to a second solution. Without one it applies to the range from
+#'   `area_low` to `area_high`.
+#' @param max_noise_ratio Largest residual, as a multiple of the noise, at which
+#'   a fit without a peak shape counts as complete.
+#' @param r2_threshold Share of the squared signal that a fit must explain, which
+#'   is also where MOCCA2 stops adding components. A fit below it whose residual
+#'   is clearly larger than the noise is not usable. Reaching it proves nothing.
 #' @param max_iter,tol Limits for the native engine. MOCCA2 sets its own.
 #' @param seed Seed for the random start of the MOCCA2 spectral clustering. R's
 #'   random numbers are not touched.
@@ -57,8 +58,9 @@
 #'
 #' * `"resolved"`: two or more components, and both the spectra and the fit
 #'   support that number.
-#' * `"single_component"`: one component explains the data. It says nothing about
-#'   a second compound with the same spectrum under the same peak.
+#' * `"single_component"`: one component explains the data. It cannot rule out a
+#'   second compound with the same spectrum under the same peak, or one that
+#'   rises and falls at exactly the same times.
 #' * `"ambiguous_count"`: more than one count is defensible. See `candidates`.
 #' * `"unidentifiable"`: the components have nearly the same spectrum and overlap,
 #'   or their areas can shift freely, so other splits fit as well.
@@ -80,18 +82,21 @@
 #' second count and not the first, which makes the result ambiguous unless the
 #' peaks are separated in time.
 #'
+#' An optimizer can get stuck, so that one more component does not help although
+#' two more would. While a fit leaves real signal behind, one further count is
+#' tried before the search ends.
+#'
 #' @section Area range:
 #' `area_low` and `area_high` show how far each area can move if you require only
 #' non-negative profiles and spectra, for one overlapping pair at a time. A wide
-#' range means the split depends on the assumed peak shape. If that shape does
-#' not fit down to the noise, or no shape was assumed, an area that can move by
-#' more than `max_area_shift` makes the result `"unidentifiable"`. The range is
-#' not a confidence interval.
+#' range means the split depends on the assumed peak shape. It is not a
+#' confidence interval.
 #'
-#' `area_se` is the standard error of the area if the peak shape is right. It
-#' covers random noise and the trade-off between overlapping peaks. It does not
-#' cover a wrong shape, and it is missing when no shape was fitted. For barely
-#' separated peaks it can be a third too small.
+#' `area_se` is the standard error of the area with the fitted shape. It covers
+#' noise and the trade-off between overlapping peaks. When the shape misses the
+#' data, the residuals form lobes instead of speckle, and the error grows to
+#' match. It is an approximation: for barely separated peaks it can be too small,
+#' and it is missing when no shape was fitted.
 #'
 #' Sometimes two quite different splits fit equally well with the same shape.
 #' When areas can move, the fit is repeated from both ends of the range, and a
@@ -333,6 +338,11 @@ measure_dad_deconvolve <- function(
     method = settings$method,
     shape = settings$shape,
     profile_refinement = settings$profile_refinement,
+    data_scaled_to = if (settings$engine == "mocca2") {
+      .mocca2_scaled_max
+    } else {
+      NA_real_
+    },
     versions = versions
   )
 }
@@ -437,6 +447,12 @@ measure_dad_deconvolve <- function(
   tibble::as_tibble(row)
 }
 
+#' Does a fit leave signal behind that is neither noise nor negligible?
+#' @noRd
+.dad_signal_left <- function(row) {
+  isTRUE(row$noise_ratio > 1.5) && !isTRUE(row$meets_r2_threshold)
+}
+
 .dad_count_groups <- function(linked) {
   left <- seq_len(nrow(linked))
   groups <- 0L
@@ -494,7 +510,7 @@ measure_dad_deconvolve <- function(
   score <- abs(s$u[, 1L] * s$d[1L])
   noise <- sqrt(sum(s$v[, 1L]^2 * .dad_noise_floor(noise_sd, D)^2))
   list(
-    snr = max(score) / noise,
+    snr = if (noise > 0) max(score) / noise else 0,
     points = sum(score >= 0.1 * max(score) & max(score) > 0)
   )
 }
@@ -507,9 +523,10 @@ measure_dad_deconvolve <- function(
 ) {
   info <- .dad_engine_info_or_abort(settings, call)
   D <- signal$matrix
-  conditions <- list()
+  found <- new.env(parent = emptyenv())
+  found$conditions <- list()
   note <- function(condition, detail, blocks = TRUE) {
-    conditions[[length(conditions) + 1L]] <<- tibble::tibble(
+    found$conditions[[length(found$conditions) + 1L]] <- tibble::tibble(
       condition = condition,
       blocks = blocks,
       detail = detail
@@ -543,7 +560,7 @@ measure_dad_deconvolve <- function(
 
   # --- What the data can support, before any fit -----------------------------
   support <- .dad_support(D, noise_sd)
-  if (support$snr < settings$min_snr) {
+  if (!isTRUE(support$snr >= settings$min_snr)) {
     note(
       "low_signal",
       paste0(
@@ -609,6 +626,7 @@ measure_dad_deconvolve <- function(
   fits <- list()
   rows <- list()
   chosen <- first
+  stuck <- FALSE
   energy <- sum(D^2)
   if (first > limit) {
     note(
@@ -643,13 +661,25 @@ measure_dad_deconvolve <- function(
       }
       helps <- enough && drop > 0 && row$min_relative_area > 1e-4
       if (!helps) {
-        break
+        # One more count, in case the optimizer got stuck at this one.
+        if (stuck || !.dad_signal_left(best)) {
+          break
+        }
+        stuck <- TRUE
+        next
       }
+      stuck <- FALSE
       best <- row
       chosen <- k
     }
   }
-  candidates <- dplyr::bind_rows(rows)
+  none <- .dad_candidate_row(
+    .dad_candidate(1L, error = "none"),
+    signal,
+    noise_sd,
+    settings
+  )[0L, ]
+  candidates <- dplyr::bind_rows(c(list(none), rows))
   counts <- vapply(fits, `[[`, integer(1), "k")
   fit <- if (length(fits) > 0L) fits[[match(chosen, counts)]]
 
@@ -659,7 +689,7 @@ measure_dad_deconvolve <- function(
     row <- candidates[match(chosen, counts), ]
     inseparable <- .dad_inseparable(fit, settings)
     distinct <- row$distinct_spectra
-    if (distinct < rank$low) {
+    if (chosen < rank$low) {
       supported <- seq.int(chosen, max(chosen, min(rank$low, limit)))
       note(
         "more_spectra_than_components",
@@ -667,7 +697,7 @@ measure_dad_deconvolve <- function(
           "The spectra call for ",
           rank$low,
           " distinct components, but the fit has ",
-          distinct,
+          chosen,
           "."
         )
       )
@@ -731,6 +761,9 @@ measure_dad_deconvolve <- function(
         blocks = FALSE
       )
     }
+    if (automatic && chosen < last && .dad_signal_left(row)) {
+      supported <- sort(unique(c(supported, chosen + 1L)))
+    }
     if (automatic && chosen == last && last < limit && row$noise_ratio > 1.5) {
       supported <- sort(unique(c(supported, chosen + 1L)))
       note(
@@ -749,10 +782,8 @@ measure_dad_deconvolve <- function(
     shown <- min(counts)
   }
   fit <- if (length(fits) > 0L) fits[[match(shown, counts)]]
-  if (nrow(candidates) > 0L) {
-    candidates$supported <- candidates$n_components %in% supported
-    candidates$shown <- candidates$n_components == shown
-  }
+  candidates$supported <- candidates$n_components %in% supported
+  candidates$shown <- candidates$n_components == shown
 
   .dad_build_result(
     signal = signal,
@@ -761,7 +792,7 @@ measure_dad_deconvolve <- function(
     fits = fits,
     candidates = candidates,
     supported = as.integer(supported),
-    conditions = conditions,
+    conditions = found$conditions,
     purity = purity,
     engine = info,
     settings = settings
@@ -788,8 +819,10 @@ measure_dad_deconvolve <- function(
   settings
 ) {
   D <- signal$matrix
+  found <- new.env(parent = emptyenv())
+  found$conditions <- conditions
   note <- function(condition, detail, blocks = TRUE) {
-    conditions[[length(conditions) + 1L]] <<- tibble::tibble(
+    found$conditions[[length(found$conditions) + 1L]] <- tibble::tibble(
       condition = condition,
       blocks = blocks,
       detail = detail
@@ -884,7 +917,6 @@ measure_dad_deconvolve <- function(
       pmax(components$area, 1e-300)
     loose <- shift > settings$max_area_shift
     if (any(loose)) {
-      misfit <- noise_ratio > settings$max_noise_ratio
       note(
         "area_depends_on_shape",
         paste0(
@@ -895,25 +927,19 @@ measure_dad_deconvolve <- function(
           "%. ",
           if (shape_free) {
             "This method assumes no shape."
-          } else if (misfit) {
-            paste0(
-              "The fitted shape misses the data by ",
-              signif(noise_ratio, 3),
-              " times the noise, so it does not settle the split."
-            )
           } else {
-            "The split relies on the fitted shape, which matches the data."
+            "The split relies on the fitted shape."
           }
         ),
-        blocks = shape_free || misfit
+        blocks = shape_free
       )
     }
     fixed_spectra <- any(vapply(
-      conditions,
+      found$conditions,
       function(rows) "common_spectra" %in% rows$condition,
       logical(1)
     ))
-    if (any(loose) && !shape_free && !misfit && !fixed_spectra) {
+    if (any(loose) && !shape_free && !fixed_spectra) {
       other <- .dad_other_split(
         D,
         signal$times,
@@ -945,8 +971,7 @@ measure_dad_deconvolve <- function(
       note(
         "area_uncertain",
         paste0(
-          "Even if the peak shape is right, twice the standard error of the area",
-          " of ",
+          "Twice the standard error of the area of ",
           toString(labels[open > settings$max_area_shift]),
           " is up to ",
           signif(100 * max(open), 2),
@@ -976,22 +1001,41 @@ measure_dad_deconvolve <- function(
           )
         )
       }
-      if (noise_ratio > settings$max_noise_ratio) {
-        note(
-          "signal_left_over",
-          paste0(
-            "The residual is ",
-            signif(noise_ratio, 3),
-            " times the noise, so the components shown do not explain all of",
-            " the signal."
-          )
+    }
+    left <- sum(residuals^2) / sum(D^2)
+    row <- list(
+      noise_ratio = noise_ratio,
+      meets_r2_threshold = left < 1 - settings$r2_threshold
+    )
+    if (
+      .dad_signal_left(row) ||
+        (shape_free && noise_ratio > settings$max_noise_ratio)
+    ) {
+      note(
+        "signal_left_over",
+        paste0(
+          "The residual is ",
+          signif(noise_ratio, 3),
+          " times the noise, so the components shown do not explain all of",
+          " the signal."
         )
-      }
+      )
+    } else if (noise_ratio > 1.5) {
+      note(
+        "shape_misses_data",
+        paste0(
+          "The residual is ",
+          signif(noise_ratio, 3),
+          " times the noise, so the peak shape is not exact. The areas carry",
+          " an error that `area_se` covers only in part."
+        ),
+        blocks = FALSE
+      )
     }
   }
 
-  conditions <- if (length(conditions) > 0L) {
-    dplyr::distinct(dplyr::bind_rows(conditions))
+  conditions <- if (length(found$conditions) > 0L) {
+    dplyr::distinct(dplyr::bind_rows(found$conditions))
   } else {
     tibble::tibble(
       condition = character(),
@@ -1062,38 +1106,34 @@ measure_dad_deconvolve <- function(
 #' The most serious blocking condition decides the status
 #' @noRd
 .dad_status <- function(conditions, k) {
-  blocking <- conditions$condition[conditions$blocks]
-  levels <- list(
-    failed = c("fit_failed", "too_many_components"),
-    insufficient_support = c(
-      "low_signal",
-      "too_few_points",
-      "component_too_few_points",
-      "peak_cut_off"
-    ),
-    saturation_limited = c("saturated", "possible_saturation"),
-    failed = "poor_fit",
+  # From the most serious to the least.
+  blocking <- list(
+    fit_failed = "failed",
+    too_many_components = "failed",
+    low_signal = "insufficient_support",
+    too_few_points = "insufficient_support",
+    component_too_few_points = "insufficient_support",
+    peak_cut_off = "insufficient_support",
+    saturated = "saturation_limited",
+    possible_saturation = "saturation_limited",
+    poor_fit = "failed",
     not_converged = "not_converged",
-    unidentifiable = c(
-      "collinear_spectra",
-      "area_depends_on_shape",
-      "another_split_fits",
-      "area_uncertain"
-    ),
-    ambiguous_count = c(
-      "more_spectra_than_components",
-      "count_not_settled",
-      "more_components_fit_better",
-      "component_limit_reached",
-      "more_than_one_maximum",
-      "signal_left_over",
-      "component_below_noise",
-      "not_the_supported_count"
-    )
+    more_spectra_than_components = "ambiguous_count",
+    count_not_settled = "ambiguous_count",
+    more_components_fit_better = "ambiguous_count",
+    component_limit_reached = "ambiguous_count",
+    more_than_one_maximum = "ambiguous_count",
+    signal_left_over = "ambiguous_count",
+    component_below_noise = "ambiguous_count",
+    not_the_supported_count = "ambiguous_count",
+    collinear_spectra = "unidentifiable",
+    area_depends_on_shape = "unidentifiable",
+    another_split_fits = "unidentifiable",
+    area_uncertain = "unidentifiable"
   )
-  hit <- vapply(levels, function(set) any(blocking %in% set), logical(1))
+  hit <- names(blocking) %in% conditions$condition[conditions$blocks]
   if (any(hit)) {
-    names(levels)[which(hit)[1L]]
+    blocking[[which(hit)[1L]]]
   } else if (k == 1L) {
     "single_component"
   } else {
@@ -1164,12 +1204,13 @@ measure_dad_deconvolve <- function(
   } else if (settings$profile_refinement == "nonnegative") {
     rep(NA_real_, k)
   } else {
+    residual <- signal$matrix - C %*% S
     .dad_area_se(
       C,
       S,
       .dad_profile_changes(C, times, settings$shape, fit$params),
       .trapezoid_weights(times),
-      sqrt(mean((signal$matrix - C %*% S)^2))
+      sqrt(mean(residual^2) * .dad_residual_inflation(residual))
     )
   }
   ratio <- ifelse(total > 0, profile_area * response / total, 0)
@@ -1265,6 +1306,8 @@ measure_dad_deconvolve <- function(
   product <- paste0(value, "*", time)
   tibble::tribble(
     ~descriptor           , ~unit              , ~definition                                                                                ,
+    "component_id"        , "label"            , "Name of the component, in order of time; not a compound"                                  ,
+    "usable"              , "logical"          , "Can the values be used? Same as `usable` of the whole result"                             ,
     "apex_time"           , time               , "Time of the largest profile value, from a parabola through the top three scans"           ,
     "response_wavelength" , unit("wavelength") , "Wavelength at which height and area are reported"                                         ,
     "height"              , value              , "Fitted signal of the component at its apex and the response wavelength"                   ,
@@ -1273,7 +1316,7 @@ measure_dad_deconvolve <- function(
     "relative_area"       , "fraction"         , "total_area divided by the sum over components; not a mole or mass fraction"               ,
     "area_low"            , product            , "Smallest area when only non-negative profiles and spectra are required"                   ,
     "area_high"           , product            , "Largest area when only non-negative profiles and spectra are required"                    ,
-    "area_se"             , product            , "Standard error of area if the fitted peak shape is right"                                 ,
+    "area_se"             , product            , "Standard error of area with the fitted peak shape, widened for misfit"                    ,
     "fwhm"                , time               , "Full width of the profile at half of its height"                                          ,
     "asymmetry"           , "ratio"            , "Back half-width divided by front half-width at a tenth of the height; above 1 is tailing" ,
     "max_wavelength"      , unit("wavelength") , "Analyzed wavelength with the largest value in the component spectrum"                     ,
@@ -1282,7 +1325,9 @@ measure_dad_deconvolve <- function(
     "n_points"            , "scans"            , "Scans in which the profile is at least a tenth of its height"                             ,
     "raw_apex_row"        , "row"              , "Row of the raw array at the apex, or the nearest one after resampling"                    ,
     "raw_first_row"       , "row"              , "First row of the raw array in the window"                                                 ,
-    "raw_last_row"        , "row"              , "Last row of the raw array in the window"
+    "raw_last_row"        , "row"              , "Last row of the raw array in the window"                                                  ,
+    "model_shape"         , "label"            , "Fitted peak shape; missing when the profile has no shape"                                 ,
+    "params"              , "list"             , "Fitted parameters of the peak shape in the units of time and value"
   )
 }
 
@@ -1407,6 +1452,7 @@ measure_dad_candidate <- function(x, n_components) {
     "area_uncertain",
     "more_than_one_maximum",
     "signal_left_over",
+    "shape_misses_data",
     "not_the_supported_count"
   )
   kept <- x$conditions[!x$conditions$condition %in% about_the_fit, ]
@@ -1488,13 +1534,13 @@ print.measure_dad_deconvolution <- function(x, ...) {
     if (nrow(rows) > 0L) {
       cat(if (blocks) "  Problems:\n" else "  Notes:\n")
       cat(
-        strwrap(
+        unlist(lapply(
           paste0(rows$condition, ": ", rows$detail),
+          strwrap,
           width = 76,
           initial = "  * ",
           prefix = "    "
-        ) |>
-          sub(pattern = "^ {4}  \\* ", replacement = "  * "),
+        )),
         sep = "\n"
       )
     }
@@ -1524,6 +1570,7 @@ print.measure_dad_deconvolution <- function(x, ...) {
       "area_high",
       "area_se"
     )])
+    cat("  Components are terms in a model, not identified compounds.\n")
   }
   invisible(x)
 }

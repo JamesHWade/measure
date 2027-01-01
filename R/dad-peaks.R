@@ -146,16 +146,22 @@ measure_dad_peaks <- function(
   found <- .dad_find_maxima(times, y, 5 * floor)
   maxima <- found$maxima
   reason <- rep(NA_character_, nrow(maxima))
-  reject <- function(bad, why) {
-    reason[is.na(reason) & bad] <<- why
+  reject <- function(reason, bad, why) {
+    reason[is.na(reason) & bad] <- why
+    reason
   }
-  reject(!in_time[maxima$at], "outside time_range")
+  reason <- reject(reason, !in_time[maxima$at], "outside time_range")
   largest <- max(c(0, maxima$prominence))
-  reject(maxima$prominence < min_rel_height * largest, "below min_rel_height")
-  reject(maxima$prominence < min_height, "below min_height")
-  reject(maxima$prominence / floor < min_snr, "below min_snr")
+  reason <- reject(
+    reason,
+    maxima$prominence < min_rel_height * largest,
+    "below min_rel_height"
+  )
+  reason <- reject(reason, maxima$prominence < min_height, "below min_height")
+  reason <- reject(reason, maxima$prominence / floor < min_snr, "below min_snr")
   if (!is.null(fwhm_range)) {
-    reject(
+    reason <- reject(
+      reason,
       is.na(maxima$fwhm) |
         maxima$fwhm < fwhm_range[1] |
         maxima$fwhm > fwhm_range[2],
@@ -197,8 +203,12 @@ measure_dad_peaks <- function(
       vapply(at, function(i) any(abs(set - i) <= 1L), logical(1))
     }
     gone <- is.na(reason) & matches(maxima$at, lost)
-    reject(gone, "lost when MOCCA2 merged peaks")
-    reject(!matches(maxima$at, in_window), "not picked by MOCCA2")
+    reason <- reject(reason, gone, "lost when MOCCA2 merged peaks")
+    reason <- reject(
+      reason,
+      !matches(maxima$at, in_window),
+      "not picked by MOCCA2"
+    )
     if (any(gone)) {
       cli::cli_warn(
         c(
@@ -357,7 +367,7 @@ measure_dad_peaks <- function(
       )
     }))
   }
-  if (is.null(split_threshold)) {
+  if (is.null(split_threshold) || nrow(windows) == 0L) {
     return(windows)
   }
   dplyr::bind_rows(lapply(seq_len(nrow(windows)), function(i) {

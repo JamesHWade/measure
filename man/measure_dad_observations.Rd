@@ -33,9 +33,9 @@ A tibble with \code{run_id}, \code{feature_id} (window and component),
 \code{source_id}, \code{source_sha256}, \code{uv_spectrum} and \code{ms_spectrum}. The last is
 the MS1 scan nearest the apex when the acquisition has one. Further columns
 lead back to the evidence: \code{window_id}, \code{window_start}, \code{window_end},
-\code{component_id}, \code{status}, \code{usable}, \code{response_wavelength}, \code{area_low}, \code{area_high}, \code{raw_first_row},
-\code{raw_apex_row}, \code{raw_last_row}, \code{array_sha256}, \code{engine} and
-\code{engine_version}.
+\code{component_id}, \code{status}, \code{usable}, \code{response_wavelength}, \code{area_low},
+\code{area_high}, \code{raw_first_row}, \code{raw_apex_row}, \code{raw_last_row},
+\code{array_sha256}, \code{engine} and \code{engine_version}.
 }
 \description{
 Returns one row per component in the form \code{\link[=measure_correspondence]{measure_correspondence()}} takes.

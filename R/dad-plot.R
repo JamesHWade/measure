@@ -265,6 +265,12 @@ autoplot.measure_dad_deconvolution <- function(
   stats::setNames(rep_len(.dad_colors, length(ids)), ids)
 }
 
+.dad_component_scale <- function(x) {
+  if (x$n_components > 0L) {
+    ggplot2::scale_color_manual(values = .dad_component_colors(x))
+  }
+}
+
 .dad_plot_profiles <- function(x, wavelength) {
   D <- x$signal$matrix
   at <- if (is.null(wavelength)) {
@@ -302,7 +308,7 @@ autoplot.measure_dad_deconvolution <- function(
       )
   }
   p +
-    ggplot2::scale_color_manual(values = .dad_component_colors(x)) +
+    .dad_component_scale(x) +
     ggplot2::labs(
       title = paste0(
         "Components at ",
@@ -314,7 +320,7 @@ autoplot.measure_dad_deconvolution <- function(
       caption = "Points: data. Black line: sum of the components.",
       x = .dad_axis_label("Time", x$units[["time"]]),
       y = .dad_axis_label("Signal", x$units[["value"]]),
-      color = "Component"
+      color = if (x$n_components > 0L) "Component"
     ) +
     ggplot2::theme_minimal()
 }
@@ -329,12 +335,12 @@ autoplot.measure_dad_deconvolution <- function(
     )
   ) +
     ggplot2::geom_line(linetype = .dad_line_type(x), linewidth = 0.9) +
-    ggplot2::scale_color_manual(values = .dad_component_colors(x)) +
+    .dad_component_scale(x) +
     ggplot2::labs(
       title = "Component spectra",
       x = .dad_axis_label("Wavelength", x$units[["wavelength"]]),
       y = "Relative signal (unit length)",
-      color = "Component"
+      color = if (x$n_components > 0L) "Component"
     ) +
     ggplot2::theme_minimal()
 }
@@ -389,6 +395,7 @@ autoplot.measure_dad_deconvolution <- function(
     ggplot2::scale_shape_manual(
       values = c(`TRUE` = 16, `FALSE` = 1),
       labels = c(`TRUE` = "yes", `FALSE` = "no"),
+      limits = if (nrow(data) > 0L) c("TRUE", "FALSE") else character(),
       name = "Supported"
     ) +
     ggplot2::scale_x_continuous(breaks = data$n_components) +

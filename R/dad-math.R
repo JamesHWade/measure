@@ -333,19 +333,46 @@
 #'
 #' Singular values of the noise-scaled matrix are compared with the largest one
 #' expected from noise alone. `low` needs a clear excess and `high` a slight
-#' one; when they differ, the data do not settle the count.
+#' one; when they differ, the data do not settle the count. Real detectors are
+#' not exactly linear, so below half a percent of the main signal an excess is
+#' only a possibility.
 #' @noRd
 .dad_rank <- function(mat, noise_sd, multiplier = 3) {
   scaled <- sweep(mat, 2L, .dad_noise_floor(noise_sd, mat), `/`)
   d <- svd(scaled, nu = 0L, nv = 0L)$d
   edge <- sqrt(nrow(mat)) + sqrt(ncol(mat))
-  relative <- 1e-3 * d[1L]
   list(
-    low = max(1L, sum(d > max(multiplier * edge, relative))),
-    high = max(1L, sum(d > max(multiplier / 2 * edge, relative))),
+    low = max(1L, sum(d > max(multiplier * edge, 5e-3 * d[1L]))),
+    high = max(1L, sum(d > max(multiplier / 2 * edge, 1e-3 * d[1L]))),
     ratio = d / edge,
     singular_values = d
   )
+}
+
+#' How much correlated residuals inflate the variance of a fitted value
+#'
+#' Random residuals give 1. A misfit leaves lobes that span many scans and
+#' wavelengths, and each lobe carries little more information than one reading.
+#' @noRd
+.dad_residual_inflation <- function(R) {
+  total <- sum(R^2)
+  if (!is.finite(total) || total <= 0) {
+    return(1)
+  }
+  along <- function(m) {
+    n <- nrow(m)
+    sum_rho <- 0
+    for (lag in seq_len(n - 1L)) {
+      rho <- sum(m[-seq_len(lag), ] * m[seq_len(n - lag), ]) / total
+      # Stop where the correlation is lost in chance.
+      if (rho < 2 / sqrt(length(m))) {
+        break
+      }
+      sum_rho <- sum_rho + rho
+    }
+    1 + 2 * sum_rho
+  }
+  along(R) * along(t(R))
 }
 
 #' How far component areas can move when only non-negativity is known

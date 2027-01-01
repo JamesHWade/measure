@@ -70,6 +70,8 @@ navbar:
         href: articles/howto-nmr-fid.html
       - text: Verify 2D NMR Correlation Planes
         href: articles/howto-nmr-2d.html
+      - text: Separate Overlapping LC-DAD Peaks
+        href: articles/howto-lc-dad.html
       - text: Quantify an LC Batch
         href: articles/howto-lc-batch.html
       - text: Follow a Compound Between LC Runs
@@ -123,6 +125,7 @@ articles:
   - articles/howto-nmr-1d
   - articles/howto-nmr-fid
   - articles/howto-nmr-2d
+  - articles/howto-lc-dad
   - articles/howto-lc-batch
   - articles/howto-lc-tracking
   - articles/howto-lc-methods

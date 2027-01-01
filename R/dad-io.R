@@ -159,7 +159,11 @@ read_measure_dad_evidence <- function(path) {
     spectra <- t(x$spectra)
     dimnames(spectra) <- list(NULL, ids)
     out <- list(
-      components = flat(x$components),
+      components = tibble::add_column(
+        flat(x$components),
+        status = rep(x$status, x$n_components),
+        .before = "usable"
+      ),
       candidates = flat(x$candidates),
       conditions = x$conditions,
       operations = flat(x$signal$operations),

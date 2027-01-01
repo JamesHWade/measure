@@ -25,9 +25,9 @@
 #'   `source_id`, `source_sha256`, `uv_spectrum` and `ms_spectrum`. The last is
 #'   the MS1 scan nearest the apex when the acquisition has one. Further columns
 #'   lead back to the evidence: `window_id`, `window_start`, `window_end`,
-#'   `component_id`, `status`, `usable`, `response_wavelength`, `area_low`, `area_high`, `raw_first_row`,
-#'   `raw_apex_row`, `raw_last_row`, `array_sha256`, `engine` and
-#'   `engine_version`.
+#'   `component_id`, `status`, `usable`, `response_wavelength`, `area_low`,
+#'   `area_high`, `raw_first_row`, `raw_apex_row`, `raw_last_row`,
+#'   `array_sha256`, `engine` and `engine_version`.
 #' @seealso [measure_dad_refine()], [measure_dad_quantify()]
 #' @family dad-analysis
 #' @examples
@@ -518,8 +518,11 @@ measure_dad_refine <- function(
   if (length(at) > 0L) {
     from <- vctrs::vec_match(refined[key], observations[key])
     before <- asg[at, ]
-    for (column in c("location", "width", "area", "height", "uv_spectrum")) {
-      asg[[column]][at] <- observations[[column]][from]
+    values <- c("location", "width", "area", "height", "uv_spectrum")
+    for (column in intersect(values, names(asg))) {
+      values <- asg[[column]]
+      values[at] <- observations[[column]][from]
+      asg[[column]] <- values
     }
     asg$assignment_revision[at] <- revision
     correspondence$history <- dplyr::bind_rows(

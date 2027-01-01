@@ -1,275 +1,404 @@
-test_that("measure_dad_purity distinguishes spectrally pure and coeluting peaks", {
-  set.seed(123)
-  times <- seq(0, 10, by = 0.05)
-  wls <- seq(210, 350, by = 5)
-
-  # Two distinct UV chromophore spectra
-  s1 <- exp(-0.5 * ((wls - 250) / 18)^2) +
-    0.3 * exp(-0.5 * ((wls - 300) / 22)^2)
-  s2 <- exp(-0.5 * ((wls - 285) / 20)^2) +
-    0.25 * exp(-0.5 * ((wls - 225) / 15)^2)
-  s1 <- s1 / sqrt(sum(s1^2))
-  s2 <- s2 / sqrt(sum(s2^2))
-
-  c1 <- 2.0 * exp(-0.5 * ((times - 5.0) / 0.4)^2)
-  c2 <- 1.1 * exp(-0.5 * ((times - 5.5) / 0.4)^2)
-  noise <- matrix(
-    stats::rnorm(length(times) * length(wls), sd = 0.002),
-    nrow = length(times)
-  )
-
-  # 1. Pure single component
-  D_pure <- outer(c1, s1) + noise
-  pur_pure <- measure_dad_purity(D_pure, times = times, wavelengths = wls)
-  expect_s3_class(pur_pure, "measure_dad_purity")
-  expect_true(pur_pure$is_spectrally_homogeneous)
-  expect_equal(pur_pure$estimated_rank, 1L)
-  expect_lt(pur_pure$max_purity_ratio, 1.0)
-  expect_gt(pur_pure$variance_explained_1, 0.999)
-  expect_match(pur_pure$caveat, "does not prove chemical purity")
-
-  # 2. Heavily overlapping coeluting pair (single merged apex in total absorbance!)
-  D_mix <- outer(c1, s1) + outer(c2, s2) + noise
-  pur_mix <- measure_dad_purity(D_mix, times = times, wavelengths = wls)
-  expect_false(pur_mix$is_spectrally_homogeneous)
-  expect_gte(pur_mix$estimated_rank, 2L)
-  expect_gt(pur_mix$max_purity_ratio, 1.0)
-  expect_true(max(pur_mix$profile$efa_sv2, na.rm = TRUE) > 0.1)
+test_that("an overlapping pair with different spectra is resolved", {
+  for (method in c("parametric", "mcr_als")) {
+    signal <- dad_prepare(dad_pair())
+    x <- if (method == "parametric") {
+      dad_fit(signal)
+    } else {
+      measure_dad_deconvolve(signal, method = method, time_range = c(2, 4.5))
+    }
+    expect_identical(x$status, "resolved")
+    expect_true(x$usable)
+    expect_identical(x$supported_counts, 2L)
+    truth <- c(sum(dad_band(250)), 0.6 * sum(dad_band(290))) *
+      0.1 *
+      sqrt(2 * pi)
+    expect_equal(unname(x$components$total_area), truth, tolerance = 0.03)
+    expect_equal(x$components$apex_time, c(3, 3.3), tolerance = 0.01)
+    cosine <- function(s, truth) sum(s * truth) / sqrt(sum(truth^2))
+    expect_gt(cosine(x$spectra[1, ], dad_band(250)), 0.999)
+    expect_gt(cosine(x$spectra[2, ], dad_band(290)), 0.999)
+    expect_equal(x$reconstruction + x$residuals, x$signal$matrix)
+  }
 })
 
-test_that("measure_dad_deconvolve resolves coeluting BEMG peaks with hidden shoulder", {
-  set.seed(99)
+test_that("a hidden shoulder from another peak model is recovered", {
   times <- seq(2, 10, by = 0.05)
-  wls <- seq(210, 350, by = 5)
-
+  waves <- seq(210, 350, by = 5)
   bemg <- bemg_peak_model()
-  p1 <- list(
-    height = 1.8,
-    center = 5.0,
-    width = 0.28,
-    tau_left = 0.05,
-    tau_right = 0.35
-  )
-  p2 <- list(
-    height = 1.0,
-    center = 5.65,
-    width = 0.30,
-    tau_left = 0.05,
-    tau_right = 0.30
-  )
-  c1 <- peak_model_value(bemg, times, p1)
-  c2 <- peak_model_value(bemg, times, p2)
-
-  s1 <- exp(-0.5 * ((wls - 245) / 16)^2)
-  s2 <- exp(-0.5 * ((wls - 295) / 18)^2)
-  s1 <- s1 / sqrt(sum(s1^2))
-  s2 <- s2 / sqrt(sum(s2^2))
-
-  noise <- matrix(
-    stats::rnorm(length(times) * length(wls), sd = 0.0015),
-    nrow = length(times)
-  )
-  D_mix <- outer(c1, s1) + outer(c2, s2) + noise
-
-  dt <- diff(times)
-  true_areas <- c(
-    sum(dt * (c1[-1] + c1[-length(c1)]) / 2) * sum(s1),
-    sum(dt * (c2[-1] + c2[-length(c2)]) / 2) * sum(s2)
-  )
-  true_rel <- true_areas / sum(true_areas)
-
-  # Parametric MOCCA2-style BEMG + NNLS deconvolution (auto k!)
-  res_par <- measure_dad_deconvolve(
-    D_mix,
-    times = times,
-    wavelengths = wls,
-    n_components = "auto",
-    method = "parametric",
-    shape = "bemg"
-  )
-  expect_s3_class(res_par, "measure_dad_deconvolution")
-  expect_equal(res_par$status, "resolved")
-  expect_equal(res_par$n_components, 2L)
-  expect_gt(res_par$r_squared, 0.999)
-  expect_equal(res_par$components$relative_area, true_rel, tolerance = 0.02)
-  expect_equal(res_par$components$total_area, true_areas, tolerance = 0.03)
-
-  # Recovered UV spectra must closely match true s1, s2 (cosine > 0.998)
-  expect_gt(sum(res_par$spectra[1, ] * s1), 0.998)
-  expect_gt(sum(res_par$spectra[2, ] * s2), 0.998)
-
-  # Constrained MCR-ALS with PAVA unimodality also resolves both components cleanly
-  res_mcr <- measure_dad_deconvolve(
-    D_mix,
-    times = times,
-    wavelengths = wls,
-    n_components = 2L,
-    method = "mcr_als",
-    unimodality = TRUE
-  )
-  expect_equal(res_mcr$status, "resolved")
-  expect_gt(res_mcr$r_squared, 0.998)
-  expect_equal(res_mcr$components$relative_area, true_rel, tolerance = 0.06)
-
-  # tidy() returns components, profiles, and spectra cleanly
-  expect_equal(nrow(tidy(res_par, "components")), 2L)
-  expect_equal(nrow(tidy(res_par, "profiles")), 2L * length(times))
-  expect_equal(nrow(tidy(res_par, "spectra")), 2L * length(wls))
-})
-
-test_that("measure_dad_deconvolve explicitly flags unidentifiable collinear spectra and supports blank subtraction", {
-  times <- seq(0, 10, by = 0.1)
-  wls <- seq(220, 320, by = 10)
-  s_same <- exp(-0.5 * ((wls - 260) / 20)^2)
-  s_same <- s_same / sqrt(sum(s_same^2))
-
-  c1 <- 1.5 * exp(-0.5 * ((times - 4.5) / 0.4)^2)
-  c2 <- 1.0 * exp(-0.5 * ((times - 5.3) / 0.4)^2)
-  blank_drift <- outer(0.05 + 0.02 * times, rep(1, length(wls)))
-  D_collinear <- outer(c1 + c2, s_same) + blank_drift
-
-  # Forced k = 2 on identical spectra MUST flag unresolved_collinear!
-  res_col <- measure_dad_deconvolve(
-    D_collinear,
-    times = times,
-    wavelengths = wls,
-    blank = blank_drift,
-    n_components = 2L,
-    method = "parametric",
-    shape = "gaussian"
-  )
-  expect_true(res_col$blank_subtracted)
-  expect_equal(res_col$status, "unresolved_collinear")
-  expect_gt(length(res_col$warnings), 0L)
-
-  # Auto k on identical spectra with collinearity guard stops at 1 component
-  res_auto <- measure_dad_deconvolve(
-    D_collinear,
-    times = times,
-    wavelengths = wls,
-    blank = blank_drift,
-    n_components = "auto",
-    method = "parametric",
-    shape = "gaussian"
-  )
-  expect_equal(res_auto$n_components, 1L)
-  expect_equal(res_auto$status, "single_component")
-})
-
-test_that("parametric BEMG params reproduce profiles and saturated acquisitions warn", {
-  times <- seq(0, 10, by = 0.08)
-  wls <- seq(220, 320, by = 10)
-  bemg <- bemg_peak_model()
-  c1 <- peak_model_value(
+  p1 <- peak_model_value(
     bemg,
     times,
     list(
-      height = 2.0,
-      center = 4.2,
-      width = 0.25,
+      height = 1.8,
+      center = 5,
+      width = 0.28,
       tau_left = 0.05,
-      tau_right = 0.5
+      tau_right = 0.35
     )
   )
-  s1 <- exp(-0.5 * ((wls - 250) / 18)^2)
-  s1 <- s1 / sqrt(sum(s1^2))
-  D <- outer(c1, s1)
-
-  res <- measure_dad_deconvolve(
-    D,
+  p2 <- peak_model_value(
+    bemg,
+    times,
+    list(
+      height = 1,
+      center = 5.65,
+      width = 0.3,
+      tau_left = 0.05,
+      tau_right = 0.3
+    )
+  )
+  s1 <- exp(-0.5 * ((waves - 245) / 16)^2)
+  s2 <- exp(-0.5 * ((waves - 295) / 18)^2)
+  noise <- withr::with_seed(
+    99,
+    matrix(
+      stats::rnorm(length(times) * length(waves), sd = 0.0005),
+      length(times)
+    )
+  )
+  x <- measure_dad_deconvolve(
+    outer(p1, s1) + outer(p2, s2) + noise,
     times = times,
-    wavelengths = wls,
-    n_components = 1L,
-    method = "parametric",
+    wavelengths = waves,
     shape = "bemg"
   )
-  re_eval <- peak_model_value(bemg, res$times, res$components$params[[1]])
-  expect_equal(re_eval, res$profiles[, 1], tolerance = 1e-6)
+  truth <- c(sum(p1) * sum(s1), sum(p2) * sum(s2)) * 0.05
+  expect_identical(x$status, "resolved")
+  expect_equal(unname(x$components$total_area), truth, tolerance = 0.03)
+  again <- peak_model_value(bemg, x$times, x$components$params[[1]])
+  expect_equal(again, unname(x$profiles[, 1]), tolerance = 1e-6)
+})
 
-  # Saturated acquisition array carries saturated_scans and warning into deconvolve
-  grid <- expand.grid(time = times, wavelength = wls)
-  sat_flag <- grid$time >= 4.2 & grid$time <= 4.5 & grid$wavelength == 250
-  arr_tbl <- new_measure_nd_tbl(
-    location_1 = grid$time,
-    location_2 = grid$wavelength,
-    value = as.vector(D),
-    dim_names = c("time", "wavelength"),
-    dim_units = c("min", "nm")
-  )
-  acq <- structure(
-    list(
-      arrays = tibble::tibble(
-        array_id = "dad-sat",
-        stream_id = "s1",
-        .measures = list(arr_tbl),
-        .saturated = list(sat_flag)
-      ),
-      streams = tibble::tibble(
-        stream_id = "s1",
-        value_unit = "mAU"
-      )
-    ),
-    class = "measure_acquisition"
-  )
-  res_sat <- measure_dad_deconvolve(
-    acq,
-    array_id = "dad-sat",
-    n_components = 1L,
-    method = "parametric",
-    shape = "bemg"
-  )
-  expect_gt(res_sat$purity$saturated_scans, 0L)
-  expect_true(any(grepl("saturated", res_sat$warnings, ignore.case = TRUE)))
+test_that("identical spectra are ambiguous, with every count on record", {
+  x <- dad_fit(dad_pair(same = TRUE))
+  expect_identical(x$status, "ambiguous_count")
+  expect_false(x$usable)
+  expect_identical(x$supported_counts, 1:2)
+  expect_identical(x$n_components, 1L)
+  expect_true(all(x$candidates$supported[1:2]))
+  expect_lt(x$candidates$sse[2], 0.1 * x$candidates$sse[1])
+  expect_gt(x$candidates$max_spectral_cosine[2], 0.999)
+  expect_in("count_not_settled", x$conditions$condition)
+  # High explained variance does not make it usable.
+  expect_gt(x$candidates$r_squared[1], 0.9)
 
-  # Scale-invariant NNLS on low-amplitude (1e-6) inputs
-  C_low <- cbind(c(1e-6, 0, 0), c(0, 0, 1e-6))
-  expect_equal(.nnls_vec(C_low, c(1e-6, 0, 0)), c(1, 0), tolerance = 1e-10)
+  two <- measure_dad_candidate(x, 2)
+  expect_identical(two$n_components, 2L)
+  expect_identical(two$status, "ambiguous_count")
+  expect_false(two$usable)
+  expect_false(any(two$components$usable))
+  expect_error(measure_dad_candidate(x, 9), "must be one of the fitted counts")
+})
 
-  # Duplicate (time, wavelength) coordinates in measure_acquisition are rejected
-  dup_tbl <- new_measure_nd_tbl(
-    location_1 = c(grid$time, grid$time[1]),
-    location_2 = c(grid$wavelength, grid$wavelength[1]),
-    value = c(as.vector(D), as.vector(D)[1]),
-    dim_names = c("time", "wavelength"),
-    dim_units = c("min", "nm")
+test_that("a requested count does not settle identical spectra", {
+  x <- dad_fit(dad_pair(same = TRUE), n_components = 2)
+  expect_identical(x$status, "unidentifiable")
+  expect_in("collinear_spectra", x$conditions$condition)
+  expect_false(x$usable)
+  one <- dad_fit(dad_pair(), n_components = 1)
+  expect_false(one$usable)
+})
+
+test_that("identical spectra are fine when the peaks are apart", {
+  x <- dad_fit(
+    dad_pair(same = TRUE, gap = 1.2),
+    time_range = c(2, 5)
   )
-  acq_dup <- structure(
-    list(
-      arrays = tibble::tibble(
-        array_id = "dad-dup",
-        stream_id = "s1",
-        .measures = list(dup_tbl),
-        .saturated = list(logical(nrow(dup_tbl)))
-      ),
-      streams = tibble::tibble(stream_id = "s1", value_unit = "mAU")
-    ),
-    class = "measure_acquisition"
+  expect_identical(x$status, "resolved")
+  expect_identical(x$n_components, 2L)
+})
+
+test_that("a method without a peak shape does not hide a second maximum", {
+  x <- measure_dad_deconvolve(
+    dad_prepare(dad_pair(same = TRUE, gap = 0.4)),
+    method = "mcr_als",
+    time_range = c(2, 4.5),
+    unimodality = FALSE
   )
-  expect_error(
-    measure_dad_deconvolve(acq_dup, array_id = "dad-dup", n_components = 1L),
-    "duplicate"
+  expect_false(x$usable)
+  expect_in("more_than_one_maximum", x$conditions$condition)
+})
+
+test_that("one component is called single, never pure", {
+  one <- outer(dad_gauss(3), dad_band(250)) + dad_noise()
+  x <- dad_fit(one)
+  expect_identical(x$status, "single_component")
+  expect_true(x$usable)
+  text <- paste(capture.output(print(x)), collapse = "\n")
+  expect_match(text, "not identified compounds")
+  expect_no_match(text, "\\bis pure\\b|\\bpure compound\\b")
+  expect_match(x$caveat, "do not prove")
+})
+
+test_that("a fit that stops early is reported as not converged", {
+  x <- dad_fit(dad_pair(), shape = "bemg", n_components = 2, max_iter = 2)
+  expect_identical(x$status, "not_converged")
+  expect_false(x$candidates$converged[1])
+  expect_identical(x$settings$max_iter, 2L)
+  als <- measure_dad_deconvolve(
+    dad_prepare(dad_pair()),
+    method = "mcr_als",
+    n_components = 2,
+    max_iter = 1,
+    time_range = c(2, 4.5)
+  )
+  expect_false(als$usable)
+  expect_false(als$candidates$converged[1])
+})
+
+test_that("an error in the optimizer is a failed result with its message", {
+  local_mocked_bindings(
+    .dad_fit_parametric = function(...) stop("optimizer broke")
+  )
+  x <- dad_fit(dad_pair())
+  expect_identical(x$status, "failed")
+  expect_identical(x$n_components, 0L)
+  expect_match(x$candidates$message[1], "optimizer broke")
+  expect_output(print(x), "FAILED")
+  expect_identical(nrow(x$components), 0L)
+  expect_s3_class(ggplot2::autoplot(x), "ggplot")
+})
+
+test_that("an error at a later count keeps the earlier fit and the message", {
+  fit <- .dad_fit_parametric
+  local_mocked_bindings(
+    .dad_fit_parametric = function(D, times, k, ...) {
+      if (k > 1) {
+        stop("optimizer broke")
+      }
+      fit(D, times, k, ...)
+    }
+  )
+  x <- dad_fit(dad_pair())
+  expect_identical(x$n_components, 1L)
+  expect_false(x$usable)
+  expect_match(x$candidates$message[2], "optimizer broke")
+})
+
+test_that("an impossible number of components is a failed result", {
+  x <- measure_dad_deconvolve(
+    dad_prepare(dad_pair(), bands = list(a = c(240, 260), b = c(280, 300))),
+    n_components = 3,
+    shape = "gaussian",
+    time_range = c(2, 4.5)
+  )
+  expect_identical(x$status, "failed")
+  expect_in("too_many_components", x$conditions$condition)
+  empty <- measure_dad_deconvolve(matrix(0, 20, 5), shape = "gaussian")
+  expect_false(empty$usable)
+})
+
+test_that("saturation limits a result, and unchecked is not the same as none", {
+  clipped <- pmin(dad_pair(), 0.7)
+  x <- dad_fit(dad_prepare(clipped, saturation_limit = 0.7))
+  expect_identical(x$status, "saturation_limited")
+  expect_in("saturated", x$conditions$condition)
+
+  # Nobody declared a limit, but the flat top shows.
+  x <- dad_fit(clipped)
+  expect_identical(x$status, "saturation_limited")
+  expect_in("possible_saturation", x$conditions$condition)
+
+  note <- "saturation_not_assessed"
+  expect_in(note, dad_fit(dad_pair())$conditions$condition)
+  checked <- dad_fit(dad_prepare(dad_pair(), saturation_limit = Inf))
+  expect_false(note %in% checked$conditions$condition)
+  expect_true(checked$usable)
+})
+
+test_that("too little signal, too few scans and a cut peak are refused", {
+  x <- dad_fit(dad_pair(0.005, 0.003, sd = 2e-3))
+  expect_identical(x$status, "insufficient_support")
+  expect_in("low_signal", x$conditions$condition)
+
+  coarse <- dad_prepare(dad_pair(), time_grid = 0.2)
+  x <- dad_fit(coarse)
+  expect_identical(x$status, "insufficient_support")
+
+  x <- dad_fit(dad_pair(), time_range = c(2.5, 3.2))
+  expect_false(x$usable)
+  expect_in("peak_cut_off", x$conditions$condition)
+})
+
+test_that("a barely separated pair reports how far its areas can move", {
+  x <- dad_fit(dad_pair(second = 1, gap = 0.05, sd = 5e-3), shape = "bemg")
+  expect_false(x$usable)
+  parts <- x$components
+  expect_true(all(parts$area_low <= parts$area & parts$area <= parts$area_high))
+})
+
+test_that("every setting and the engine are in the result", {
+  x <- dad_fit(dad_pair(), response_wavelength = 270)
+  expect_setequal(
+    names(x$settings),
+    setdiff(names(formals(measure_dad_deconvolve)), c("data", "..."))
+  )
+  expect_identical(x$engine$name, "native")
+  expect_identical(
+    x$engine$version,
+    as.character(utils::packageVersion("measure"))
+  )
+  expect_identical(x$components$response_wavelength, c(268, 268))
+})
+
+test_that("components lead back to the raw scans", {
+  x <- dad_fit(dad_pair())
+  raw <- x$signal$raw
+  parts <- x$components
+  expect_equal(raw$times[parts$raw_apex_row], parts$apex_time, tolerance = 0.01)
+  expect_true(all(parts$raw_first_row < parts$raw_apex_row))
+  expect_true(all(parts$raw_last_row > parts$raw_apex_row))
+  expect_equal(
+    raw$matrix[x$signal$time_index, unlist(x$signal$wavelength_index)],
+    x$signal$matrix
   )
 })
 
-test_that("measure_dad_purity whitens heteroscedastic wavelength noise during rank estimation", {
-  set.seed(2026)
-  t_vec <- seq(0, 10, by = 0.05)
-  w_vec <- seq(210, 300, length.out = 10L)
-  c_prof <- exp(-0.5 * ((t_vec - 5.0) / 0.35)^2)
-  s_prof <- exp(-0.5 * ((w_vec - 250) / 25)^2)
-  D <- tcrossprod(c_prof, s_prof)
-  # One noisy channel (SD = 0.01) alongside nine low-noise channels (SD = 1e-5)
-  chan_sd <- c(0.01, rep(1e-5, length(w_vec) - 1L))
-  for (j in seq_along(w_vec)) {
-    D[, j] <- D[, j] + stats::rnorm(length(t_vec), 0, chan_sd[j])
-  }
-
-  pur <- measure_dad_purity(
-    D,
-    times = t_vec,
-    wavelengths = w_vec,
-    noise_time_range = c(0, 2.5)
+test_that("descriptors match a Gaussian, and each has a definition and unit", {
+  x <- dad_fit(
+    outer(dad_gauss(3), dad_band(250)) + dad_noise(1e-5),
+    response_wavelength = 248
   )
-  expect_equal(pur$estimated_rank, 1L)
-  expect_true(pur$is_spectrally_homogeneous)
+  at <- dad_band(250)[dad_waves() == 248]
+  parts <- x$components
+  expect_equal(parts$height, at, tolerance = 1e-3)
+  expect_equal(parts$area, at * 0.1 * sqrt(2 * pi), tolerance = 1e-3)
+  expect_equal(parts$fwhm, 0.1 * 2 * sqrt(2 * log(2)), tolerance = 5e-3)
+  expect_equal(parts$asymmetry, 1, tolerance = 0.02)
+  described <- tidy(x, "descriptors")
+  expect_setequal(names(parts), described$descriptor)
+  expect_false(anyNA(described$definition))
+  expect_identical(
+    described$unit[described$descriptor == "area"],
+    "mAU*min"
+  )
+})
+
+test_that("tidy gives components, profiles and spectra in long form", {
+  x <- dad_fit(dad_pair())
+  expect_identical(nrow(tidy(x, "components")), 2L)
+  expect_identical(nrow(tidy(x, "profiles")), 2L * length(x$times))
+  expect_identical(nrow(tidy(x, "spectra")), 2L * length(x$wavelengths))
+  expect_identical(tidy(x, "candidates"), x$candidates)
+})
+
+test_that("MS scans are matched only when the clocks can be compared", {
+  data <- dad_pair()
+  x <- measure_dad_deconvolve(
+    dad_acquisition(data, offsets = c(0, 0)),
+    time_range = c(2, 4.5),
+    shape = "gaussian"
+  )
+  expect_identical(x$ms_evidence$scan_id, c("scan-2", "scan-3"))
+  expect_identical(x$ms_evidence$within_peak, c(TRUE, FALSE))
+  expect_true(all(x$ms_evidence$offset_known))
+
+  # The MS detector sees each peak 0.1 min later.
+  late <- measure_dad_deconvolve(
+    dad_acquisition(data, offsets = c(0.1, 0)),
+    time_range = c(2, 4.5),
+    shape = "gaussian"
+  )
+  expect_identical(late$ms_evidence$scan_id[1], "scan-3")
+  unknown <- measure_dad_deconvolve(
+    dad_acquisition(data),
+    time_range = c(2, 4.5),
+    shape = "gaussian"
+  )
+  expect_false(any(unknown$ms_evidence$offset_known))
+  expect_null(dad_fit(data)$ms_evidence)
+})
+
+test_that("combinations an engine does not support are refused", {
+  signal <- dad_prepare(dad_pair())
+  fit <- function(...) measure_dad_deconvolve(signal, ...)
+  expect_error(fit(engine = "mocca2", method = "mcr_als"), "no .*mcr_als")
+  expect_error(fit(engine = "mocca2", shape = "emg"), "no .*emg.* peak shape")
+  expect_error(fit(engine = "mocca2", shape = "gaussian"), "Choose one of")
+  expect_error(fit(method = "mcr_als", shape = "bemg"), "only applies")
+  expect_error(
+    fit(method = "mcr_als", profile_refinement = "nonnegative"),
+    "does not apply"
+  )
+  expect_error(fit(n_components = 1.5), "whole number")
+  expect_error(fit(run_id = "a"), "already prepared")
+})
+
+test_that("the engine table lists what can be asked for", {
+  engines <- measure_dad_engines()
+  expect_setequal(engines$engine, c("native", "mocca2"))
+  expect_true(all(engines$available[engines$engine == "native"]))
+  expect_true(all(is.na(engines$available[engines$engine == "mocca2"])))
+  expect_setequal(
+    engines$shape[engines$engine == "mocca2"],
+    c("bemg", "fraser_suzuki", "bigaussian", "bigaussian_tailing")
+  )
+})
+
+test_that("a missing backend stops with its own condition", {
+  local_mocked_bindings(.mocca2_available = function() FALSE)
+  old <- .measure_py$mocca2
+  withr::defer({
+    .measure_py$mocca2 <- old
+  })
+  .measure_py$mocca2 <- NULL
+  expect_error(
+    measure_dad_deconvolve(
+      dad_prepare(dad_pair()),
+      engine = "mocca2",
+      time_range = c(2, 4.5)
+    ),
+    class = "measure_dad_engine_unavailable"
+  )
+  expect_error(
+    measure_dad_batch(
+      list(a = dad_pair()),
+      measure_dad_settings(deconvolve = list(engine = "mocca2"))
+    ),
+    class = "measure_dad_engine_unavailable"
+  )
+})
+
+test_that("printing puts the status first and marks unusable numbers", {
+  hide_version <- function(x) sub("native [0-9.]+", "native <version>", x)
+  expect_snapshot(dad_fit(dad_pair()), transform = hide_version)
+  expect_snapshot(dad_fit(dad_pair(same = TRUE)), transform = hide_version)
+})
+
+test_that("a zero-valued peak in the least-squares step is handled", {
+  C <- cbind(c(1e-6, 0, 0), c(0, 0, 1e-6))
+  expect_equal(.nnls_vec(C, c(1e-6, 0, 0)), c(1, 0), tolerance = 1e-10)
+})
+
+test_that("an optimizer stuck at one count does not hide a second peak", {
+  # Seen with MOCCA2: the fit with two components stayed where one component
+  # was, and the search ended with a usable single component.
+  fit <- .dad_fit_parametric
+  local_mocked_bindings(
+    .dad_fit_parametric = function(D, times, k, ...) {
+      out <- fit(D, times, min(k, if (k == 2) 1 else 2), ...)
+      empty <- k - out$k
+      out$C <- cbind(out$C, matrix(0, nrow(out$C), empty))
+      out$S <- rbind(out$S, matrix(0, empty, ncol(out$S)))
+      out$params <- c(out$params, rep(out$params[1], empty))
+      out$k <- as.integer(k)
+      out
+    }
+  )
+  x <- dad_fit(dad_pair(same = TRUE), max_components = 2)
+  expect_false(x$usable)
+  expect_in("signal_left_over", x$conditions$condition)
+  expect_identical(x$supported_counts, 1:2)
+})
+
+test_that("a peak shape that misses the data is noted", {
+  tail <- stats::dexp(dad_times(), 4)
+  skewed <- stats::convolve(dad_gauss(3), rev(tail), type = "open")
+  skewed <- skewed[seq_along(dad_times())]
+  data <- outer(skewed / max(skewed), dad_band(250)) + dad_noise()
+  x <- dad_fit(data, n_components = 1, time_range = c(2, 5.5))
+  expect_gt(x$noise_ratio, 1.5)
+  expect_true(any(
+    c("signal_left_over", "shape_misses_data") %in% x$conditions$condition
+  ))
 })

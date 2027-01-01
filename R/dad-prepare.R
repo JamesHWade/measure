@@ -412,10 +412,11 @@ tidy.measure_dad_signal <- function(x, ...) {
 }
 
 .dad_record <- function(x, operation, detail, settings = list()) {
+  step <- NROW(x$operations) + 1L
   x$operations <- dplyr::bind_rows(
     x$operations,
     tibble::tibble(
-      step = nrow(x$operations) + 1L,
+      step = step,
       operation = operation,
       detail = detail,
       settings = list(settings),

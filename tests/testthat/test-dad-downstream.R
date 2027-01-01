@@ -1,0 +1,204 @@
+dad_batch <- function(amounts, ..., same = character()) {
+  runs <- lapply(names(amounts), function(id) {
+    i <- match(id, names(amounts))
+    data <- dad_pair(
+      first = amounts[[id]],
+      second = 1,
+      shift = 0.01 * (i %% 3),
+      same = id %in% same,
+      seed = i
+    )
+    list(data = data, times = dad_times(), wavelengths = dad_waves())
+  })
+  measure_dad_batch(
+    stats::setNames(runs, names(amounts)),
+    measure_dad_settings(
+      windows = data.frame(window_id = "pair", start = 2, end = 4.5),
+      deconvolve = list(shape = "gaussian", response_wavelength = 268)
+    )
+  )
+}
+dad_tracks <- function(observations) {
+  measure_correspondence(observations, min_uv_cosine = 0.95, rt_max_diff = 0.1)
+}
+
+test_that("components go into correspondence without reshaping", {
+  batch <- dad_batch(c(a = 0.5, b = 1, c = 2))
+  observations <- measure_dad_observations(batch)
+  expect_identical(nrow(observations), 6L)
+  expect_identical(unique(observations$record_level), "deconvolved_component")
+  expect_identical(
+    observations$area,
+    unlist(lapply(batch$runs, function(r) r$results$pair$components$area)) |>
+      unname()
+  )
+  expect_identical(
+    observations$array_sha256[1],
+    batch$runs$a$signal$raw$sha256
+  )
+  tracks <- dad_tracks(observations)
+  expect_identical(tracks$tracks$n_runs, c(3L, 3L))
+})
+
+test_that("areas can be read at another wavelength", {
+  batch <- dad_batch(c(a = 1))
+  at <- measure_dad_observations(batch, response_wavelength = 252)
+  fit <- batch$runs$a$results$pair
+  expect_identical(at$response_wavelength, c(252, 252))
+  expect_equal(
+    at$area,
+    unname(fit$wavelength_areas[, fit$wavelengths == 252])
+  )
+  expect_error(
+    measure_dad_observations(batch, response_wavelength = 800),
+    "outside"
+  )
+})
+
+test_that("unresolved components never pass as numbers", {
+  batch <- dad_batch(c(a = 1, b = 1), same = "b")
+  expect_warning(
+    held <- measure_dad_observations(batch),
+    class = "measure_dad_unresolved"
+  )
+  bad <- held$run_id == "b"
+  expect_true(all(is.na(held$area[bad]), is.na(held$height[bad])))
+  expect_false(anyNA(held$area[!bad]))
+  expect_false(anyNA(held$location))
+  expect_identical(held$status[bad], "ambiguous_count")
+  expect_warning(
+    left <- measure_dad_observations(batch, unresolved = "exclude"),
+    class = "measure_dad_unresolved"
+  )
+  expect_identical(unique(left$run_id), "a")
+  expect_error(
+    measure_dad_observations(batch, unresolved = "error"),
+    class = "measure_dad_unresolved"
+  )
+})
+
+test_that("the MS scan at an apex travels with the observation", {
+  fit <- measure_dad_deconvolve(
+    dad_acquisition(dad_pair(), offsets = c(0, 0)),
+    time_range = c(2, 4.5),
+    shape = "gaussian"
+  )
+  x <- measure_dad_observations(fit)
+  expect_identical(x$polarity, c("positive", NA))
+  expect_identical(x$ms_spectrum[[1]]$mz, c(100, 102))
+  expect_null(x$ms_spectrum[[2]])
+  expect_identical(x$source_sha256, rep(strrep("b", 64), 2))
+})
+
+test_that("refinement shares one spectrum and starts a new revision", {
+  batch <- dad_batch(c(a = 0.5, b = 1, c = 2))
+  tracks <- dad_tracks(measure_dad_observations(batch))
+  refined <- measure_dad_refine(batch, tracks, "r1")
+  expect_identical(unique(refined$changes$outcome), "refined")
+  fits <- lapply(refined$batch$runs, function(r) r$results$pair)
+  expect_equal(fits$a$spectra, fits$b$spectra)
+  expect_equal(
+    refined$changes$area_after,
+    refined$changes$area_before,
+    tolerance = 0.03
+  )
+  expect_identical(refined$correspondence$method$assignment_revision, "r1")
+  history <- refined$correspondence$history
+  expect_identical(sum(history$revision == "r1"), 6L)
+  expect_identical(
+    refined$correspondence$assignments$area,
+    refined$observations$area[match(
+      paste(
+        refined$correspondence$assignments$run_id,
+        refined$correspondence$assignments$feature_id
+      ),
+      paste(refined$observations$run_id, refined$observations$feature_id)
+    )]
+  )
+  # The earlier version is untouched and its name cannot be reused.
+  expect_false("r1" %in% tracks$history$revision)
+  expect_error(
+    measure_dad_refine(refined$batch, refined$correspondence, "r1"),
+    "already been used"
+  )
+})
+
+test_that("refinement does not resolve an unresolved window", {
+  batch <- dad_batch(c(a = 1, b = 2, c = 1), same = "c")
+  observations <- suppressWarnings(
+    measure_dad_observations(batch),
+    classes = "measure_dad_unresolved"
+  )
+  refined <- measure_dad_refine(batch, dad_tracks(observations), "r1")
+  expect_identical(refined$batch$runs$c, batch$runs$c)
+  expect_false("c" %in% refined$changes$run_id)
+  expect_true(anyNA(refined$observations$area))
+})
+
+test_that("external and internal standards recover known amounts", {
+  amounts <- c(s1 = 0.5, s2 = 1, s3 = 2, u = 1.5)
+  batch <- dad_batch(amounts)
+  observations <- measure_dad_observations(batch)
+  tracks <- dad_tracks(observations)
+  manifest <- data.frame(
+    run_id = names(amounts),
+    sample_type = c(rep("standard", 3), "unknown"),
+    nominal_conc = c(0.5, 1, 2, NA)
+  )
+  ids <- tracks$tracks$track_id[order(tracks$tracks$mean_location)]
+  external <- measure_dad_quantify(
+    tracks,
+    observations,
+    ids[1],
+    manifest,
+    conc_unit = "mg/L"
+  )
+  expect_equal(external$results$reported_conc[4], 1.5, tolerance = 0.02)
+  expect_identical(external$results$outcome[4], "ok")
+  # Response and concentration are in separate tables.
+  expect_false("estimated_conc" %in% names(external$responses))
+  expect_false("response" %in% names(external$results))
+
+  internal <- measure_dad_quantify(
+    tracks,
+    observations,
+    ids[1],
+    manifest,
+    internal_standard = ids[2]
+  )
+  expect_equal(internal$results$reported_conc[4], 1.5, tolerance = 0.02)
+  expect_equal(
+    internal$responses$calibration_response,
+    internal$responses$response / internal$responses$internal_response
+  )
+})
+
+test_that("an unresolved unknown or standard gives a reason, not a number", {
+  amounts <- c(s1 = 0.5, s2 = 1, s3 = 2, s4 = 3, u = 1.5)
+  batch <- dad_batch(amounts, same = c("s2", "u"))
+  observations <- suppressWarnings(
+    measure_dad_observations(batch),
+    classes = "measure_dad_unresolved"
+  )
+  tracks <- dad_tracks(observations)
+  track <- tracks$tracks$track_id[which.max(tracks$tracks$n_runs)]
+  manifest <- data.frame(
+    run_id = names(amounts),
+    sample_type = c(rep("standard", 4), "unknown"),
+    nominal_conc = c(0.5, 1, 2, 3, NA)
+  )
+  expect_warning(
+    x <- measure_dad_quantify(tracks, observations, track, manifest),
+    class = "measure_dad_standard_excluded"
+  )
+  expect_true(is.na(x$results$reported_conc[5]))
+  expect_true(is.na(x$results$estimated_conc[5]))
+  expect_false(x$results$outcome[5] == "ok")
+  manifest$nominal_conc[4] <- 2
+  expect_error(
+    suppressWarnings(
+      measure_dad_quantify(tracks, observations, track, manifest)
+    ),
+    class = "measure_dad_too_few_standards"
+  )
+})

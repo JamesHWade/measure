@@ -32,7 +32,8 @@
 #' @return A `measure_dad_purity` object, a list with
 #'
 #'   * `is_spectrally_homogeneous`: `TRUE` when no scan differs from the apex by
-#'     more than the noise allows and only one distinct component was counted.
+#'     more than the noise allows and not even a slight sign of a second
+#'     component was found.
 #'   * `purity_angle`, `purity_threshold`, `max_purity_ratio`: the largest angle
 #'     to the apex spectrum in degrees, the threshold at the worst scan, and the
 #'     largest ratio of angle to threshold.
@@ -189,7 +190,7 @@ measure_dad_purity <- function(
   structure(
     list(
       is_spectrally_homogeneous = isTRUE(at_worst(ratio) <= 1) &&
-        rank$low <= 1L,
+        rank$high <= 1L,
       purity_angle = if (length(worst) == 1L) {
         max(angle[in_core], na.rm = TRUE)
       } else {
@@ -240,6 +241,8 @@ print.measure_dad_purity <- function(x, ...) {
     "  Spectra:          ",
     if (isTRUE(x$is_spectrally_homogeneous)) {
       "homogeneous (this does not show chemical purity)"
+    } else if (x$estimated_rank <= 1L && isTRUE(x$max_purity_ratio <= 1)) {
+      "a weak second spectrum is possible"
     } else {
       "more than one spectrum across the peak"
     },

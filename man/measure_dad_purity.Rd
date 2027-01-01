@@ -45,7 +45,8 @@ left out of the decision.}
 A \code{measure_dad_purity} object, a list with
 \itemize{
 \item \code{is_spectrally_homogeneous}: \code{TRUE} when no scan differs from the apex by
-more than the noise allows and only one distinct component was counted.
+more than the noise allows and not even a slight sign of a second
+component was found.
 \item \code{purity_angle}, \code{purity_threshold}, \code{max_purity_ratio}: the largest angle
 to the apex spectrum in degrees, the threshold at the worst scan, and the
 largest ratio of angle to threshold.

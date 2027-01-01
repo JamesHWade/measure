@@ -30,8 +30,10 @@ limit <- stats::setNames(tolerances$limit, tolerances$rule)
 
 times <- seq(0, 10, by = 0.025)
 waves <- seq(210, 390, by = 4)
-# Seeds 1 to 5 were used while fixing the defects the first run found.
-seeds <- 11:15
+# Seeds 1 to 5, 11 to 15 and 21 to 25 were used while fixing the defects that
+# earlier runs found. These seeds were first used after the last change to the
+# method.
+seeds <- 31:35
 
 # --- Truth --------------------------------------------------------------------
 
@@ -414,12 +416,14 @@ run_job <- function(i) {
   name <- jobs$case[i]
   case <- cases[[name]]
   signal <- prepare(name, case[[1L]], jobs$seed[i])
-  do.call(
+  tried <- lapply(methods, function(method) {
+    begin <- proc.time()[["elapsed"]]
+    found <- method(signal, case[[1L]])
+    list(found = found, seconds = proc.time()[["elapsed"]] - begin)
+  })
+  rows <- do.call(
     rbind,
     lapply(names(methods), function(m) {
-      seconds <- system.time(found <- methods[[m]](signal, case[[1L]]))[[
-        "elapsed"
-      ]]
       cbind(
         data.frame(
           case = name,
@@ -427,11 +431,46 @@ run_job <- function(i) {
           expected = case[[3L]],
           method = m,
           seed = jobs$seed[i],
-          seconds = seconds
+          seconds = tried[[m]]$seconds
         ),
-        as.data.frame(score(found, case[[1L]], case[[2L]], case[[3L]]))
+        as.data.frame(
+          score(tried[[m]]$found, case[[1L]], case[[2L]], case[[3L]])
+        )
       )
     })
+  )
+  kept <- lapply(tried, `[[`, "found")
+  list(rows = rows, agreement = compare_engines(kept, name, jobs$seed[i]))
+}
+# Both engines fit the same shape here, so where both call the result usable
+# they should agree.
+compare_engines <- function(kept, name, seed) {
+  a <- kept$native_bemg
+  b <- kept$mocca2_bemg
+  if (is.null(b) || !a$usable || !b$usable) {
+    return(NULL)
+  }
+  same <- a$k == b$k
+  cosine <- function(j) {
+    x <- a$C[, j]
+    y <- b$C[, j]
+    sum(x * y) / sqrt(sum(x^2) * sum(y^2))
+  }
+  data.frame(
+    case = name,
+    seed = seed,
+    k_native = a$k,
+    k_mocca2 = b$k,
+    lowest_profile_cosine = if (same) {
+      min(vapply(seq_len(a$k), cosine, 0))
+    } else {
+      NA_real_
+    },
+    largest_area_difference = if (same) {
+      max(abs(a$areas / b$areas - 1))
+    } else {
+      NA_real_
+    }
   )
 }
 cores <- max(1L, min(14L, parallel::detectCores() - 4L))
@@ -445,10 +484,29 @@ failed <- vapply(done, inherits, TRUE, "try-error")
 if (any(failed)) {
   stop("Jobs failed: ", toString(which(failed)), "\n", done[failed][[1L]])
 }
-results <- do.call(rbind, done)
+results <- do.call(rbind, lapply(done, `[[`, "rows"))
 number <- vapply(results, is.double, TRUE)
 results[number] <- lapply(results[number], signif, 4)
 write.csv(results, file.path(out_dir, "simulated.csv"), row.names = FALSE)
+agreement <- do.call(rbind, lapply(done, `[[`, "agreement"))
+if (!is.null(agreement)) {
+  agreement$within_tolerance <- !is.na(agreement$lowest_profile_cosine) &
+    agreement$lowest_profile_cosine >= limit[["engine_profile_cosine"]]
+  number <- vapply(agreement, is.double, TRUE)
+  agreement[number] <- lapply(agreement[number], signif, 6)
+  write.csv(
+    agreement,
+    file.path(out_dir, "engine-agreement.csv"),
+    row.names = FALSE
+  )
+  cat(
+    "Engines agree in",
+    sum(agreement$within_tolerance),
+    "of",
+    nrow(agreement),
+    "runs that both call usable.\n"
+  )
+}
 
 summary <- as.data.frame.matrix(table(results$method, results$verdict))
 write.csv(

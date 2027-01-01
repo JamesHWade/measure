@@ -282,6 +282,7 @@
   own <- area(C, S)
   sse <- sum((D - C %*% S)^2)
   margin <- stats::qchisq(0.999, length(bounds$free) * ncol(C)) *
+    .dad_residual_inflation(D - C %*% S) *
     sse /
     length(D)
   moves <- .dad_split_moves(C, S, noise_sd, settings$max_overlap)

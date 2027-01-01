@@ -292,10 +292,8 @@ measure_dad_process <- function(
     windows <- peaks$windows[c("window_id", "start", "end")]
   }
 
-  results <- list()
-  rows <- lapply(seq_len(nrow(windows)), function(i) {
-    id <- windows$window_id[i]
-    fit <- tryCatch(
+  fits <- lapply(seq_len(nrow(windows)), function(i) {
+    tryCatch(
       do.call(
         measure_dad_deconvolve,
         c(
@@ -307,12 +305,13 @@ measure_dad_process <- function(
       measure_dad_engine_unavailable = function(e) rlang::cnd_signal(e),
       error = identity
     )
-    if (inherits(fit, "error")) {
-      return(.dad_summary_row(signal$source$run_id, id, fit))
-    }
-    results[[id]] <<- fit
-    .dad_summary_row(signal$source$run_id, id, fit)
   })
+  names(fits) <- windows$window_id
+  rows <- lapply(names(fits), function(id) {
+    .dad_summary_row(signal$source$run_id, id, fits[[id]])
+  })
+  results <- fits[!vapply(fits, inherits, logical(1), "error")]
+
   structure(
     list(
       run_id = signal$source$run_id,
@@ -391,10 +390,8 @@ measure_dad_batch <- function(
     .mocca2()
   }
 
-  finished <- list()
-  errors <- list()
-  rows <- lapply(names(runs), function(id) {
-    done <- tryCatch(
+  done <- lapply(names(runs), function(id) {
+    tryCatch(
       {
         run <- runs[[id]]
         if (is.function(run)) {
@@ -409,13 +406,16 @@ measure_dad_batch <- function(
       },
       error = identity
     )
-    if (inherits(done, "error")) {
-      errors[[id]] <<- done
-      return(.dad_summary_row(id, NA_character_, done))
+  })
+  names(done) <- names(runs)
+  failed <- vapply(done, inherits, logical(1), "error")
+  rows <- lapply(names(done), function(id) {
+    run <- done[[id]]
+    if (inherits(run, "error")) {
+      return(.dad_summary_row(id, NA_character_, run))
     }
-    finished[[id]] <<- done
-    if (nrow(done$summary) > 0L) {
-      return(done$summary)
+    if (nrow(run$summary) > 0L) {
+      return(run$summary)
     }
     row <- .dad_summary_row(
       id,
@@ -427,9 +427,9 @@ measure_dad_batch <- function(
   })
   structure(
     list(
-      runs = finished,
+      runs = done[!failed],
       summary = dplyr::bind_rows(rows),
-      errors = errors,
+      errors = done[failed],
       settings = settings
     ),
     class = "measure_dad_batch"
