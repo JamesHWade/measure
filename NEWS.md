@@ -1,5 +1,10 @@
 # measure 0.0.1.9005
 
+* `step_measure_input_long()` keeps a measure column that has the name of its
+  input column when another input step follows. Before, `col_name = "x"` for the
+  input `x` became a plain list column without a message, and later steps did
+  not find it (#366).
+
 * `measure_correspondence()` now compares `predicted_location` whenever both
   observations have it, including within one method, so aligned times can correct
   drift between runs. Before, it ignored those values within a method without
