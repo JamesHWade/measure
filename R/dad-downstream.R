@@ -202,22 +202,23 @@ measure_dad_observations <- function(
 #' @noRd
 .dad_responses_at <- function(fit, channel) {
   response <- unname(fit$spectra[, channel])
-  total <- fit$components$total_area
   area <- unname(fit$wavelength_areas[, channel])
   top <- vapply(
     seq_len(fit$n_components),
     function(j) .dad_peak_shape(fit$times, fit$profiles[, j])$height,
     numeric(1)
   )
+  C <- unname(fit$profiles)
+  S <- unname(fit$spectra)
   range <- .dad_area_range(
-    unname(fit$profiles),
-    unname(fit$spectra),
-    total,
+    C,
+    S,
+    drop(crossprod(.trapezoid_weights(fit$times), C)),
+    .dad_response_at(S, rep(channel, nrow(S))),
     unname(fit$purity$noise_sd),
     fit$settings$max_overlap
   )
-  share <- ifelse(total > 0, area / total, 0)
-  list(area, top * response, range$low * share, range$high * share)
+  list(area, top * response, range$low, range$high)
 }
 
 #' The one MS1 scan under a component, when there is exactly one candidate

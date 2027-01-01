@@ -380,22 +380,47 @@
 #' For each pair that overlaps in time, moves as much of one component into the other as both the
 #' spectra and the profiles allow before going negative by more than twice the
 #' noise. Returns the lowest and highest area of each component.
+#'
+#' `profile_area` holds the areas under the profiles. `response[i, j]` is the
+#' response of spectrum `j` where component `i` is reported: see
+#' [.dad_response_at()]. A move mixes the spectra, so what component `i` gains
+#' depends on the spectrum of `j`.
 #' @noRd
-.dad_area_range <- function(C, S, areas, noise_sd, max_overlap = 0) {
+.dad_area_range <- function(
+  C,
+  S,
+  profile_area,
+  response,
+  noise_sd,
+  max_overlap = 0
+) {
+  areas <- profile_area * diag(response)
   low <- high <- areas
   moves <- .dad_split_moves(C, S, noise_sd, max_overlap)
   for (m in seq_len(nrow(moves))) {
     i <- moves$from[m]
     j <- moves$to[m]
-    share <- areas[i] / sum(S[i, ]) * sum(S[j, ])
-    gain <- moves$up[m] * share
-    loss <- moves$down[m] * share
-    high[i] <- max(high[i], areas[i] + gain)
-    low[j] <- min(low[j], areas[j] - gain)
-    low[i] <- min(low[i], areas[i] - loss)
-    high[j] <- max(high[j], areas[j] + loss)
+    up <- moves$up[m] * profile_area[i]
+    down <- moves$down[m] * profile_area[i]
+    high[i] <- max(high[i], areas[i] + up * response[i, j])
+    low[j] <- min(low[j], areas[j] - up * response[j, j])
+    low[i] <- min(low[i], areas[i] - down * response[i, j])
+    high[j] <- max(high[j], areas[j] + down * response[j, j])
   }
   list(low = pmax(low, 0), high = high)
+}
+
+#' Response of every spectrum where each component is reported
+#'
+#' At the channels in `at`, one per component, or added up over all of them.
+#' @noRd
+.dad_response_at <- function(S, at = NULL) {
+  k <- nrow(S)
+  if (is.null(at)) {
+    matrix(rowSums(S), k, k, byrow = TRUE)
+  } else {
+    t(S[, at, drop = FALSE])
+  }
 }
 
 #' Largest moves of one component into another that keep both non-negative
@@ -458,8 +483,18 @@
 #' Linearizes the fit in the shape parameters and all spectra at once. The
 #' spectra drop out of the normal equations in closed form, so only a small
 #' matrix is inverted. `change[[i]]` holds the derivatives of profile `i`.
+#' `response` is as in [.dad_area_range()], and `n_channels` counts the channels
+#' added up in it.
 #' @noRd
-.dad_area_se <- function(C, S, change, weights, sigma) {
+.dad_area_se <- function(
+  C,
+  S,
+  change,
+  weights,
+  sigma,
+  response,
+  n_channels
+) {
   k <- ncol(C)
   owner <- rep(seq_len(k), vapply(change, ncol, integer(1)))
   dC <- do.call(cbind, change)
@@ -480,16 +515,18 @@
   keep <- basis$values > 1e-10
   area <- drop(crossprod(weights, C))
   slope <- drop(crossprod(weights, dC))
-  sums <- rowSums(S)
   vapply(
     seq_len(k),
     function(i) {
-      pull <- ifelse(owner == i, slope * sums[i], 0) -
-        drop(cross %*% inner[, i]) * area[i] * sums[owner]
+      pull <- ifelse(owner == i, slope * response[i, i], 0) -
+        drop(cross %*% inner[, i]) * area[i] * response[i, owner]
       along <- crossprod(basis$vectors[, keep], pull[live] / scale[live])
       sigma *
         sqrt(
-          ncol(S) * area[i]^2 * inner[i, i] + sum(along^2 / basis$values[keep])
+          n_channels *
+            area[i]^2 *
+            inner[i, i] +
+            sum(along^2 / basis$values[keep])
         )
     },
     numeric(1)

@@ -94,9 +94,9 @@ when less than this fraction of the smaller one lies under the other.}
 a fit without a peak shape counts as complete.}
 
 \item{max_area_shift}{Largest fraction by which an area may be open before the
-split is called unidentifiable. With a fitted peak shape it applies to twice
-\code{area_se} and to a second solution. Without one it applies to the range from
-\code{area_low} to \code{area_high}.}
+split is called unidentifiable. It applies to \code{total_area}. With a fitted
+peak shape it is compared with twice the standard error and with a second
+solution. Without one it is compared with the whole range of the area.}
 
 \item{r2_threshold}{Share of the squared signal that a fit must explain, which
 is also where MOCCA2 stops adding components. A fit below it whose residual
@@ -182,6 +182,10 @@ tried before the search ends.
 non-negative profiles and spectra, for one overlapping pair at a time. A wide
 range means the split depends on the assumed peak shape. It is not a
 confidence interval.
+
+Both columns, and \code{area_se}, belong to \code{area} at \code{response_wavelength}. Whether
+the split is usable is judged on \code{total_area}. So check them when you report a
+component at a wavelength where it absorbs weakly.
 
 \code{area_se} is the standard error of the area with the fitted shape. It covers
 noise and the trade-off between overlapping peaks. When the shape misses the

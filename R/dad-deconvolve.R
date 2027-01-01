@@ -41,9 +41,9 @@
 #' @param max_overlap Components with the same spectrum still count as separate
 #'   when less than this fraction of the smaller one lies under the other.
 #' @param max_area_shift Largest fraction by which an area may be open before the
-#'   split is called unidentifiable. With a fitted peak shape it applies to twice
-#'   `area_se` and to a second solution. Without one it applies to the range from
-#'   `area_low` to `area_high`.
+#'   split is called unidentifiable. It applies to `total_area`. With a fitted
+#'   peak shape it is compared with twice the standard error and with a second
+#'   solution. Without one it is compared with the whole range of the area.
 #' @param max_noise_ratio Largest residual, as a multiple of the noise, at which
 #'   a fit without a peak shape counts as complete.
 #' @param r2_threshold Share of the squared signal that a fit must explain, which
@@ -91,6 +91,10 @@
 #' non-negative profiles and spectra, for one overlapping pair at a time. A wide
 #' range means the split depends on the assumed peak shape. It is not a
 #' confidence interval.
+#'
+#' Both columns, and `area_se`, belong to `area` at `response_wavelength`. Whether
+#' the split is usable is judged on `total_area`. So check them when you report a
+#' component at a wavelength where it absorbs weakly.
 #'
 #' `area_se` is the standard error of the area with the fitted shape. It covers
 #' noise and the trade-off between overlapping peaks. When the shape misses the
@@ -854,6 +858,8 @@ measure_dad_deconvolve <- function(
   shape_free <- settings$method == "mcr_als" ||
     settings$profile_refinement == "nonnegative"
   components <- .dad_components(C, S, signal, noise_sd, fit, settings)
+  open <- attr(components, "open")
+  attr(components, "open") <- NULL
 
   if (!has_fit) {
     note(
@@ -910,11 +916,7 @@ measure_dad_deconvolve <- function(
         blocks = any(edge > 0.2)
       )
     }
-    shift <- pmax(
-      components$area_high - components$area,
-      components$area - components$area_low
-    ) /
-      pmax(components$area, 1e-300)
+    shift <- open$range
     loose <- shift > settings$max_area_shift
     if (any(loose)) {
       note(
@@ -965,16 +967,16 @@ measure_dad_deconvolve <- function(
         )
       }
     }
-    open <- 2 * components$area_se / pmax(components$area, 1e-300)
-    open[is.na(open)] <- 0
-    if (any(open > settings$max_area_shift)) {
+    wide <- open$se
+    wide[is.na(wide)] <- 0
+    if (any(wide > settings$max_area_shift)) {
       note(
         "area_uncertain",
         paste0(
           "Twice the standard error of the area of ",
-          toString(labels[open > settings$max_area_shift]),
+          toString(labels[wide > settings$max_area_shift]),
           " is up to ",
-          signif(100 * max(open), 2),
+          signif(100 * max(wide), 2),
           "%."
         )
       )
@@ -1198,22 +1200,39 @@ measure_dad_deconvolve <- function(
   shape <- lapply(seq_len(k), function(j) .dad_peak_shape(times, C[, j]))
   get <- function(name) vapply(shape, `[[`, numeric(1), name)
   total <- profile_area * rowSums(S)
-  range <- .dad_area_range(C, S, total, noise_sd, settings$max_overlap)
-  se <- if (is.null(fit$params) && settings$engine == "native") {
-    rep(NA_real_, k)
-  } else if (settings$profile_refinement == "nonnegative") {
-    rep(NA_real_, k)
-  } else {
-    residual <- signal$matrix - C %*% S
-    .dad_area_se(
+  find_range <- function(response) {
+    .dad_area_range(
       C,
       S,
-      .dad_profile_changes(C, times, settings$shape, fit$params),
-      .trapezoid_weights(times),
-      sqrt(mean(residual^2) * .dad_residual_inflation(residual))
+      profile_area,
+      response,
+      noise_sd,
+      settings$max_overlap
     )
   }
-  ratio <- ifelse(total > 0, profile_area * response / total, 0)
+  find_se <- if (is.null(fit$params) && settings$engine == "native") {
+    function(...) rep(NA_real_, k)
+  } else if (settings$profile_refinement == "nonnegative") {
+    function(...) rep(NA_real_, k)
+  } else {
+    residual <- signal$matrix - C %*% S
+    change <- .dad_profile_changes(C, times, settings$shape, fit$params)
+    sigma <- sqrt(mean(residual^2) * .dad_residual_inflation(residual))
+    function(response, n_channels) {
+      weights <- .trapezoid_weights(times)
+      .dad_area_se(C, S, change, weights, sigma, response, n_channels)
+    }
+  }
+  reported <- .dad_response_at(S, at)
+  range <- find_range(reported)
+  # The split is judged on the whole area. One channel can be open only because
+  # the component hardly absorbs there.
+  summed <- .dad_response_at(S)
+  whole <- find_range(summed)
+  open <- list(
+    range = pmax(whole$high - total, total - whole$low) / pmax(total, 1e-300),
+    se = 2 * find_se(summed, ncol(S)) / pmax(total, 1e-300)
+  )
   at_apex <- vapply(
     seq_len(k),
     function(j) {
@@ -1222,7 +1241,7 @@ measure_dad_deconvolve <- function(
     },
     numeric(1)
   )
-  tibble::tibble(
+  out <- tibble::tibble(
     component_id = paste0("C", seq_len(k)),
     apex_time = get("apex"),
     response_wavelength = waves[at],
@@ -1230,9 +1249,9 @@ measure_dad_deconvolve <- function(
     area = profile_area * response,
     total_area = total,
     relative_area = if (sum(total) > 0) total / sum(total) else rep(0, k),
-    area_low = range$low * ratio,
-    area_high = range$high * ratio,
-    area_se = se * ratio,
+    area_low = range$low,
+    area_high = range$high,
+    area_se = find_se(reported, 1),
     fwhm = get("fwhm"),
     asymmetry = get("asymmetry"),
     max_wavelength = waves[largest],
@@ -1258,6 +1277,8 @@ measure_dad_deconvolve <- function(
     ),
     params = fit$params %||% rep(list(NULL), k)
   )
+  attr(out, "open") <- open
+  out
 }
 
 #' Apex from a parabola through the top three scans; widths by interpolation

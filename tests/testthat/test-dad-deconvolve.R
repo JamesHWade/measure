@@ -227,6 +227,59 @@ test_that("a barely separated pair reports how far its areas can move", {
   expect_true(all(parts$area_low <= parts$area & parts$area <= parts$area_high))
 })
 
+test_that("the area range is that of the reported wavelength", {
+  x <- dad_fit(dad_pair(gap = 0.15), shape = "gaussian", n_components = 2)
+  C <- unname(x$profiles)
+  S <- unname(x$spectra)
+  # The first component does not absorb at the last channel.
+  S[1, ncol(S)] <- 0
+  weights <- .trapezoid_weights(x$times)
+  noise <- x$purity$noise_sd
+  at <- ncol(S)
+  range <- .dad_area_range(
+    C,
+    S,
+    drop(crossprod(weights, C)),
+    .dad_response_at(S, c(at, at)),
+    noise
+  )
+  # Carry out every move and integrate the result. The fit stays the same.
+  moves <- .dad_split_moves(C, S, noise, 0)
+  areas <- lapply(seq_len(nrow(moves)), function(m) {
+    i <- moves$from[m]
+    j <- moves$to[m]
+    lapply(c(moves$up[m], -moves$down[m]), function(a) {
+      S_new <- S
+      C_new <- C
+      S_new[i, ] <- S[i, ] + a * S[j, ]
+      C_new[, j] <- C[, j] - a * C[, i]
+      expect_equal(C_new %*% S_new, C %*% S)
+      drop(crossprod(weights, C_new)) * S_new[, at]
+    })
+  })
+  areas <- do.call(cbind, unlist(areas, recursive = FALSE))
+  own <- drop(crossprod(weights, C)) * S[, at]
+  expect_equal(range$high, pmax(own, apply(areas, 1, max)))
+  expect_equal(range$low, pmax(0, pmin(own, apply(areas, 1, min))))
+  expect_identical(own[1], 0)
+  expect_gt(range$high[1], 0)
+})
+
+test_that("the standard error is that of the reported wavelength", {
+  fits <- lapply(1:60, function(seed) {
+    dad_fit(
+      dad_pair(gap = 0.25, sd = 0.01, seed = seed),
+      shape = "gaussian",
+      n_components = 2,
+      response_wavelength = 264
+    )$components
+  })
+  area <- vapply(fits, `[[`, numeric(2), "area")
+  se <- vapply(fits, `[[`, numeric(2), "area_se")
+  ratio <- apply(area, 1, stats::sd) / rowMeans(se)
+  expect_true(all(ratio > 0.7 & ratio < 1.4))
+})
+
 test_that("every setting and the engine are in the result", {
   x <- dad_fit(dad_pair(), response_wavelength = 270)
   expect_setequal(
