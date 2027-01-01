@@ -1,3 +1,11 @@
+# measure 0.0.1.9005
+
+* `measure_correspondence()` now compares `predicted_location` whenever both
+  observations have it, including within one method, so aligned times can correct
+  drift between runs. Before, it ignored those values within a method without
+  saying so. Tracks can change if you supply `predicted_location`. The new
+  `rt_source` column in `edges` shows which time was compared (#356).
+
 # measure 0.0.1.9004
 
 * New `measure_file_format()` tells JCAMP-DX text from an Agilent OpenLab run
@@ -14,12 +22,6 @@
   values with the resulting LC program. You can now budget conditioning
   separately and specify compatible equipment with flow, temperature and
   pressure limits in `measure_method_space()` (#92).
-
-* `measure_correspondence()` now compares `predicted_location` whenever both
-  observations have it, including within one method, so aligned times can correct
-  drift between runs. Before, it ignored those values within a method without
-  saying so. Tracks can change if you supply `predicted_location`. The new
-  `rt_source` column in `edges` shows which time was compared (#356).
 
 * `measure_correspondence()` handles thousands of features per run. Matching
   2,000 ion features in each of two runs takes about a second with a retention
