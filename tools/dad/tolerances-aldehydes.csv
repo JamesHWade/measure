@@ -1,0 +1,8 @@
+rule,limit,unit,meaning
+mixture_spectrum_cosine,0.99,cosine,"Lowest cosine between the spectrum of a usable component in a reaction mixture and the pure standard that elutes within match_window of it"
+match_window,0.02,min,"Largest difference between the apex of a component and that of the pure standard it is compared with"
+summed_area_error,0.10,fraction,"Largest area error of a usable component when measured runs of single compounds are added together, so that the areas are known"
+overconfident_area_error,0.10,fraction,"A usable result with the wrong number of components or a larger area error than this is an overconfident failure"
+blank_residual_ratio,0.5,ratio,"Signal left where nothing elutes after subtracting the matched blank, divided by the signal before; root mean square, and the highest allowed"
+calibration_r2,0.995,r_squared,"Lowest r squared of blank-corrected area against known concentration for each pure standard"
+back_calculated_error,0.15,fraction,"Largest median absolute error of back-calculated standards after blank correction"
