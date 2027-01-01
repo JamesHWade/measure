@@ -34,16 +34,18 @@
 #' @param min_r2 Smallest explained variance of a usable fit.
 #' @param min_improvement,min_explained A further component must remove at least
 #'   this fraction of the residual, and at least this fraction of the signal
-#'   energy. The second limit is waived when the spectra alone call for it.
+#'   energy. When the spectra alone call for it, it only has to fit better than
+#'   chance.
 #' @param max_spectral_cosine Two components with more similar spectra than this
 #'   cannot be told apart by their spectra.
 #' @param max_overlap Components with the same spectrum still count as separate
 #'   when less than this fraction of the smaller one lies under the other.
 #' @param max_noise_ratio A peak shape counts as evidence for the split only when
 #'   the residual is at most this many times the noise.
-#' @param max_area_shift Without that evidence, the largest fraction by which an
-#'   area may move inside `area_low` to `area_high` before the split is called
-#'   unidentifiable.
+#' @param max_area_shift Largest fraction by which an area may be open before the
+#'   split is called unidentifiable. It applies to twice `area_se`. Without a
+#'   peak shape that fits, it also applies to the range from `area_low` to
+#'   `area_high`.
 #' @param r2_threshold Explained variance at which MOCCA2 would stop adding
 #'   components. It is reported as `meets_r2_threshold` and decides nothing.
 #' @param max_iter,tol Limits for the native engine. MOCCA2 sets its own.
@@ -80,11 +82,20 @@
 #'
 #' @section Area range:
 #' `area_low` and `area_high` show how far each area can move if you require only
-#' non-negative profiles and spectra, one pair of components at a time. A wide
+#' non-negative profiles and spectra, for one overlapping pair at a time. A wide
 #' range means the split depends on the assumed peak shape. If that shape does
 #' not fit down to the noise, or no shape was assumed, an area that can move by
 #' more than `max_area_shift` makes the result `"unidentifiable"`. The range is
 #' not a confidence interval.
+#'
+#' `area_se` is the standard error of the area if the peak shape is right. It
+#' covers random noise and the trade-off between overlapping peaks. It does not
+#' cover a wrong shape, and it is missing when no shape was fitted. For barely
+#' separated peaks it can be a third too small.
+#'
+#' Sometimes two quite different splits fit equally well with the same shape.
+#' When areas can move, the fit is repeated from both ends of the range, and a
+#' second solution makes the result `"unidentifiable"`.
 #'
 #' @section Descriptors:
 #' `tidy(x, "descriptors")` gives the definition and unit of every column in
@@ -176,7 +187,7 @@ measure_dad_deconvolve <- function(
   min_explained = 1e-4,
   max_spectral_cosine = 0.995,
   max_overlap = 0.05,
-  max_noise_ratio = 1.25,
+  max_noise_ratio = 1.1,
   max_area_shift = 0.1,
   r2_threshold = 0.995,
   max_iter = 300L,
@@ -621,10 +632,16 @@ measure_dad_deconvolve <- function(
         break
       }
       drop <- best$sse - row$sse
-      helps <- drop >= settings$min_improvement * best$sse &&
-        drop > 0 &&
-        row$min_relative_area > 1e-4 &&
-        (drop >= settings$min_explained * energy || k <= rank$low)
+      # Spectra that call for the component only need it to fit better than an
+      # extra spectrum and shape would by chance.
+      by_chance <- (ncol(D) + 5) / length(D)
+      enough <- if (k <= rank$low) {
+        best$noise_ratio^2 - row$noise_ratio^2 > 3 * by_chance
+      } else {
+        drop >= settings$min_improvement * best$sse &&
+          drop >= settings$min_explained * energy
+      }
+      helps <- enough && drop > 0 && row$min_relative_area > 1e-4
       if (!helps) {
         break
       }
@@ -677,6 +694,11 @@ measure_dad_deconvolve <- function(
       )
     } else if (inseparable || distinct > rank$high) {
       supported <- seq.int(min(rank$low, chosen), chosen)
+      # A count whose own fit is unacceptable is not a candidate.
+      fits_well <- counts[which(candidates$r_squared >= settings$min_r2)]
+      if (chosen %in% fits_well) {
+        supported <- setdiff(supported, setdiff(counts, fits_well))
+      }
       note(
         "count_not_settled",
         paste0(
@@ -796,6 +818,8 @@ measure_dad_deconvolve <- function(
   } else {
     NA_real_
   }
+  shape_free <- settings$method == "mcr_als" ||
+    settings$profile_refinement == "nonnegative"
   components <- .dad_components(C, S, signal, noise_sd, fit, settings)
 
   if (!has_fit) {
@@ -860,8 +884,6 @@ measure_dad_deconvolve <- function(
       pmax(components$area, 1e-300)
     loose <- shift > settings$max_area_shift
     if (any(loose)) {
-      shape_free <- settings$method == "mcr_als" ||
-        settings$profile_refinement == "nonnegative"
       misfit <- noise_ratio > settings$max_noise_ratio
       note(
         "area_depends_on_shape",
@@ -885,6 +907,86 @@ measure_dad_deconvolve <- function(
         ),
         blocks = shape_free || misfit
       )
+    }
+    fixed_spectra <- any(vapply(
+      conditions,
+      function(rows) "common_spectra" %in% rows$condition,
+      logical(1)
+    ))
+    if (any(loose) && !shape_free && !misfit && !fixed_spectra) {
+      other <- .dad_other_split(
+        D,
+        signal$times,
+        C,
+        S,
+        settings$shape,
+        noise_sd,
+        settings
+      )
+      if (!is.null(other)) {
+        note(
+          "another_split_fits",
+          paste0(
+            "The same peak shape fits equally well with other areas: ",
+            toString(paste0(
+              labels,
+              " ",
+              signif(100 * other / components$total_area, 3),
+              "%"
+            )),
+            " of those shown."
+          )
+        )
+      }
+    }
+    open <- 2 * components$area_se / pmax(components$area, 1e-300)
+    open[is.na(open)] <- 0
+    if (any(open > settings$max_area_shift)) {
+      note(
+        "area_uncertain",
+        paste0(
+          "Even if the peak shape is right, twice the standard error of the area",
+          " of ",
+          toString(labels[open > settings$max_area_shift]),
+          " is up to ",
+          signif(100 * max(open), 2),
+          "%."
+        )
+      )
+    }
+    if (shape_free) {
+      # Without a shape, only the profile itself can show a second peak.
+      noise <- sqrt(drop(S^2 %*% .dad_noise_floor(noise_sd, D)^2))
+      humps <- vapply(
+        seq_len(k),
+        function(j) {
+          limit <- max(0.02 * max(C[, j]), 6 * noise[j])
+          nrow(.dad_find_maxima(signal$times, C[, j], limit)$maxima) > 1L
+        },
+        logical(1)
+      )
+      if (any(humps)) {
+        note(
+          "more_than_one_maximum",
+          paste0(
+            "The profile of ",
+            toString(labels[humps]),
+            " has more than one maximum, so it may hold several compounds with",
+            " the same spectrum."
+          )
+        )
+      }
+      if (noise_ratio > settings$max_noise_ratio) {
+        note(
+          "signal_left_over",
+          paste0(
+            "The residual is ",
+            signif(noise_ratio, 3),
+            " times the noise, so the components shown do not explain all of",
+            " the signal."
+          )
+        )
+      }
     }
   }
 
@@ -972,12 +1074,19 @@ measure_dad_deconvolve <- function(
     saturation_limited = c("saturated", "possible_saturation"),
     failed = "poor_fit",
     not_converged = "not_converged",
-    unidentifiable = c("collinear_spectra", "area_depends_on_shape"),
+    unidentifiable = c(
+      "collinear_spectra",
+      "area_depends_on_shape",
+      "another_split_fits",
+      "area_uncertain"
+    ),
     ambiguous_count = c(
       "more_spectra_than_components",
       "count_not_settled",
       "more_components_fit_better",
       "component_limit_reached",
+      "more_than_one_maximum",
+      "signal_left_over",
       "component_below_noise",
       "not_the_supported_count"
     )
@@ -1010,6 +1119,7 @@ measure_dad_deconvolve <- function(
       relative_area = empty,
       area_low = empty,
       area_high = empty,
+      area_se = empty,
       fwhm = empty,
       asymmetry = empty,
       max_wavelength = empty,
@@ -1048,7 +1158,20 @@ measure_dad_deconvolve <- function(
   shape <- lapply(seq_len(k), function(j) .dad_peak_shape(times, C[, j]))
   get <- function(name) vapply(shape, `[[`, numeric(1), name)
   total <- profile_area * rowSums(S)
-  range <- .dad_area_range(C, S, total, noise_sd)
+  range <- .dad_area_range(C, S, total, noise_sd, settings$max_overlap)
+  se <- if (is.null(fit$params) && settings$engine == "native") {
+    rep(NA_real_, k)
+  } else if (settings$profile_refinement == "nonnegative") {
+    rep(NA_real_, k)
+  } else {
+    .dad_area_se(
+      C,
+      S,
+      .dad_profile_changes(C, times, settings$shape, fit$params),
+      .trapezoid_weights(times),
+      sqrt(mean((signal$matrix - C %*% S)^2))
+    )
+  }
   ratio <- ifelse(total > 0, profile_area * response / total, 0)
   at_apex <- vapply(
     seq_len(k),
@@ -1068,6 +1191,7 @@ measure_dad_deconvolve <- function(
     relative_area = if (sum(total) > 0) total / sum(total) else rep(0, k),
     area_low = range$low * ratio,
     area_high = range$high * ratio,
+    area_se = se * ratio,
     fwhm = get("fwhm"),
     asymmetry = get("asymmetry"),
     max_wavelength = waves[largest],
@@ -1149,6 +1273,7 @@ measure_dad_deconvolve <- function(
     "relative_area"       , "fraction"         , "total_area divided by the sum over components; not a mole or mass fraction"               ,
     "area_low"            , product            , "Smallest area when only non-negative profiles and spectra are required"                   ,
     "area_high"           , product            , "Largest area when only non-negative profiles and spectra are required"                    ,
+    "area_se"             , product            , "Standard error of area if the fitted peak shape is right"                                 ,
     "fwhm"                , time               , "Full width of the profile at half of its height"                                          ,
     "asymmetry"           , "ratio"            , "Back half-width divided by front half-width at a tenth of the height; above 1 is tailing" ,
     "max_wavelength"      , unit("wavelength") , "Analyzed wavelength with the largest value in the component spectrum"                     ,
@@ -1278,6 +1403,10 @@ measure_dad_candidate <- function(x, n_components) {
     "component_too_few_points",
     "peak_cut_off",
     "area_depends_on_shape",
+    "another_split_fits",
+    "area_uncertain",
+    "more_than_one_maximum",
+    "signal_left_over",
     "not_the_supported_count"
   )
   kept <- x$conditions[!x$conditions$condition %in% about_the_fit, ]
@@ -1393,7 +1522,7 @@ print.measure_dad_deconvolution <- function(x, ...) {
       "area",
       "area_low",
       "area_high",
-      "fwhm"
+      "area_se"
     )])
   }
   invisible(x)

@@ -236,17 +236,26 @@
     numeric(1)
   )
   center <- sum(times * trace) / sum(trace)
-  spread <- sqrt(sum(trace * (times - center)^2) / sum(trace)) / k
-  unlist(lapply(at, function(time) {
+  spread <- rep(sqrt(sum(trace * (times - center)^2) / sum(trace)) / k, k)
+  # Separate maxima say more about where the peaks are, and how wide.
+  found <- .dad_find_maxima(times, trace, 0.02 * max(trace))$maxima
+  if (nrow(found) >= k) {
+    found <- found[order(found$prominence, decreasing = TRUE)[seq_len(k)], ]
+    found <- found[order(found$at), ]
+    at <- times[found$at]
+    known <- is.finite(found$fwhm)
+    spread[known] <- found$fwhm[known] / 2.355
+  }
+  unlist(lapply(seq_len(k), function(j) {
     start <- vapply(
       bounds$free,
       function(name) {
         if (name == "center") {
-          time
+          at[j]
         } else if (startsWith(name, "width")) {
-          spread
+          spread[j]
         } else if (startsWith(name, "tau")) {
-          spread / 5
+          spread[j] / 5
         } else {
           0
         }
@@ -255,6 +264,94 @@
     )
     pmin(pmax(start, bounds$lower), bounds$upper)
   }))
+}
+
+#' Look for a different split that the same peak shape fits equally well
+#'
+#' Starts from the ends of the range that non-negativity allows. Returns the
+#' areas of the solution that differs most, or NULL.
+#' @noRd
+.dad_other_split <- function(D, times, C, S, shape, noise_sd, settings) {
+  model <- create_peak_model(
+    if (shape == "bigaussian_tailing") "bemg" else shape
+  )
+  bounds <- .dad_shape_bounds(model, times)
+  area <- function(C, S) {
+    drop(crossprod(.trapezoid_weights(times), C)) * rowSums(S)
+  }
+  own <- area(C, S)
+  sse <- sum((D - C %*% S)^2)
+  margin <- stats::qchisq(0.999, length(bounds$free) * ncol(C)) *
+    sse /
+    length(D)
+  moves <- .dad_split_moves(C, S, noise_sd, settings$max_overlap)
+  size <- pmax(moves$up, moves$down) * own[moves$from]
+  moves <- moves[order(size, decreasing = TRUE), ]
+  moves <- moves[seq_len(min(nrow(moves), 4L)), ]
+  found <- NULL
+  largest <- settings$max_area_shift
+  for (m in seq_len(nrow(moves))) {
+    for (step in c(-moves$up[m], moves$down[m])) {
+      start <- C
+      to <- moves$to[m]
+      start[, to] <- pmax(C[, to] + step * C[, moves$from[m]], 0)
+      fit <- .dad_optimize_shapes(
+        D,
+        times,
+        model,
+        bounds,
+        .dad_start_from_profiles(start, times, model, bounds),
+        function(C) .nnls_matrix(C, D),
+        max_iter = 150L,
+        tol = 1e-6
+      )
+      first <- order(times[apply(fit$C, 2L, which.max)])
+      areas <- area(fit$C, fit$S)[first]
+      shift <- max(abs(areas / pmax(own, 1e-300) - 1))
+      if (fit$sse <= sse + margin && shift > largest) {
+        largest <- shift
+        found <- areas
+      }
+    }
+  }
+  found
+}
+
+#' Derivatives of each profile with respect to its shape parameters
+#'
+#' MOCCA2 does not return its parameters, so the same shape is fitted to each of
+#' its profiles first.
+#' @noRd
+.dad_profile_changes <- function(C, times, shape, params = NULL) {
+  model <- create_peak_model(
+    if (shape == "bigaussian_tailing") "bemg" else shape
+  )
+  bounds <- .dad_shape_bounds(model, times)
+  free <- bounds$free
+  theta <- if (is.null(params)) {
+    .dad_start_from_profiles(C, times, model, bounds)
+  } else {
+    unlist(lapply(params, function(p) unlist(p[free])))
+  }
+  lapply(seq_len(ncol(C)), function(j) {
+    at <- theta[(j - 1L) * length(free) + seq_along(free)]
+    base <- .dad_profile(model, times, at, free)
+    size <- sum(base * C[, j]) / max(sum(base^2), 1e-300)
+    vapply(
+      seq_along(free),
+      function(p) {
+        h <- 1e-5 * (bounds$upper[p] - bounds$lower[p])
+        up <- down <- at
+        up[p] <- min(bounds$upper[p], at[p] + h)
+        down[p] <- max(bounds$lower[p], at[p] - h)
+        size *
+          (.dad_profile(model, times, up, free) -
+            .dad_profile(model, times, down, free)) /
+          (up[p] - down[p])
+      },
+      numeric(length(times))
+    )
+  })
 }
 
 .dad_fit_parametric <- function(

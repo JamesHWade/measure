@@ -272,8 +272,9 @@
 #'
 #' With a quiet time range, use the scatter about a straight line there.
 #' Otherwise take fourth differences in time, which cancel most of a smooth
-#' peak, and cap the estimate with what is left after removing the leading
-#' singular vectors. First differences would count the slope of a peak as noise.
+#' peak, or what is left after removing the leading singular vectors when that is
+#' smaller over the whole array. Choosing per wavelength would favor the estimate
+#' that happens to be low. First differences would count the slope of a peak as noise.
 #' @noRd
 .dad_wavelength_noise <- function(mat, times, noise_time_range = NULL) {
   if (!is.null(noise_time_range)) {
@@ -301,10 +302,21 @@
   spare <- 5L
   if (n_t >= 4L * spare && n_w >= 2L * spare + 2L) {
     s <- svd(mat, nu = spare, nv = spare)
-    left <- mat -
-      s$u %*% (s$d[seq_len(spare)] * t(s$v))
-    dof <- (n_t - spare) * (n_w - spare) / (as.double(n_t) * n_w)
-    noise <- pmin(noise, apply(left, 2L, stats::mad) / sqrt(dof))
+    edge <- sqrt(n_t) + sqrt(n_w)
+    # Remove only what rises above the noise: the next vectors hold the largest
+    # noise, and taking them out would make the rest look too quiet.
+    for (pass in 1:3) {
+      r <- sum(s$d[seq_len(spare)] > 1.2 * sqrt(mean(noise^2)) * edge)
+      at <- seq_len(max(r, 1L))
+      left <- mat -
+        s$u[, at, drop = FALSE] %*% (s$d[at] * t(s$v[, at, drop = FALSE]))
+      dof <- (n_t - r) * (n_w - r) / (as.double(n_t) * n_w)
+      other <- apply(left, 2L, stats::mad) / sqrt(dof)
+      if (sum(other^2) >= sum(noise^2)) {
+        break
+      }
+      noise <- other
+    }
   }
   unname(noise)
 }
@@ -338,16 +350,33 @@
 
 #' How far component areas can move when only non-negativity is known
 #'
-#' For each pair, moves as much of one component into the other as both the
+#' For each pair that overlaps in time, moves as much of one component into the other as both the
 #' spectra and the profiles allow before going negative by more than twice the
 #' noise. Returns the lowest and highest area of each component.
 #' @noRd
-.dad_area_range <- function(C, S, areas, noise_sd) {
-  k <- ncol(C)
+.dad_area_range <- function(C, S, areas, noise_sd, max_overlap = 0) {
   low <- high <- areas
-  if (k < 2L) {
-    return(list(low = low, high = high))
+  moves <- .dad_split_moves(C, S, noise_sd, max_overlap)
+  for (m in seq_len(nrow(moves))) {
+    i <- moves$from[m]
+    j <- moves$to[m]
+    share <- areas[i] / sum(S[i, ]) * sum(S[j, ])
+    gain <- moves$up[m] * share
+    loss <- moves$down[m] * share
+    high[i] <- max(high[i], areas[i] + gain)
+    low[j] <- min(low[j], areas[j] - gain)
+    low[i] <- min(low[i], areas[i] - loss)
+    high[j] <- max(high[j], areas[j] + loss)
   }
+  list(low = pmax(low, 0), high = high)
+}
+
+#' Largest moves of one component into another that keep both non-negative
+#' @noRd
+.dad_split_moves <- function(C, S, noise_sd, max_overlap) {
+  k <- ncol(C)
+  overlap <- .dad_profile_overlap(C)
+  pairs <- which(overlap > max_overlap & diag(k) == 0, arr.ind = TRUE)
   sigma_c <- sqrt(mean(noise_sd^2)) / sqrt(rowSums(S^2))
   sigma_s <- outer(1 / sqrt(colSums(C^2)), noise_sd)
   largest_ratio <- function(numerator, denominator, tol_n, tol_d) {
@@ -357,26 +386,28 @@
     }
     max(0, min((numerator[use] + 2 * tol_n[use]) / denominator[use]))
   }
-  for (i in seq_len(k)) {
-    for (j in setdiff(seq_len(k), i)) {
-      # S_i gains a * S_j, which takes a * C_i away from C_j.
-      up <- largest_ratio(
+  move <- function(m) {
+    i <- pairs[m, 1L]
+    j <- pairs[m, 2L]
+    c(
+      # S_i gains up * S_j, which takes up * C_i away from C_j.
+      up = largest_ratio(
         C[, j],
         C[, i],
         rep(sigma_c[j], nrow(C)),
         sigma_c[i]
-      )
-      # S_i loses a * S_j, which gives a * C_i to C_j.
-      down <- largest_ratio(S[i, ], S[j, ], sigma_s[i, ], sigma_s[j, ])
-      gain <- up * areas[i] / sum(S[i, ]) * sum(S[j, ])
-      loss <- down * areas[i] / sum(S[i, ]) * sum(S[j, ])
-      high[i] <- max(high[i], areas[i] + gain)
-      low[j] <- min(low[j], areas[j] - gain)
-      low[i] <- min(low[i], areas[i] - loss)
-      high[j] <- max(high[j], areas[j] + loss)
-    }
+      ),
+      # S_i loses down * S_j, which gives down * C_i to C_j.
+      down = largest_ratio(S[i, ], S[j, ], sigma_s[i, ], sigma_s[j, ])
+    )
   }
-  list(low = pmax(low, 0), high = high)
+  size <- vapply(seq_len(nrow(pairs)), move, c(up = 0, down = 0))
+  tibble::tibble(
+    from = unname(pairs[, 1L]),
+    to = unname(pairs[, 2L]),
+    up = size["up", ],
+    down = size["down", ]
+  )
 }
 
 #' Share of the smaller profile that lies under the larger one
@@ -393,4 +424,52 @@
     }
   }
   out
+}
+
+#' Standard error of component areas when the peak shape is right
+#'
+#' Linearizes the fit in the shape parameters and all spectra at once. The
+#' spectra drop out of the normal equations in closed form, so only a small
+#' matrix is inverted. `change[[i]]` holds the derivatives of profile `i`.
+#' @noRd
+.dad_area_se <- function(C, S, change, weights, sigma) {
+  k <- ncol(C)
+  owner <- rep(seq_len(k), vapply(change, ncol, integer(1)))
+  dC <- do.call(cbind, change)
+  G <- crossprod(C)
+  if (rcond(G) < 1e-13) {
+    return(rep(Inf, k))
+  }
+  inner <- solve(G)
+  cross <- crossprod(dC, C)
+  H <- tcrossprod(S)[owner, owner] *
+    (crossprod(dC) - cross %*% inner %*% t(cross))
+  scale <- sqrt(pmax(diag(H), 0))
+  live <- scale > 1e-8 * max(scale, 1e-300)
+  basis <- eigen(
+    H[live, live, drop = FALSE] / outer(scale[live], scale[live]),
+    symmetric = TRUE
+  )
+  keep <- basis$values > 1e-10
+  area <- drop(crossprod(weights, C))
+  slope <- drop(crossprod(weights, dC))
+  sums <- rowSums(S)
+  vapply(
+    seq_len(k),
+    function(i) {
+      pull <- ifelse(owner == i, slope * sums[i], 0) -
+        drop(cross %*% inner[, i]) * area[i] * sums[owner]
+      along <- crossprod(basis$vectors[, keep], pull[live] / scale[live])
+      sigma *
+        sqrt(
+          ncol(S) * area[i]^2 * inner[i, i] + sum(along^2 / basis$values[keep])
+        )
+    },
+    numeric(1)
+  )
+}
+
+.trapezoid_weights <- function(x) {
+  step <- diff(x)
+  (c(step, 0) + c(0, step)) / 2
 }
