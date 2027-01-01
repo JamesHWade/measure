@@ -189,11 +189,14 @@ measure_read_andi_ms <- function(
   `6` = 8L # NC_DOUBLE
 )
 
+# The float and double value is written as a product because R misreads
+# 9.9692099683868690e+36 on platforms without extended precision, such as
+# Apple Silicon.
 .andi_nc3_default_fill <- list(
   `3` = -32767L, # NC_FILL_SHORT
   `4` = -2147483647L, # NC_FILL_INT
-  `5` = 9.9692099683868690e+36, # NC_FILL_FLOAT (15 * 2^119)
-  `6` = 9.9692099683868690e+36 # NC_FILL_DOUBLE (15 * 2^119)
+  `5` = 15 * 2^119, # NC_FILL_FLOAT
+  `6` = 15 * 2^119 # NC_FILL_DOUBLE
 )
 
 .andi_nc3_parse <- function(bytes, call = rlang::caller_env()) {
@@ -838,6 +841,20 @@ measure_read_andi_ms <- function(
   if (any(as.double(scan_index) + as.double(point_count) > n_pts_total)) {
     cli::cli_abort(
       "ANDI-MS scan_index + point_count exceeds available mass_values length.",
+      call = call
+    )
+  }
+  # Files that were cut down without updating point_count do this. Reading them
+  # would give the same points to two scans.
+  filled <- which(point_count > 0L)
+  filled <- filled[order(scan_index[filled])]
+  scan_end <- as.double(scan_index[filled]) + point_count[filled]
+  if (any(scan_index[filled][-1L] < scan_end[-length(filled)])) {
+    cli::cli_abort(
+      c(
+        "Some ANDI-MS scans share the same stored points.",
+        i = "The file's {.field scan_index} and {.field point_count} disagree."
+      ),
       call = call
     )
   }

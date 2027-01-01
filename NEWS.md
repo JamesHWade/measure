@@ -4,6 +4,11 @@
   when both use the `.dx` extension. `measure_read_folder()` uses it, and other
   tools can call it to pick the same reader (#312).
 
+* `measure_read_andi_ms()` now returns `NA` for the NetCDF default fill value in
+  double-precision intensities on Apple Silicon, instead of 9.97e36. It also
+  refuses files whose scans share stored points, which happens when a file is
+  cut down without updating `point_count`.
+
 * `measure_method_domain()` describes the variables an optimizer can change.
   `measure_method_candidate()` checks a suggestion and keeps the original
   values with the resulting LC program. You can now budget conditioning
