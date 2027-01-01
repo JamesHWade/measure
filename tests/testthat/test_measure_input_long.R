@@ -50,6 +50,47 @@ test_that("multiple step_measure_input_long calls work (Issue #67)", {
   expect_equal(result$ri[[1]]$location, result$uv[[1]]$location)
 })
 
+test_that("a measure column can keep the name of its input column", {
+  data <- tibble::tibble(
+    id = rep(c("a", "b"), each = 5),
+    time = rep(1:5, 2),
+    wave = rep(c(1, 1, 2, 2, 3), 2),
+    x = 1:10,
+    y = 11:20,
+    z = 21:30
+  )
+  inputs <- function(recipe, location) {
+    recipe |>
+      update_role(id, new_role = "id") |>
+      step_measure_input_long(x, location = location, col_name = "x") |>
+      step_measure_input_long(y, location = location, col_name = "y") |>
+      step_measure_input_long(z, location = location, col_name = "z") |>
+      prep()
+  }
+  recipes <- list(
+    predictor = recipe(~., data = data),
+    outcome = recipe(x + y + z + time + wave ~ id, data = data)
+  )
+  locations <- list(one = vars(time), two = vars(time, wave))
+
+  for (role in names(recipes)) {
+    for (dims in names(locations)) {
+      prepped <- inputs(recipes[[role]], locations[[dims]])
+      for (result in list(
+        bake(prepped, new_data = NULL),
+        bake(prepped, new_data = data)
+      )) {
+        expect_setequal(find_measure_cols(result), c("x", "y", "z"))
+        expect_equal(nrow(result), 2)
+        expect_equal(result$x[[1]]$value, 1:5)
+        expect_equal(result$x[[2]]$value, 6:10)
+        expect_equal(result$y[[2]]$value, 16:20)
+        expect_equal(result$z[[2]]$value, 26:30)
+      }
+    }
+  }
+})
+
 test_that("multiple input steps work with output_wide (Issue #67)", {
   set.seed(123)
   n_samples <- 5

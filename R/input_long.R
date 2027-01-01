@@ -240,8 +240,13 @@ prep.step_measure_input_long <- function(x, training, info = NULL, ...) {
     measure_cols <- info$variable[info$role == "measure" & !is.na(info$role)]
 
     if (length(id_cols) > 0 || length(measure_cols) > 0) {
-      # Use explicit ID/measure columns
-      group_cols <- c(id_cols, measure_cols)
+      # Use explicit ID/measure columns. A measure column that took the name of
+      # its input column kept the old role, so look at the class as well.
+      group_cols <- unique(c(
+        id_cols,
+        measure_cols,
+        setdiff(find_measure_cols(training), consumed_cols)
+      ))
     } else {
       # Fallback: group by all columns except value and location
       # This is the original behavior for backward compatibility
