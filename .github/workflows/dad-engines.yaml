@@ -66,6 +66,9 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
+          # Keep this library's cache apart. Under the shared key the job restores
+          # a library from the full-dependency jobs, which has reticulate in it.
+          cache-version: native-no-reticulate
           dependencies: '"hard"'
           extra-packages: |
             any::testthat
