@@ -446,8 +446,11 @@ autoplot.measure_dad_run <- function(object, ...) {
     tibble::tibble(
       time = rep(fit$times, times = length(ids)),
       value = as.vector(sweep(fit$profiles, 2L, fit$spectra[, j], `*`)),
-      group = rep(paste(id, ids), each = length(fit$times)),
-      usable = if (fit$usable) "usable" else "not usable"
+      group = rep(sprintf("%s %s", id, ids), each = length(fit$times)),
+      usable = rep(
+        if (fit$usable) "usable" else "not usable",
+        length(time)
+      )
     )
   }))
   p <- ggplot2::ggplot(

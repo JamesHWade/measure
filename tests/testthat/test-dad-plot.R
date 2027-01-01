@@ -46,3 +46,23 @@ test_that("runs, batches, signals and peaks have plots", {
     "keep_raw"
   )
 })
+
+test_that("a window without components does not stop the run plot", {
+  data <- dad_pair()
+  data[dad_times() > 5, ] <- 0
+  run <- measure_dad_process(
+    list(data = data, times = dad_times(), wavelengths = dad_waves()),
+    measure_dad_settings(
+      windows = data.frame(
+        window_id = c("pair", "empty"),
+        start = c(2, 5.1),
+        end = c(4.5, 5.9)
+      ),
+      deconvolve = list(shape = "gaussian")
+    )
+  )
+  expect_identical(run$results$empty$n_components, 0L)
+  built <- ggplot2::ggplot_build(autoplot(run))
+  # Both components of the other window are still drawn.
+  expect_length(unique(built$data[[2]]$group), 2L)
+})

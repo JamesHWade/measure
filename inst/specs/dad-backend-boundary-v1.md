@@ -63,7 +63,8 @@ refused before a fit starts.
   simulated traces when it merged overlapping peaks. The bridge compares the
   result with the unmerged peaks. A lost one stays in the table, with a warning.
 
-None of these has been reported upstream yet.
+The lost peak is reported upstream, in
+[issue 25](https://github.com/Bayer-Group/MOCCA/issues/25). The others are not yet.
 
 ## Mapping to measure records
 
