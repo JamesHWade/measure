@@ -2,6 +2,12 @@
 
 ## measure 0.0.1.9005
 
+- [`step_measure_input_long()`](https://jameshwade.github.io/measure/dev/reference/step_measure_input_long.md)
+  keeps a measure column that has the name of its input column when
+  another input step follows. Before, `col_name = "x"` for the input `x`
+  became a plain list column without a message, and later steps did not
+  find it ([\#366](https://github.com/JamesHWade/measure/issues/366)).
+
 - [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
   now compares `predicted_location` whenever both observations have it,
   including within one method, so aligned times can correct drift

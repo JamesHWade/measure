@@ -78,8 +78,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.1.9005" id="measure-0019005">measure 0.0.1.9005<a class="anchor" aria-label="anchor" href="#measure-0019005"></a></h2>
-<ul><li>
-<code><a href="../reference/measure_correspondence.html">measure_correspondence()</a></code> now compares <code>predicted_location</code> whenever both observations have it, including within one method, so aligned times can correct drift between runs. Before, it ignored those values within a method without saying so. Tracks can change if you supply <code>predicted_location</code>. The new <code>rt_source</code> column in <code>edges</code> shows which time was compared (<a href="https://github.com/JamesHWade/measure/issues/356" class="external-link">#356</a>).</li>
+<ul><li><p><code><a href="../reference/step_measure_input_long.html">step_measure_input_long()</a></code> keeps a measure column that has the name of its input column when another input step follows. Before, <code>col_name = "x"</code> for the input <code>x</code> became a plain list column without a message, and later steps did not find it (<a href="https://github.com/JamesHWade/measure/issues/366" class="external-link">#366</a>).</p></li>
+<li><p><code><a href="../reference/measure_correspondence.html">measure_correspondence()</a></code> now compares <code>predicted_location</code> whenever both observations have it, including within one method, so aligned times can correct drift between runs. Before, it ignored those values within a method without saying so. Tracks can change if you supply <code>predicted_location</code>. The new <code>rt_source</code> column in <code>edges</code> shows which time was compared (<a href="https://github.com/JamesHWade/measure/issues/356" class="external-link">#356</a>).</p></li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.1.9004" id="measure-0019004">measure 0.0.1.9004<a class="anchor" aria-label="anchor" href="#measure-0019004"></a></h2>
