@@ -507,15 +507,70 @@
   }
 }
 
+#' Refit profiles with one maximum each and every spectrum held fixed
+#'
+#' Each profile in turn is fitted to what the others leave, then made unimodal
+#' by the same step as in the first MCR-ALS fit. That step is not an exact
+#' least-squares projection, so a cycle can raise the error a little. The best
+#' cycle is returned.
+#' @noRd
+.dad_refit_unimodal <- function(D, S, C, max_iter, tol) {
+  k <- nrow(S)
+  sse_floor <- max(sum(D^2) * .Machine$double.eps, .Machine$double.xmin)
+  overlap <- tcrossprod(S)
+  target <- tcrossprod(D, S)
+  C <- apply(C, 2L, .unimodal_pava)
+  best <- C
+  best_sse <- sum((D - C %*% S)^2)
+  converged <- FALSE
+  for (iter in seq_len(max_iter)) {
+    for (j in seq_len(k)) {
+      others <- C[, -j, drop = FALSE] %*% overlap[-j, j]
+      C[, j] <- .unimodal_pava(
+        drop(target[, j] - others) / overlap[j, j]
+      )
+    }
+    sse <- sum((D - C %*% S)^2)
+    converged <- best_sse - sse <= tol * max(best_sse, sse_floor)
+    if (sse < best_sse) {
+      best <- C
+      best_sse <- sse
+    }
+    if (converged) {
+      break
+    }
+  }
+  .dad_candidate(
+    k,
+    best,
+    S,
+    converged = converged,
+    iterations = iter,
+    message = "unimodal fit with fixed spectra"
+  )
+}
+
 #' Refit shapes with every spectrum held fixed
 #'
 #' Only one height per component is free, so the error for given profiles is a
 #' small non-negative least-squares problem.
 #' @noRd
-.dad_refit_native <- function(D, times, S, shape, start_C, max_iter, tol) {
+.dad_refit_native <- function(
+  D,
+  times,
+  S,
+  shape,
+  start_C,
+  max_iter,
+  tol,
+  unimodality = FALSE
+) {
   k <- nrow(S)
   if (is.na(shape)) {
     C <- t(.nnls_matrix(t(S), t(D)))
+    if (unimodality) {
+      return(.dad_refit_unimodal(D, S, C, max_iter, tol))
+    }
     return(.dad_candidate(k, C, S, converged = TRUE, message = "linear fit"))
   }
   model <- create_peak_model(shape)

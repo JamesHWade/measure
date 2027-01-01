@@ -257,6 +257,10 @@ measure_dad_observations <- function(
 #'   used.
 #' @param min_cosine A component whose own spectrum is less similar than this to
 #'   the common one contradicts its assignment. It is taken out of the track.
+#' @param response_wavelength The `response_wavelength` given to
+#'   [measure_dad_observations()] when the correspondence was built, or `NULL` if
+#'   none was. The areas of the correspondence must match the batch at this
+#'   wavelength.
 #'
 #' @details
 #' Only usable windows take part, and only when every component of the window is
@@ -304,7 +308,8 @@ measure_dad_refine <- function(
   correspondence,
   revision,
   min_runs = 2L,
-  min_cosine = 0.98
+  min_cosine = 0.98,
+  response_wavelength = NULL
 ) {
   if (!inherits(batch, "measure_dad_batch")) {
     cli::cli_abort("{.arg batch} must come from {.fn measure_dad_batch}.")
@@ -313,6 +318,7 @@ measure_dad_refine <- function(
   rlang::check_string(revision, allow_empty = FALSE)
   rlang::check_number_whole(min_runs, min = 2)
   rlang::check_number_decimal(min_cosine, min = 0, max = 1)
+  rlang::check_number_decimal(response_wavelength, allow_null = TRUE)
   history <- correspondence$history
   parent <- correspondence$method$assignment_revision
   if (
@@ -361,6 +367,28 @@ measure_dad_refine <- function(
     )
   }
   parts$track_id <- correspondence$assignments$track_id[hit]
+  observe <- function(batch) {
+    out <- withCallingHandlers(
+      measure_dad_observations(
+        batch,
+        response_wavelength = response_wavelength
+      ),
+      measure_dad_unresolved = function(w) rlang::cnd_muffle(w)
+    )
+    from <- vctrs::vec_match(out[key], correspondence$assignments[key])
+    out$method_id <- correspondence$assignments$method_id[from]
+    out
+  }
+  # Refined areas go next to the areas that stay, so both need one wavelength.
+  seen <- observe(batch)
+  parts$area_before <- seen$area[vctrs::vec_match(parts[key], seen[key])]
+  held <- correspondence$assignments$area[hit]
+  if (!isTRUE(all.equal(held, parts$area_before))) {
+    cli::cli_abort(c(
+      "The areas of {.arg correspondence} do not match {.arg batch}.",
+      i = "Give {.arg response_wavelength} the value used in {.fn measure_dad_observations}."
+    ))
+  }
 
   # Common spectra. Take out the worst contradicting member, one at a time.
   common <- list()
@@ -395,11 +423,9 @@ measure_dad_refine <- function(
   }
 
   parts$outcome <- "kept: no common spectrum"
-  parts$area_before <- parts$area_after <- NA_real_
   for (i in seq_along(fits)) {
     rows <- which(parts$index == i)
     old <- fits[[i]]$fit
-    parts$area_before[rows] <- parts$area_after[rows] <- old$components$area
     tracks <- parts$track_id[rows]
     if (any(parts$contradicts[rows])) {
       parts$outcome[rows] <- "kept: a spectrum contradicts its track"
@@ -414,7 +440,6 @@ measure_dad_refine <- function(
       next
     }
     parts$outcome[rows] <- "refined"
-    parts$area_after[rows] <- new$components$area
     batch$runs[[old$signal$source$run_id]]$results[[fits[[i]]$window_id]] <- new
   }
   parts$outcome[parts$contradicts] <- "removed from its track"
@@ -436,10 +461,10 @@ measure_dad_refine <- function(
     )
     batch$summary[at, ] <- done
   }
-  observations <- withCallingHandlers(
-    measure_dad_observations(batch),
-    measure_dad_unresolved = function(w) rlang::cnd_muffle(w)
-  )
+  observations <- observe(batch)
+  parts$area_after <- observations$area[
+    vctrs::vec_match(parts[key], observations[key])
+  ]
   correspondence <- .dad_revise_tracks(
     correspondence,
     parts[parts$contradicts, ],
@@ -491,7 +516,9 @@ measure_dad_refine <- function(
         if (shape_free) NA_character_ else settings$shape,
         x$profiles,
         settings$max_iter,
-        settings$tol
+        settings$tol,
+        unimodality = settings$method == "mcr_als" &&
+          isTRUE(settings$unimodality)
       )
     },
     error = function(e) NULL

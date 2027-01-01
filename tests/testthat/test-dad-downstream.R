@@ -162,6 +162,117 @@ test_that("refinement keeps profiles without a shape that way", {
   }
 })
 
+test_that("refinement keeps the wavelength of the observations", {
+  batch <- dad_batch(c(s1 = 0.5, s2 = 1, s3 = 2, s4 = 3, u = 1.5))
+  observations <- measure_dad_observations(
+    batch,
+    response_wavelength = 252,
+    method_id = "method-1"
+  )
+  tracks <- dad_tracks(observations)
+  # Without the wavelength, two kinds of area would end up in one track.
+  expect_error(measure_dad_refine(batch, tracks, "r1"), "do not match")
+  # One spectrum contradicts its track, so that window keeps its first areas.
+  x <- batch$runs$s2$results$pair
+  x$spectra[1, ] <- rev(x$spectra[1, ])
+  batch$runs$s2$results$pair <- x
+  observations <- measure_dad_observations(batch, response_wavelength = 252)
+  hit <- match(
+    paste(tracks$assignments$run_id, tracks$assignments$feature_id),
+    paste(observations$run_id, observations$feature_id)
+  )
+  tracks$assignments$area <- observations$area[hit]
+  refined <- measure_dad_refine(
+    batch,
+    tracks,
+    "r1",
+    response_wavelength = 252
+  )
+  expect_setequal(
+    refined$changes$outcome,
+    c(
+      "refined",
+      "removed from its track",
+      "kept: a spectrum contradicts its track"
+    )
+  )
+  after <- refined$observations
+  expect_identical(unique(after$response_wavelength), 252)
+  expect_identical(unique(after$method_id), "method-1")
+  key <- function(x) paste(x$run_id, x$feature_id)
+  held <- refined$correspondence$assignments
+  expect_equal(held$area, after$area[match(key(held), key(after))])
+  expect_equal(
+    refined$changes$area_after,
+    after$area[match(key(refined$changes), key(after))]
+  )
+  ids <- held$track_id[held$run_id == "s1"]
+  quantified <- measure_dad_quantify(
+    refined$correspondence,
+    after,
+    ids[which.min(held$location[held$run_id == "s1"])],
+    data.frame(
+      run_id = c("s1", "s3", "s4", "u"),
+      sample_type = c(rep("standard", 3), "unknown"),
+      nominal_conc = c(0.5, 2, 3, NA)
+    )
+  )
+  expect_equal(quantified$results$reported_conc[4], 1.5, tolerance = 0.03)
+})
+
+test_that("refinement keeps one maximum per MCR-ALS profile", {
+  D <- dad_pair()
+  one_maximum <- function(y) {
+    top <- which.max(y)
+    all(diff(y[seq_len(top)]) >= 0) && all(diff(y[top:length(y)]) <= 0)
+  }
+  fit <- .dad_fit_mcr_als(D, dad_times(), 2)
+  refit <- function(unimodality) {
+    .dad_refit_native(
+      D,
+      dad_times(),
+      fit$S,
+      NA_character_,
+      fit$C,
+      200,
+      1e-8,
+      unimodality = unimodality
+    )
+  }
+  free <- refit(FALSE)
+  kept <- refit(TRUE)
+  expect_false(all(apply(free$C, 2, one_maximum)))
+  expect_true(all(apply(kept$C, 2, one_maximum)))
+  expect_true(kept$converged)
+  expect_true(all(kept$C >= 0))
+  error <- function(C) sum((D - C %*% fit$S)^2)
+  expect_gte(error(kept$C), error(free$C))
+  expect_lte(error(kept$C), error(apply(free$C, 2, .unimodal_pava)))
+
+  # The setting of the first fit decides.
+  batch <- measure_dad_batch(
+    list(
+      a = list(data = D, times = dad_times(), wavelengths = dad_waves()),
+      b = list(
+        data = dad_pair(first = 2, seed = 2),
+        times = dad_times(),
+        wavelengths = dad_waves()
+      )
+    ),
+    measure_dad_settings(
+      windows = data.frame(start = 2, end = 4.5),
+      deconvolve = list(method = "mcr_als", n_components = 2)
+    )
+  )
+  x <- batch$runs$a$results[[1]]
+  x$settings$max_noise_ratio <- Inf
+  for (unimodality in c(TRUE, FALSE)) {
+    x$settings$unimodality <- unimodality
+    new <- .dad_refit(x, x$spectra, "r1")
+    expect_identical(all(apply(new$profiles, 2, one_maximum)), unimodality)
+  }
+})
+
 test_that("a run without peaks does not stop a refinement", {
   batch <- dad_batch(c(a = 1, b = 0.3))
   empty <- batch$runs$a

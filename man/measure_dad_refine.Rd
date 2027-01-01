@@ -9,7 +9,8 @@ measure_dad_refine(
   correspondence,
   revision,
   min_runs = 2L,
-  min_cosine = 0.98
+  min_cosine = 0.98,
+  response_wavelength = NULL
 )
 }
 \arguments{
@@ -26,6 +27,11 @@ used.}
 
 \item{min_cosine}{A component whose own spectrum is less similar than this to
 the common one contradicts its assignment. It is taken out of the track.}
+
+\item{response_wavelength}{The \code{response_wavelength} given to
+\code{\link[=measure_dad_observations]{measure_dad_observations()}} when the correspondence was built, or \code{NULL} if
+none was. The areas of the correspondence must match the batch at this
+wavelength.}
 }
 \value{
 A \code{measure_dad_refinement}: \code{batch} and \code{correspondence}, both
