@@ -123,6 +123,45 @@ test_that("refinement shares one spectrum and starts a new revision", {
   )
 })
 
+test_that("a refined result stays refined when its counts are inspected", {
+  batch <- dad_batch(c(a = 1, b = 0.3, c = 2))
+  tracks <- dad_tracks(measure_dad_observations(batch))
+  refined <- measure_dad_refine(batch, tracks, "r1")
+  expect_identical(unique(refined$changes$outcome), "refined")
+  x <- refined$batch$runs$b$results$pair
+  again <- measure_dad_candidate(x, 2)
+  expect_identical(again$components, x$components)
+  expect_identical(again$spectra, x$spectra)
+  expect_in("common_spectra", again$conditions$condition)
+  expect_equal(
+    x$candidates$sse[x$candidates$shown],
+    sum(x$residuals^2)
+  )
+  # The other count was never refitted.
+  other <- measure_dad_candidate(x, 1)
+  expect_false("common_spectra" %in% other$conditions$condition)
+})
+
+test_that("refinement keeps profiles without a shape that way", {
+  batch <- dad_batch(c(a = 1, b = 0.3, c = 2))
+  tracks <- dad_tracks(measure_dad_observations(batch))
+  x <- batch$runs$b$results$pair
+  common <- measure_dad_refine(batch, tracks, "r1")$batch$runs$b$results$pair
+  x$settings$profile_refinement <- "nonnegative"
+  for (engine in c("native", "mocca2")) {
+    # No Python is needed for this step.
+    x$settings$engine <- engine
+    x$settings$max_noise_ratio <- 2
+    refit <- .dad_refit(x, common$spectra, "r1")
+    expect_null(refit$components$params[[1]])
+    expect_identical(unique(refit$components$model_shape), "none")
+    expect_equal(
+      unname(refit$profiles),
+      t(.nnls_matrix(t(unname(common$spectra)), t(x$signal$matrix)))
+    )
+  }
+})
+
 test_that("refinement does not resolve an unresolved window", {
   batch <- dad_batch(c(a = 1, b = 2, c = 1), same = "c")
   observations <- suppressWarnings(

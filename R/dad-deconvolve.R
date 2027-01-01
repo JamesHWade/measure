@@ -1453,12 +1453,24 @@ measure_dad_candidate <- function(x, n_components) {
     "more_than_one_maximum",
     "signal_left_over",
     "shape_misses_data",
+    "common_spectra",
     "not_the_supported_count"
   )
+  fixed <- if (!is.null(fit$common_spectra)) {
+    tibble::tibble(
+      condition = "common_spectra",
+      blocks = FALSE,
+      detail = paste0(
+        "Spectra were fixed to the common ones of revision ",
+        fit$common_spectra,
+        "."
+      )
+    )
+  }
   kept <- x$conditions[!x$conditions$condition %in% about_the_fit, ]
   conditions <- Filter(
     function(rows) !is.null(rows) && nrow(rows) > 0L,
-    list(kept, extra)
+    list(kept, extra, fixed)
   )
   .dad_build_result(
     signal = x$signal,

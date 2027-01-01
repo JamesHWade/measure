@@ -468,19 +468,17 @@ measure_dad_refine <- function(
 .dad_refit <- function(x, S, revision) {
   settings <- x$settings
   D <- x$signal$matrix
+  # Without a shape the refit is one non-negative solve, the same for any engine.
+  shape_free <- settings$profile_refinement == "nonnegative"
   fit <- tryCatch(
-    if (settings$engine == "mocca2") {
+    if (settings$engine == "mocca2" && !shape_free) {
       .mocca2_refit(D, S, x$profiles, settings$shape)
     } else {
       .dad_refit_native(
         D,
         x$times,
         S,
-        if (settings$profile_refinement == "nonnegative") {
-          NA_character_
-        } else {
-          settings$shape
-        },
+        if (shape_free) NA_character_ else settings$shape,
         x$profiles,
         settings$max_iter,
         settings$tol
@@ -497,19 +495,19 @@ measure_dad_refine <- function(
   }
   fit$S <- fit$S / norms
   fit$C <- sweep(fit$C, 2L, norms, `*`)
-  new <- .dad_rebuild(
-    x,
+  fit$common_spectra <- revision
+  # The refit takes the place of the first fit, so a later look at this count
+  # shows the same numbers.
+  at <- match(fit$k, x$candidates$n_components)
+  row <- .dad_candidate_row(
     fit,
-    tibble::tibble(
-      condition = "common_spectra",
-      blocks = FALSE,
-      detail = paste0(
-        "Spectra were fixed to the common ones of revision ",
-        revision,
-        "."
-      )
-    )
+    x$signal,
+    unname(x$purity$noise_sd),
+    settings
   )
+  x$candidates[at, names(row)] <- row
+  x$candidate_fits[[at]] <- fit
+  new <- .dad_rebuild(x, fit)
   limit <- max(settings$max_noise_ratio, 1.1 * x$noise_ratio)
   if (new$usable && new$noise_ratio <= limit) new
 }
