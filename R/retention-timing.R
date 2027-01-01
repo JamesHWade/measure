@@ -196,6 +196,14 @@ measure_retention_timing <- function(
   grid
 }
 
+# The same solvent schedule can appear under several method keys.
+.retention_schedule_id <- function(profiles) {
+  schedules <- lapply(profiles, function(x) {
+    list(as.numeric(x$time), as.numeric(x$fraction))
+  })
+  vctrs::vec_group_id(schedules)
+}
+
 .retention_folds <- function(observations, profiles) {
   rlang::check_data_frame(observations)
   if (
@@ -220,8 +228,32 @@ measure_retention_timing <- function(
       "Supply at least two nonempty character groups in {.field fold_id}."
     )
   }
+  index <- .retention_shared_runs(runs, profiles)$index
+  group <- .retention_schedule_id(profiles)[index]
+  if (any(fold != fold[match(group, group)])) {
+    cli::cli_abort("Keep all runs of the same program in one fold.")
+  }
+  list(runs = runs, index = index)
+}
+
+# Several analytes measured on the same runs of one LC system.
+.retention_shared_runs <- function(
+  observations,
+  profiles,
+  call = rlang::caller_env()
+) {
+  rlang::local_error_call(call)
+  rlang::check_data_frame(observations)
+  if (
+    !nrow(observations) ||
+      anyDuplicated(names(observations)) ||
+      !"analyte_id" %in% names(observations)
+  ) {
+    cli::cli_abort("Supply training observations with {.field analyte_id}.")
+  }
+  runs <- tibble::as_tibble(observations)
   for (rows in vctrs::vec_group_loc(runs$analyte_id)$loc) {
-    .retention_observations(runs[rows, ])
+    .retention_observations(runs[rows, ], call = call)
   }
   keys <- runs[c("method_id", "method_revision")]
   index <- vctrs::vec_match(keys, .retention_keys(profiles))
@@ -231,13 +263,6 @@ measure_retention_timing <- function(
       any(index != index[match(runs$run_id, runs$run_id)])
   ) {
     cli::cli_abort("Match all methods and revisions, with one method per run.")
-  }
-  schedules <- lapply(profiles, function(x) {
-    list(as.numeric(x$time), as.numeric(x$fraction))
-  })
-  group <- vctrs::vec_group_id(schedules)[index]
-  if (any(fold != fold[match(group, group)])) {
-    cli::cli_abort("Keep all runs of the same program in one fold.")
   }
   ends <- vapply(profiles, function(x) max(x$time), numeric(1))
   if (any(runs$location <= 0 | runs$location > ends[index], na.rm = TRUE)) {

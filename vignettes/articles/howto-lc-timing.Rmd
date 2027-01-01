@@ -183,6 +183,10 @@ in 0.05 minute steps. Include 0.70 minutes of transit, just below the
 earliest observed training peak. Keep the original selection for our
 primary comparison.
 
+A grid compares clocks that you choose. `measure_retention_clock_fit()`
+estimates one from the training runs and reports how well they determine it. The
+[model comparison](howto-lc-models.html) tries it on these data.
+
 ```{r sensitivity}
 total <- round(100 * (chosen$hold_up_time + chosen$dwell_time))
 matched <- tibble(h = seq(40, 70, 5), d = total - h) |>
