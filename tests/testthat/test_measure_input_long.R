@@ -91,6 +91,44 @@ test_that("a measure column can keep the name of its input column", {
   }
 })
 
+test_that("a later input can have the same reading throughout", {
+  data <- tibble::tibble(
+    id = rep(c("a", "b"), each = 4),
+    time = rep(1:4, 2),
+    wave = 250,
+    x = 1:8,
+    pressure = 30,
+    lamp = rep(c(0, 2), each = 4)
+  )
+  prepped <- recipe(x + pressure + lamp + time + wave ~ id, data = data) |>
+    update_role(id, new_role = "id") |>
+    step_measure_input_long(x, location = vars(time), col_name = "x_curve") |>
+    step_measure_input_long(
+      pressure,
+      location = vars(time),
+      col_name = "pressure_curve"
+    ) |>
+    step_measure_input_long(
+      lamp,
+      location = vars(time, wave),
+      col_name = "lamp_curve"
+    ) |>
+    prep()
+
+  for (result in list(
+    bake(prepped, new_data = NULL),
+    bake(prepped, new_data = data)
+  )) {
+    expect_equal(nrow(result), 2)
+    expect_equal(result$x_curve[[2]]$value, 5:8)
+    expect_equal(result$pressure_curve[[1]]$value, rep(30, 4))
+    expect_equal(result$pressure_curve[[2]]$location, 1:4)
+    expect_equal(result$lamp_curve[[1]]$value, rep(0, 4))
+    expect_equal(result$lamp_curve[[2]]$value, rep(2, 4))
+    expect_equal(result$lamp_curve[[2]]$location_2, rep(250, 4))
+  }
+})
+
 test_that("multiple input steps work with output_wide (Issue #67)", {
   set.seed(123)
   n_samples <- 5
