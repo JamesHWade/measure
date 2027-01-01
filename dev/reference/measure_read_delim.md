@@ -118,9 +118,9 @@ record <- measure_read_delim(
 )
 measure_record_table(record)
 #> # A tibble: 1 × 4
-#>   injection_id     sample_id               ri        uv
-#>   <chr>            <chr>               <meas>    <meas>
-#> 1 file19963ef2ea2c file19963ef2ea2c [161 × 2] [161 × 2]
+#>   injection_id    sample_id              ri        uv
+#>   <chr>           <chr>              <meas>    <meas>
+#> 1 file1a68cff86b1 file1a68cff86b1 [161 × 2] [161 × 2]
 
 # Check the import by eye: both peaks should sit near 12 mL, and the lines
 # should start and end at the volumes in the file.

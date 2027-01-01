@@ -2,6 +2,12 @@
 
 ## measure 0.0.1.9005
 
+- A second
+  [`step_measure_input_long()`](https://jameshwade.github.io/measure/dev/reference/step_measure_input_long.md)
+  works when its readings are all the same, as they are for a detector
+  that is off. It used to stop with an error about mixed column types
+  ([\#368](https://github.com/JamesHWade/measure/issues/368)).
+
 - [`step_measure_input_long()`](https://jameshwade.github.io/measure/dev/reference/step_measure_input_long.md)
   keeps a measure column that has the name of its input column when
   another input step follows. Before, `col_name = "x"` for the input `x`
