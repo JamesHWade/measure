@@ -12,14 +12,14 @@
 Source:
 [`DESCRIPTION`](https://github.com/JamesHWade/measure/blob/main/DESCRIPTION)
 
-Wade J (2026). *measure: 'recipes' Preprocessing Steps for Analytical
+Wade J (2027). *measure: 'recipes' Preprocessing Steps for Analytical
 Measurements*. R package version 0.0.1.9004,
 <https://jameshwade.github.io/measure/>.
 
     @Manual{,
       title = {measure: 'recipes' Preprocessing Steps for Analytical Measurements},
       author = {James Wade},
-      year = {2026},
+      year = {2027},
       note = {R package version 0.0.1.9004},
       url = {https://jameshwade.github.io/measure/},
     }

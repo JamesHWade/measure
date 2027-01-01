@@ -120,7 +120,7 @@ measure_record_table(record)
 #> # A tibble: 1 × 4
 #>   injection_id     sample_id               ri        uv
 #>   <chr>            <chr>               <meas>    <meas>
-#> 1 file1a2a1b38d7e9 file1a2a1b38d7e9 [161 × 2] [161 × 2]
+#> 1 file193f1259ea35 file193f1259ea35 [161 × 2] [161 × 2]
 
 # Check the import by eye: both peaks should sit near 12 mL, and the lines
 # should start and end at the volumes in the file.
