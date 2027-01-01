@@ -62,7 +62,7 @@ pl$spec
 #>   F1 (indirect): F1_13C (150.903 MHz, descending ppm)
 measure_parser(pl$acquisition)
 #> <measure_parser_declaration>
-#>   Parser: measure-bruker-2d-pdata 0.0.1.9004
+#>   Parser: measure-bruker-2d-pdata 0.0.1.9005
 #>   Profile: measure-acquisition v1
 #>   Source format: Bruker 2D processed real plane (acqus/acqu2s/procs/proc2s + 2rr)
 #>   Instrument family: Bruker TopSpin / Avance

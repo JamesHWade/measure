@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">measure</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.0.1.9004</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.0.1.9005</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -441,6 +441,10 @@ hold that sum fixed and move time from inlet delay to column transit in
 0.05 minute steps. Include 0.70 minutes of transit, just below the
 earliest observed training peak. Keep the original selection for our
 primary comparison.</p>
+<p>A grid compares clocks that you choose.
+<code><a href="../reference/measure_retention_clock_fit.html">measure_retention_clock_fit()</a></code> estimates one from the
+training runs and reports how well they determine it. The <a href="howto-lc-models.html">model comparison</a> tries it on these
+data.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">total</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="op">(</span><span class="va">chosen</span><span class="op">$</span><span class="va">hold_up_time</span> <span class="op">+</span> <span class="va">chosen</span><span class="op">$</span><span class="va">dwell_time</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">matched</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">70</span>, <span class="fl">5</span><span class="op">)</span>, d <span class="op">=</span> <span class="va">total</span> <span class="op">-</span> <span class="va">h</span><span class="op">)</span> <span class="op">|&gt;</span></span>

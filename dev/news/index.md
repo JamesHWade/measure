@@ -1,5 +1,15 @@
 # Changelog
 
+## measure 0.0.1.9005
+
+- [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
+  now compares `predicted_location` whenever both observations have it,
+  including within one method, so aligned times can correct drift
+  between runs. Before, it ignored those values within a method without
+  saying so. Tracks can change if you supply `predicted_location`. The
+  new `rt_source` column in `edges` shows which time was compared
+  ([\#356](https://github.com/JamesHWade/measure/issues/356)).
+
 ## measure 0.0.1.9004
 
 - New
@@ -24,14 +34,6 @@
   compatible equipment with flow, temperature and pressure limits in
   [`measure_method_space()`](https://jameshwade.github.io/measure/dev/reference/measure_method_space.md)
   ([\#92](https://github.com/JamesHWade/measure/issues/92)).
-
-- [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
-  now compares `predicted_location` whenever both observations have it,
-  including within one method, so aligned times can correct drift
-  between runs. Before, it ignored those values within a method without
-  saying so. Tracks can change if you supply `predicted_location`. The
-  new `rt_source` column in `edges` shows which time was compared
-  ([\#356](https://github.com/JamesHWade/measure/issues/356)).
 
 - [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md)
   handles thousands of features per run. Matching 2,000 ion features in
@@ -221,6 +223,23 @@
   a contaminated blank with a flat-topped peak could pass and a
   saturated sample was reported as a missing peak
   ([\#282](https://github.com/JamesHWade/measure/issues/282)).
+
+- New
+  [`measure_separation_probability()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_probability.md)
+  predicts how likely each of many LC gradients is to separate every
+  target. It draws retention coefficients, peak widths, run errors and,
+  if you supply a fitted clock, timing constants. Peaks outside the
+  calibrated range are reported next to the probability and never change
+  it ([\#93](https://github.com/JamesHWade/measure/issues/93),
+  [\#100](https://github.com/JamesHWade/measure/issues/100)).
+
+- New
+  [`measure_retention_clock_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_clock_fit.md)
+  estimates the column hold-up time, the inlet delay or both along with
+  the retention coefficients of every analyte. It reports a standard
+  error that allows for errors shared within a program, and stops when
+  the programs cannot determine the clock
+  ([\#100](https://github.com/JamesHWade/measure/issues/100)).
 
 - Compare measured chromatograms with predicted peak times and widths in
   [`vignette("lc-separation")`](https://jameshwade.github.io/measure/dev/articles/lc-separation.md).

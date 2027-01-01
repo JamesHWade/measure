@@ -375,6 +375,46 @@ Look at the width of the first peak. Both models give the MIDA ester
 about six seconds at half height. The authors report 7.2 seconds. Using
 their times and widths gives a resolution of **1.43**, below our cutoff.
 
+## How sure is the prediction?
+
+One predicted resolution doesn’t say how far off it might be.
+[`measure_separation_probability()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_probability.md)
+draws plausible coefficients, plate counts and peak errors from your
+fits. It counts how often every pair of neighbors clears the cutoff. Try
+it on both gradients, and on Experiment 147, which the authors also
+measured.
+
+``` r
+
+runs <- c("Experiment_124", "Experiment_187", "Experiment_147")
+chance <- measure_separation_probability(
+  plates, unname(methods[runs]), names(targets), seed = 1
+)
+chance$summary |>
+  mutate(
+    run = sub("Experiment_", "", runs),
+    measured = vapply(runs, function(id) critical_pair(score_run(id))$resolution, 1)
+  ) |>
+  select(run, probability, resolution_q05, resolution_q95, n_extrapolated, measured)
+#> # A tibble: 3 × 6
+#>   run   probability resolution_q05 resolution_q95 n_extrapolated measured
+#>   <chr>       <dbl>          <dbl>          <dbl>          <int>    <dbl>
+#> 1 124         0.166          0.130           1.87              1     2.75
+#> 2 187         0.366          0.783           1.95              0     1.43
+#> 3 147         0.998          2.33            4.84              3     4.58
+```
+
+Experiment 187 is more likely to fail than pass, and it did fail.
+Experiment 124 still looks unlikely to work, and its measured resolution
+is above the range that covers 90% of the draws. More draws won’t fix
+that. The draws come from the same retention law that placed those two
+peaks too close together.
+
+Experiment 147 passes nearly every time, but three of its peaks leave
+outside the range covered by the scouting runs. The function reports
+that and doesn’t change the probability. You decide whether such a
+gradient is worth an injection. This one separated all seven peaks.
+
 The [width
 analysis](https://jameshwade.github.io/measure/dev/articles/howto-lc-widths.html)
 shows how to check those widths against the UV signal. To see how much

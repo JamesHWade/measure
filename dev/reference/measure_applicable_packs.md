@@ -85,7 +85,7 @@ measure_applicable_packs(nd)
 #> # A tibble: 1 × 9
 #>   pack_name technique version    status     reason          deciding_declaration
 #>   <chr>     <chr>     <chr>      <chr>      <chr>           <chr>               
-#> 1 measure   general   0.0.1.9004 applicable All declared p… all_declared_requir…
+#> 1 measure   general   0.0.1.9005 applicable All declared p… all_declared_requir…
 #> # ℹ 3 more variables: n_applicable_steps <int>, n_total_steps <int>,
 #> #   declarations <list>
 ```

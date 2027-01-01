@@ -87,10 +87,10 @@ rec
 #>   Channels: 2
 #>   Curves: 2
 #>   Sources: 2
-#>   Parser: measure-bruker-1d-fid 0.0.1.9004
+#>   Parser: measure-bruker-1d-fid 0.0.1.9005
 measure_parser(rec)
 #> <measure_parser_declaration>
-#>   Parser: measure-bruker-1d-fid 0.0.1.9004
+#>   Parser: measure-bruker-1d-fid 0.0.1.9005
 #>   Profile: measure-record v1
 #>   Source format: Bruker 1D binary FID (acqus + fid)
 #>   Instrument family: Bruker TopSpin / Avance

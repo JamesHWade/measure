@@ -217,6 +217,13 @@ hold that sum fixed and move time from inlet delay to column transit in
 earliest observed training peak. Keep the original selection for our
 primary comparison.
 
+A grid compares clocks that you choose.
+[`measure_retention_clock_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_clock_fit.md)
+estimates one from the training runs and reports how well they determine
+it. The [model
+comparison](https://jameshwade.github.io/measure/dev/articles/howto-lc-models.md)
+tries it on these data.
+
 ``` r
 
 total <- round(100 * (chosen$hold_up_time + chosen$dwell_time))

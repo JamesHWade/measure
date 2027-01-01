@@ -596,7 +596,7 @@ trace_processing
 #> [1] "measure"
 #> 
 #> $package_version
-#> [1] "0.0.1.9004"
+#> [1] "0.0.1.9005"
 #> 
 #> $stream_id
 #> [1] "ms-centroid"

@@ -59,14 +59,14 @@ observations <- peaks |>
             by = c("run_id", "analyte_id", "feature_id"), relationship = "one-to-one") |>
   mutate(method_revision = "zenodo-v1", assignment_revision = "named-window-v1",
          time_unit = "min", source_id = paste0("zenodo:22109729/Sample7C/", run_id))
-make_method <- function(x) {
+make_method <- function(x, hold = 0.50, dwell = 1.00) {
   program <- measure_gradient_program(
     data.frame(time = x$time, A = 1 - x$B, B = x$B, flow_rate = x$flow_rate),
     instrument_id = "Sample7C-system", column_id = "Sample7C-column",
     method_id = x$method_id[1], method_revision = "zenodo-v1"
   )
   measure_retention_method(
-    program, "B", "water-ACN-0.1%FA", hold_up_time = 0.50, dwell_time = 1.00,
+    program, "B", "water-ACN-0.1%FA", hold_up_time = hold, dwell_time = dwell,
     assume_constant_temperature = TRUE
   )
 }
@@ -427,6 +427,169 @@ width
 investigation](https://jameshwade.github.io/measure/dev/articles/howto-lc-widths.md)
 checks the integration boundaries and tests the impact on separation
 decisions.
+
+## How often would each gradient pass?
+
+A yes or no at 1.5 hides how close a prediction is.
+[`measure_separation_probability()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_probability.md)
+draws coefficients, plate counts and peak errors from the quadratic fits
+in minutes. It reports the share of 1,000 draws in which all seven
+targets separate. Compare it with the measured outcome on the twelve
+complete gradients.
+
+``` r
+
+held_out <- filter(new_runs, split == "holdout")
+chance <- measure_separation_probability(
+  models[["quadratic-minutes"]], unname(methods[held_out$run_id]), names(targets),
+  seed = 1, draws = 1000
+)
+panel_chance <- chance$summary |>
+  mutate(run_id = held_out$run_id) |>
+  inner_join(
+    filter(panels, candidate_id == "quadratic-minutes", !is.na(observed_critical_resolution)) |>
+      select(run_id, measured = observed_critical_resolution),
+    by = "run_id"
+  ) |>
+  transmute(
+    run_id, probability, low = resolution_q05, high = resolution_q95, measured,
+    inside = measured >= low & measured <= high, n_extrapolated
+  ) |>
+  arrange(probability)
+knitr::kable(panel_chance, digits = 2)
+```
+
+| run_id         | probability |  low | high | measured | inside | n_extrapolated |
+|:---------------|------------:|-----:|-----:|---------:|:-------|---------------:|
+| Experiment_124 |        0.14 | 0.09 | 1.77 |     2.75 | FALSE  |              1 |
+| Experiment_187 |        0.38 | 0.79 | 1.97 |     1.43 | TRUE   |              0 |
+| Experiment_195 |        0.99 | 1.91 | 3.82 |     3.86 | FALSE  |              0 |
+| Experiment_170 |        1.00 | 2.47 | 4.88 |     3.77 | TRUE   |              0 |
+| Experiment_188 |        1.00 | 2.09 | 3.84 |     3.10 | TRUE   |              0 |
+| Experiment_128 |        1.00 | 3.37 | 6.51 |     3.89 | TRUE   |              2 |
+| Experiment_134 |        1.00 | 2.68 | 5.12 |     3.43 | TRUE   |              1 |
+| Experiment_145 |        1.00 | 2.18 | 3.98 |     3.34 | TRUE   |              0 |
+| Experiment_147 |        1.00 | 2.38 | 4.66 |     4.58 | TRUE   |              3 |
+| Experiment_151 |        1.00 | 2.93 | 5.00 |     4.21 | TRUE   |              1 |
+| Experiment_184 |        1.00 | 2.60 | 4.89 |     4.34 | TRUE   |              1 |
+| Experiment_196 |        1.00 | 2.71 | 4.67 |     5.33 | FALSE  |              0 |
+
+The one gradient that failed when measured, experiment 187, got a
+probability of 0.38. Ten of the eleven that passed got at least 0.99.
+The other is experiment 124 again. The measured resolution fell inside
+the 5% to 95% range on 9 of 12 gradients.
+
+Six of these gradients have at least one target outside its training
+range, and all six separated the targets when measured. Treating the
+flag as a failure would have turned down five gradients that the model
+otherwise got right. Six is too few to say that extrapolation is safe.
+The function reports the flag next to the probability and leaves the
+choice to you.
+
+This check looks back at gradients we have already studied. One failure
+can’t tell us how often a high probability is wrong.
+
+## Can these runs tell us the clock?
+
+We assumed 0.50 minutes of hold-up and 1.00 minute of inlet delay.
+[`measure_retention_clock_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_clock_fit.md)
+estimates either one along with the coefficients of all seven targets.
+Use the 30 training programs only. Hold the hold-up time at 0.50 and
+then at 0.65 minutes, the value from the study’s simulator geometry.
+Then estimate both.
+
+``` r
+
+fit_clock <- function(model, hold, estimate) {
+  tryCatch(
+    measure_retention_clock_fit(
+      training, lapply(split(knots, knots$run_id)[blocks$run_id], make_method, hold = hold),
+      estimate = estimate, model = model
+    ),
+    measure_retention_calibration_error = identity
+  )
+}
+both <- c("hold_up_time", "dwell_time")
+clocks <- list(
+  `quadratic, hold-up 0.50` = fit_clock("quadratic", 0.50, "dwell_time"),
+  `quadratic, hold-up 0.65` = fit_clock("quadratic", 0.65, "dwell_time"),
+  `quadratic, both` = fit_clock("quadratic", 0.50, both),
+  `LSS, hold-up 0.50` = fit_clock("lss", 0.50, "dwell_time"),
+  `LSS, both` = fit_clock("lss", 0.50, both)
+)
+failed <- vapply(clocks, inherits, logical(1), "error")
+lapply(clocks[!failed], summary) |>
+  bind_rows(.id = "fit") |>
+  select(fit, hold_up_time, hold_up_std_error, dwell_time, dwell_std_error) |>
+  knitr::kable(digits = 3)
+```
+
+| fit | hold_up_time | hold_up_std_error | dwell_time | dwell_std_error |
+|:---|---:|---:|---:|---:|
+| quadratic, hold-up 0.50 | 0.500 | 0.000 | 1.012 | 0.026 |
+| quadratic, hold-up 0.65 | 0.650 | 0.000 | 0.915 | 0.023 |
+| quadratic, both | 0.177 | 0.187 | 1.221 | 0.159 |
+| LSS, hold-up 0.50 | 0.500 | 0.000 | 1.072 | 0.023 |
+
+``` r
+
+cat(conditionMessage(clocks[[which(failed)]]))
+```
+
+    ## The best hold-up time is on a limit.
+    ## ℹ It must be positive and leave every observed peak after transit. Measure it
+    ##   and hold it fixed.
+
+The delay is well determined **once the hold-up time is known**. At 0.50
+minutes of hold-up it comes out at 1.01 minutes with a standard error of
+0.03. At 0.65 minutes it comes out at 0.92.
+
+These runs don’t determine the hold-up time. The quadratic fit puts it
+at 0.18 minutes with a standard error of 0.19, so both 0.50 and 0.65 are
+within about two and a half standard errors. The linear law keeps asking
+for more hold-up until it runs into the earliest observed peak, and the
+function refuses to return a clock.
+
+Do the fitted clocks predict new gradients better?
+
+``` r
+
+clock_errors <- lapply(clocks[!failed], function(clock) {
+  timed <- lapply(split(knots, knots$run_id)[new_runs$run_id], make_method,
+                  hold = tidy(clock)$estimate[1], dwell = tidy(clock)$estimate[2])
+  lapply(clock$fits, predict, newdata = timed) |>
+    bind_rows() |>
+    select(analyte_id, method_id, predicted = retention_time) |>
+    inner_join(filter(observations, status == "observed"),
+               by = c("analyte_id", "method_id"), relationship = "one-to-one") |>
+    summarise(mae_min = mean(abs(location - predicted)), .by = split)
+}) |>
+  bind_rows(.id = "fit") |>
+  tidyr::pivot_wider(names_from = split, values_from = mae_min)
+knitr::kable(clock_errors, digits = 3)
+```
+
+| fit                     | holdout | repeat |
+|:------------------------|--------:|-------:|
+| quadratic, hold-up 0.50 |   0.045 |  0.013 |
+| quadratic, hold-up 0.65 |   0.052 |  0.011 |
+| quadratic, both         |   0.030 |  0.024 |
+| LSS, hold-up 0.50       |   0.066 |  0.141 |
+
+Estimating both constants cut the error on new gradients from 0.045 to
+0.030 minutes. It nearly doubled the error on the repeat injections,
+from 0.013 to 0.024. At 0.4 mL/min, 0.18 minutes is 0.07 mL, which is
+hard to square with the study’s own column geometry. The clock is making
+up for error in the retention law. Use it to predict if it helps, but
+don’t report it as the column’s hold-up time.
+
+The detector gives another clue. Its first peak comes at 0.51 minutes in
+the gradients that start at 41% acetonitrile, and never earlier in any
+run. Unless that material is kept out of the pores, the hold-up time
+can’t be much longer, which argues against 0.65. The peak has no name,
+so it’s a clue and not a measurement. One injection of an unretained
+compound would settle the question. Then pass its standard error as
+`held_std_error`.
 
 The [reproduction
 scripts](https://github.com/JamesHWade/measure/tree/main/tools/chromatography/scouting)

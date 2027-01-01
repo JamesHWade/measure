@@ -612,6 +612,11 @@ objectives
   [`summary(`*`<measure_retention_timing>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
   [`tidy(`*`<measure_retention_timing>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_timing.md)
   : Compare LC timing assumptions across scouting programs
+- [`measure_retention_clock_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_clock_fit.md)
+  [`print(`*`<measure_retention_clock_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_clock_fit.md)
+  [`summary(`*`<measure_retention_clock_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_clock_fit.md)
+  [`tidy(`*`<measure_retention_clock_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_clock_fit.md)
+  : Fit the LC clock along with retention
 - [`measure_retention_width_fit()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
   [`predict(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
   [`tidy(`*`<measure_retention_width_fit>`*`)`](https://jameshwade.github.io/measure/dev/reference/measure_retention_width_fit.md)
@@ -620,6 +625,8 @@ objectives
   : Fit peak widths for LC retention predictions
 - [`measure_predict_separation()`](https://jameshwade.github.io/measure/dev/reference/measure_predict_separation.md)
   : Which peaks will be hardest to separate on a new LC gradient?
+- [`measure_separation_probability()`](https://jameshwade.github.io/measure/dev/reference/measure_separation_probability.md)
+  : How likely is a gradient to separate every peak?
 - [`measure_retention_track()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_track.md)
   : Prepare one correspondence track for retention-model fitting
 - [`measure_retention_index()`](https://jameshwade.github.io/measure/dev/reference/measure_retention_index.md)

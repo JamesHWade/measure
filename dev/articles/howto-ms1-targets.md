@@ -34,7 +34,7 @@ measure_parser(run)
 ```
 
     ## <measure_parser_declaration>
-    ##   Parser: measure_read_mzml 0.0.1.9004
+    ##   Parser: measure_read_mzml 0.0.1.9005
     ##   Profile: measure-acquisition v1
     ##   Source format: mzML 1.1.0
     ##   Source digests: 1
@@ -69,7 +69,7 @@ copy$record$sources
     ## # A tibble: 1 × 3
     ##   source_id   source_name           source_sha256                               
     ##   <chr>       <chr>                 <chr>                                       
-    ## 1 shared-copy file365823eea3a1.mzML e6d2b7cd376e81686680d49b49900244933ac9232dc…
+    ## 1 shared-copy file370e4d6b8b55.mzML de4367dd9fd19ac32a1c617b1f2cef77ba3e979ffd6…
 
 ``` r
 

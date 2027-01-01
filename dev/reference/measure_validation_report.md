@@ -342,9 +342,9 @@ print(report)
 #> 
 #> ── Provenance ──
 #> 
-#> Generated: 2027-01-01 01:34:03.852128
+#> Generated: 2027-01-01 02:14:47.230377
 #> R version: 4.6.2
-#> measure version: 0.0.1.9004
+#> measure version: 0.0.1.9005
 #> 
 #> ℹ Use `render_validation_report()` to generate document
 ```

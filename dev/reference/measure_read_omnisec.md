@@ -102,7 +102,7 @@ measure_omnisec_settings(path)
 #> # A tibble: 1 × 10
 #>   injection_id  sample_id solvent acquired column_set flow_rate injection_volume
 #>   <chr>         <chr>     <chr>   <chr>    <chr>          <dbl>            <dbl>
-#> 1 file196077ac… Pullulan… 0.1 M … NA       NA               0.7              0.1
+#> 1 file1a5c5b17… Pullulan… 0.1 M … NA       NA               0.7              0.1
 #> # ℹ 3 more variables: detector_temperature <dbl>, concentration <dbl>,
 #> #   dn_dc <dbl>
 
