@@ -206,6 +206,51 @@ test_that("a manifest may select some runs, in any order", {
   )
 })
 
+test_that("a removed outlier no longer sets the reporting range", {
+  amounts <- c(s1 = 0.5, s2 = 1, s3 = 2, s4 = 3, s5 = 4, u = 3.5)
+  observations <- measure_dad_observations(dad_batch(amounts))
+  tracks <- dad_tracks(observations)
+  ids <- tracks$tracks$track_id[order(tracks$tracks$mean_location)]
+  # The top standard is labeled with the wrong concentration.
+  manifest <- data.frame(
+    run_id = names(amounts),
+    sample_type = c(rep("standard", 5), "unknown"),
+    nominal_conc = c(0.5, 1, 2, 3, 20, NA)
+  )
+  quantify <- function(rows) {
+    measure_dad_quantify(
+      tracks,
+      observations,
+      ids[1],
+      manifest[rows, ],
+      outlier_method = "cook",
+      outlier_threshold = 4,
+      outlier_action = "remove"
+    )
+  }
+  x <- quantify(1:6)
+  expect_identical(nrow(x$calibration$data), 4L)
+  expect_identical(unique(x$results$uloq), 3)
+  expect_identical(x$results$outcome[5:6], rep("above_uloq", 2))
+  expect_true(is.na(x$results$reported_conc[6]))
+  expect_equal(x$results$estimated_conc[6], 3.5, tolerance = 0.02)
+})
+
+test_that("responses at another wavelength do not need the first one", {
+  fit <- dad_batch(c(a = 1))$runs$a$results[[1]]
+  at <- fit$wavelengths[which.max(fit$spectra[1, ])]
+  fit$spectra[1, 1] <- 0
+  direct <- measure_dad_observations(fit, response_wavelength = at)
+  # The same component, reported where it does not absorb.
+  fit$components$response_wavelength <- fit$wavelengths[1]
+  fit$components[c("area", "height", "area_low", "area_high")] <- 0
+  moved <- measure_dad_observations(fit, response_wavelength = at)
+  columns <- c("area", "height", "area_low", "area_high")
+  expect_equal(moved[columns], direct[columns])
+  expect_true(all(moved$area > 0))
+  expect_equal(moved$area[1], max(fit$wavelength_areas[1, ]))
+})
+
 test_that("an unresolved unknown or standard gives a reason, not a number", {
   amounts <- c(s1 = 0.5, s2 = 1, s3 = 2, s4 = 3, u = 1.5)
   batch <- dad_batch(amounts, same = c("s2", "u"))

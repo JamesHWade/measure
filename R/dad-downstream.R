@@ -140,7 +140,6 @@ measure_dad_observations <- function(
   k <- fit$n_components
   parts <- fit$components
   waves <- fit$wavelengths
-  factor <- rep(1, k)
   at <- parts$response_wavelength
   if (!is.null(response_wavelength) && k > 0L) {
     near <- which.min(abs(waves - response_wavelength))
@@ -150,8 +149,9 @@ measure_dad_observations <- function(
         "{.arg response_wavelength} ({response_wavelength}) is outside the analyzed wavelengths."
       )
     }
-    from <- fit$spectra[cbind(seq_len(k), match(at, waves))]
-    factor <- ifelse(from > 0, fit$spectra[, near] / from, NA_real_)
+    # From the profiles, because a component can be zero at the first channel.
+    parts[c("area", "height", "area_low", "area_high")] <-
+      .dad_responses_at(fit, near)
     at <- rep(waves[near], k)
   }
   source <- fit$signal$source
@@ -167,8 +167,8 @@ measure_dad_observations <- function(
     },
     location = parts$apex_time,
     width = width,
-    area = unname(parts$area * factor),
-    height = unname(parts$height * factor),
+    area = parts$area,
+    height = parts$height,
     record_level = "deconvolved_component",
     polarity = vapply(ms, `[[`, "", "polarity"),
     method_id = method_id %||% NA_character_,
@@ -186,8 +186,8 @@ measure_dad_observations <- function(
     status = fit$status,
     usable = fit$usable,
     response_wavelength = at,
-    area_low = unname(parts$area_low * factor),
-    area_high = unname(parts$area_high * factor),
+    area_low = parts$area_low,
+    area_high = parts$area_high,
     raw_first_row = parts$raw_first_row,
     raw_apex_row = parts$raw_apex_row,
     raw_last_row = parts$raw_last_row,
@@ -195,6 +195,28 @@ measure_dad_observations <- function(
     engine = fit$engine$name,
     engine_version = fit$engine$version
   )
+}
+
+#' Area, height and area range of every component at one wavelength channel
+#' @noRd
+.dad_responses_at <- function(fit, channel) {
+  response <- unname(fit$spectra[, channel])
+  total <- fit$components$total_area
+  area <- unname(fit$wavelength_areas[, channel])
+  top <- vapply(
+    seq_len(fit$n_components),
+    function(j) .dad_peak_shape(fit$times, fit$profiles[, j])$height,
+    numeric(1)
+  )
+  range <- .dad_area_range(
+    unname(fit$profiles),
+    unname(fit$spectra),
+    total,
+    unname(fit$purity$noise_sd),
+    fit$settings$max_overlap
+  )
+  share <- ifelse(total > 0, area / total, 0)
+  list(area, top * response, range$low * share, range$high * share)
 }
 
 #' The one MS1 scan under a component, when there is exactly one candidate
@@ -745,13 +767,18 @@ measure_dad_quantify <- function(
       class = "measure_dad_standard_excluded"
     )
   }
-  levels <- unique(responses$nominal_conc[used])
-  if (length(levels) < 3L) {
-    cli::cli_abort(
-      "A calibration needs usable responses at 3 or more levels; there {?is/are} {length(levels)}.",
-      class = "measure_dad_too_few_standards"
-    )
+  check_levels <- function(levels, call = rlang::caller_env()) {
+    levels <- unique(levels)
+    if (length(levels) < 3L) {
+      cli::cli_abort(
+        "A calibration needs usable responses at 3 or more levels; there {?is/are} {length(levels)}.",
+        class = "measure_dad_too_few_standards",
+        call = call
+      )
+    }
+    levels
   }
+  check_levels(responses$nominal_conc[used])
   calibration <- measure_calibration_fit(
     responses[used, c("run_id", "nominal_conc", "calibration_response")],
     calibration_response ~ nominal_conc,
@@ -759,6 +786,8 @@ measure_dad_quantify <- function(
     conc_unit = conc_unit,
     revision = revision
   )
+  # `outlier_action = "remove"` can take standards away, and with them the range.
+  levels <- check_levels(calibration$data$nominal_conc)
   estimate <- rep(NA_real_, length(runs))
   ok <- responses$outcome == "ok"
   if (any(ok)) {
@@ -770,8 +799,8 @@ measure_dad_quantify <- function(
   lowest <- min(levels[levels > 0])
   highest <- max(levels)
   outcome <- responses$outcome
-  # A standard defines the range, so its own estimate cannot fall outside it.
-  check <- ok & !standard
+  # A fitted standard defines the range, so its estimate cannot fall outside it.
+  check <- ok & !runs %in% calibration$data$run_id
   outcome[which(check & estimate < lowest)] <- "below_lloq"
   outcome[which(check & estimate > highest)] <- "above_uloq"
   outcome[ok & !is.finite(estimate)] <- "not_quantified"
