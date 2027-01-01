@@ -31,7 +31,7 @@ step_measure_peaks_deconvolve(
 
 \item{model}{Peak model to use. Either a single character string naming a
 registered model (\code{"gaussian"}, \code{"emg"}, \code{"bemg"}, \code{"fraser_suzuki"},
-\code{"bigaussian"}, \code{"lorentzian"}), \code{"auto"} (selects the best shape by small-
+\code{"ghvl"}, \code{"bigaussian"}, \code{"lorentzian"}), \code{"auto"} (selects the best shape by small-
 sample corrected AICc across \code{"gaussian"}, \code{"emg"}, \code{"bemg"},
 \code{"fraser_suzuki"}, and \code{"bigaussian"}), a character vector of candidate
 model names for AICc selection, or a \code{peak_model} object created directly.
