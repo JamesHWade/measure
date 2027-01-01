@@ -173,6 +173,39 @@ test_that("external and internal standards recover known amounts", {
   )
 })
 
+test_that("a manifest may select some runs, in any order", {
+  amounts <- c(s1 = 0.5, qc = 1.2, s2 = 1, s3 = 2, u = 1.5)
+  observations <- measure_dad_observations(dad_batch(amounts))
+  tracks <- dad_tracks(observations)
+  ids <- tracks$tracks$track_id[order(tracks$tracks$mean_location)]
+  manifest <- data.frame(
+    run_id = names(amounts),
+    sample_type = c("standard", "qc", "standard", "standard", "unknown"),
+    nominal_conc = c(0.5, NA, 1, 2, NA)
+  )
+  quantify <- function(rows) {
+    measure_dad_quantify(
+      tracks,
+      observations,
+      ids[1],
+      manifest[rows, ],
+      internal_standard = ids[2]
+    )
+  }
+  whole <- quantify(1:5)
+  some <- quantify(c(5, 4, 1, 3))
+  expect_identical(some$results$run_id, c("u", "s3", "s1", "s2"))
+  expect_equal(some$results$reported_conc[1], 1.5, tolerance = 0.02)
+  expect_equal(
+    some$results$estimated_conc,
+    whole$results$estimated_conc[c(5, 4, 1, 3)]
+  )
+  expect_identical(
+    some$responses$feature_id,
+    whole$responses$feature_id[c(5, 4, 1, 3)]
+  )
+})
+
 test_that("an unresolved unknown or standard gives a reason, not a number", {
   amounts <- c(s1 = 0.5, s2 = 1, s3 = 2, s4 = 3, u = 1.5)
   batch <- dad_batch(amounts, same = c("s2", "u"))

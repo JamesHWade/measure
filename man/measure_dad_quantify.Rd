@@ -23,7 +23,8 @@ measure_dad_quantify(
 
 \item{track_id}{The track to quantify.}
 
-\item{manifest}{A data frame with one row per run: \code{run_id}, \code{sample_type}
+\item{manifest}{A data frame with one row per run to use, which may be only
+some of the runs in \code{correspondence}: \code{run_id}, \code{sample_type}
 (\code{"standard"} marks the calibration runs), \code{nominal_conc}, and optionally
 \code{internal_standard_conc}.}
 

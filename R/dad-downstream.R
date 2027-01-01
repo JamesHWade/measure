@@ -585,7 +585,8 @@ print.measure_dad_refinement <- function(x, ...) {
 #' @param correspondence A [measure_correspondence()] built from `observations`.
 #' @param observations A result of [measure_dad_observations()].
 #' @param track_id The track to quantify.
-#' @param manifest A data frame with one row per run: `run_id`, `sample_type`
+#' @param manifest A data frame with one row per run to use, which may be only
+#'   some of the runs in `correspondence`: `run_id`, `sample_type`
 #'   (`"standard"` marks the calibration runs), `nominal_conc`, and optionally
 #'   `internal_standard_conc`.
 #' @param internal_standard Optional track of the internal standard. The response
@@ -820,8 +821,12 @@ measure_dad_quantify <- function(
   if (!any(known)) {
     return(out)
   }
-  track <- .correspondence_track(correspondence, track_id, runs[known])
-  hit <- track$hit
+  # The track is checked against every run; the manifest may select some.
+  every <- unique(correspondence$assignments$run_id)
+  track <- .correspondence_track(correspondence, track_id, every)
+  at <- match(runs[known], every)
+  hit <- track$hit[at, , drop = FALSE]
+  found <- track$status[at]
   from <- vctrs::vec_match(
     tibble::tibble(run_id = runs[known], feature_id = hit$feature_id),
     observations[c("run_id", "feature_id")]
@@ -831,7 +836,7 @@ measure_dad_quantify <- function(
   value <- hit[[response]]
   matches <- is.na(from) |
     vctrs::vec_equal(value, seen[[response]], na_equal = TRUE)
-  if (any(track$status == "observed" & is.na(from)) || !all(matches)) {
+  if (any(found == "observed" & is.na(from)) || !all(matches)) {
     cli::cli_abort(
       "{.arg correspondence} was not built from {.arg observations}.",
       call = call
@@ -840,8 +845,8 @@ measure_dad_quantify <- function(
   outcome <- rep("ok", sum(known))
   outcome[!is.finite(value)] <- "not_quantified"
   outcome[!is.na(from) & !seen$usable] <- "not_usable"
-  outcome[track$status == "missing"] <- "missing_peak"
-  outcome[track$status == "unresolved"] <- "unresolved_assignment"
+  outcome[found == "missing"] <- "missing_peak"
+  outcome[found == "unresolved"] <- "unresolved_assignment"
   # The peak may be there, inside a window that could not be resolved.
   center <- correspondence$tracks$mean_location[
     correspondence$tracks$track_id == track_id
