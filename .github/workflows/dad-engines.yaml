@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "R/dad-*.R"
+      - "R/peak-model-*.R"
       - "inst/python/measure_mocca2.py"
       - "tests/testthat/*dad*"
       - "tools/dad/**"
@@ -12,6 +13,7 @@ on:
   pull_request:
     paths:
       - "R/dad-*.R"
+      - "R/peak-model-*.R"
       - "inst/python/measure_mocca2.py"
       - "tests/testthat/*dad*"
       - "tools/dad/**"

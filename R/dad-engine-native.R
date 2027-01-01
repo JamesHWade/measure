@@ -9,6 +9,7 @@
   "bemg",
   "emg",
   "fraser_suzuki",
+  "ghvl",
   "bigaussian",
   "gaussian"
 )
@@ -49,6 +50,8 @@
       c(narrowest, span / 2)
     } else if (startsWith(name, "tau")) {
       c(0, span / 2)
+    } else if (name == "distortion") {
+      c(-20, 20)
     } else {
       c(-1.2, 1.2)
     }

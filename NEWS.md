@@ -26,6 +26,16 @@
   * `write_measure_dad_evidence()` and `read_measure_dad_evidence()` save a result
     as text files and restore it unchanged.
 
+  * `measure_dad_deconvolve()` no longer rests on one peak shape (#370). With
+    `shape = "auto"`, the new default, it tries `"fraser_suzuki"` and `"ghvl"` when
+    `"bemg"` misses the data. Fewer results are withheld. A result is also held
+    back when two shapes fit equally well but give different areas.
+    `shape_comparison` lists every fit.
+
+* `ghvl_peak_model()` is a new peak model for an overloaded column: a Gaussian
+  that leans forward or back as more sample is injected (#370). It is also
+  available as `"ghvl"` in `step_measure_peaks_deconvolve()`.
+
 * Breaking changes to the DAD functions that were on `main` but not in this file:
 
   * `measure_dad_deconvolve()` no longer calls two overlapping peaks with the same

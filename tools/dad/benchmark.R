@@ -30,10 +30,10 @@ limit <- stats::setNames(tolerances$limit, tolerances$rule)
 
 times <- seq(0, 10, by = 0.025)
 waves <- seq(210, 390, by = 4)
-# Seeds 1 to 5, 11 to 15 and 21 to 25 were used while fixing the defects that
-# earlier runs found. These seeds were first used after the last change to the
-# method.
-seeds <- 31:35
+# Seeds 1 to 5, 11 to 15, 21 to 25 and 31 to 45 were used for earlier versions of
+# the method, or while changing it. These seeds were first used after the last
+# change.
+seeds <- 51:55
 
 # --- Truth --------------------------------------------------------------------
 
@@ -161,6 +161,39 @@ cases <- list(
   identical_spectra_apart = list(
     peaks(list(bemg(3.5), bemg(4.6)), list(s_a, s_a)),
     "model",
+    "resolve"
+  ),
+  identical_spectra_close = list(
+    peaks(list(bemg(4), 0.5 * bemg(4.2)), list(s_a, s_a)),
+    "model",
+    "flag"
+  ),
+  identical_spectra_closer = list(
+    peaks(list(bemg(4), bemg(4.15)), list(s_a, s_a)),
+    "model",
+    "flag"
+  ),
+  minor_two_percent_lognormal = list(
+    peaks(list(lognormal(4), 0.02 * lognormal(4.35)), list(s_a, s_b)),
+    "lognormal",
+    "resolve"
+  ),
+  minor_two_percent_migration = list(
+    peaks(list(migration(3, 3), 0.02 * migration(3.6, 1)), list(s_a, s_b)),
+    "migration",
+    "resolve"
+  ),
+  heavy_overload_pair = list(
+    peaks(list(migration(3, 8), 0.5 * migration(3.4, 3)), list(s_a, s_b)),
+    "migration",
+    "resolve"
+  ),
+  two_different_shapes = list(
+    peaks(
+      list(lognormal(4), 0.5 * bemg(4.35, 0.08, 0.01, 0.2)),
+      list(s_a, s_b)
+    ),
+    "mixed",
     "resolve"
   ),
   exact_coelution = list(
@@ -324,6 +357,7 @@ one_d <- function(known = FALSE) {
   }
 }
 methods <- list(
+  native_auto = two_d(),
   native_bemg = two_d(shape = "bemg"),
   native_mcr_als = two_d(method = "mcr_als"),
   curve_fit_1d = one_d(),
@@ -336,6 +370,7 @@ has_mocca2 <- isTRUE(parallel::mclapply(1, function(i) .mocca2_available())[[
 ]])
 if (has_mocca2) {
   methods$mocca2_bemg <- two_d(engine = "mocca2", shape = "bemg")
+  methods$mocca2_auto <- two_d(engine = "mocca2")
   methods$mocca2_fraser_suzuki <- two_d(
     engine = "mocca2",
     shape = "fraser_suzuki"

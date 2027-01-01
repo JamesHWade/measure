@@ -169,6 +169,7 @@ read_measure_dad_evidence <- function(path) {
       operations = flat(x$signal$operations),
       descriptors = .dad_descriptors(x$units)
     )
+    out$shape_comparison <- x$shape_comparison
     if (x$n_components > 0L) {
       out$profiles <- label(x$profiles, x$times, "time")
       out$spectra <- label(spectra, x$wavelengths, "wavelength")

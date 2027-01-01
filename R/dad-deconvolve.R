@@ -20,9 +20,10 @@
 #'   [measure_dad_engines()].
 #' @param method `"parametric"` fits a peak shape to every component. `"mcr_als"`
 #'   (native only) assumes no shape.
-#' @param shape Peak shape for `"parametric"`: `"bemg"`, `"emg"`,
-#'   `"fraser_suzuki"`, `"bigaussian"`, `"bigaussian_tailing"` or `"gaussian"`.
-#'   Not every engine has every shape.
+#' @param shape Peak shape for `"parametric"`. `"auto"` starts with `"bemg"` and
+#'   tries others only when that misses the data: see *Peak shape*. Name one to
+#'   keep it: `"bemg"`, `"emg"`, `"fraser_suzuki"`, `"ghvl"`, `"bigaussian"`,
+#'   `"bigaussian_tailing"` or `"gaussian"`. Not every engine has every shape.
 #' @param profile_refinement `"nonnegative"` drops the peak shape after the fit
 #'   and solves for non-negative profiles.
 #' @param unimodality For `"mcr_als"`, allow only one maximum per profile?
@@ -86,6 +87,29 @@
 #' two more would. While a fit leaves real signal behind, one further count is
 #' tried before the search ends.
 #'
+#' @section Peak shape:
+#' A fit with the wrong shape can look good and still split the area wrongly. So
+#' when the residual is more than 1.5 times the noise, or the count depends on the
+#' shape, other shapes are fitted too: `"bemg"` for tailing from the instrument,
+#' `"fraser_suzuki"` for skewed peaks, and `"ghvl"` for an overloaded column (see
+#' [ghvl_peak_model()]). `shape_comparison` lists them.
+#'
+#' With `shape = "auto"`, the best fit is shown, or a simpler shape that fits as
+#' well. A note, `"shape_replaced"`, says so when it is not `"bemg"`. MOCCA2 has no
+#' `"ghvl"`, so the native engine fits that one for comparison only.
+#'
+#' The result is not usable in two more cases:
+#'
+#' * Another shape fits about as well but moves an area by more than
+#'   `max_area_shift` (`"shapes_disagree"`).
+#' * One more component, of any shape, removes at least `min_improvement` of the
+#'   squared residual (`"count_not_settled"`). One odd peak can also imitate two
+#'   ordinary ones. So a shape that replaces `"bemg"` must fit clearly better than
+#'   `"bemg"` does with one more component.
+#'
+#' A shape you name is checked the same way, but never replaced. For a
+#' calibration, consider naming one shape, so that all runs are integrated alike.
+#'
 #' @section Area range:
 #' `area_low` and `area_high` show how far each area can move if you require only
 #' non-negative profiles and spectra, for one overlapping pair at a time. A wide
@@ -119,6 +143,8 @@
 #'     spectral cosine and whether the count is supported. `candidate_fits` holds
 #'     the profiles and spectra of each.
 #'   * `components`: one row per component.
+#'   * `shape_comparison`: when shapes were compared, the residual of each at the
+#'     count shown and one more, and the largest difference from the areas shown.
 #'   * `profiles` (time by component), `spectra` (component by wavelength, each
 #'     with unit length), `wavelength_areas`, `reconstruction`, `residuals`.
 #'   * `r_squared`, `rmse`, `noise_ratio`: fit statistics. `noise_ratio` is the
@@ -179,9 +205,11 @@ measure_dad_deconvolve <- function(
   engine = c("native", "mocca2"),
   method = c("parametric", "mcr_als"),
   shape = c(
+    "auto",
     "bemg",
     "emg",
     "fraser_suzuki",
+    "ghvl",
     "bigaussian",
     "bigaussian_tailing",
     "gaussian"
@@ -272,7 +300,7 @@ measure_dad_deconvolve <- function(
     tol = if (engine == "native") tol else NA_real_,
     seed = if (engine == "mocca2") as.integer(seed) else NA_integer_
   )
-  .dad_decompose(cut$signal, cut$noise_sd, settings)
+  .dad_decompose_shapes(cut$signal, cut$noise_sd, settings)
 }
 
 .dad_check_combination <- function(
@@ -298,7 +326,7 @@ measure_dad_deconvolve <- function(
         call = call
       )
     }
-  } else if (!shape %in% table$shape) {
+  } else if (!shape %in% c("auto", table$shape)) {
     cli::cli_abort(
       c(
         "Engine {.val {engine}} has no {.val {shape}} peak shape.",
@@ -454,7 +482,7 @@ measure_dad_deconvolve <- function(
 #' Does a fit leave signal behind that is neither noise nor negligible?
 #' @noRd
 .dad_signal_left <- function(row) {
-  isTRUE(row$noise_ratio > 1.5) && !isTRUE(row$meets_r2_threshold)
+  isTRUE(row$noise_ratio > .dad_complete_fit) && !isTRUE(row$meets_r2_threshold)
 }
 
 .dad_count_groups <- function(linked) {
@@ -1087,6 +1115,7 @@ measure_dad_deconvolve <- function(
       candidate_fits = fits,
       engine = engine,
       settings = settings,
+      shape_comparison = NULL,
       caveat = paste(
         "Components are terms in a model, not identified compounds. High",
         "explained variance and spectral homogeneity do not prove chemical",
@@ -1131,6 +1160,7 @@ measure_dad_deconvolve <- function(
     collinear_spectra = "unidentifiable",
     area_depends_on_shape = "unidentifiable",
     another_split_fits = "unidentifiable",
+    shapes_disagree = "unidentifiable",
     area_uncertain = "unidentifiable"
   )
   hit <- names(blocking) %in% conditions$condition[conditions$blocks]
@@ -1191,7 +1221,7 @@ measure_dad_deconvolve <- function(
     if (abs(waves[near] - wanted) > max(step, 1e-9)) {
       cli::cli_abort(
         "{.arg response_wavelength} ({wanted}) is outside the analyzed wavelengths.",
-        call = rlang::caller_env(3)
+        call = rlang::caller_env(5)
       )
     }
     rep(near, k)
@@ -1493,7 +1523,7 @@ measure_dad_candidate <- function(x, n_components) {
     function(rows) !is.null(rows) && nrow(rows) > 0L,
     list(kept, extra, fixed)
   )
-  .dad_build_result(
+  out <- .dad_build_result(
     signal = x$signal,
     noise_sd = unname(x$purity$noise_sd),
     fit = fit,
@@ -1505,6 +1535,8 @@ measure_dad_candidate <- function(x, n_components) {
     engine = x$engine,
     settings = x$settings
   )
+  out["shape_comparison"] <- list(x$shape_comparison)
+  out
 }
 
 .dad_check_result <- function(x, arg = "x", call = rlang::caller_env()) {

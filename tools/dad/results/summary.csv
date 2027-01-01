@@ -1,8 +1,10 @@
 "method","correct","error","flagged, as it should be","outside tolerance","overconfident","withheld"
-"curve_fit_1d",25,0,0,0,90,0
-"curve_fit_1d_told",30,5,0,15,65,0
-"mocca2_bemg",38,0,35,2,5,35
-"mocca2_bemg_relaxed",20,0,35,0,5,55
-"mocca2_fraser_suzuki",38,0,35,5,10,27
-"native_bemg",42,0,35,0,5,33
-"native_mcr_als",20,0,35,0,5,55
+"curve_fit_1d",30,0,0,0,115,0
+"curve_fit_1d_told",32,5,0,15,93,0
+"mocca2_auto",50,0,45,0,5,45
+"mocca2_bemg",36,0,45,0,5,59
+"mocca2_bemg_relaxed",20,0,35,0,15,75
+"mocca2_fraser_suzuki",40,0,45,6,5,49
+"native_auto",70,0,45,0,6,24
+"native_bemg",41,0,45,0,6,53
+"native_mcr_als",20,0,35,0,15,75
