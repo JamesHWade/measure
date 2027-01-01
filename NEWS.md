@@ -1,5 +1,9 @@
 # measure 0.0.1.9005
 
+* A second `step_measure_input_long()` works when its readings are all the same, as
+  they are for a detector that is off. It used to stop with an error about mixed
+  column types (#368).
+
 * `step_measure_input_long()` keeps a measure column that has the name of its
   input column when another input step follows. Before, `col_name = "x"` for the
   input `x` became a plain list column without a message, and later steps did

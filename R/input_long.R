@@ -354,16 +354,22 @@ bake.step_measure_input_long <- function(object, new_data, ...) {
   )
 
   if (any(is_list_col)) {
-    # Validate all required columns are in same state (all lists or all non-lists)
-    if (!all(is_list_col)) {
-      list_cols <- cols_to_unnest[is_list_col]
-      non_list_cols <- cols_to_unnest[!is_list_col]
+    list_cols <- cols_to_unnest[is_list_col]
+    constant_cols <- cols_to_unnest[!is_list_col]
+    # Without a list of locations, there is no telling what the values belong to
+    if (!any(list_cols %in% loc_cols)) {
       cli::cli_abort(c(
         "Mixed column types: cannot process data.",
         "i" = "List column{?s}: {.field {list_cols}}",
-        "i" = "Non-list column{?s}: {.field {non_list_cols}}",
+        "i" = "Non-list column{?s}: {.field {constant_cols}}",
         "x" = "All value and location columns must be in the same format."
       ))
+    }
+    # An earlier input step keeps a column as one value per sample when it does
+    # not vary within a sample. Repeat that value for every reading.
+    n_readings <- lengths(new_data[[list_cols[1]]])
+    for (col in constant_cols) {
+      new_data[[col]] <- Map(rep, new_data[[col]], n_readings)
     }
     # Unnest the list columns to recreate long format
     # This enables multiple step_measure_input_long calls in sequence
