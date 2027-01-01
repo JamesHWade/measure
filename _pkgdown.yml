@@ -274,11 +274,24 @@ reference:
   - add_param_jitter
   - assess_deconv_quality
   - check_quality_gates
-- title: 2D DAD/PDA Spectral Purity & Deconvolution
-  desc: Noise-calibrated spectral purity, EFA, and multi-component 2D DAD deconvolution
+- title: LC-DAD/PDA analysis
+  desc: Prepare diode-array runs, check spectral homogeneity, separate overlapping peaks, and pass the results on with their evidence
   contents:
+  - measure_dad_prepare
+  - measure_dad_trace
+  - measure_dad_verify
+  - measure_dad_peaks
   - measure_dad_purity
+  - measure_dad_engines
   - measure_dad_deconvolve
+  - measure_dad_candidate
+  - measure_dad_settings
+  - measure_dad_process
+  - measure_dad_observations
+  - measure_dad_refine
+  - measure_dad_quantify
+  - write_measure_dad_evidence
+  - starts_with("autoplot.measure_dad")
 - title: Smoothing & Noise Reduction
   desc: Noise reduction and spike removal steps
   contents:

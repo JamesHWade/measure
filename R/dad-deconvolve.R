@@ -1,1537 +1,1401 @@
 # ==============================================================================
-# 2D DAD/PDA Spectral Purity, Evolving Factor Analysis & Multi-Component
-# Chromatographic Deconvolution (MOCCA2 / Empower PDA / MCR-ALS)
-#
-# Provides:
-# - measure_dad_purity(): noise-calibrated spectral angle vs purity threshold,
-#   SVD / Gavish-Donoho rank estimation, and Fixed-Size Moving Window EFA
-# - measure_dad_deconvolve(): MOCCA2-grade variable-projection parametric
-#   deconvolution (BEMG/EMG/Fraser-Suzuki/Bi-Gaussian/Gaussian + NNLS spectra)
-#   and constrained MCR-ALS (SIMPLISMA init + NNLS + PAVA unimodality)
+# DAD/PDA decomposition: one result contract for every engine
 # ==============================================================================
 
-# ------------------------------------------------------------------------------
-# Internal linear algebra & chemometric primitives (zero external dependencies)
-# ------------------------------------------------------------------------------
-
-#' Active-set Lawson-Hanson non-negative least squares: min ||A x - b||_2^2 s.t. x >= 0
-#' @noRd
-.nnls_vec <- function(A, b, max_iter = NULL, tol = 1e-10) {
-  n <- nrow(A)
-  p <- ncol(A)
-  if (p == 0L) {
-    return(numeric())
-  }
-  a_scale <- max(abs(A))
-  b_scale <- max(abs(b))
-  if (
-    !is.finite(a_scale) ||
-      a_scale <= 0 ||
-      !is.finite(b_scale) ||
-      b_scale <= 0
-  ) {
-    return(numeric(p))
-  }
-  A <- A / a_scale
-  b <- b / b_scale
-
-  if (p == 1L) {
-    denom <- sum(A[, 1L]^2)
-    val <- if (denom > 0) sum(A[, 1L] * b) / denom else 0
-    return(max(0, val) * (b_scale / a_scale))
-  }
-  if (is.null(max_iter)) {
-    max_iter <- max(5L * p, 50L)
-  }
-
-  x <- numeric(p)
-  passive <- logical(p)
-  AtA <- crossprod(A)
-  Atb <- as.numeric(crossprod(A, b))
-  iter <- 0L
-
-  while (iter < max_iter) {
-    iter <- iter + 1L
-    w <- Atb - as.numeric(AtA %*% x)
-    w[passive] <- -Inf
-    j_max <- which.max(w)
-    if (!is.finite(w[j_max]) || w[j_max] <= tol) {
-      break
-    }
-    passive[j_max] <- TRUE
-
-    inner <- 0L
-    while (any(passive) && inner < max_iter) {
-      inner <- inner + 1L
-      idx <- which(passive)
-      G <- AtA[idx, idx, drop = FALSE]
-      rhs <- Atb[idx]
-      z_sub <- tryCatch(
-        solve(G, rhs),
-        error = function(e) {
-          # Tiny Tikhonov stabilization for near-singular candidate columns
-          diag_scale <- max(diag(G), 1e-12) * 1e-10
-          solve(G + diag(diag_scale, length(idx)), rhs)
-        }
-      )
-      z <- numeric(p)
-      z[idx] <- z_sub
-
-      if (all(z[idx] > 0)) {
-        x <- z
-        break
-      }
-
-      neg <- idx[z[idx] <= 0]
-      denom <- x[neg] - z[neg]
-      alpha_vals <- ifelse(denom > 0, x[neg] / denom, 0)
-      alpha <- min(alpha_vals)
-      x <- x + alpha * (z - x)
-      x[x < tol] <- 0
-      passive[x <= tol] <- FALSE
-    }
-  }
-  pmax(x, 0) * (b_scale / a_scale)
-}
-
-#' Solve min_{S >= 0} ||D - C %*% S||_F^2 column-by-column via NNLS
-#' @noRd
-.nnls_matrix <- function(C, D) {
-  k <- ncol(C)
-  w <- ncol(D)
-  S <- matrix(0, nrow = k, ncol = w)
-  for (j in seq_len(w)) {
-    S[, j] <- .nnls_vec(C, D[, j])
-  }
-  S
-}
-
-#' Non-decreasing isotonic regression via Pool Adjacent Violators (PAVA)
-#' @noRd
-.pava_increasing <- function(y) {
-  n <- length(y)
-  if (n <= 1L) {
-    return(y)
-  }
-  val <- y
-  wt <- rep(1, n)
-  start <- seq_len(n)
-  end <- seq_len(n)
-  m <- n
-
-  i <- 1L
-  while (i < m) {
-    if (val[i] > val[i + 1L]) {
-      new_wt <- wt[i] + wt[i + 1L]
-      val[i] <- (val[i] * wt[i] + val[i + 1L] * wt[i + 1L]) / new_wt
-      wt[i] <- new_wt
-      end[i] <- end[i + 1L]
-      # Shift remaining blocks left
-      if (i + 1L < m) {
-        keep <- seq.int(i + 2L, m)
-        val[keep - 1L] <- val[keep]
-        wt[keep - 1L] <- wt[keep]
-        start[keep - 1L] <- start[keep]
-        end[keep - 1L] <- end[keep]
-      }
-      m <- m - 1L
-      if (i > 1L) {
-        i <- i - 1L
-      }
-    } else {
-      i <- i + 1L
-    }
-  }
-
-  out <- numeric(n)
-  for (b in seq_len(m)) {
-    out[start[b]:end[b]] <- val[b]
-  }
-  out
-}
-
-#' Exact projection onto non-negative unimodal cone via PAVA
-#' @noRd
-.unimodal_pava <- function(y) {
-  y <- pmax(y, 0)
-  n <- length(y)
-  if (n <= 2L) {
-    return(y)
-  }
-  apex <- which.max(y)
-  left <- if (apex > 1L) .pava_increasing(y[seq_len(apex)]) else y[1L]
-  right <- if (apex < n) {
-    rev(.pava_increasing(rev(y[seq.int(apex, n)])))
-  } else {
-    y[n]
-  }
-  out <- numeric(n)
-  out[seq_len(apex)] <- left
-  if (apex < n) {
-    out[seq.int(apex + 1L, n)] <- right[-1L]
-  }
-  out[apex] <- max(left[apex], right[1L])
-  pmax(out, 0)
-}
-
-#' SIMPLISMA purest-scan initialization for spectral/elution decomposition
-#' @noRd
-.simplisma_indices <- function(D, k, noise_offset = 0.05) {
-  n_t <- nrow(D)
-  if (k >= n_t) {
-    return(seq_len(n_t))
-  }
-  row_norms <- sqrt(rowSums(D^2))
-  max_norm <- max(row_norms)
-  if (!is.finite(max_norm) || max_norm <= 0) {
-    return(round(seq(1, n_t, length.out = k)))
-  }
-  alpha <- noise_offset * max_norm
-  D_norm <- D / pmax(row_norms, 1e-12)
-
-  chosen <- integer(k)
-  # First pure variable: highest weighted signal intensity
-  chosen[1L] <- which.max(row_norms)
-
-  if (k == 1L) {
-    return(chosen)
-  }
-
-  for (comp in seq.int(2L, k)) {
-    basis <- D_norm[chosen[seq_len(comp - 1L)], , drop = FALSE]
-    # Orthogonal complement energy of each candidate scan against already-chosen spectra
-    qr_b <- qr(t(basis))
-    Q <- qr.Q(qr_b)
-    proj <- (D_norm %*% Q) %*% t(Q)
-    orth_norm <- sqrt(pmax(rowSums((D_norm - proj)^2), 0))
-    # Weight by signal magnitude so baseline noise scans are not picked
-    score <- orth_norm * (row_norms / (row_norms + alpha))
-    score[chosen[seq_len(comp - 1L)]] <- -Inf
-    best <- which.max(score)
-    if (!is.finite(score[best]) || score[best] <= 0) {
-      remaining <- setdiff(seq_len(n_t), chosen[seq_len(comp - 1L)])
-      best <- remaining[which.max(row_norms[remaining])]
-    }
-    chosen[comp] <- best
-  }
-  sort(chosen)
-}
-
-#' Coerce matrix or measure_acquisition DAD array to validated (times, wavelengths, matrix)
-#' @noRd
-.extract_dad_matrix <- function(
-  data,
-  times = NULL,
-  wavelengths = NULL,
-  array_id = NULL,
-  time_axis = 1L,
-  time_range = NULL,
-  wavelength_range = NULL,
-  blank = NULL,
-  baseline = c("none", "linear", "arpls", "als"),
-  baseline_lambda = 1e5
-) {
-  baseline <- rlang::arg_match(baseline)
-  saturated_mat <- NULL
-  time_unit <- NA_character_
-  wavelength_unit <- NA_character_
-  value_unit <- NA_character_
-
-  if (inherits(data, "measure_acquisition")) {
-    arrays <- data$arrays
-    if (nrow(arrays) == 0L) {
-      cli::cli_abort(
-        "The supplied {.cls measure_acquisition} contains no 2D arrays."
-      )
-    }
-    idx <- if (is.null(array_id)) {
-      if (nrow(arrays) > 1L) {
-        cli::cli_abort(
-          "Multiple arrays exist in {.arg data}; specify {.arg array_id}."
-        )
-      }
-      1L
-    } else {
-      m <- match(array_id, arrays$array_id)
-      if (is.na(m)) {
-        cli::cli_abort("Array {.val {array_id}} not found in {.arg data}.")
-      }
-      m
-    }
-    arr <- arrays$.measures[[idx]]
-    sat <- arrays$.saturated[[idx]]
-    dim_units <- attr(arr, "dim_units", exact = TRUE)
-    wl_axis <- 3L - as.integer(time_axis)
-    if (length(dim_units) == 2L) {
-      time_unit <- dim_units[[time_axis]]
-      wavelength_unit <- dim_units[[wl_axis]]
-    }
-    stream_pos <- match(arrays$stream_id[[idx]], data$streams$stream_id)
-    if (!is.na(stream_pos)) {
-      value_unit <- data$streams$value_unit[[stream_pos]]
-    }
-    t_raw <- as.numeric(arr[[paste0("location_", time_axis)]])
-    w_raw <- as.numeric(arr[[paste0("location_", wl_axis)]])
-    v_raw <- as.numeric(arr$value)
-
-    times <- sort(unique(t_raw))
-    wavelengths <- sort(unique(w_raw))
-    mat <- matrix(NA_real_, nrow = length(times), ncol = length(wavelengths))
-    saturated_mat <- matrix(
-      FALSE,
-      nrow = length(times),
-      ncol = length(wavelengths)
-    )
-    ti <- match(t_raw, times)
-    wi <- match(w_raw, wavelengths)
-    cell_key <- (ti - 1L) * length(wavelengths) + wi
-    if (anyDuplicated(cell_key)) {
-      cli::cli_abort(
-        "The DAD array contains duplicate (time, wavelength) coordinate pairs; deduplicate or aggregate coordinates before analysis."
-      )
-    }
-    mat[cbind(ti, wi)] <- v_raw
-    if (length(sat) == length(v_raw)) {
-      saturated_mat[cbind(ti, wi)] <- isTRUE_vec <- !is.na(sat) &
-        as.logical(sat)
-    }
-    if (anyNA(mat)) {
-      cli::cli_abort(
-        "The DAD array has missing cells on the time x wavelength grid; interpolate or crop to a complete grid first."
-      )
-    }
-  } else if (is.matrix(data) && is.numeric(data)) {
-    mat <- data
-    if (is.null(times)) {
-      rn <- suppressWarnings(as.numeric(rownames(mat)))
-      times <- if (length(rn) == nrow(mat) && all(is.finite(rn))) {
-        rn
-      } else {
-        seq_len(nrow(mat))
-      }
-    }
-    if (is.null(wavelengths)) {
-      cn <- suppressWarnings(as.numeric(colnames(mat)))
-      wavelengths <- if (length(cn) == ncol(mat) && all(is.finite(cn))) {
-        cn
-      } else {
-        seq_len(ncol(mat))
-      }
-    }
-  } else {
-    cli::cli_abort(
-      "{.arg data} must be a numeric time x wavelength matrix or a {.cls measure_acquisition} object."
-    )
-  }
-
-  if (length(times) != nrow(mat) || !all(is.finite(times))) {
-    cli::cli_abort(
-      "{.arg times} must be finite with length equal to `nrow(data)`."
-    )
-  }
-  if (length(wavelengths) != ncol(mat) || !all(is.finite(wavelengths))) {
-    cli::cli_abort(
-      "{.arg wavelengths} must be finite with length equal to `ncol(data)`."
-    )
-  }
-  if (!all(is.finite(mat))) {
-    cli::cli_abort("DAD matrix contains missing or non-finite values.")
-  }
-
-  # Ensure ascending order on both axes
-  t_ord <- order(times)
-  w_ord <- order(wavelengths)
-  times <- times[t_ord]
-  wavelengths <- wavelengths[w_ord]
-  mat <- mat[t_ord, w_ord, drop = FALSE]
-  if (!is.null(saturated_mat)) {
-    saturated_mat <- saturated_mat[t_ord, w_ord, drop = FALSE]
-  }
-
-  # Optional explicit blank subtraction (grid-checked before cropping)
-  blank_subtracted <- FALSE
-  if (!is.null(blank)) {
-    if (!is.matrix(blank) || !is.numeric(blank)) {
-      cli::cli_abort(
-        "{.arg blank} must be a numeric matrix matching {.arg data}."
-      )
-    }
-    if (!identical(dim(blank), dim(mat))) {
-      cli::cli_abort(
-        "{.arg blank} dimensions ({nrow(blank)} x {ncol(blank)}) must match {.arg data} ({nrow(mat)} x {ncol(mat)})."
-      )
-    }
-    if (!all(is.finite(blank))) {
-      cli::cli_abort("{.arg blank} contains missing or non-finite values.")
-    }
-    mat <- mat - blank[t_ord, w_ord, drop = FALSE]
-    blank_subtracted <- TRUE
-  }
-
-  # Crop to requested time/wavelength windows
-  if (!is.null(time_range)) {
-    if (
-      length(time_range) != 2L ||
-        !all(is.finite(time_range)) ||
-        time_range[1] >= time_range[2]
-    ) {
-      cli::cli_abort(
-        "{.arg time_range} must be an increasing finite pair `c(min, max)`."
-      )
-    }
-    keep_t <- times >= time_range[1] & times <= time_range[2]
-    if (sum(keep_t) < 3L) {
-      cli::cli_abort(
-        "Fewer than 3 time points remain within {.arg time_range}."
-      )
-    }
-    times <- times[keep_t]
-    mat <- mat[keep_t, , drop = FALSE]
-    if (!is.null(saturated_mat)) {
-      saturated_mat <- saturated_mat[keep_t, , drop = FALSE]
-    }
-  }
-  if (!is.null(wavelength_range)) {
-    if (
-      length(wavelength_range) != 2L ||
-        !all(is.finite(wavelength_range)) ||
-        wavelength_range[1] >= wavelength_range[2]
-    ) {
-      cli::cli_abort(
-        "{.arg wavelength_range} must be an increasing finite pair `c(min, max)`."
-      )
-    }
-    keep_w <- wavelengths >= wavelength_range[1] &
-      wavelengths <= wavelength_range[2]
-    if (sum(keep_w) < 2L) {
-      cli::cli_abort(
-        "Fewer than 2 wavelengths remain within {.arg wavelength_range}."
-      )
-    }
-    wavelengths <- wavelengths[keep_w]
-    mat <- mat[, keep_w, drop = FALSE]
-    if (!is.null(saturated_mat)) {
-      saturated_mat <- saturated_mat[, keep_w, drop = FALSE]
-    }
-  }
-
-  # Optional per-wavelength baseline correction (explicitly distinct from blank subtraction)
-  if (!identical(baseline, "none")) {
-    n_t <- nrow(mat)
-    for (j in seq_len(ncol(mat))) {
-      yj <- mat[, j]
-      if (identical(baseline, "linear")) {
-        b_line <- yj[1L] +
-          (yj[n_t] - yj[1L]) * (times - times[1L]) / (times[n_t] - times[1L])
-        mat[, j] <- yj - b_line
-      } else if (identical(baseline, "arpls")) {
-        mat[, j] <- yj -
-          .arpls_baseline(
-            yj,
-            lambda = baseline_lambda,
-            max_iter = 50L,
-            tol = 1e-5
-          )
-      } else if (identical(baseline, "als")) {
-        mat[, j] <- yj -
-          .als_baseline(yj, lambda = baseline_lambda, p = 0.01, max_iter = 50L)
-      }
-    }
-  }
-
-  list(
-    times = times,
-    wavelengths = wavelengths,
-    matrix = mat,
-    saturated = saturated_mat,
-    blank_subtracted = blank_subtracted,
-    baseline = baseline,
-    units = list(
-      time = time_unit,
-      wavelength = wavelength_unit,
-      value = value_unit
-    )
-  )
-}
-
-#' Estimate per-wavelength noise SD from quiet scans or first-difference MAD
-#' @noRd
-.dad_wavelength_noise <- function(mat, times, noise_time_range = NULL) {
-  n_w <- ncol(mat)
-  if (!is.null(noise_time_range)) {
-    keep <- times >= noise_time_range[1] & times <= noise_time_range[2]
-    if (sum(keep) >= 3L) {
-      return(apply(mat[keep, , drop = FALSE], 2L, stats::sd))
-    }
-  }
-  vapply(
-    seq_len(n_w),
-    function(j) {
-      s <- .chrom_mad_noise(mat[, j])
-      if (is.finite(s) && s > 0) s else 0
-    },
-    numeric(1)
-  )
-}
-
-# ------------------------------------------------------------------------------
-# measure_dad_purity()
-# ------------------------------------------------------------------------------
-
-#' Assess DAD/PDA Chromatographic Spectral Purity and Local Rank (EFA)
+#' Separate overlapping peaks in a DAD run
 #'
-#' Evaluates spectral homogeneity across a 2D time \eqn{\times} wavelength
-#' diode-array detector (DAD/PDA) peak window using noise-calibrated spectral
-#' angle vs. purity threshold curves, SVD rank estimation, and Fixed-Size
-#' Moving Window Evolving Factor Analysis (FSMW-EFA).
+#' `measure_dad_deconvolve()` splits a time by wavelength window into components,
+#' each with an elution profile and a spectrum. It also reports whether the data
+#' settle that answer. Read `status` before you use any number.
 #'
-#' @param data A numeric time \eqn{\times} wavelength absorbance matrix (rows =
-#'   time, columns = wavelength), or a [measure_acquisition()] containing a 2D
-#'   DAD array.
-#' @param times Numeric vector of retention times (rows of `data`). Inferred
-#'   from `rownames(data)` or row indices if omitted for a matrix.
-#' @param wavelengths Numeric vector of wavelengths in nm (columns of `data`).
-#'   Inferred from `colnames(data)` or column indices if omitted for a matrix.
-#' @param array_id Optional array ID when `data` is a `measure_acquisition`.
-#' @param time_axis Axis index (`1` or `2`) representing retention time in a
-#'   `measure_acquisition` array. Default is `1L`.
-#' @param time_range Optional length-2 numeric vector `c(min, max)` cropping
-#'   retention time.
-#' @param wavelength_range Optional length-2 numeric vector `c(min, max)`
-#'   cropping wavelength.
-#' @param blank Optional numeric blank matrix of identical dimensions to `data`
-#'   for explicit blank subtraction prior to cropping.
-#' @param baseline Per-wavelength baseline correction applied after cropping:
-#'   `"none"` (default), `"linear"`, `"arpls"`, or `"als"`.
-#' @param baseline_lambda Smoothness penalty for `"arpls"` or `"als"` baseline.
-#' @param noise_time_range Optional length-2 numeric vector defining a quiet
-#'   baseline stretch used to measure per-wavelength noise. When `NULL`, robust
-#'   first-difference MAD noise is estimated per wavelength.
-#' @param noise_multiplier Multiplier \eqn{z} applied to baseline noise when
-#'   computing the purity angle threshold (default `3.0`).
-#' @param angle_floor Minimum optical-drift floor in degrees added in
-#'   quadrature to the noise threshold (default `0.2`).
-#' @param min_signal_frac Fraction of peak maximum norm above which scans are
-#'   evaluated for the summary purity decision (default `0.1`).
-#' @param efa_window Integer window size (number of consecutive scans) for
-#'   Fixed-Size Moving Window EFA (default `5L`).
-#'
-#' @return An object of class `measure_dad_purity` containing:
-#' - `is_spectrally_homogeneous`: Logical (`TRUE` when `max_purity_ratio <= 1`
-#'   and `estimated_rank <= 1`). Never proves chemical purity on its own.
-#' - `purity_angle`: Maximum spectral angle (degrees) within the core peak
-#'   region (`norm >= min_signal_frac * max_norm`).
-#' - `purity_threshold`: Noise-calibrated threshold (degrees) at the scan with
-#'   the worst purity ratio.
-#' - `max_purity_ratio`: Maximum `spectral_angle / purity_threshold` within the
-#'   core peak region (`> 1` indicates detectable spectral heterogeneity).
-#' - `estimated_rank`: Estimated number of spectrally distinct components from
-#'   singular values exceeding the Marchenko-Pastur noise edge.
-#' - `singular_values`: Leading singular values of the peak matrix.
-#' - `variance_explained_1`: Fraction of variance explained by rank 1.
-#' - `reference_spectrum`: Unit-norm apex reference spectrum.
-#' - `profile`: Tibble per scan with `time`, `total_absorbance`,
-#'   `spectral_norm`, `spectral_angle`, `purity_threshold`, `purity_ratio`,
-#'   `in_core`, and `efa_sv1`, `efa_sv2`, `efa_sv3`.
-#' - `noise_sd`: Per-wavelength noise standard deviations.
-#' - `saturated_scans`: Integer count of scans with flagged saturation.
-#' - `caveat`: Explicit limitation statement (spectral homogeneity does not
-#'   establish chemical purity).
-#'
-#' @references
-#' Keller, H. R., & Massart, D. L. (1991). Peak purity control in liquid
-#' chromatography with photodiode-array detection by a fixed size moving window
-#' evolving factor analysis. *Analytica Chimica Acta*, 246(2), 379-390.
-#'
-#' Haas, C. P., et al. (2024). MOCCA2: automated chromatogram analysis with
-#' bi-exponentially modified Gaussian deconvolution. *Digital Discovery*, 3.
-#'
-#' @family dad-analysis
-#' @seealso [measure_dad_deconvolve()]
-#' @export
-measure_dad_purity <- function(
-  data,
-  times = NULL,
-  wavelengths = NULL,
-  array_id = NULL,
-  time_axis = 1L,
-  time_range = NULL,
-  wavelength_range = NULL,
-  blank = NULL,
-  baseline = c("none", "linear", "arpls", "als"),
-  baseline_lambda = 1e5,
-  noise_time_range = NULL,
-  noise_multiplier = 3.0,
-  angle_floor = 0.2,
-  min_signal_frac = 0.1,
-  efa_window = 5L
-) {
-  baseline <- rlang::arg_match(baseline)
-  ext <- .extract_dad_matrix(
-    data = data,
-    times = times,
-    wavelengths = wavelengths,
-    array_id = array_id,
-    time_axis = time_axis,
-    time_range = time_range,
-    wavelength_range = wavelength_range,
-    blank = blank,
-    baseline = baseline,
-    baseline_lambda = baseline_lambda
-  )
-
-  D <- ext$matrix
-  t_vec <- ext$times
-  w_vec <- ext$wavelengths
-  n_t <- nrow(D)
-  n_w <- ncol(D)
-
-  noise_sd <- if (!is.null(noise_time_range) && !is.null(time_range)) {
-    ext_noise <- .extract_dad_matrix(
-      data = data,
-      times = times,
-      wavelengths = wavelengths,
-      array_id = array_id,
-      time_axis = time_axis,
-      time_range = noise_time_range,
-      wavelength_range = wavelength_range,
-      blank = blank,
-      baseline = "none"
-    )
-    .dad_wavelength_noise(
-      ext_noise$matrix,
-      ext_noise$times,
-      noise_time_range = noise_time_range
-    )
-  } else {
-    .dad_wavelength_noise(
-      D,
-      t_vec,
-      noise_time_range = noise_time_range
-    )
-  }
-  noise_norm <- sqrt(sum(noise_sd^2))
-
-  row_norms <- sqrt(rowSums(D^2))
-  total_abs <- rowSums(pmax(D, 0))
-  max_norm <- max(row_norms)
-
-  # Apex reference spectrum: average of scans >= 90% of apex norm
-  apex_mask <- max_norm > 0 & row_norms >= 0.9 * max_norm & row_norms > 0
-  if (any(apex_mask)) {
-    ref_raw <- colMeans(D[apex_mask, , drop = FALSE])
-    ref_norm <- sqrt(sum(ref_raw^2))
-    ref_spec <- if (is.finite(ref_norm) && ref_norm > 0) {
-      ref_raw / ref_norm
-    } else {
-      rep(0, n_w)
-    }
-  } else {
-    ref_norm <- 0
-    ref_spec <- rep(0, n_w)
-  }
-
-  # Spectral angle (degrees) and noise-calibrated purity threshold per scan
-  cos_vals <- if (ref_norm > 0) {
-    as.numeric(D %*% ref_spec) / pmax(row_norms, 1e-300)
-  } else {
-    rep(NA_real_, n_t)
-  }
-  cos_vals <- pmin(pmax(cos_vals, -1), 1)
-  angles_deg <- ifelse(row_norms > 0, acos(cos_vals) * (180 / pi), NA_real_)
-
-  # Noise threshold in degrees: atan(z * ||sigma|| / ||d_i||) in quadrature with floor
-  noise_deg <- if (noise_norm > 0) {
-    atan((noise_multiplier * noise_norm) / pmax(row_norms, 1e-300)) *
-      (180 / pi) *
-      sqrt(1 + (row_norms / max(ref_norm, 1e-300))^2)
-  } else {
-    rep(0, n_t)
-  }
-  thresh_deg <- sqrt(noise_deg^2 + angle_floor^2)
-  purity_ratio <- angles_deg / thresh_deg
-
-  in_core <- row_norms >= min_signal_frac * max_norm & row_norms > 0
-
-  # SVD & noise-floor chemical rank estimation over core scans
-  D_core <- D[in_core, , drop = FALSE]
-  D_rank <- if (nrow(D_core) >= 2L && ncol(D_core) >= 2L) D_core else D
-  sv <- svd(D_rank, nu = 0L, nv = 0L)$d
-  var_exp_1 <- if (sum(sv^2) > 0) sv[1L]^2 / sum(sv^2) else NA_real_
-
-  # Noise-whitened Marchenko-Pastur rank estimation over core scans:
-  # Dividing each wavelength column by its baseline noise SD normalizes
-  # heteroscedastic channel noise to unit variance so noisy channels cannot
-  # inflate singular values and masquerade as extra chemical components.
-  m_rank <- nrow(D_rank)
-  pos_noise <- is.finite(noise_sd) & noise_sd > 0
-  if (any(pos_noise)) {
-    scale_floor <- max(
-      1e-12 * max(abs(D_rank), na.rm = TRUE),
-      .Machine$double.eps
-    )
-    w_sd <- ifelse(pos_noise, pmax(noise_sd, scale_floor), NA_real_)
-    if (!all(pos_noise)) {
-      w_sd[!pos_noise] <- max(stats::median(w_sd[pos_noise]), scale_floor)
-    }
-    D_white <- sweep(D_rank, 2L, w_sd, `/`)
-    sv_white <- svd(D_white, nu = 0L, nv = 0L)$d
-    mp_edge <- max(
-      noise_multiplier * (sqrt(m_rank) + sqrt(n_w)),
-      1e-3 * sv_white[1L]
-    )
-    est_rank <- max(1L, sum(sv_white > mp_edge))
-  } else {
-    est_rank <- max(1L, sum(sv > 1e-3 * sv[1L]))
-  }
-
-  # Fixed-Size Moving Window Evolving Factor Analysis (FSMW-EFA)
-  efa_win <- max(3L, min(as.integer(efa_window), n_t))
-  half_w <- floor(efa_win / 2L)
-  efa_sv <- matrix(NA_real_, nrow = n_t, ncol = 3L)
-  for (i in seq_len(n_t)) {
-    lo <- max(1L, i - half_w)
-    hi <- min(n_t, lo + efa_win - 1L)
-    lo <- max(1L, hi - efa_win + 1L)
-    sub_D <- D[lo:hi, , drop = FALSE]
-    d_sub <- svd(sub_D, nu = 0L, nv = 0L)$d
-    m_take <- min(3L, length(d_sub))
-    efa_sv[i, seq_len(m_take)] <- d_sub[seq_len(m_take)]
-  }
-
-  core_ratios <- purity_ratio[in_core]
-  if (length(core_ratios) > 0L && any(is.finite(core_ratios))) {
-    worst_core_idx <- which(in_core)[which.max(core_ratios)]
-    max_ratio <- purity_ratio[worst_core_idx]
-    max_angle <- max(angles_deg[in_core], na.rm = TRUE)
-    worst_thresh <- thresh_deg[worst_core_idx]
-  } else {
-    max_ratio <- NA_real_
-    max_angle <- NA_real_
-    worst_thresh <- NA_real_
-  }
-
-  is_homogeneous <- is.finite(max_ratio) && max_ratio <= 1.0 && est_rank <= 1L
-  sat_count <- if (!is.null(ext$saturated)) {
-    sum(rowSums(ext$saturated) > 0L)
-  } else {
-    0L
-  }
-
-  profile_tbl <- tibble::tibble(
-    time = t_vec,
-    total_absorbance = total_abs,
-    spectral_norm = row_norms,
-    spectral_angle = angles_deg,
-    purity_threshold = thresh_deg,
-    purity_ratio = purity_ratio,
-    in_core = in_core,
-    efa_sv1 = efa_sv[, 1L],
-    efa_sv2 = efa_sv[, 2L],
-    efa_sv3 = efa_sv[, 3L]
-  )
-
-  structure(
-    list(
-      is_spectrally_homogeneous = is_homogeneous,
-      purity_angle = max_angle,
-      purity_threshold = worst_thresh,
-      max_purity_ratio = max_ratio,
-      estimated_rank = est_rank,
-      singular_values = sv,
-      variance_explained_1 = var_exp_1,
-      reference_spectrum = stats::setNames(ref_spec, as.character(w_vec)),
-      wavelengths = w_vec,
-      profile = profile_tbl,
-      noise_sd = stats::setNames(noise_sd, as.character(w_vec)),
-      saturated_scans = sat_count,
-      blank_subtracted = ext$blank_subtracted,
-      baseline = ext$baseline,
-      units = ext$units,
-      caveat = paste(
-        "Spectral homogeneity does not prove chemical purity;",
-        "coeluting compounds with identical UV spectra or UV-transparent",
-        "interferents remain unidentifiable."
-      )
-    ),
-    class = "measure_dad_purity"
-  )
-}
-
-#' @export
-print.measure_dad_purity <- function(x, ...) {
-  cat("<measure_dad_purity>\n")
-  cat(
-    "  Status:              ",
-    if (isTRUE(x$is_spectrally_homogeneous)) {
-      "spectrally homogeneous (rank 1)"
-    } else {
-      paste0("spectrally heterogeneous (estimated rank ", x$estimated_rank, ")")
-    },
-    "\n",
-    sep = ""
-  )
-  cat(
-    "  Max purity angle:    ",
-    round(x$purity_angle, 3),
-    " deg (threshold: ",
-    round(x$purity_threshold, 3),
-    " deg, max ratio: ",
-    round(x$max_purity_ratio, 3),
-    ")\n",
-    sep = ""
-  )
-  cat(
-    "  Rank-1 variance:     ",
-    round(100 * x$variance_explained_1, 3),
-    "%\n",
-    sep = ""
-  )
-  if (x$saturated_scans > 0L) {
-    cat("  Saturated scans:     ", x$saturated_scans, "\n", sep = "")
-  }
-  invisible(x)
-}
-
-#' @export
-tidy.measure_dad_purity <- function(x, ...) {
-  x$profile
-}
-
-# ------------------------------------------------------------------------------
-# measure_dad_deconvolve()
-# ------------------------------------------------------------------------------
-
-#' 2D DAD/PDA Multi-Component Chromatographic Deconvolution
-#'
-#' Resolves overlapping peaks in a 2D time \eqn{\times} wavelength diode-array
-#' detector (DAD/PDA) window into pure component elution profiles and
-#' non-negative UV-Vis component spectra using either MOCCA2-style variable-
-#' projection parametric deconvolution or constrained MCR-ALS.
-#'
+#' @param data A result of [measure_dad_prepare()], a numeric matrix, or a
+#'   [measure_acquisition()].
 #' @inheritParams measure_dad_purity
-#' @param n_components Number of components to resolve: a positive integer or
-#'   `"auto"` (default) to select automatically up to `max_components` using
-#'   explained-variance, noise-floor, and spectral-identifiability criteria.
-#' @param max_components Maximum number of components tested when
-#'   `n_components = "auto"`. Default is `4L`.
-#' @param method Deconvolution algorithm: `"parametric"` (default, MOCCA2
-#'   variable projection with parametric elution profiles and Lawson-Hanson NNLS
-#'   component spectra) or `"mcr_als"` (SIMPLISMA-initialized Alternating Least
-#'   Squares with non-negativity and optional unimodality).
-#' @param shape Chromatographic peak shape model for `method = "parametric"`:
-#'   `"bemg"` (default, Bi-Exponentially Modified Gaussian), `"emg"`,
-#'   `"fraser_suzuki"`, `"bigaussian"`, or `"gaussian"`.
-#' @param unimodality Logical. Apply exact PAVA unimodality constraint to
-#'   elution profiles when `method = "mcr_als"`? Default is `TRUE`.
-#' @param r2_threshold Target explained variance (\eqn{R^2}) stopping threshold
-#'   for automatic component selection (default `0.995`).
-#' @param min_r2 Minimum \eqn{R^2} required to classify a fit as resolved
-#'   (default `0.90`).
-#' @param max_spectral_cosine Maximum pairwise cosine similarity between
-#'   resolved component UV spectra above which components are flagged as
-#'   `"unresolved_collinear"` (default `0.995`).
-#' @param max_iter Maximum optimizer / ALS iterations (default `300L`).
-#' @param tol Convergence tolerance (default `1e-6`).
+#' @param time_range,wavelength_range Optional increasing pairs that select the
+#'   peak. They apply after preparation, so a baseline sees the whole run.
+#' @param n_components A number of components, or `"auto"` to compare counts up to
+#'   `max_components`.
+#' @param max_components Largest count that `"auto"` tries.
+#' @param engine `"native"`, or `"mocca2"` for the optional Python backend. See
+#'   [measure_dad_engines()].
+#' @param method `"parametric"` fits a peak shape to every component. `"mcr_als"`
+#'   (native only) assumes no shape.
+#' @param shape Peak shape for `"parametric"`: `"bemg"`, `"emg"`,
+#'   `"fraser_suzuki"`, `"bigaussian"`, `"bigaussian_tailing"` or `"gaussian"`.
+#'   Not every engine has every shape.
+#' @param profile_refinement `"nonnegative"` drops the peak shape after the fit
+#'   and solves for non-negative profiles.
+#' @param unimodality For `"mcr_als"`, allow only one maximum per profile?
+#' @param response_wavelength Wavelength at which `height` and `area` are
+#'   reported. The nearest channel is used. The default is each component's own
+#'   maximum. Set it when you compare runs.
+#' @param min_snr,min_points Smallest signal-to-noise ratio, and fewest scans
+#'   above a tenth of the peak height, that support a decomposition.
+#' @param min_r2 Smallest explained variance of a usable fit.
+#' @param min_improvement,min_explained A further component must remove at least
+#'   this fraction of the residual, and at least this fraction of the signal
+#'   energy. The second limit is waived when the spectra alone call for it.
+#' @param max_spectral_cosine Two components with more similar spectra than this
+#'   cannot be told apart by their spectra.
+#' @param max_overlap Components with the same spectrum still count as separate
+#'   when less than this fraction of the smaller one lies under the other.
+#' @param max_noise_ratio A peak shape counts as evidence for the split only when
+#'   the residual is at most this many times the noise.
+#' @param max_area_shift Without that evidence, the largest fraction by which an
+#'   area may move inside `area_low` to `area_high` before the split is called
+#'   unidentifiable.
+#' @param r2_threshold Explained variance at which MOCCA2 would stop adding
+#'   components. It is reported as `meets_r2_threshold` and decides nothing.
+#' @param max_iter,tol Limits for the native engine. MOCCA2 sets its own.
+#' @param seed Seed for the random start of the MOCCA2 spectral clustering. R's
+#'   random numbers are not touched.
 #'
-#' @return An object of class `measure_dad_deconvolution` containing:
-#' - `status`: One of `"single_component"`, `"resolved"`,
-#'   `"unresolved_collinear"`, or `"failed"`.
-#' - `n_components`: Number of resolved components.
-#' - `method`, `shape`: Algorithm and profile model used.
-#' - `components`: Tibble with one row per component (`component_id`,
-#'   `apex_time`, `total_area`, `relative_area`, `fwhm`, `max_wavelength`,
-#'   `params`).
-#' - `profiles`: Numeric matrix (`time x component`) of non-negative elution
-#'   profiles scaled so `profiles %*% spectra` reconstructs the DAD matrix.
-#' - `spectra`: Numeric matrix (`component x wavelength`) of unit-L2-norm
-#'   non-negative pure component UV spectra.
-#' - `wavelength_areas`: Numeric matrix (`component x wavelength`) of
-#'   integrated component areas at each wavelength.
-#' - `times`, `wavelengths`: Axis vectors.
-#' - `reconstruction`, `residuals`: Reconstructed and residual DAD matrices.
-#' - `r_squared`, `rmse`: Overall 2D fit diagnostics.
-#' - `spectral_cosine`: Pairwise cosine similarity matrix of resolved spectra.
-#' - `purity`: Embedded [measure_dad_purity()] diagnostic summary.
-#' - `warnings`, `caveat`: Explicit warnings and chemical-identifiability caveat.
+#' @section Status:
+#' `status` is one of these. Only the first two are usable:
+#'
+#' * `"resolved"`: two or more components, and both the spectra and the fit
+#'   support that number.
+#' * `"single_component"`: one component explains the data. It says nothing about
+#'   a second compound with the same spectrum under the same peak.
+#' * `"ambiguous_count"`: more than one count is defensible. See `candidates`.
+#' * `"unidentifiable"`: the components have nearly the same spectrum and overlap,
+#'   or their areas can shift freely, so other splits fit as well.
+#' * `"not_converged"`: the optimizer stopped before it finished.
+#' * `"failed"`: the fit gave an error or explains too little.
+#' * `"saturation_limited"`: saturated readings are in the window.
+#' * `"insufficient_support"`: too few scans, too little signal, or a peak cut off
+#'   by the window.
+#'
+#' Several problems can occur together. `status` names the most serious one, and
+#' `conditions` lists them all. Rows with `blocks = FALSE` are notes that leave
+#' the result usable.
+#'
+#' @section How the count is judged:
+#' Two kinds of evidence must agree. The first is the number of spectrally
+#' distinct components, from singular values compared with the noise. It assumes
+#' no peak shape. The second is the smallest number of fitted components after
+#' which one more does not help. Two peaks with the same spectrum add to the
+#' second count and not the first, which makes the result ambiguous unless the
+#' peaks are separated in time.
+#'
+#' @section Area range:
+#' `area_low` and `area_high` show how far each area can move if you require only
+#' non-negative profiles and spectra, one pair of components at a time. A wide
+#' range means the split depends on the assumed peak shape. If that shape does
+#' not fit down to the noise, or no shape was assumed, an area that can move by
+#' more than `max_area_shift` makes the result `"unidentifiable"`. The range is
+#' not a confidence interval.
+#'
+#' @section Descriptors:
+#' `tidy(x, "descriptors")` gives the definition and unit of every column in
+#' `components`.
+#'
+#' @return A `measure_dad_deconvolution`, a list with
+#'
+#'   * `status`, `usable`, `conditions`: see *Status*.
+#'   * `n_components`, `supported_counts`: the count shown, and every count the
+#'     data support.
+#'   * `candidates`: one row per count tried, with the fit, convergence, largest
+#'     spectral cosine and whether the count is supported. `candidate_fits` holds
+#'     the profiles and spectra of each.
+#'   * `components`: one row per component.
+#'   * `profiles` (time by component), `spectra` (component by wavelength, each
+#'     with unit length), `wavelength_areas`, `reconstruction`, `residuals`.
+#'   * `r_squared`, `rmse`, `noise_ratio`: fit statistics. `noise_ratio` is the
+#'     residual relative to the noise and is near 1 for a complete fit. High
+#'     explained variance does not show that the split is right.
+#'   * `spectral_cosine`, `profile_overlap`, `purity`.
+#'   * `ms_evidence`: for an acquisition with MS scans, the scan nearest each
+#'     apex.
+#'   * `signal`: the prepared window, with the raw array and every operation.
+#'   * `engine`, `settings`: the engine, its version and every setting.
+#'   * `times`, `wavelengths`, `units`, `caveat`.
+#'
+#' A component is a mathematical term in a model. It is not an identified
+#' compound.
 #'
 #' @references
-#' Haas, C. P., et al. (2024). MOCCA2: automated chromatogram analysis with
-#' bi-exponentially modified Gaussian deconvolution. *Digital Discovery*, 3.
+#' Oboril, J., Haas, C. P., Lubbesmeyer, M., Nicholls, R., Gressling, T.,
+#' Jensen, K. F., Volpin, G., & Hillenbrand, J. (2024). Automated processing of
+#' chromatograms: a comprehensive python package with a GUI for intelligent peak
+#' identification and deconvolution in chemical reaction analysis. *Digital
+#' Discovery*, 3(10), 2041-2051. \doi{10.1039/D4DD00214H}
 #'
 #' Jaumot, J., de Juan, A., & Tauler, R. (2015). MCR-ALS GUI 2.0: New features
 #' and applications. *Chemometrics and Intelligent Laboratory Systems*, 140,
 #' 1-12.
 #'
 #' @family dad-analysis
-#' @seealso [measure_dad_purity()], [bemg_peak_model()]
+#' @examples
+#' times <- seq(0, 4, by = 0.02)
+#' wavelengths <- seq(220, 320, by = 4)
+#' set.seed(1)
+#' noise <- rnorm(length(times) * length(wavelengths), sd = 0.05)
+#' early <- 100 * exp(-0.5 * ((times - 1.9) / 0.1)^2)
+#' late <- 60 * exp(-0.5 * ((times - 2.15) / 0.1)^2)
+#' spectrum_a <- exp(-0.5 * ((wavelengths - 250) / 12)^2)
+#' spectrum_b <- exp(-0.5 * ((wavelengths - 280) / 12)^2)
+#'
+#' # Different spectra: the two peaks can be separated.
+#' different <- outer(early, spectrum_a) + outer(late, spectrum_b) + noise
+#' measure_dad_deconvolve(
+#'   different, times = times, wavelengths = wavelengths, shape = "gaussian"
+#' )
+#'
+#' # The same spectrum: the count is ambiguous, and the result says so.
+#' same <- outer(early + late, spectrum_a) + noise
+#' measure_dad_deconvolve(
+#'   same, times = times, wavelengths = wavelengths, shape = "gaussian"
+#' )
 #' @export
 measure_dad_deconvolve <- function(
   data,
-  times = NULL,
-  wavelengths = NULL,
-  array_id = NULL,
-  time_axis = 1L,
+  ...,
   time_range = NULL,
   wavelength_range = NULL,
-  blank = NULL,
-  baseline = c("none", "linear", "arpls", "als"),
-  baseline_lambda = 1e5,
+  noise_time_range = NULL,
   n_components = "auto",
   max_components = 4L,
+  engine = c("native", "mocca2"),
   method = c("parametric", "mcr_als"),
-  shape = c("bemg", "emg", "fraser_suzuki", "bigaussian", "gaussian"),
+  shape = c(
+    "bemg",
+    "emg",
+    "fraser_suzuki",
+    "bigaussian",
+    "bigaussian_tailing",
+    "gaussian"
+  ),
+  profile_refinement = c("none", "nonnegative"),
   unimodality = TRUE,
-  r2_threshold = 0.995,
-  min_r2 = 0.90,
+  response_wavelength = NULL,
+  min_snr = 10,
+  min_points = 5L,
+  min_r2 = 0.9,
+  min_improvement = 0.5,
+  min_explained = 1e-4,
   max_spectral_cosine = 0.995,
+  max_overlap = 0.05,
+  max_noise_ratio = 1.25,
+  max_area_shift = 0.1,
+  r2_threshold = 0.995,
   max_iter = 300L,
-  tol = 1e-6
+  tol = 1e-6,
+  seed = 1L
 ) {
-  baseline <- rlang::arg_match(baseline)
+  shape_given <- !missing(shape)
+  engine <- rlang::arg_match(engine)
   method <- rlang::arg_match(method)
   shape <- rlang::arg_match(shape)
-
-  auto_k <- identical(n_components, "auto")
-  if (!auto_k) {
-    if (
-      !is.numeric(n_components) ||
-        length(n_components) != 1L ||
-        !is.finite(n_components) ||
-        n_components < 1 ||
-        n_components != floor(n_components)
-    ) {
-      cli::cli_abort(
-        "{.arg n_components} must be a positive integer or {.val auto}."
-      )
-    }
+  profile_refinement <- rlang::arg_match(profile_refinement)
+  .dad_check_combination(
+    engine,
+    method,
+    if (method == "parametric" || shape_given) shape,
+    profile_refinement
+  )
+  if (!identical(n_components, "auto")) {
+    rlang::check_number_whole(n_components, min = 1)
     n_components <- as.integer(n_components)
   }
-  max_components <- as.integer(max_components)
-  if (max_components < 1L) {
-    cli::cli_abort("{.arg max_components} must be at least 1.")
+  rlang::check_number_whole(max_components, min = 1)
+  rlang::check_bool(unimodality)
+  rlang::check_number_decimal(
+    response_wavelength,
+    allow_null = TRUE,
+    allow_infinite = FALSE
+  )
+  rlang::check_number_decimal(min_snr, min = 0)
+  rlang::check_number_whole(min_points, min = 3)
+  for (limit in c(
+    "min_r2",
+    "min_improvement",
+    "min_explained",
+    "max_spectral_cosine",
+    "max_overlap",
+    "max_area_shift",
+    "r2_threshold"
+  )) {
+    rlang::check_number_decimal(get(limit), min = 0, max = 1, arg = limit)
   }
+  rlang::check_number_decimal(max_noise_ratio, min = 1)
+  rlang::check_number_whole(max_iter, min = 1)
+  rlang::check_number_decimal(tol, min = 0, allow_infinite = FALSE)
+  rlang::check_number_whole(seed, min = 0)
 
-  ext <- .extract_dad_matrix(
-    data = data,
-    times = times,
-    wavelengths = wavelengths,
-    array_id = array_id,
-    time_axis = time_axis,
+  signal <- .dad_as_signal(data, ...)
+  cut <- .dad_cut_window(signal, time_range, wavelength_range, noise_time_range)
+  parametric <- method == "parametric"
+  settings <- list(
     time_range = time_range,
     wavelength_range = wavelength_range,
-    blank = blank,
-    baseline = baseline,
-    baseline_lambda = baseline_lambda
+    noise_time_range = noise_time_range,
+    n_components = n_components,
+    max_components = as.integer(max_components),
+    engine = engine,
+    method = method,
+    shape = if (parametric) shape else NA_character_,
+    profile_refinement = profile_refinement,
+    unimodality = if (parametric) NA else unimodality,
+    response_wavelength = response_wavelength,
+    min_snr = min_snr,
+    min_points = as.integer(min_points),
+    min_r2 = min_r2,
+    min_improvement = min_improvement,
+    min_explained = min_explained,
+    max_spectral_cosine = max_spectral_cosine,
+    max_overlap = max_overlap,
+    max_noise_ratio = max_noise_ratio,
+    max_area_shift = max_area_shift,
+    r2_threshold = r2_threshold,
+    max_iter = if (engine == "native") as.integer(max_iter) else NA_integer_,
+    tol = if (engine == "native") tol else NA_real_,
+    seed = if (engine == "mocca2") as.integer(seed) else NA_integer_
   )
+  .dad_decompose(cut$signal, cut$noise_sd, settings)
+}
 
-  D <- ext$matrix
-  t_vec <- ext$times
-  w_vec <- ext$wavelengths
-  n_t <- nrow(D)
-  n_w <- ncol(D)
-  ss_tot <- sum((D - mean(D))^2)
-  sse_floor <- max(sum(D^2) * .Machine$double.eps, .Machine$double.xmin)
-  ss_energy <- sum(D^2)
-  if (!is.finite(ss_energy) || ss_energy <= 0) {
-    cli::cli_abort("DAD matrix contains no positive signal energy.")
+.dad_check_combination <- function(
+  engine,
+  method,
+  shape,
+  refinement,
+  call = rlang::caller_env()
+) {
+  table <- measure_dad_engines(check = FALSE)
+  table <- table[table$engine == engine, ]
+  if (!method %in% table$method) {
+    cli::cli_abort(
+      "Engine {.val {engine}} has no {.val {method}} method.",
+      call = call
+    )
   }
+  table <- table[table$method == method, ]
+  if (method == "mcr_als") {
+    if (!is.null(shape)) {
+      cli::cli_abort(
+        "{.arg shape} only applies to {.code method = \"parametric\"}.",
+        call = call
+      )
+    }
+  } else if (!shape %in% table$shape) {
+    cli::cli_abort(
+      c(
+        "Engine {.val {engine}} has no {.val {shape}} peak shape.",
+        i = "Choose one of {.val {table$shape}}."
+      ),
+      call = call
+    )
+  }
+  if (!refinement %in% table$profile_refinement[[1L]]) {
+    cli::cli_abort(
+      "{.code profile_refinement = \"{refinement}\"} does not apply to {.val {method}}, whose profiles have no peak shape.",
+      call = call
+    )
+  }
+}
 
-  purity <- measure_dad_purity(
-    data = D,
-    times = t_vec,
-    wavelengths = w_vec,
-    baseline = "none"
+.dad_statuses <- c(
+  resolved = "components separated, and the count is supported",
+  single_component = "one component explains the data",
+  ambiguous_count = "UNRESOLVED: the number of components is ambiguous",
+  unidentifiable = "UNRESOLVED: other splits would fit as well",
+  not_converged = "UNRESOLVED: the fit did not converge",
+  failed = "FAILED: no acceptable fit",
+  saturation_limited = "NOT USABLE: saturated readings in the window",
+  insufficient_support = "NOT USABLE: too little data to decompose"
+)
+
+.dad_usable_statuses <- c("resolved", "single_component")
+
+.dad_engine_info <- function(settings) {
+  versions <- c(measure = as.character(utils::packageVersion("measure")))
+  version <- versions[["measure"]]
+  if (settings$engine == "mocca2") {
+    found <- .mocca2()$versions
+    versions <- c(versions, found)
+    version <- found[["mocca2"]]
+  }
+  list(
+    name = settings$engine,
+    version = version,
+    method = settings$method,
+    shape = settings$shape,
+    profile_refinement = settings$profile_refinement,
+    versions = versions
   )
-  if (!is.null(ext$saturated)) {
-    purity$saturated_scans <- sum(rowSums(ext$saturated) > 0L)
-  }
-  purity$blank_subtracted <- ext$blank_subtracted
-  noise_floor <- sqrt(mean(purity$noise_sd^2))
+}
 
-  fit_for_k <- function(k) {
-    if (identical(method, "parametric")) {
+#' Run one engine for one count. An error becomes a failed candidate.
+#' @noRd
+.dad_fit_count <- function(signal, k, settings) {
+  D <- signal$matrix
+  refine <- settings$profile_refinement == "nonnegative"
+  fit <- tryCatch(
+    if (settings$engine == "mocca2") {
+      .mocca2_fit(D, k, settings$shape, refine, settings$seed)
+    } else if (settings$method == "parametric") {
       .dad_fit_parametric(
-        D = D,
-        times = t_vec,
-        k = k,
-        shape = shape,
-        max_iter = as.integer(max_iter),
-        tol = tol
+        D,
+        signal$times,
+        k,
+        settings$shape,
+        settings$max_iter,
+        settings$tol,
+        refine
       )
     } else {
       .dad_fit_mcr_als(
-        D = D,
-        times = t_vec,
-        k = k,
-        unimodality = isTRUE(unimodality),
-        max_iter = as.integer(max_iter),
-        tol = tol
+        D,
+        signal$times,
+        k,
+        settings$unimodality,
+        settings$max_iter,
+        settings$tol
       )
-    }
-  }
-
-  warnings_out <- character()
-  if (purity$saturated_scans > 0L) {
-    warnings_out <- c(
-      warnings_out,
-      paste0(
-        purity$saturated_scans,
-        " scan(s) are flagged as saturated; deconvolved areas may be underestimated."
-      )
-    )
-  }
-
-  if (!auto_k) {
-    best <- fit_for_k(n_components)
-  } else {
-    k_limit <- min(max_components, n_t - 1L, n_w)
-    best <- NULL
-    for (k in seq_len(k_limit)) {
-      cand <- fit_for_k(k)
-      if (is.null(cand)) {
-        break
-      }
-      if (is.null(best)) {
-        best <- cand
-      } else {
-        # Accept higher k only if it meaningfully reduces residual SSE and
-        # does not produce collinear / degenerate component spectra.
-        s_norms_c <- sqrt(rowSums(cand$S^2))
-        degenerate_c <- any(s_norms_c <= 1e-6 * max(s_norms_c, 1e-300))
-        cos_mat <- .spectral_cosine_matrix(cand$S)
-        off_diag <- if (k > 1L) cos_mat[upper.tri(cos_mat)] else 0
-        sse_gain <- (best$sse - cand$sse) / max(best$sse, 1e-300)
-        if (degenerate_c || max(off_diag) > max_spectral_cosine) {
-          warnings_out <- c(
-            warnings_out,
-            paste0(
-              "Stopped at k = ",
-              best$k,
-              " because k = ",
-              k,
-              " produced collinear or degenerate component spectra (max cosine = ",
-              round(max(off_diag), 4),
-              ")."
-            )
-          )
-          break
-        }
-        r2_gain <- if (is.finite(cand$r_squared) && is.finite(best$r_squared)) {
-          cand$r_squared - best$r_squared
-        } else {
-          0
-        }
-        if (sse_gain < 0.05 && r2_gain < 0.002) {
-          break
-        }
-        best <- cand
-      }
-
-      # Stop early if fit already meets threshold and noise floor
-      if (
-        (!is.finite(best$r_squared) || best$r_squared >= r2_threshold) &&
-          (best$k >= purity$estimated_rank || best$rmse <= 1.5 * noise_floor)
-      ) {
-        break
-      }
-    }
-  }
-
-  if (is.null(best)) {
-    cli::cli_abort("DAD deconvolution failed to produce a valid solution.")
-  }
-
-  # Order components by apex retention time
-  C_mat <- best$C
-  S_mat <- best$S
-  k_final <- ncol(C_mat)
-  apex_times <- vapply(
-    seq_len(k_final),
-    function(j) t_vec[which.max(C_mat[, j])],
-    numeric(1)
-  )
-  comp_ord <- order(apex_times)
-  C_mat <- C_mat[, comp_ord, drop = FALSE]
-  S_mat <- S_mat[comp_ord, , drop = FALSE]
-  params_list <- if (!is.null(best$params)) {
-    best$params[comp_ord]
-  } else {
-    rep(list(NULL), k_final)
-  }
-
-  # Normalize each spectrum row to unit L2 norm; absorb scale into C_mat
-  raw_spec_norms <- sqrt(rowSums(S_mat^2))
-  for (j in seq_len(k_final)) {
-    s_norm <- raw_spec_norms[j]
-    if (s_norm > 0) {
-      S_mat[j, ] <- S_mat[j, ] / s_norm
-      C_mat[, j] <- C_mat[, j] * s_norm
-    }
-  }
-
-  recon <- C_mat %*% S_mat
-  res_mat <- D - recon
-  sse <- sum(res_mat^2)
-  r2 <- if (ss_tot > 0) 1 - sse / ss_tot else NA_real_
-  rmse <- sqrt(sse / length(D))
-
-  # Compute trapezoidal areas per component (total absorbance & per-wavelength)
-  dt <- diff(t_vec)
-  trapz_col <- function(v) sum(dt * (v[-1L] + v[-length(v)]) / 2)
-  profile_areas <- vapply(
-    seq_len(k_final),
-    function(j) trapz_col(C_mat[, j]),
-    numeric(1)
-  )
-  # Per-wavelength area = profile_area_j * S_mat[j, w]
-  wl_areas <- outer(profile_areas, rep(1, n_w)) * S_mat
-  colnames(wl_areas) <- as.character(w_vec)
-  rownames(wl_areas) <- paste0("C", seq_len(k_final))
-
-  # Total absorbance area (sum across wavelengths, or L1 spectral integral)
-  total_areas <- unname(rowSums(wl_areas))
-  rel_areas <- if (sum(total_areas) > 0) {
-    unname(total_areas / sum(total_areas))
-  } else {
-    rep(NA_real_, k_final)
-  }
-
-  # Component FWHM and lambda_max
-  comp_apex <- vapply(
-    seq_len(k_final),
-    function(j) t_vec[which.max(C_mat[, j])],
-    numeric(1)
-  )
-  comp_lmax <- vapply(
-    seq_len(k_final),
-    function(j) w_vec[which.max(S_mat[j, ])],
-    numeric(1)
-  )
-  comp_fwhm <- vapply(
-    seq_len(k_final),
-    function(j) {
-      yj <- C_mat[, j]
-      idx_max <- which.max(yj)
-      hm <- 0.5 * yj[idx_max]
-      if (!is.finite(hm) || hm <= 0) {
-        return(NA_real_)
-      }
-      lc <- .find_crossing(
-        t_vec[seq_len(idx_max)],
-        yj[seq_len(idx_max)],
-        hm,
-        side = "left"
-      )
-      rc <- .find_crossing(
-        t_vec[idx_max:n_t],
-        yj[idx_max:n_t],
-        hm,
-        side = "right"
-      )
-      if (all(is.finite(c(lc, rc))) && rc >= lc) rc - lc else NA_real_
     },
-    numeric(1)
+    error = function(e) .dad_candidate(k, error = conditionMessage(e))
   )
-
-  cos_mat <- .spectral_cosine_matrix(S_mat)
-  rownames(cos_mat) <- colnames(cos_mat) <- paste0("C", seq_len(k_final))
-  max_off_cos <- if (k_final > 1L) max(cos_mat[upper.tri(cos_mat)]) else 0
-  has_degenerate <- k_final > 1L &&
-    (any(raw_spec_norms <= 1e-6 * max(raw_spec_norms, 1e-300)) ||
-      !all(is.finite(rel_areas)) ||
-      any(rel_areas < 1e-4))
-
-  status <- if (!is.finite(r2) || r2 < min_r2) {
-    "failed"
-  } else if (
-    k_final > 1L && (max_off_cos > max_spectral_cosine || has_degenerate)
-  ) {
-    warnings_out <- c(
-      warnings_out,
-      paste0(
-        "Resolved component spectra are collinear or degenerate (max cosine = ",
-        round(max_off_cos, 4),
-        "); 2D spectral decomposition is not uniquely identifiable."
-      )
+  if (is.null(fit$error) && !all(is.finite(fit$C), is.finite(fit$S))) {
+    fit <- .dad_candidate(
+      k,
+      error = "The fit returned values that are not finite."
     )
-    "unresolved_collinear"
-  } else if (k_final == 1L) {
-    "single_component"
-  } else {
-    "resolved"
+  }
+  .dad_standardize(fit, signal$times)
+}
+
+#' Order components by time and give every spectrum unit length
+#' @noRd
+.dad_standardize <- function(fit, times) {
+  if (!is.null(fit$error)) {
+    return(fit)
+  }
+  norms <- sqrt(rowSums(fit$S^2))
+  live <- norms > 0
+  fit$S[live, ] <- fit$S[live, , drop = FALSE] / norms[live]
+  fit$C <- sweep(fit$C, 2L, norms, `*`)
+  first <- order(times[apply(fit$C, 2L, which.max)])
+  fit$C <- fit$C[, first, drop = FALSE]
+  fit$S <- fit$S[first, , drop = FALSE]
+  fit$params <- fit$params[first]
+  fit$sse <- NULL
+  fit
+}
+
+.dad_candidate_row <- function(fit, signal, noise_sd, settings) {
+  D <- signal$matrix
+  row <- list(
+    n_components = fit$k,
+    fitted = is.null(fit$error),
+    converged = fit$converged,
+    iterations = fit$iterations,
+    sse = NA_real_,
+    r_squared = NA_real_,
+    rmse = NA_real_,
+    noise_ratio = NA_real_,
+    max_spectral_cosine = NA_real_,
+    distinct_spectra = NA_integer_,
+    min_relative_area = NA_real_,
+    meets_r2_threshold = NA,
+    message = paste(c(fit$error, fit$message), collapse = "; ")
+  )
+  if (row$fitted) {
+    R <- D - fit$C %*% fit$S
+    total <- sum((D - mean(D))^2)
+    row$sse <- sum(R^2)
+    row$r_squared <- if (total > 0) 1 - row$sse / total else NA_real_
+    row$rmse <- sqrt(mean(R^2))
+    scaled <- sweep(R, 2L, .dad_noise_floor(noise_sd, D), `/`)
+    row$noise_ratio <- sqrt(mean(scaled^2))
+    cosine <- .spectral_cosine_matrix(fit$S)
+    if (fit$k > 1L) {
+      row$max_spectral_cosine <- max(cosine[upper.tri(cosine)])
+    }
+    row$distinct_spectra <- .dad_count_groups(
+      cosine > settings$max_spectral_cosine
+    )
+    areas <- colSums(fit$C) * rowSums(fit$S)
+    row$min_relative_area <- if (sum(areas) > 0) {
+      min(areas) / sum(areas)
+    } else {
+      0
+    }
+    row$meets_r2_threshold <- row$sse < (1 - settings$r2_threshold) * sum(D^2)
+  }
+  tibble::as_tibble(row)
+}
+
+.dad_count_groups <- function(linked) {
+  left <- seq_len(nrow(linked))
+  groups <- 0L
+  while (length(left) > 0L) {
+    group <- left[1L]
+    repeat {
+      grown <- left[colSums(linked[group, left, drop = FALSE]) > 0L]
+      if (length(grown) <= length(group)) {
+        break
+      }
+      group <- grown
+    }
+    left <- setdiff(left, group)
+    groups <- groups + 1L
+  }
+  groups
+}
+
+#' Pairs with the same spectrum that also overlap in time
+#' @noRd
+.dad_inseparable <- function(fit, settings) {
+  if (fit$k < 2L) {
+    return(FALSE)
+  }
+  same <- .spectral_cosine_matrix(fit$S) > settings$max_spectral_cosine
+  over <- .dad_profile_overlap(fit$C) > settings$max_overlap
+  any((same & over)[upper.tri(same)])
+}
+
+#' Flat tops with no saturation mask: one reading repeated at the maximum
+#' @noRd
+.dad_looks_clipped <- function(signal) {
+  D <- signal$raw$matrix
+  unknown <- is.na(signal$saturated)
+  if (!any(unknown) || is.null(D)) {
+    return(FALSE)
+  }
+  rows <- signal$time_index
+  cols <- unique(unlist(signal$wavelength_index))
+  D <- D[rows, cols, drop = FALSE]
+  tops <- apply(D, 2L, max)
+  tall <- which(is.finite(tops) & tops >= 0.5 * max(tops) & tops > 0)
+  any(vapply(
+    tall,
+    function(j) {
+      runs <- rle(D[, j] == tops[j])
+      any(runs$lengths[runs$values] >= 3L)
+    },
+    logical(1)
+  ))
+}
+
+.dad_support <- function(D, noise_sd) {
+  s <- svd(D, nu = 1L, nv = 1L)
+  score <- abs(s$u[, 1L] * s$d[1L])
+  noise <- sqrt(sum(s$v[, 1L]^2 * .dad_noise_floor(noise_sd, D)^2))
+  list(
+    snr = max(score) / noise,
+    points = sum(score >= 0.1 * max(score) & max(score) > 0)
+  )
+}
+
+.dad_decompose <- function(
+  signal,
+  noise_sd,
+  settings,
+  call = rlang::caller_env()
+) {
+  info <- .dad_engine_info_or_abort(settings, call)
+  D <- signal$matrix
+  conditions <- list()
+  note <- function(condition, detail, blocks = TRUE) {
+    conditions[[length(conditions) + 1L]] <<- tibble::tibble(
+      condition = condition,
+      blocks = blocks,
+      detail = detail
+    )
   }
 
-  colnames(C_mat) <- paste0("C", seq_len(k_final))
-  rownames(S_mat) <- paste0("C", seq_len(k_final))
-  colnames(S_mat) <- as.character(w_vec)
+  if (settings$engine == "mocca2") {
+    if (!.dad_even_grid(signal$times)) {
+      cli::cli_abort(
+        c(
+          "MOCCA2 needs evenly spaced scans.",
+          i = "Use {.arg time_grid} in {.fn measure_dad_prepare}, or the native engine."
+        ),
+        call = call
+      )
+    }
+    if (info$version != .mocca2_qualified) {
+      note(
+        "engine_version_not_checked",
+        paste0(
+          "MOCCA2 ",
+          info$version,
+          " was used; ",
+          .mocca2_qualified,
+          " is the version that was checked."
+        ),
+        blocks = FALSE
+      )
+    }
+  }
 
-  comp_tbl <- tibble::tibble(
-    component_id = paste0("C", seq_len(k_final)),
-    apex_time = comp_apex,
-    total_area = total_areas,
-    relative_area = rel_areas,
-    fwhm = comp_fwhm,
-    max_wavelength = comp_lmax,
-    model_shape = rep(
-      if (identical(method, "parametric")) shape else "mcr_als",
-      k_final
-    ),
-    params = params_list
+  # --- What the data can support, before any fit -----------------------------
+  support <- .dad_support(D, noise_sd)
+  if (support$snr < settings$min_snr) {
+    note(
+      "low_signal",
+      paste0(
+        "Signal-to-noise is ",
+        signif(support$snr, 3),
+        "; at least ",
+        settings$min_snr,
+        " is needed."
+      )
+    )
+  }
+  if (support$points < settings$min_points) {
+    note(
+      "too_few_points",
+      paste0(
+        support$points,
+        " scans rise above a tenth of the peak; at least ",
+        settings$min_points,
+        " are needed."
+      )
+    )
+  }
+  saturated <- sum(signal$saturated, na.rm = TRUE)
+  if (saturated > 0L) {
+    note(
+      "saturated",
+      paste(
+        saturated,
+        "saturated readings at",
+        sum(colSums(signal$saturated, na.rm = TRUE) > 0L),
+        "of",
+        ncol(D),
+        "wavelengths."
+      )
+    )
+  } else if (.dad_looks_clipped(signal)) {
+    note(
+      "possible_saturation",
+      paste(
+        "The same maximum repeats in neighboring scans and nobody declared",
+        "saturation. If the detector did not saturate, prepare the run with",
+        "`saturation_limit = Inf`."
+      )
+    )
+  }
+  if (anyNA(signal$saturated)) {
+    note(
+      "saturation_not_assessed",
+      paste("Saturation is", .dad_saturation_text(signal$saturated)),
+      blocks = FALSE
+    )
+  }
+
+  purity <- .dad_purity(signal, noise_sd)
+  rank <- .dad_rank(D, noise_sd)
+
+  # --- Fit one count after another --------------------------------------------
+  limit <- min(nrow(D) - 1L, ncol(D))
+  automatic <- identical(settings$n_components, "auto")
+  first <- if (automatic) 1L else settings$n_components
+  last <- if (automatic) min(settings$max_components, limit) else first + 1L
+  last <- min(last, limit)
+  fits <- list()
+  rows <- list()
+  chosen <- first
+  energy <- sum(D^2)
+  if (first > limit) {
+    note(
+      "too_many_components",
+      paste0("At most ", limit, " components fit in this window.")
+    )
+  } else if (energy > 0) {
+    for (k in seq.int(first, last)) {
+      fits[[length(fits) + 1L]] <- fit <- .dad_fit_count(signal, k, settings)
+      rows[[length(rows) + 1L]] <- row <- .dad_candidate_row(
+        fit,
+        signal,
+        noise_sd,
+        settings
+      )
+      if (k == first) {
+        best <- row
+        next
+      }
+      if (!row$fitted || !best$fitted) {
+        break
+      }
+      drop <- best$sse - row$sse
+      helps <- drop >= settings$min_improvement * best$sse &&
+        drop > 0 &&
+        row$min_relative_area > 1e-4 &&
+        (drop >= settings$min_explained * energy || k <= rank$low)
+      if (!helps) {
+        break
+      }
+      best <- row
+      chosen <- k
+    }
+  }
+  candidates <- dplyr::bind_rows(rows)
+  counts <- vapply(fits, `[[`, integer(1), "k")
+  fit <- if (length(fits) > 0L) fits[[match(chosen, counts)]]
+
+  # --- Does the evidence agree on one count? ----------------------------------
+  supported <- if (!is.null(fit) && is.null(fit$error)) chosen else integer()
+  if (length(supported) > 0L) {
+    row <- candidates[match(chosen, counts), ]
+    inseparable <- .dad_inseparable(fit, settings)
+    distinct <- row$distinct_spectra
+    if (distinct < rank$low) {
+      supported <- seq.int(chosen, max(chosen, min(rank$low, limit)))
+      note(
+        "more_spectra_than_components",
+        paste0(
+          "The spectra call for ",
+          rank$low,
+          " distinct components, but the fit has ",
+          distinct,
+          "."
+        )
+      )
+    } else if (!automatic && inseparable) {
+      note(
+        "collinear_spectra",
+        paste0(
+          "Overlapping components have nearly the same spectrum (cosine ",
+          signif(row$max_spectral_cosine, 5),
+          "), so the split rests on the peak shape alone."
+        )
+      )
+    } else if (rank$low >= chosen && inseparable) {
+      note(
+        "collinear_spectra",
+        paste0(
+          "The data support ",
+          chosen,
+          " components, but overlapping ones have nearly the same spectrum",
+          " (cosine ",
+          signif(row$max_spectral_cosine, 5),
+          ")."
+        )
+      )
+    } else if (inseparable || distinct > rank$high) {
+      supported <- seq.int(min(rank$low, chosen), chosen)
+      note(
+        "count_not_settled",
+        paste0(
+          "The peak shape calls for ",
+          chosen,
+          " components, but the spectra show only ",
+          rank$low,
+          ". Extra components could share a spectrum, or one peak could have",
+          " another shape."
+        )
+      )
+    }
+    if (!automatic && length(counts) > 1L && chosen > first) {
+      supported <- sort(unique(c(first, supported)))
+      note(
+        "more_components_fit_better",
+        paste(
+          "One more component than requested removes most of the residual."
+        )
+      )
+    }
+    if (rank$high > max(distinct, rank$low)) {
+      note(
+        "possible_minor_component",
+        paste0(
+          "Up to ",
+          rank$high,
+          " spectrally distinct components are possible at this noise level."
+        ),
+        blocks = FALSE
+      )
+    }
+    if (automatic && chosen == last && last < limit && row$noise_ratio > 1.5) {
+      supported <- sort(unique(c(supported, chosen + 1L)))
+      note(
+        "component_limit_reached",
+        paste0(
+          "The fit still improved at ",
+          chosen,
+          " components, the most allowed by `max_components`."
+        )
+      )
+    }
+  }
+  shown <- if (length(supported) > 1L) min(supported) else chosen
+  # When only larger counts were fitted, show the smallest of those.
+  if (length(counts) > 0L && !shown %in% counts) {
+    shown <- min(counts)
+  }
+  fit <- if (length(fits) > 0L) fits[[match(shown, counts)]]
+  if (nrow(candidates) > 0L) {
+    candidates$supported <- candidates$n_components %in% supported
+    candidates$shown <- candidates$n_components == shown
+  }
+
+  .dad_build_result(
+    signal = signal,
+    noise_sd = noise_sd,
+    fit = fit,
+    fits = fits,
+    candidates = candidates,
+    supported = as.integer(supported),
+    conditions = conditions,
+    purity = purity,
+    engine = info,
+    settings = settings
+  )
+}
+
+.dad_engine_info_or_abort <- function(settings, call) {
+  if (settings$engine == "mocca2") {
+    .mocca2(call)
+  }
+  .dad_engine_info(settings)
+}
+
+.dad_build_result <- function(
+  signal,
+  noise_sd,
+  fit,
+  fits,
+  candidates,
+  supported,
+  conditions,
+  purity,
+  engine,
+  settings
+) {
+  D <- signal$matrix
+  note <- function(condition, detail, blocks = TRUE) {
+    conditions[[length(conditions) + 1L]] <<- tibble::tibble(
+      condition = condition,
+      blocks = blocks,
+      detail = detail
+    )
+  }
+  has_fit <- !is.null(fit) && is.null(fit$error)
+  k <- if (has_fit) fit$k else 0L
+  labels <- sprintf("C%d", seq_len(k))
+  C <- if (has_fit) fit$C else matrix(0, nrow(D), 0L)
+  S <- if (has_fit) fit$S else matrix(0, 0L, ncol(D))
+  dimnames(C) <- list(NULL, if (k > 0L) labels)
+  dimnames(S) <- list(
+    if (k > 0L) labels,
+    as.character(signal$wavelengths)
+  )
+  reconstruction <- unname(C %*% S)
+  residuals <- D - reconstruction
+  total <- sum((D - mean(D))^2)
+  r_squared <- if (has_fit && total > 0) {
+    1 - sum(residuals^2) / total
+  } else {
+    NA_real_
+  }
+  noise_ratio <- if (has_fit) {
+    sqrt(mean(sweep(residuals, 2L, .dad_noise_floor(noise_sd, D), `/`)^2))
+  } else {
+    NA_real_
+  }
+  components <- .dad_components(C, S, signal, noise_sd, fit, settings)
+
+  if (!has_fit) {
+    note(
+      "fit_failed",
+      paste0(
+        "No fit was returned. ",
+        fit$error %||% "The window has no signal."
+      )
+    )
+  } else {
+    if (!isTRUE(fit$converged)) {
+      note("not_converged", paste0("Optimizer: ", toString(fit$message), "."))
+    }
+    if (!is.finite(r_squared) || r_squared < settings$min_r2) {
+      note(
+        "poor_fit",
+        paste0(
+          "The fit explains ",
+          signif(100 * r_squared, 3),
+          "% of the variance; at least ",
+          100 * settings$min_r2,
+          "% is needed."
+        )
+      )
+    }
+    if (any(components$relative_area < 1e-4) || any(components$snr < 3)) {
+      note(
+        "component_below_noise",
+        "At least one component is no larger than the noise."
+      )
+    }
+    thin <- components$n_points < settings$min_points
+    if (any(thin)) {
+      note(
+        "component_too_few_points",
+        paste0(
+          "Too few scans rise above a tenth of ",
+          toString(labels[thin]),
+          "."
+        )
+      )
+    }
+    edge <- pmax(C[1L, ], C[nrow(C), ]) / pmax(apply(C, 2L, max), 1e-300)
+    if (any(edge > 0.05)) {
+      note(
+        "peak_cut_off",
+        paste0(
+          toString(labels[edge > 0.05]),
+          " is still at ",
+          signif(100 * max(edge), 2),
+          "% of its height at the edge of the window, so its area is",
+          " incomplete."
+        ),
+        blocks = any(edge > 0.2)
+      )
+    }
+    shift <- pmax(
+      components$area_high - components$area,
+      components$area - components$area_low
+    ) /
+      pmax(components$area, 1e-300)
+    loose <- shift > settings$max_area_shift
+    if (any(loose)) {
+      shape_free <- settings$method == "mcr_als" ||
+        settings$profile_refinement == "nonnegative"
+      misfit <- noise_ratio > settings$max_noise_ratio
+      note(
+        "area_depends_on_shape",
+        paste0(
+          "Without a peak shape, the area of ",
+          toString(labels[loose]),
+          " could move by up to ",
+          signif(100 * max(shift), 2),
+          "%. ",
+          if (shape_free) {
+            "This method assumes no shape."
+          } else if (misfit) {
+            paste0(
+              "The fitted shape misses the data by ",
+              signif(noise_ratio, 3),
+              " times the noise, so it does not settle the split."
+            )
+          } else {
+            "The split relies on the fitted shape, which matches the data."
+          }
+        ),
+        blocks = shape_free || misfit
+      )
+    }
+  }
+
+  conditions <- if (length(conditions) > 0L) {
+    dplyr::distinct(dplyr::bind_rows(conditions))
+  } else {
+    tibble::tibble(
+      condition = character(),
+      blocks = logical(),
+      detail = character()
+    )
+  }
+  status <- .dad_status(conditions, k)
+  usable <- status %in% .dad_usable_statuses
+  components <- tibble::add_column(
+    components,
+    usable = rep(usable, k),
+    .after = "component_id"
+  )
+  whole <- rowSums(S)
+  areas <- vapply(
+    seq_len(k),
+    function(j) .trapezoid(signal$times, C[, j]),
+    numeric(1)
   )
 
   structure(
     list(
       status = status,
-      n_components = k_final,
-      method = method,
-      shape = if (identical(method, "parametric")) shape else NA_character_,
-      components = comp_tbl,
-      profiles = C_mat,
-      spectra = S_mat,
-      wavelength_areas = wl_areas,
-      times = t_vec,
-      wavelengths = w_vec,
-      reconstruction = recon,
-      residuals = res_mat,
-      r_squared = r2,
-      rmse = rmse,
-      spectral_cosine = cos_mat,
+      usable = usable,
+      conditions = conditions,
+      n_components = k,
+      supported_counts = supported,
+      candidates = candidates,
+      components = components,
+      profiles = C,
+      spectra = S,
+      wavelength_areas = areas * S,
+      reconstruction = reconstruction,
+      residuals = residuals,
+      r_squared = r_squared,
+      rmse = if (has_fit) sqrt(mean(residuals^2)) else NA_real_,
+      noise_ratio = noise_ratio,
+      spectral_cosine = .dad_name_square(.spectral_cosine_matrix(S), labels),
+      profile_overlap = .dad_name_square(.dad_profile_overlap(C), labels),
       purity = purity,
-      warnings = unique(warnings_out),
-      blank_subtracted = ext$blank_subtracted,
-      baseline = ext$baseline,
-      units = ext$units,
+      ms_evidence = .dad_ms_evidence(components, signal),
+      times = signal$times,
+      wavelengths = signal$wavelengths,
+      units = signal$units,
+      signal = signal,
+      candidate_fits = fits,
+      engine = engine,
+      settings = settings,
       caveat = paste(
-        "High explained variance does not prove chemical purity or a uniquely",
-        "identifiable decomposition; coeluting species with identical spectra",
-        "or UV-transparent interferents cannot be separated by DAD alone."
+        "Components are terms in a model, not identified compounds. High",
+        "explained variance and spectral homogeneity do not prove chemical",
+        "purity or a unique split."
       )
     ),
     class = "measure_dad_deconvolution"
   )
 }
 
-#' Pairwise cosine similarity matrix between row-vectors of S
-#' @noRd
-.spectral_cosine_matrix <- function(S) {
-  k <- nrow(S)
-  norms <- sqrt(rowSums(S^2))
-  S_unit <- S / pmax(norms, 1e-300)
-  M <- S_unit %*% t(S_unit)
-  M <- pmin(pmax(M, -1), 1)
-  diag(M) <- 1
-  M
+.dad_name_square <- function(m, labels) {
+  if (length(labels) == 0L) {
+    return(matrix(0, 0L, 0L))
+  }
+  dimnames(m) <- list(labels, labels)
+  m
 }
 
-#' Variable-projection parametric 2D DAD deconvolution (MOCCA2 architecture)
+#' The most serious blocking condition decides the status
 #' @noRd
-.dad_fit_parametric <- function(D, times, k, shape, max_iter, tol) {
-  n_t <- nrow(D)
-  t_range <- range(times)
-  t_span <- diff(t_range)
-  ss_tot <- sum((D - mean(D))^2)
-
-  # Stage 1: Dual-SIMPLISMA MCR-ALS separates the 2D DAD matrix into k unmixed
-  # 1D elution profiles (discovering hidden shoulders via spectral contrast).
-  mcr_warm <- .dad_fit_mcr_als(
-    D = D,
-    times = times,
-    k = k,
-    unimodality = TRUE,
-    max_iter = 60L,
-    tol = 1e-5
+.dad_status <- function(conditions, k) {
+  blocking <- conditions$condition[conditions$blocks]
+  levels <- list(
+    failed = c("fit_failed", "too_many_components"),
+    insufficient_support = c(
+      "low_signal",
+      "too_few_points",
+      "component_too_few_points",
+      "peak_cut_off"
+    ),
+    saturation_limited = c("saturated", "possible_saturation"),
+    failed = "poor_fit",
+    not_converged = "not_converged",
+    unidentifiable = c("collinear_spectra", "area_depends_on_shape"),
+    ambiguous_count = c(
+      "more_spectra_than_components",
+      "count_not_settled",
+      "more_components_fit_better",
+      "component_limit_reached",
+      "component_below_noise",
+      "not_the_supported_count"
+    )
   )
-  apex_warm <- vapply(
+  hit <- vapply(levels, function(set) any(blocking %in% set), logical(1))
+  if (any(hit)) {
+    names(levels)[which(hit)[1L]]
+  } else if (k == 1L) {
+    "single_component"
+  } else {
+    "resolved"
+  }
+}
+
+.dad_components <- function(C, S, signal, noise_sd, fit, settings) {
+  k <- ncol(C)
+  times <- signal$times
+  waves <- signal$wavelengths
+  n_t <- length(times)
+  noise <- .dad_noise_floor(noise_sd, signal$matrix)
+  if (k == 0L) {
+    empty <- double()
+    return(tibble::tibble(
+      component_id = character(),
+      apex_time = empty,
+      response_wavelength = empty,
+      height = empty,
+      area = empty,
+      total_area = empty,
+      relative_area = empty,
+      area_low = empty,
+      area_high = empty,
+      fwhm = empty,
+      asymmetry = empty,
+      max_wavelength = empty,
+      apex_share = empty,
+      snr = empty,
+      n_points = integer(),
+      raw_apex_row = integer(),
+      raw_first_row = integer(),
+      raw_last_row = integer(),
+      model_shape = character(),
+      params = list()
+    ))
+  }
+  profile_area <- vapply(
     seq_len(k),
-    function(j) times[which.max(mcr_warm$C[, j])],
+    function(j) .trapezoid(times, C[, j]),
     numeric(1)
   )
-  w_ord <- order(apex_warm)
-  C_warm <- mcr_warm$C[, w_ord, drop = FALSE]
-
-  model_obj <- create_peak_model(shape)
-
-  # Build parameter packing (height fixed to 1 because S carries the scale!)
-  free_names <- setdiff(model_obj$param_names, "height")
-  n_free <- length(free_names)
-  min_w <- max(t_span / 200, 1e-4)
-
-  lower_one <- numeric(n_free)
-  upper_one <- numeric(n_free)
-  names(lower_one) <- names(upper_one) <- free_names
-
-  for (nm in free_names) {
-    if (nm == "center") {
-      lower_one[nm] <- t_range[1]
-      upper_one[nm] <- t_range[2]
-    } else if (nm %in% c("width", "width_left", "width_right")) {
-      lower_one[nm] <- min_w
-      upper_one[nm] <- t_span * 0.5
-    } else if (nm %in% c("tau", "tau_left", "tau_right")) {
-      lower_one[nm] <- 0
-      upper_one[nm] <- t_span * 0.6
-    } else if (nm == "asymmetry") {
-      lower_one[nm] <- -1.2
-      upper_one[nm] <- 1.2
+  top <- apply(C, 2L, which.max)
+  largest <- apply(S, 1L, which.max)
+  at <- if (is.null(settings$response_wavelength)) {
+    largest
+  } else {
+    wanted <- settings$response_wavelength
+    near <- which.min(abs(waves - wanted))
+    step <- if (length(waves) > 1L) max(diff(waves)) else 0
+    if (abs(waves[near] - wanted) > max(step, 1e-9)) {
+      cli::cli_abort(
+        "{.arg response_wavelength} ({wanted}) is outside the analyzed wavelengths.",
+        call = rlang::caller_env(3)
+      )
     }
+    rep(near, k)
   }
-
-  theta0 <- numeric(k * n_free)
-  lower <- rep(lower_one, k)
-  upper <- rep(upper_one, k)
-
-  # Stage 2: Fit each unmixed 1D elution profile with the parametric model so
-  # joint 2D variable-projection starts right on top of the true shape & center.
-  for (j in seq_len(k)) {
-    off <- (j - 1L) * n_free
-    cj <- C_warm[, j]
-    cnorm <- sqrt(sum(cj^2))
-    cj_unit <- if (cnorm > 0) cj / cnorm else cj
-    idx_m <- which.max(cj_unit)
-    guess <- peak_model_initial_guess(model_obj, times, cj_unit, idx_m)
-
-    p0 <- stats::setNames(numeric(n_free), free_names)
-    for (nm in free_names) {
-      val <- guess[[nm]]
-      if (is.null(val) || !is.finite(val)) {
-        val <- 0.5 * (lower_one[nm] + upper_one[nm])
-      }
-      p0[nm] <- min(max(val, lower_one[nm]), upper_one[nm])
-    }
-
-    fit_1d <- tryCatch(
-      stats::optim(
-        par = p0,
-        fn = function(par_j) {
-          pj <- as.list(stats::setNames(par_j, free_names))
-          pj$height <- 1
-          v <- peak_model_value(model_obj, times, pj)
-          v[!is.finite(v)] <- 0
-          vn <- sqrt(sum(v^2))
-          if (vn <= 1e-12) {
-            return(sum(cj_unit^2))
-          }
-          v <- v / vn
-          sum((cj_unit - sum(cj_unit * v) * v)^2)
-        },
-        method = "L-BFGS-B",
-        lower = lower_one,
-        upper = upper_one,
-        control = list(maxit = 60L, factr = 1e6)
-      ),
-      error = function(e) NULL
-    )
-    theta0[off + seq_len(n_free)] <- if (!is.null(fit_1d)) fit_1d$par else p0
-  }
-
-  build_C <- function(theta) {
-    C <- matrix(0, nrow = n_t, ncol = k)
-    for (j in seq_len(k)) {
-      off <- (j - 1L) * n_free
-      pj <- as.list(stats::setNames(theta[off + seq_len(n_free)], free_names))
-      pj$height <- 1
-      col_val <- peak_model_value(model_obj, times, pj)
-      col_val[!is.finite(col_val)] <- 0
-      # Normalize profile column to unit L2 norm for well-conditioned NNLS
-      cnorm <- sqrt(sum(col_val^2))
-      C[, j] <- if (cnorm > 1e-12) col_val / cnorm else 0
-    }
-    C
-  }
-
-  d_energy <- max(sum(D^2), .Machine$double.xmin)
-
-  obj_fn <- function(theta) {
-    C <- build_C(theta)
-    S <- .nnls_matrix(C, D)
-    R <- D - C %*% S
-    sum(R^2) / d_energy
-  }
-
-  opt <- tryCatch(
-    stats::optim(
-      par = theta0,
-      fn = obj_fn,
-      method = "L-BFGS-B",
-      lower = lower,
-      upper = upper,
-      control = list(maxit = max_iter, factr = max(1e2, tol * 1e11))
-    ),
-    error = function(e) NULL
+  response <- S[cbind(seq_len(k), at)]
+  shape <- lapply(seq_len(k), function(j) .dad_peak_shape(times, C[, j]))
+  get <- function(name) vapply(shape, `[[`, numeric(1), name)
+  total <- profile_area * rowSums(S)
+  range <- .dad_area_range(C, S, total, noise_sd)
+  ratio <- ifelse(total > 0, profile_area * response / total, 0)
+  at_apex <- vapply(
+    seq_len(k),
+    function(j) {
+      here <- C[top[j], ] * rowSums(S)
+      if (sum(here) > 0) here[j] / sum(here) else NA_real_
+    },
+    numeric(1)
   )
-  if (is.null(opt)) {
-    return(NULL)
-  }
-
-  theta_hat <- opt$par
-  C_hat <- build_C(theta_hat)
-  S_hat <- .nnls_matrix(C_hat, D)
-  recon <- C_hat %*% S_hat
-  sse <- sum((D - recon)^2)
-  r2 <- if (ss_tot > 0) 1 - sse / ss_tot else NA_real_
-
-  params_list <- lapply(seq_len(k), function(j) {
-    off <- (j - 1L) * n_free
-    pj <- as.list(stats::setNames(theta_hat[off + seq_len(n_free)], free_names))
-    pj_unit <- pj
-    pj_unit$height <- 1
-    col_val <- peak_model_value(model_obj, times, pj_unit)
-    col_val[!is.finite(col_val)] <- 0
-    cnorm <- sqrt(sum(col_val^2))
-    pj$height <- if (cnorm > 1e-12) sqrt(sum(S_hat[j, ]^2)) / cnorm else 0
-    pj
-  })
-
-  list(
-    k = k,
-    C = C_hat,
-    S = S_hat,
-    params = params_list,
-    sse = sse,
-    r_squared = r2,
-    rmse = sqrt(sse / length(D))
+  tibble::tibble(
+    component_id = paste0("C", seq_len(k)),
+    apex_time = get("apex"),
+    response_wavelength = waves[at],
+    height = get("height") * response,
+    area = profile_area * response,
+    total_area = total,
+    relative_area = if (sum(total) > 0) total / sum(total) else rep(0, k),
+    area_low = range$low * ratio,
+    area_high = range$high * ratio,
+    fwhm = get("fwhm"),
+    asymmetry = get("asymmetry"),
+    max_wavelength = waves[largest],
+    apex_share = at_apex,
+    snr = unname(apply(C, 2L, max)) / sqrt(drop(S^2 %*% noise^2)),
+    n_points = vapply(
+      seq_len(k),
+      function(j) sum(C[, j] >= 0.1 * max(C[, j]) & max(C[, j]) > 0),
+      integer(1)
+    ),
+    raw_apex_row = signal$time_index[top],
+    raw_first_row = rep(signal$time_index[1L], k),
+    raw_last_row = rep(signal$time_index[n_t], k),
+    model_shape = rep(
+      if (is.null(fit$params) && settings$engine == "native") {
+        "none"
+      } else if (settings$profile_refinement == "nonnegative") {
+        "none"
+      } else {
+        settings$shape
+      },
+      k
+    ),
+    params = fit$params %||% rep(list(NULL), k)
   )
 }
 
-#' Constrained MCR-ALS (dual scan/wavelength SIMPLISMA init + NNLS + PAVA unimodality)
-#'
-#' Initializes from both purest scans (row-SIMPLISMA) and purest wavelengths
-#' (column-SIMPLISMA). In LC-DAD with heavily coeluting tails, selective
-#' wavelengths often exist even when no pure retention scan exists; comparing
-#' both initializations avoids rotational mixing of overlapping elution tails.
+#' Apex from a parabola through the top three scans; widths by interpolation
 #' @noRd
-.dad_fit_mcr_als <- function(
-  D,
-  times,
-  k,
-  unimodality = TRUE,
-  max_iter = 300L,
-  tol = 1e-6
-) {
-  n_t <- nrow(D)
-  n_w <- ncol(D)
-  ss_tot <- sum((D - mean(D))^2)
-  sse_floor <- max(sum(D^2) * .Machine$double.eps, .Machine$double.xmin)
-
-  run_als_from_S <- function(S_init) {
-    S <- S_init
-    prev_sse <- Inf
-    C <- matrix(0, nrow = n_t, ncol = k)
-    for (iter in seq_len(max_iter)) {
-      C <- t(.nnls_matrix(t(S), t(D)))
-      if (isTRUE(unimodality)) {
-        for (j in seq_len(k)) {
-          C[, j] <- .unimodal_pava(C[, j])
-        }
+.dad_peak_shape <- function(times, y) {
+  n <- length(y)
+  i <- which.max(y)
+  apex <- times[i]
+  height <- y[i]
+  if (i > 1L && i < n && height > 0) {
+    x <- times[(i - 1L):(i + 1L)] - times[i]
+    v <- y[(i - 1L):(i + 1L)]
+    fit <- solve(cbind(1, x, x^2), v)
+    if (fit[3L] < 0) {
+      shift <- -fit[2L] / (2 * fit[3L])
+      if (abs(shift) <= max(abs(x))) {
+        apex <- times[i] + shift
+        height <- fit[1L] + fit[2L] * shift + fit[3L] * shift^2
       }
-      S <- .nnls_matrix(C, D)
-      for (j in seq_len(k)) {
-        sn <- sqrt(sum(S[j, ]^2))
-        if (sn > 0) {
-          S[j, ] <- S[j, ] / sn
-          C[, j] <- C[, j] * sn
-        }
-      }
-      sse <- sum((D - C %*% S)^2)
-      if (
-        is.finite(prev_sse) &&
-          abs(prev_sse - sse) / max(prev_sse, sse_floor) < tol
-      ) {
-        break
-      }
-      prev_sse <- sse
     }
-    sse <- sum((D - C %*% S)^2)
-    r2 <- if (ss_tot > 0) 1 - sse / ss_tot else NA_real_
-    list(
-      k = k,
-      C = C,
-      S = S,
-      params = NULL,
-      sse = sse,
-      r_squared = r2,
-      rmse = sqrt(sse / length(D))
+  }
+  cross <- function(level) {
+    c(
+      .find_crossing(times[1:i], y[1:i], level * height, "left"),
+      .find_crossing(times[i:n], y[i:n], level * height, "right")
     )
   }
+  half <- if (height > 0) cross(0.5) else c(NA_real_, NA_real_)
+  tenth <- if (height > 0) cross(0.1) else c(NA_real_, NA_real_)
+  list(
+    apex = apex,
+    height = height,
+    fwhm = half[2L] - half[1L],
+    asymmetry = (tenth[2L] - apex) / (apex - tenth[1L])
+  )
+}
 
-  run_als_from_C <- function(C_init) {
-    C <- C_init
-    if (isTRUE(unimodality)) {
-      for (j in seq_len(k)) {
-        C[, j] <- .unimodal_pava(C[, j])
-      }
-    }
-    S <- .nnls_matrix(C, D)
-    for (j in seq_len(k)) {
-      sn <- sqrt(sum(S[j, ]^2))
-      if (sn > 0) {
-        S[j, ] <- S[j, ] / sn
-      } else {
-        S[j, ] <- rep(1 / sqrt(n_w), n_w)
-      }
-    }
-    run_als_from_S(S)
+#' Definitions and units of the component columns
+#' @noRd
+.dad_descriptors <- function(units) {
+  unit <- function(name) {
+    if (is.na(units[[name]])) paste(name, "unit") else units[[name]]
   }
+  time <- unit("time")
+  value <- unit("value")
+  product <- paste0(value, "*", time)
+  tibble::tribble(
+    ~descriptor           , ~unit              , ~definition                                                                                ,
+    "apex_time"           , time               , "Time of the largest profile value, from a parabola through the top three scans"           ,
+    "response_wavelength" , unit("wavelength") , "Wavelength at which height and area are reported"                                         ,
+    "height"              , value              , "Fitted signal of the component at its apex and the response wavelength"                   ,
+    "area"                , product            , "Trapezoidal area of the fitted profile inside the window, at the response wavelength"     ,
+    "total_area"          , product            , "The same area added up over every analyzed wavelength channel"                            ,
+    "relative_area"       , "fraction"         , "total_area divided by the sum over components; not a mole or mass fraction"               ,
+    "area_low"            , product            , "Smallest area when only non-negative profiles and spectra are required"                   ,
+    "area_high"           , product            , "Largest area when only non-negative profiles and spectra are required"                    ,
+    "fwhm"                , time               , "Full width of the profile at half of its height"                                          ,
+    "asymmetry"           , "ratio"            , "Back half-width divided by front half-width at a tenth of the height; above 1 is tailing" ,
+    "max_wavelength"      , unit("wavelength") , "Analyzed wavelength with the largest value in the component spectrum"                     ,
+    "apex_share"          , "fraction"         , "Algorithmic purity: share of the fitted signal at the apex that belongs to the component" ,
+    "snr"                 , "ratio"            , "Profile height divided by the noise after projection on the component spectrum"           ,
+    "n_points"            , "scans"            , "Scans in which the profile is at least a tenth of its height"                             ,
+    "raw_apex_row"        , "row"              , "Row of the raw array at the apex, or the nearest one after resampling"                    ,
+    "raw_first_row"       , "row"              , "First row of the raw array in the window"                                                 ,
+    "raw_last_row"        , "row"              , "Last row of the raw array in the window"
+  )
+}
 
-  # Init 1: purest scans (row-SIMPLISMA)
-  scan_idx <- .simplisma_indices(D, k)
-  S_scan <- pmax(D[scan_idx, , drop = FALSE], 0)
-  for (j in seq_len(k)) {
-    sn <- sqrt(sum(S_scan[j, ]^2))
-    S_scan[j, ] <- if (sn > 0) S_scan[j, ] / sn else rep(1 / sqrt(n_w), n_w)
+#' MS scan nearest each apex, on the DAD clock
+#' @noRd
+.dad_ms_evidence <- function(components, signal) {
+  scans <- signal$scans
+  if (is.null(scans) || nrow(components) == 0L) {
+    return(NULL)
   }
-  fit_scan <- run_als_from_S(S_scan)
-
-  if (k == 1L || n_w < k) {
-    return(fit_scan)
+  seconds <- c(s = 1, min = 60)
+  convert <- function(value, from) {
+    unname(value * seconds[from] / seconds[signal$units[["time"]]])
   }
+  time <- convert(scans$retention_time, scans$time_unit)
+  shift <- convert(scans$detector_offset, scans$detector_offset_unit) -
+    convert(scans$dad_offset, scans$dad_offset_unit)
+  known <- !is.na(shift)
+  time <- time - ifelse(known, shift, 0)
+  usable <- which(is.finite(time))
+  if (length(usable) == 0L) {
+    return(NULL)
+  }
+  key <- paste(
+    scans$stream_id,
+    scans$ms_level,
+    scans$polarity,
+    sep = "\r"
+  )
+  groups <- split(usable, key[usable])
+  dplyr::bind_rows(lapply(seq_len(nrow(components)), function(i) {
+    apex <- components$apex_time[i]
+    width <- components$fwhm[i]
+    dplyr::bind_rows(lapply(unname(groups), function(rows) {
+      hit <- rows[which.min(abs(time[rows] - apex))]
+      tibble::tibble(
+        component_id = components$component_id[i],
+        stream_id = scans$stream_id[hit],
+        scan_id = scans$scan_id[hit],
+        scan_index = scans$scan_index[hit],
+        ms_level = scans$ms_level[hit],
+        polarity = scans$polarity[hit],
+        scan_time = time[hit],
+        delta = time[hit] - apex,
+        within_peak = isTRUE(abs(time[hit] - apex) <= width / 2),
+        offset_known = known[hit],
+        ms_spectrum = list(tibble::tibble(
+          mz = as.double(scans$.measures[[hit]]$location),
+          intensity = as.double(scans$.measures[[hit]]$value)
+        ))
+      )
+    }))
+  }))
+}
 
-  # Init 2: purest wavelengths (column-SIMPLISMA -> pure elution profiles)
-  wl_idx <- .simplisma_indices(t(D), k)
-  C_wl <- pmax(D[, wl_idx, drop = FALSE], 0)
-  fit_wl <- run_als_from_C(C_wl)
+#' View another component count from a DAD decomposition
+#'
+#' When the count is ambiguous, [measure_dad_deconvolve()] shows the smallest
+#' supported one. This function shows another count that was fitted, without
+#' fitting again.
+#'
+#' @param x A result of [measure_dad_deconvolve()].
+#' @param n_components A count in `x$candidates`.
+#'
+#' @return A `measure_dad_deconvolution` for that count. Choosing a count does
+#'   not settle it: an ambiguous result stays ambiguous, and a count the data do
+#'   not support is marked that way.
+#' @family dad-analysis
+#' @examples
+#' times <- seq(0, 4, by = 0.02)
+#' wavelengths <- seq(220, 320, by = 4)
+#' pair <- exp(-0.5 * ((times - 1.9) / 0.1)^2) +
+#'   exp(-0.5 * ((times - 2.2) / 0.1)^2)
+#' x <- measure_dad_deconvolve(
+#'   outer(pair, dnorm(wavelengths, 260, 15)),
+#'   times = times, wavelengths = wavelengths, shape = "gaussian"
+#' )
+#' x$candidates[c("n_components", "r_squared", "supported", "shown")]
+#' measure_dad_candidate(x, 2)$components[c("apex_time", "relative_area")]
+#' @export
+measure_dad_candidate <- function(x, n_components) {
+  .dad_check_result(x)
+  counts <- vapply(x$candidate_fits, `[[`, integer(1), "k")
+  at <- match(n_components, counts)
+  if (length(at) != 1L || is.na(at)) {
+    cli::cli_abort(
+      "{.arg n_components} must be one of the fitted counts: {counts}."
+    )
+  }
+  extra <- if (!n_components %in% x$supported_counts) {
+    tibble::tibble(
+      condition = "not_the_supported_count",
+      blocks = TRUE,
+      detail = paste0(
+        "The data support ",
+        .dad_count_text(x$supported_counts),
+        ", not ",
+        n_components,
+        "."
+      )
+    )
+  }
+  x$candidates$shown <- x$candidates$n_components == n_components
+  .dad_rebuild(x, x$candidate_fits[[at]], extra)
+}
 
-  # Prefer the solution with lower SSE; when SSE is virtually tied (within
-  # rotational-ambiguity tolerance), prefer sharper/more distinct spectra
-  # (lower off-diagonal spectral cosine), avoiding rotational mixing.
-  rel_diff <- abs(fit_wl$sse - fit_scan$sse) /
-    max(min(fit_wl$sse, fit_scan$sse), sse_floor)
-  if (rel_diff < 0.05) {
-    cos_scan <- max(.spectral_cosine_matrix(fit_scan$S)[upper.tri(diag(k))])
-    cos_wl <- max(.spectral_cosine_matrix(fit_wl$S)[upper.tri(diag(k))])
-    if (cos_wl <= cos_scan) fit_wl else fit_scan
-  } else if (fit_wl$sse <= fit_scan$sse) {
-    fit_wl
+#' Build a result for another fit of the same window
+#'
+#' Conditions about the data stay. Those about the earlier fit are worked out
+#' again.
+#' @noRd
+.dad_rebuild <- function(x, fit, extra = NULL) {
+  about_the_fit <- c(
+    "fit_failed",
+    "not_converged",
+    "poor_fit",
+    "component_below_noise",
+    "component_too_few_points",
+    "peak_cut_off",
+    "area_depends_on_shape",
+    "not_the_supported_count"
+  )
+  kept <- x$conditions[!x$conditions$condition %in% about_the_fit, ]
+  conditions <- Filter(
+    function(rows) !is.null(rows) && nrow(rows) > 0L,
+    list(kept, extra)
+  )
+  .dad_build_result(
+    signal = x$signal,
+    noise_sd = unname(x$purity$noise_sd),
+    fit = fit,
+    fits = x$candidate_fits,
+    candidates = x$candidates,
+    supported = x$supported_counts,
+    conditions = conditions,
+    purity = x$purity,
+    engine = x$engine,
+    settings = x$settings
+  )
+}
+
+.dad_check_result <- function(x, arg = "x", call = rlang::caller_env()) {
+  if (!inherits(x, "measure_dad_deconvolution")) {
+    cli::cli_abort(
+      "{.arg {arg}} must come from {.fn measure_dad_deconvolve}.",
+      call = call
+    )
+  }
+}
+
+.dad_count_text <- function(counts) {
+  if (length(counts) == 0L) {
+    "no count"
   } else {
-    fit_scan
+    paste(counts, collapse = " or ")
   }
+}
+
+.dad_engine_text <- function(engine) {
+  paste0(
+    engine$name,
+    " ",
+    engine$version,
+    ", ",
+    engine$method,
+    if (!is.na(engine$shape)) paste0(" (", engine$shape, ")"),
+    if (engine$profile_refinement == "nonnegative") {
+      ", profiles refined without the shape"
+    }
+  )
 }
 
 #' @export
 print.measure_dad_deconvolution <- function(x, ...) {
   cat("<measure_dad_deconvolution>\n")
-  cat("  Status:     ", x$status, "\n", sep = "")
+  cat("  Status:      ", x$status, "\n", sep = "")
+  cat("               ", .dad_statuses[[x$status]], "\n", sep = "")
+  cat("  Engine:      ", .dad_engine_text(x$engine), "\n", sep = "")
   cat(
-    "  Method:     ",
-    x$method,
-    if (!is.na(x$shape)) paste0(" (", x$shape, ")") else "",
+    "  Components:  ",
+    x$n_components,
+    " shown; the data support ",
+    .dad_count_text(x$supported_counts),
     "\n",
     sep = ""
   )
-  cat("  Components: ", x$n_components, "\n", sep = "")
-  cat(
-    "  Fit:        R2 = ",
-    round(x$r_squared, 5),
-    ", RMSE = ",
-    signif(x$rmse, 4),
-    "\n",
-    sep = ""
-  )
-  if (length(x$warnings) > 0L) {
-    cat("  Warnings:   ", length(x$warnings), "\n", sep = "")
+  if (x$n_components > 0L) {
+    cat(
+      "  Fit:         residual ",
+      signif(x$noise_ratio, 3),
+      " times the noise, R2 ",
+      format(x$r_squared, digits = 5),
+      " (not proof of purity)\n",
+      sep = ""
+    )
   }
-  print(x$components[, setdiff(names(x$components), "params"), drop = FALSE])
+  for (blocks in c(TRUE, FALSE)) {
+    rows <- x$conditions[x$conditions$blocks == blocks, ]
+    if (nrow(rows) > 0L) {
+      cat(if (blocks) "  Problems:\n" else "  Notes:\n")
+      cat(
+        strwrap(
+          paste0(rows$condition, ": ", rows$detail),
+          width = 76,
+          initial = "  * ",
+          prefix = "    "
+        ) |>
+          sub(pattern = "^ {4}  \\* ", replacement = "  * "),
+        sep = "\n"
+      )
+    }
+  }
+  if (nrow(x$candidates) > 1L && length(x$supported_counts) != 1L) {
+    cat("  Counts compared:\n")
+    print(x$candidates[c(
+      "n_components",
+      "supported",
+      "converged",
+      "r_squared",
+      "noise_ratio",
+      "max_spectral_cosine"
+    )])
+  }
+  if (x$n_components > 0L) {
+    if (!x$usable) {
+      cat("  These component values are not usable as results:\n")
+    }
+    print(x$components[c(
+      "component_id",
+      "apex_time",
+      "response_wavelength",
+      "height",
+      "area",
+      "area_low",
+      "area_high",
+      "fwhm"
+    )])
+  }
   invisible(x)
 }
 
@@ -1539,23 +1403,19 @@ print.measure_dad_deconvolution <- function(x, ...) {
 summary.measure_dad_deconvolution <- function(object, ...) {
   list(
     status = object$status,
+    usable = object$usable,
+    meaning = .dad_statuses[[object$status]],
+    conditions = object$conditions,
     n_components = object$n_components,
-    method = object$method,
-    shape = object$shape,
-    r_squared = object$r_squared,
-    rmse = object$rmse,
-    max_spectral_cosine = if (object$n_components > 1L) {
-      max(object$spectral_cosine[upper.tri(object$spectral_cosine)])
-    } else {
-      NA_real_
-    },
-    purity_homogeneous = object$purity$is_spectrally_homogeneous,
-    estimated_rank = object$purity$estimated_rank,
-    components = object$components[,
-      setdiff(names(object$components), "params"),
-      drop = FALSE
+    supported_counts = object$supported_counts,
+    candidates = object$candidates,
+    components = object$components[
+      setdiff(names(object$components), "params")
     ],
-    warnings = object$warnings,
+    r_squared = object$r_squared,
+    noise_ratio = object$noise_ratio,
+    engine = object$engine,
+    settings = object$settings,
     caveat = object$caveat
   )
 }
@@ -1563,29 +1423,33 @@ summary.measure_dad_deconvolution <- function(object, ...) {
 #' @export
 tidy.measure_dad_deconvolution <- function(
   x,
-  type = c("components", "profiles", "spectra"),
+  type = c(
+    "components",
+    "profiles",
+    "spectra",
+    "candidates",
+    "conditions",
+    "descriptors"
+  ),
   ...
 ) {
   type <- rlang::arg_match(type)
-  if (identical(type, "components")) {
-    return(x$components)
-  }
-  if (identical(type, "profiles")) {
-    out <- lapply(seq_len(x$n_components), function(j) {
-      tibble::tibble(
-        component_id = paste0("C", j),
-        time = x$times,
-        intensity = x$profiles[, j]
-      )
-    })
-    return(dplyr::bind_rows(out))
-  }
-  out <- lapply(seq_len(x$n_components), function(j) {
-    tibble::tibble(
-      component_id = paste0("C", j),
-      wavelength = x$wavelengths,
-      absorbance = x$spectra[j, ]
+  ids <- x$components$component_id
+  switch(
+    type,
+    components = x$components,
+    candidates = x$candidates,
+    conditions = x$conditions,
+    descriptors = .dad_descriptors(x$units),
+    profiles = tibble::tibble(
+      component_id = rep(ids, each = length(x$times)),
+      time = rep(x$times, times = length(ids)),
+      intensity = as.vector(x$profiles)
+    ),
+    spectra = tibble::tibble(
+      component_id = rep(ids, each = length(x$wavelengths)),
+      wavelength = rep(x$wavelengths, times = length(ids)),
+      absorbance = as.vector(t(x$spectra))
     )
-  })
-  dplyr::bind_rows(out)
+  )
 }
