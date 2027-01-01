@@ -32,6 +32,11 @@
     back when two shapes fit equally well but give different areas.
     `shape_comparison` lists every fit.
 
+  * Blank subtraction and component spectra are now checked on measured runs with
+    pure standards (#371). The data are in `inst/extdata/dad-aldehydes`. The
+    spectra agree with the standards, but every result is withheld because the
+    peaks are thousands of times stronger than the noise.
+
 * `ghvl_peak_model()` is a new peak model for an overloaded column: a Gaussian
   that leans forward or back as more sample is injected (#370). It is also
   available as `"ghvl"` in `step_measure_peaks_deconvolve()`.

@@ -237,6 +237,121 @@ autoplot(measure_dad_candidate(unresolved_mocca2, 2))
 autoplot(measure_dad_candidate(unresolved_mocca2, 2), type = "residuals")
 ```
 
+## Subtract a blank and compare with pure standards
+
+The coffee runs have no blank. The package also includes **measured** injections
+of three aldehydes, each alone and in reaction mixtures, with blanks from the same
+series. They come from the example data of MOCCA2 (MIT license, see
+`inst/extdata/dad-aldehydes/README.md`).
+
+A solvent gradient absorbs light too. Subtract a blank run with the same gradient
+to remove that part. The mixture and its blank start a fraction of a scan apart, so
+the blank is interpolated.
+
+```{r aldehydes}
+folder <- system.file("extdata", "dad-aldehydes", package = "measure")
+readings <- read.csv(file.path(folder, "readings.csv.gz"))
+aldehyde_waves <- as.numeric(sub("nm", "", names(readings)[-(1:2)]))
+
+get_aldehydes <- function(id, ...) {
+  rows <- readings$run_id == id
+  measure_dad_prepare(
+    as.matrix(readings[rows, -(1:2)]), readings$time[rows], aldehyde_waves,
+    run_id = id,
+    units = c(time = "min", wavelength = "nm", value = "mAU"),
+    ...
+  )
+}
+subtract_blank <- function(id, blank) {
+  get_aldehydes(
+    id,
+    time_range = c(0.56, 0.94),
+    blank = get_aldehydes(blank), blank_alignment = "interpolate"
+  )
+}
+before <- get_aldehydes("mixture3-1")
+after <- subtract_blank("mixture3-1", "mixture3-blank-1")
+```
+
+Look at the stretches beside the peaks. They should come down to zero. What is
+left there limits how small a peak you can trust. The small peaks at 0.67 and 0.76
+minutes stay, because the blank does not have them.
+
+```{r blank-plot, fig.width=7, fig.height=4, fig.alt="Measured signal at 248 nm in mAU from 0.56 to 0.94 minutes for a mixture of three aldehydes. Before the blank is subtracted, the trace runs well above zero beside the peaks. After subtraction it lies close to zero there. The large peaks between 0.80 and 0.84 minutes and two small ones near 0.67 and 0.76 minutes remain."}
+trace_of <- function(signal, label) {
+  data.frame(
+    time = signal$times,
+    value = signal$matrix[, aldehyde_waves == 248],
+    signal = label
+  )
+}
+ggplot(
+  rbind(trace_of(before, "as measured"), trace_of(after, "blank subtracted")),
+  aes(time, value, color = signal)
+) +
+  geom_hline(yintercept = 0, color = "gray70") +
+  geom_line() +
+  coord_cartesian(xlim = c(0.56, 0.94)) +
+  labs(x = "Time (min)", y = "Signal at 248 nm (mAU)", color = NULL)
+```
+
+Now separate the three compounds. The number of components is given here, because
+we know which aldehydes went into the reaction:
+
+```{r aldehyde-fit}
+three <- measure_dad_deconvolve(
+  after, time_range = c(0.78, 0.86), n_components = 3
+)
+three$status
+three$conditions[three$conditions$blocks, ]
+```
+
+```{r aldehyde-profiles, fig.width=7, fig.height=4, fig.alt="Blank-corrected mixture of three aldehydes from 0.78 to 0.86 minutes at one wavelength. Gray measured points, a black fitted sum and three dashed component peaks that overlap. A red subtitle says the result is unresolved."}
+autoplot(three)
+```
+
+The result is not usable. These peaks are thousands of times stronger than the
+noise, so small misfits of the peak shape count as signal:
+
+```{r aldehyde-residuals, fig.width=7, fig.height=4, fig.alt="Heat map of residuals divided by noise for the aldehyde mixture. Strong positive and negative vertical lobes stand at the times of the three peaks, many times larger than the noise."}
+autoplot(three, type = "residuals")
+```
+
+The spectra can still be compared with those of the pure compounds, each
+measured alone. Look for lines that lie on top of each other.
+
+```{r aldehyde-spectra, fig.width=7, fig.height=5, fig.alt="Three panels of spectra from 220 to 400 nm, scaled to unit length, for benzaldehyde, 4-methoxybenzaldehyde and 4-(dimethylamino)benzaldehyde. In each panel the dashed line of the pure standard lies almost exactly on the solid line of the component from the mixture. The maxima are near 248, 284 and 348 nm."}
+pure_runs <- c(
+  benzaldehyde = "ba-100",
+  "4-methoxybenzaldehyde" = "ome-100",
+  "4-(dimethylamino)benzaldehyde" = "nme2-100"
+)
+pure <- sapply(pure_runs, function(id) {
+  signal <- subtract_blank(id, "standards-blank-1")
+  inside <- signal$times > 0.78 & signal$times < 0.86
+  total <- colSums(signal$matrix[inside, ])
+  total / sqrt(sum(total^2))
+})
+found <- t(three$spectra / sqrt(rowSums(three$spectra^2)))
+spectra <- data.frame(
+  compound = rep(factor(names(pure_runs), names(pure_runs)), each = nrow(pure)),
+  wavelength = aldehyde_waves,
+  value = c(pure, found),
+  source = rep(c("pure standard", "component of the mixture"), each = length(pure))
+)
+ggplot(spectra, aes(wavelength, value, color = source, linetype = source)) +
+  geom_line() +
+  facet_wrap(~compound, ncol = 1) +
+  labs(
+    x = "Wavelength (nm)", y = "Absorbance, scaled", color = NULL, linetype = NULL
+  )
+round(colSums(pure * found), 4) # cosine similarity, 1 is identical
+```
+
+So the spectra can support an identity here, but do not report these areas. When
+we added up measured runs of single compounds, where the areas are known, some
+splits were far off although their spectra looked right.
+
 ## Quantify a batch
 
 Process several measured injections with the settings from the preview. Two of
@@ -326,6 +441,9 @@ count is wrong or an area is off by more than 10%.
 * **Very close peaks can still fool the fit.** With two equal peaks less than half
   a peak width apart, one of five native runs was 12% off and still called
   resolved.
+* **Very strong, narrow peaks are withheld.** None of the measured aldehyde runs
+  gives a usable result, not even a compound injected alone. Small misfits of the
+  peak shape look like further components.
 * **Some pairs that could be separated are withheld.** This happens when the peaks
   are very close, a compound is below about 2% of its neighbor, or the two peaks
   have different shapes.
