@@ -10,6 +10,12 @@
   uses it, and other tools can call it to pick the same reader
   ([\#312](https://github.com/JamesHWade/measure/issues/312)).
 
+- [`measure_read_andi_ms()`](https://jameshwade.github.io/measure/dev/reference/measure_read_andi_ms.md)
+  now returns `NA` for the NetCDF default fill value in double-precision
+  intensities on Apple Silicon, instead of 9.97e36. It also refuses
+  files whose scans share stored points, which happens when a file is
+  cut down without updating `point_count`.
+
 - [`measure_method_domain()`](https://jameshwade.github.io/measure/dev/reference/measure_method_domain.md)
   describes the variables an optimizer can change.
   [`measure_method_candidate()`](https://jameshwade.github.io/measure/dev/reference/measure_method_domain.md)
