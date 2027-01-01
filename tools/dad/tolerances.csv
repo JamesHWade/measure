@@ -1,0 +1,10 @@
+rule,limit,unit,meaning
+area_error_model_truth,0.05,fraction,"Largest error in any component area when the truth has the fitted peak shape and the case is meant to be resolved"
+area_error_other_truth,0.10,fraction,"Same, when the truth comes from a different peak shape or a migration simulation"
+spectrum_cosine,0.995,cosine,"Lowest cosine between a recovered spectrum and the true spectrum in a case meant to be resolved"
+profile_cosine,0.99,cosine,"Lowest cosine between a recovered elution profile and the true profile in a case meant to be resolved"
+apex_error,2,scans,"Largest apex error in a case meant to be resolved"
+overconfident_area_error,0.10,fraction,"A result with a usable status (resolved or single_component) and a larger area error than this is an overconfident failure"
+engine_profile_cosine,0.995,cosine,"Agreement between engines on cases both engines report as resolved"
+real_calibration_r2,0.995,r_squared,"Lowest r squared of component area against declared concentration in the published standards"
+real_backcalculated_error,0.15,fraction,"Largest median absolute error of back-calculated standards at 20 mg/L and above"
