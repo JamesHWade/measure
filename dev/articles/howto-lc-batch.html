@@ -385,10 +385,10 @@ Python reference</a></p>
 <div class="section level2">
 <h2 id="export-a-standalone-report">Export a standalone report<a class="anchor" aria-label="anchor" href="#export-a-standalone-report"></a>
 </h2>
-<p><code>measure_batch_results</code> implements
-<code><a href="../reference/measure_report_sections.html">measure_report_sections()</a></code>, so
-<code><a href="../reference/render_measure_report.html">render_measure_report()</a></code> packages the method provenance,
-quantitation table, calibration plot, and chromatograms directly:</p>
+<p>To save the report, install the <code>quarto</code> R package and the
+Quarto CLI. <code><a href="../reference/render_measure_report.html">render_measure_report()</a></code> uses
+<code><a href="../reference/measure_report_sections.html">measure_report_sections()</a></code> to collect the method provenance,
+quantitation table, calibration plot and chromatograms.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/render_measure_report.html">render_measure_report</a></span><span class="op">(</span></span>
 <span>  <span class="va">batch</span>,</span>
@@ -398,28 +398,44 @@ quantitation table, calibration plot, and chromatograms directly:</p>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="limitations-and-package-boundary">Limitations and package boundary<a class="anchor" aria-label="anchor" href="#limitations-and-package-boundary"></a>
+<h2 id="what-does-the-simulated-batch-check">What does the simulated batch check?<a class="anchor" aria-label="anchor" href="#what-does-the-simulated-batch-check"></a>
 </h2>
+<p>The 13 injections in <code>lc_batch_control.csv</code> use simulated
+Gaussian peaks on a sloping baseline. The independent calculation checks
+how <code><a href="../reference/measure_quantify_batch.html">measure_quantify_batch()</a></code> integrates peaks, fits the
+calibration, applies dilutions and flags problems. The batch reports
+concentrations for <code>UNK-01</code> and <code>UNK-02</code> even
+though <code>QC-HIGH</code> failed. Agreement on the arithmetic does not
+qualify a method for instrument data. <a href="https://github.com/JamesHWade/measure/issues/84" class="external-link">Issue #84</a>
+tracks the comparison with a measured batch and independently known
+results.</p>
+</div>
+<div class="section level2">
+<h2 id="working-with-instrument-data">Working with instrument data<a class="anchor" aria-label="anchor" href="#working-with-instrument-data"></a>
+</h2>
+<p>These functions are part of <code>measure</code>. None requires a
+technique pack.</p>
 <ul>
 <li>
-<strong>Constructed control fixture</strong>:
-<code>lc_batch_control.csv</code> is an explicitly constructed
-Gaussian-plus-baseline numerical control. It qualifies the end-to-end
-record, integration, calibration, dilution, and flagging arithmetic,
-while measured-method qualification on real instrument data stays open
-in issue #84.</li>
+<strong>Vendor files.</strong>
+<code><a href="../reference/measure_read_chromatogram.html">measure_read_chromatogram()</a></code> uses the optional R package
+<code>chromConverter</code> to read supported files into a measurement
+record. For diode-array data, choose a <code>wavelength</code> to
+extract a single trace. The CSV import above needs no vendor
+reader.</li>
 <li>
-<strong>Core vs. optional <code>measure.lc</code> pack</strong>:
-Core <code>measure</code> already provides the scalar relational record
-(<code>measure_record</code>, <code>read_measure_record_delim</code>,
-<code>measure_record_curves</code>), peak detection/integration,
-calibration fitting and verification, single-analyte batch quantitation
-(<code>measure_quantify_batch</code>), and report export.
-Technique-specific capabilities—multi-analyte target libraries,
-internal-standard response-factor matrices, vendor chromatogram format
-adapters, DAD spectral deconvolution, and USP/EP chromatographic
-system-suitability conventions—belong in an optional
-<code>measure.lc</code> technique pack rather than core.</li>
+<strong>System suitability.</strong> Give
+<code><a href="../reference/measure_peak_sst.html">measure_peak_sst()</a></code> a trace and its detected peaks to
+calculate tailing factors, plate counts and resolution between adjacent
+peaks. Compare those values with your method’s acceptance limits.</li>
+<li>
+<strong>Overlapping peaks.</strong>
+<code><a href="../reference/measure_dad_deconvolve.html">measure_dad_deconvolve()</a></code> needs a spectrum at each time
+point. The single 254 nm trace for <code>UNK-05</code> cannot supply
+that information. The <a href="howto-lc-dad.html">LC-DAD guide</a> shows
+how to check whether the data support a separation. The default engine
+runs in R. Only <code>engine = "mocca2"</code> needs
+<code>reticulate</code> and the Python package <code>mocca2</code>.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

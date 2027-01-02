@@ -637,6 +637,8 @@ table, and plots using <code><a href="../reference/measure_results.html">measure
 <span>    `Triplet deconvolution` <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">deconv_plot</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
+<p>To save the report, install the <code>quarto</code> R package and the
+Quarto CLI.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/render_measure_report.html">render_measure_report</a></span><span class="op">(</span></span>
 <span>  <span class="va">results</span>,</span>
@@ -646,70 +648,41 @@ table, and plots using <code><a href="../reference/measure_results.html">measure
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="what-core-covers-versus-what-belongs-in-measure-nmr">What core covers versus what belongs in
-<code>measure.nmr</code><a class="anchor" aria-label="anchor" href="#what-core-covers-versus-what-belongs-in-measure-nmr"></a>
+<h2 id="which-nmr-files-can-i-use-with-measure">Which NMR files can I use with measure?<a class="anchor" aria-label="anchor" href="#which-nmr-files-can-i-use-with-measure"></a>
 </h2>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>Capability</th>
-<th>Owner</th>
-<th>Notes from this pilot</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>1D JCAMP-DX import (<code>XYDATA</code>, <code>XYPOINTS</code>, 1D
-<code>NTUPLES</code> ASDF)</td>
-<td><strong>Core <code>measure</code></strong></td>
-<td>
-<code><a href="../reference/measure_read_jcamp.html">measure_read_jcamp()</a></code> decodes real spectra and retains
-SHA-256 digests and acquisition headers.</td>
-</tr>
-<tr class="even">
-<td>Descending ppm axes, axis shifting, masked exclusions</td>
-<td><strong>Core <code>measure</code></strong></td>
-<td>
-<code><a href="../reference/step_measure_calibrate_x.html">step_measure_calibrate_x()</a></code> replays shifts;
-<code>step_measure_exclude(mode = "mask")</code> prevents silent gap
-bridging.</td>
-</tr>
-<tr class="odd">
-<td>Peak detection, Lorentzian deconvolution, region integrals,
-reports</td>
-<td><strong>Core <code>measure</code></strong></td>
-<td>
-<code><a href="../reference/step_measure_peaks_detect.html">step_measure_peaks_detect()</a></code>,
-<code><a href="../reference/step_measure_peaks_deconvolve.html">step_measure_peaks_deconvolve()</a></code>,
-<code><a href="../reference/step_measure_integrals.html">step_measure_integrals()</a></code>,
-<code><a href="../reference/measure_results.html">measure_results()</a></code>.</td>
-</tr>
-<tr class="even">
-<td>Raw complex FID import, apodization, FFT, phase correction</td>
-<td><strong><code>measure.nmr</code></strong></td>
-<td>Vendor formats (Bruker/JEOL/Varian) behind parser declarations
-(#284).</td>
-</tr>
-<tr class="odd">
-<td>Solvent/reference shift tables, multiplet
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>-tree
-assignment, qNMR purity</td>
-<td><strong><code>measure.nmr</code></strong></td>
-<td>Technique-specific chemistry metadata, proton counts, and qNMR
-uncertainty budgets (#54).</td>
-</tr>
-<tr class="even">
-<td>Routine 2D NMR planes (<code>COSY</code>, <code>HSQC</code>,
-<code>HMBC</code>, <code>NOESY</code>)</td>
-<td><strong><code>measure.nmr</code></strong></td>
-<td>Built on core <code>measure_nd_tbl</code> and
-<code>measure_acquisition</code> (#285).</td>
-</tr>
-</tbody>
-</table>
+<p>The JEOL instrument exported <code>PCRF.jdx</code> as a processed 1D
+spectrum. <code><a href="../reference/measure_read_jcamp.html">measure_read_jcamp()</a></code> reads that export. All the
+NMR functions in this guide and the two Bruker examples below come with
+<code>measure</code>. You don’t need a technique pack.</p>
+<ul>
+<li>For a <strong>processed 1D spectrum</strong>, look up residual
+solvent shifts with <code><a href="../reference/measure_nmr_solvent_shifts.html">measure_nmr_solvent_shifts()</a></code>. To group
+lines into multiplets and estimate first-order couplings in Hz, use
+<code><a href="../reference/measure_nmr_extract_multiplets.html">measure_nmr_extract_multiplets()</a></code>. It chooses integration
+bounds around each group. Here we used
+<code><a href="../reference/step_measure_integrals.html">step_measure_integrals()</a></code> to compare three fixed
+regions.</li>
+<li>For a <strong>raw Bruker 1D free induction decay (FID)</strong>,
+read <code>fid</code> and <code>acqus</code> with
+<code><a href="../reference/measure_read_bruker_fid.html">measure_read_bruker_fid()</a></code>. The <a href="howto-nmr-fid.html">aspirin FID guide</a> uses
+<code><a href="../reference/measure_process_nmr_fid.html">measure_process_nmr_fid()</a></code> to apply a window, Fourier
+transform the signal and replay phase corrections. The reader does not
+accept raw JEOL or Varian/Agilent files.</li>
+<li>For a <strong>processed Bruker 2D plane</strong>,
+<code><a href="../reference/measure_read_bruker_2d.html">measure_read_bruker_2d()</a></code> reads <code>2rr</code> or
+<code>2rr.gz</code> with the acquisition and processing parameters. The
+<a href="howto-nmr-2d.html">ibuprofen HSQC guide</a> shows how to
+inspect projections and cross-peaks. The reader does not process raw 2D
+<code>ser</code> data.</li>
+</ul>
+<p>The 1.497 ratio compares two regions of the extract. It cannot
+establish sample purity, and the multiplet estimates still need an
+analyst to assign them to a structure. The <a href="https://github.com/JamesHWade/measure/issues/54" class="external-link">NMR roadmap</a>
+tracks reviewed assignments, raw 2D processing and quantitative NMR
+(qNMR). The <a href="https://github.com/JamesHWade/measure.nmr" class="external-link"><code>measure.nmr</code>
+pack</a> registers with <code>measure</code>. Its workflow for
+estimating purity by ¹H qNMR with an internal standard is under
+development.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

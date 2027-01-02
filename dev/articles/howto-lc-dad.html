@@ -215,23 +215,23 @@ them and the fit:</p>
 <span><span class="co">##                components separated, and the count is supported</span></span>
 <span><span class="co">##   Engine:      native 0.0.1.9005, parametric (bemg)</span></span>
 <span><span class="co">##   Components:  4 shown; the data support 4</span></span>
-<span><span class="co">##   Fit:         residual 3.09 times the noise, R2 0.99992 (not proof of purity)</span></span>
+<span><span class="co">##   Fit:         residual 3.08 times the noise, R2 0.99992 (not proof of purity)</span></span>
 <span><span class="co">##   Notes:</span></span>
 <span><span class="co">##   * saturation_not_assessed: Saturation is not assessed for any readings</span></span>
 <span><span class="co">##   * possible_minor_component: Up to 5 spectrally distinct components are</span></span>
 <span><span class="co">##     possible at this noise level.</span></span>
 <span><span class="co">##   * area_depends_on_shape: Without a peak shape, the area of C2, C3 could</span></span>
 <span><span class="co">##     move by up to 12%. The split relies on the fitted shape.</span></span>
-<span><span class="co">##   * shape_misses_data: The residual is 3.09 times the noise, so the peak</span></span>
+<span><span class="co">##   * shape_misses_data: The residual is 3.08 times the noise, so the peak</span></span>
 <span><span class="co">##     shape is not exact. The areas carry an error that `area_se` covers only</span></span>
 <span><span class="co">##     in part.</span></span>
 <span><span class="co">## <span style="color: #949494;"># A tibble: 4 × 8</span></span></span>
 <span><span class="co">##   component_id apex_time response_wavelength  height   area area_low area_high</span></span>
 <span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">1</span> C1                18.9                 226   <span style="text-decoration: underline;">3</span>791.  <span style="text-decoration: underline;">1</span>351.       0      <span style="text-decoration: underline;">1</span>669.</span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">2</span> C2                19.4                 226  <span style="text-decoration: underline;">90</span>482. <span style="text-decoration: underline;">34</span>091.   <span style="text-decoration: underline;">33</span>773.    <span style="text-decoration: underline;">38</span>317.</span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">3</span> C3                19.9                 226  <span style="text-decoration: underline;">11</span>105.  <span style="text-decoration: underline;">4</span>211.       0      <span style="text-decoration: underline;">4</span>583.</span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">4</span> C4                20.4                 226 <span style="text-decoration: underline;">126</span>977. <span style="text-decoration: underline;">50</span>175.   <span style="text-decoration: underline;">49</span>803.    <span style="text-decoration: underline;">54</span>401.</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span> C1                18.9                 226   <span style="text-decoration: underline;">3</span>781.  <span style="text-decoration: underline;">1</span>351.       0      <span style="text-decoration: underline;">1</span>671.</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">2</span> C2                19.4                 226  <span style="text-decoration: underline;">90</span>491. <span style="text-decoration: underline;">34</span>101.   <span style="text-decoration: underline;">33</span>781.    <span style="text-decoration: underline;">38</span>291.</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">3</span> C3                19.9                 226  <span style="text-decoration: underline;">11</span>004.  <span style="text-decoration: underline;">4</span>175.       0      <span style="text-decoration: underline;">4</span>561.</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">4</span> C4                20.4                 226 <span style="text-decoration: underline;">127</span>013. <span style="text-decoration: underline;">50</span>216.   <span style="text-decoration: underline;">49</span>829.    <span style="text-decoration: underline;">54</span>405.</span></span>
 <span><span class="co">## <span style="color: #949494;"># ℹ 1 more variable: area_se &lt;dbl&gt;</span></span></span>
 <span><span class="co">##   Components are terms in a model, not identified compounds.</span></span></code></pre>
 <p>The fit found the four components without being told how many there
@@ -275,10 +275,10 @@ time.</p>
 <span>  mocca2 <span class="op">=</span> <span class="va">other</span><span class="op">$</span><span class="va">components</span><span class="op">$</span><span class="va">area</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   component    native    mocca2</span></span>
-<span><span class="co">## 1        C1  1351.438  1389.783</span></span>
-<span><span class="co">## 2        C2 34091.170 34043.604</span></span>
-<span><span class="co">## 3        C3  4211.481  4209.308</span></span>
-<span><span class="co">## 4        C4 50174.993 50200.297</span></span></code></pre>
+<span><span class="co">## 1        C1  1350.859  1389.881</span></span>
+<span><span class="co">## 2        C2 34101.228 34043.468</span></span>
+<span><span class="co">## 3        C3  4174.681  4209.400</span></span>
+<span><span class="co">## 4        C4 50215.631 50200.249</span></span></code></pre>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">other</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-dad_files/figure-html/mocca2-plot-1.png" class="r-plt" alt="The same measured mixture separated by MOCCA2. Gray measured points, a black fitted sum and four colored solid component peaks at the same times as in the native fit." width="672"></p>
@@ -299,11 +299,11 @@ for the measured mixture, with four components and with five:</p>
 <pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 6 × 5</span></span></span>
 <span><span class="co">##   shape         n_components noise_ratio max_area_difference shown</span></span>
 <span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span></span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">1</span> bemg                     4        3.09            2.22<span style="color: #949494;">e</span><span style="color: #BB0000;">-16</span> TRUE </span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">2</span> bemg                     5        2.90           <span style="color: #BB0000;">NA</span>   <span style="color: #949494;"> </span>    FALSE</span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">3</span> fraser_suzuki            4        4.11            2.75<span style="color: #949494;">e</span><span style="color: #BB0000;">- 2</span> FALSE</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span> bemg                     4        3.08            3.33<span style="color: #949494;">e</span><span style="color: #BB0000;">-16</span> TRUE </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">2</span> bemg                     5        2.94           <span style="color: #BB0000;">NA</span>   <span style="color: #949494;"> </span>    FALSE</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">3</span> fraser_suzuki            4        4.11            2.64<span style="color: #949494;">e</span><span style="color: #BB0000;">- 2</span> FALSE</span></span>
 <span><span class="co">## <span style="color: #BCBCBC;">4</span> fraser_suzuki            5        3.36           <span style="color: #BB0000;">NA</span>   <span style="color: #949494;"> </span>    FALSE</span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">5</span> ghvl                     4        3.86            2.78<span style="color: #949494;">e</span><span style="color: #BB0000;">- 2</span> FALSE</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">5</span> ghvl                     4        3.86            2.73<span style="color: #949494;">e</span><span style="color: #BB0000;">- 2</span> FALSE</span></span>
 <span><span class="co">## <span style="color: #BCBCBC;">6</span> ghvl                     5        3.79           <span style="color: #BB0000;">NA</span>   <span style="color: #949494;"> </span>    FALSE</span></span></code></pre>
 <p><code>noise_ratio</code> is the residual as a multiple of the noise.
 <code>max_area_difference</code> is the largest change of any area
@@ -395,7 +395,7 @@ way for both engines:</p>
 <pre><code><span><span class="co">## [1] "ambiguous_count"</span></span></code></pre>
 <div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">unresolved_mocca2</span><span class="op">$</span><span class="va">supported_counts</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 1 2</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 1 2 3</span></span></code></pre>
 <div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/measure_dad_candidate.html">measure_dad_candidate</a></span><span class="op">(</span><span class="va">unresolved_mocca2</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-dad_files/figure-html/unresolved-mocca2-1.png" class="r-plt" alt="The simulated pair fitted with two components by MOCCA2. Two dashed profiles lie under gray data points, and a red subtitle says the number of components is ambiguous." width="672"></p>
@@ -588,12 +588,12 @@ published list of compounds, not something the data file states.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    run_id reported_conc         outcome true_conc</span></span>
 <span><span class="co">## 1   std1a            NA      not_usable         2</span></span>
-<span><span class="co">## 2   std2a      4.964714              ok         5</span></span>
-<span><span class="co">## 3   std3a     10.022385              ok        10</span></span>
-<span><span class="co">## 4   std5a     50.468973              ok        50</span></span>
-<span><span class="co">## 5   std7a     99.543929              ok       100</span></span>
-<span><span class="co">## 6   std4a     20.461079              ok        20</span></span>
-<span><span class="co">## 7   std6a     74.878279              ok        75</span></span>
+<span><span class="co">## 2   std2a       4.96650              ok         5</span></span>
+<span><span class="co">## 3   std3a      10.02137              ok        10</span></span>
+<span><span class="co">## 4   std5a      50.44421              ok        50</span></span>
+<span><span class="co">## 5   std7a      99.56793              ok       100</span></span>
+<span><span class="co">## 6   std4a      20.46748              ok        20</span></span>
+<span><span class="co">## 7   std6a      74.89489              ok        75</span></span>
 <span><span class="co">## 8 damaged            NA no_observations        NA</span></span></code></pre>
 <p>To use an internal standard, name its track in
 <code>internal_standard</code>. To share one spectrum per compound

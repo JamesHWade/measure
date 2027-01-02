@@ -181,13 +181,13 @@ tidy(clock)
 #> # A tibble: 2 × 5
 #>   term         estimate std_error estimated unit 
 #>   <chr>           <dbl>     <dbl> <lgl>     <chr>
-#> 1 hold_up_time      0.5  0        FALSE     min  
-#> 2 dwell_time        0.8  1.80e-15 TRUE      min  
+#> 1 hold_up_time    0.5    0        FALSE     min  
+#> 2 dwell_time      0.800  1.72e-15 TRUE      min  
 summary(clock)
 #> # A tibble: 1 × 13
 #>   hold_up_time hold_up_std_error dwell_time dwell_std_error correlation
 #>          <dbl>             <dbl>      <dbl>           <dbl>       <dbl>
-#> 1          0.5                 0        0.8        1.80e-15          NA
+#> 1          0.5                 0      0.800        1.72e-15          NA
 #> # ℹ 8 more variables: condition_number <dbl>, detector_delay <dbl>,
 #> #   model <chr>, analytes <int>, runs <int>, observed <int>, mae <dbl>,
 #> #   rmse <dbl>

@@ -289,12 +289,12 @@ stopifnot(
 
 ## Export a standalone report
 
-`measure_batch_results` implements
-[`measure_report_sections()`](https://jameshwade.github.io/measure/dev/reference/measure_report_sections.md),
-so
+To save the report, install the `quarto` R package and the Quarto CLI.
 [`render_measure_report()`](https://jameshwade.github.io/measure/dev/reference/render_measure_report.md)
-packages the method provenance, quantitation table, calibration plot,
-and chromatograms directly:
+uses
+[`measure_report_sections()`](https://jameshwade.github.io/measure/dev/reference/measure_report_sections.md)
+to collect the method provenance, quantitation table, calibration plot
+and chromatograms.
 
 ``` r
 
@@ -306,20 +306,38 @@ render_measure_report(
 )
 ```
 
-## Limitations and package boundary
+## What does the simulated batch check?
 
-- **Constructed control fixture**: `lc_batch_control.csv` is an
-  explicitly constructed Gaussian-plus-baseline numerical control. It
-  qualifies the end-to-end record, integration, calibration, dilution,
-  and flagging arithmetic, while measured-method qualification on real
-  instrument data stays open in issue \#84.
-- **Core vs. optional `measure.lc` pack**: Core `measure` already
-  provides the scalar relational record (`measure_record`,
-  `read_measure_record_delim`, `measure_record_curves`), peak
-  detection/integration, calibration fitting and verification,
-  single-analyte batch quantitation (`measure_quantify_batch`), and
-  report export. Technique-specific capabilities—multi-analyte target
-  libraries, internal-standard response-factor matrices, vendor
-  chromatogram format adapters, DAD spectral deconvolution, and USP/EP
-  chromatographic system-suitability conventions—belong in an optional
-  `measure.lc` technique pack rather than core.
+The 13 injections in `lc_batch_control.csv` use simulated Gaussian peaks
+on a sloping baseline. The independent calculation checks how
+[`measure_quantify_batch()`](https://jameshwade.github.io/measure/dev/reference/measure_quantify_batch.md)
+integrates peaks, fits the calibration, applies dilutions and flags
+problems. The batch reports concentrations for `UNK-01` and `UNK-02`
+even though `QC-HIGH` failed. Agreement on the arithmetic does not
+qualify a method for instrument data. [Issue
+\#84](https://github.com/JamesHWade/measure/issues/84) tracks the
+comparison with a measured batch and independently known results.
+
+## Working with instrument data
+
+These functions are part of `measure`. None requires a technique pack.
+
+- **Vendor files.**
+  [`measure_read_chromatogram()`](https://jameshwade.github.io/measure/dev/reference/measure_read_chromatogram.md)
+  uses the optional R package `chromConverter` to read supported files
+  into a measurement record. For diode-array data, choose a `wavelength`
+  to extract a single trace. The CSV import above needs no vendor
+  reader.
+- **System suitability.** Give
+  [`measure_peak_sst()`](https://jameshwade.github.io/measure/dev/reference/measure_peak_sst.md)
+  a trace and its detected peaks to calculate tailing factors, plate
+  counts and resolution between adjacent peaks. Compare those values
+  with your method’s acceptance limits.
+- **Overlapping peaks.**
+  [`measure_dad_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.md)
+  needs a spectrum at each time point. The single 254 nm trace for
+  `UNK-05` cannot supply that information. The [LC-DAD
+  guide](https://jameshwade.github.io/measure/dev/articles/howto-lc-dad.md)
+  shows how to check whether the data support a separation. The default
+  engine runs in R. Only `engine = "mocca2"` needs `reticulate` and the
+  Python package `mocca2`.

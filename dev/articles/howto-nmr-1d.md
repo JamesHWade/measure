@@ -554,6 +554,8 @@ measure_report_sections.nmr_1d_results <- function(x, ...) {
 }
 ```
 
+To save the report, install the `quarto` R package and the Quarto CLI.
+
 ``` r
 
 render_measure_report(
@@ -564,13 +566,45 @@ render_measure_report(
 )
 ```
 
-## What core covers versus what belongs in `measure.nmr`
+## Which NMR files can I use with measure?
 
-| Capability | Owner | Notes from this pilot |
-|----|----|----|
-| 1D JCAMP-DX import (`XYDATA`, `XYPOINTS`, 1D `NTUPLES` ASDF) | **Core `measure`** | [`measure_read_jcamp()`](https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.md) decodes real spectra and retains SHA-256 digests and acquisition headers. |
-| Descending ppm axes, axis shifting, masked exclusions | **Core `measure`** | [`step_measure_calibrate_x()`](https://jameshwade.github.io/measure/dev/reference/step_measure_calibrate_x.md) replays shifts; `step_measure_exclude(mode = "mask")` prevents silent gap bridging. |
-| Peak detection, Lorentzian deconvolution, region integrals, reports | **Core `measure`** | [`step_measure_peaks_detect()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_detect.md), [`step_measure_peaks_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_deconvolve.md), [`step_measure_integrals()`](https://jameshwade.github.io/measure/dev/reference/step_measure_integrals.md), [`measure_results()`](https://jameshwade.github.io/measure/dev/reference/measure_results.md). |
-| Raw complex FID import, apodization, FFT, phase correction | **`measure.nmr`** | Vendor formats (Bruker/JEOL/Varian) behind parser declarations (#284). |
-| Solvent/reference shift tables, multiplet $`J`$-tree assignment, qNMR purity | **`measure.nmr`** | Technique-specific chemistry metadata, proton counts, and qNMR uncertainty budgets (#54). |
-| Routine 2D NMR planes (`COSY`, `HSQC`, `HMBC`, `NOESY`) | **`measure.nmr`** | Built on core `measure_nd_tbl` and `measure_acquisition` (#285). |
+The JEOL instrument exported `PCRF.jdx` as a processed 1D spectrum.
+[`measure_read_jcamp()`](https://jameshwade.github.io/measure/dev/reference/measure_read_jcamp.md)
+reads that export. All the NMR functions in this guide and the two
+Bruker examples below come with `measure`. You don’t need a technique
+pack.
+
+- For a **processed 1D spectrum**, look up residual solvent shifts with
+  [`measure_nmr_solvent_shifts()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_solvent_shifts.md).
+  To group lines into multiplets and estimate first-order couplings in
+  Hz, use
+  [`measure_nmr_extract_multiplets()`](https://jameshwade.github.io/measure/dev/reference/measure_nmr_extract_multiplets.md).
+  It chooses integration bounds around each group. Here we used
+  [`step_measure_integrals()`](https://jameshwade.github.io/measure/dev/reference/step_measure_integrals.md)
+  to compare three fixed regions.
+- For a **raw Bruker 1D free induction decay (FID)**, read `fid` and
+  `acqus` with
+  [`measure_read_bruker_fid()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_fid.md).
+  The [aspirin FID
+  guide](https://jameshwade.github.io/measure/dev/articles/howto-nmr-fid.md)
+  uses
+  [`measure_process_nmr_fid()`](https://jameshwade.github.io/measure/dev/reference/measure_process_nmr_fid.md)
+  to apply a window, Fourier transform the signal and replay phase
+  corrections. The reader does not accept raw JEOL or Varian/Agilent
+  files.
+- For a **processed Bruker 2D plane**,
+  [`measure_read_bruker_2d()`](https://jameshwade.github.io/measure/dev/reference/measure_read_bruker_2d.md)
+  reads `2rr` or `2rr.gz` with the acquisition and processing
+  parameters. The [ibuprofen HSQC
+  guide](https://jameshwade.github.io/measure/dev/articles/howto-nmr-2d.md)
+  shows how to inspect projections and cross-peaks. The reader does not
+  process raw 2D `ser` data.
+
+The 1.497 ratio compares two regions of the extract. It cannot establish
+sample purity, and the multiplet estimates still need an analyst to
+assign them to a structure. The [NMR
+roadmap](https://github.com/JamesHWade/measure/issues/54) tracks
+reviewed assignments, raw 2D processing and quantitative NMR (qNMR). The
+[`measure.nmr` pack](https://github.com/JamesHWade/measure.nmr)
+registers with `measure`. Its workflow for estimating purity by ¹H qNMR
+with an internal standard is under development.
