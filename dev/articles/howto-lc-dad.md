@@ -134,23 +134,23 @@ mixture
     ##                components separated, and the count is supported
     ##   Engine:      native 0.0.1.9005, parametric (bemg)
     ##   Components:  4 shown; the data support 4
-    ##   Fit:         residual 3.08 times the noise, R2 0.99992 (not proof of purity)
+    ##   Fit:         residual 3.09 times the noise, R2 0.99992 (not proof of purity)
     ##   Notes:
     ##   * saturation_not_assessed: Saturation is not assessed for any readings
     ##   * possible_minor_component: Up to 5 spectrally distinct components are
     ##     possible at this noise level.
     ##   * area_depends_on_shape: Without a peak shape, the area of C2, C3 could
     ##     move by up to 12%. The split relies on the fitted shape.
-    ##   * shape_misses_data: The residual is 3.08 times the noise, so the peak
+    ##   * shape_misses_data: The residual is 3.09 times the noise, so the peak
     ##     shape is not exact. The areas carry an error that `area_se` covers only
     ##     in part.
     ## # A tibble: 4 × 8
     ##   component_id apex_time response_wavelength  height   area area_low area_high
     ##   <chr>            <dbl>               <dbl>   <dbl>  <dbl>    <dbl>     <dbl>
-    ## 1 C1                18.9                 226   3781.  1351.       0      1671.
-    ## 2 C2                19.4                 226  90491. 34101.   33781.    38291.
-    ## 3 C3                19.9                 226  11004.  4175.       0      4561.
-    ## 4 C4                20.4                 226 127013. 50216.   49829.    54405.
+    ## 1 C1                18.9                 226   3791.  1351.       0      1669.
+    ## 2 C2                19.4                 226  90482. 34091.   33773.    38317.
+    ## 3 C3                19.9                 226  11105.  4211.       0      4583.
+    ## 4 C4                20.4                 226 126977. 50175.   49803.    54401.
     ## # ℹ 1 more variable: area_se <dbl>
     ##   Components are terms in a model, not identified compounds.
 
@@ -225,10 +225,10 @@ data.frame(
 ```
 
     ##   component    native    mocca2
-    ## 1        C1  1350.859  1389.881
-    ## 2        C2 34101.228 34043.468
-    ## 3        C3  4174.681  4209.400
-    ## 4        C4 50215.631 50200.249
+    ## 1        C1  1351.438  1389.783
+    ## 2        C2 34091.170 34043.604
+    ## 3        C3  4211.481  4209.308
+    ## 4        C4 50174.993 50200.297
 
 ``` r
 
@@ -267,11 +267,11 @@ mixture$shape_comparison
     ## # A tibble: 6 × 5
     ##   shape         n_components noise_ratio max_area_difference shown
     ##   <chr>                <int>       <dbl>               <dbl> <lgl>
-    ## 1 bemg                     4        3.08            3.33e-16 TRUE 
-    ## 2 bemg                     5        2.94           NA        FALSE
-    ## 3 fraser_suzuki            4        4.11            2.64e- 2 FALSE
+    ## 1 bemg                     4        3.09            2.22e-16 TRUE 
+    ## 2 bemg                     5        2.90           NA        FALSE
+    ## 3 fraser_suzuki            4        4.11            2.75e- 2 FALSE
     ## 4 fraser_suzuki            5        3.36           NA        FALSE
-    ## 5 ghvl                     4        3.86            2.73e- 2 FALSE
+    ## 5 ghvl                     4        3.86            2.78e- 2 FALSE
     ## 6 ghvl                     5        3.79           NA        FALSE
 
 `noise_ratio` is the residual as a multiple of the noise.
@@ -407,7 +407,7 @@ unresolved_mocca2$status
 unresolved_mocca2$supported_counts
 ```
 
-    ## [1] 1 2 3
+    ## [1] 1 2
 
 ``` r
 
@@ -685,12 +685,12 @@ data.frame(
 
     ##    run_id reported_conc         outcome true_conc
     ## 1   std1a            NA      not_usable         2
-    ## 2   std2a       4.96650              ok         5
-    ## 3   std3a      10.02137              ok        10
-    ## 4   std5a      50.44421              ok        50
-    ## 5   std7a      99.56793              ok       100
-    ## 6   std4a      20.46748              ok        20
-    ## 7   std6a      74.89489              ok        75
+    ## 2   std2a      4.964714              ok         5
+    ## 3   std3a     10.022385              ok        10
+    ## 4   std5a     50.468973              ok        50
+    ## 5   std7a     99.543929              ok       100
+    ## 6   std4a     20.461079              ok        20
+    ## 7   std6a     74.878279              ok        75
     ## 8 damaged            NA no_observations        NA
 
 To use an internal standard, name its track in `internal_standard`. To
