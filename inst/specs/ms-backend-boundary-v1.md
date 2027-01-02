@@ -2,6 +2,8 @@
 
 This note records the reader/backend evaluation and package-boundary decision
 for LC-MS, LC-MS/MS, and GC-MS support in `measure` (#53, #85).
+See the [technique pack review](technique-pack-reuse-v1.md#mass-spectrometry)
+for library import candidates and the checks on MassBank attribution.
 
 ## Candidate libraries evaluated
 
@@ -9,7 +11,7 @@ for LC-MS, LC-MS/MS, and GC-MS support in `measure` (#53, #85).
 | --- | --- | --- | --- | --- |
 | `xml2` | CRAN (MIT, libxml2) | Lightweight, cross-platform XML + XSD validation (`NONET`); already in `measure` `Suggests` | In-memory DOM; no numpress, mzXML, or vendor formats | **Core `measure`** mzML 1.1.0 reader/writer (`measure_read_mzml()`, `measure_write_mzml()`) |
 | Pure-R NetCDF-3 (`readBin`) | Base R (zero deps) | Reads classic ASTM E2077 / AIA ANDI-MS (`.cdf` `CDF\x01`/`CDF\x02`) on every OS without C headers | Classic NetCDF-3 only; rejects NetCDF-4/HDF5 | **Core `measure`** ANDI-MS GC-MS/LC-MS reader (`measure_read_andi_ms()`) |
-| `Spectra` + `MsBackendMzR` / `mzR` | Bioconductor (Artistic-2.0 / LGPL, ProteoWizard C++) | Full mzML, indexedmzML, numpress, mzXML, netCDF, on-disk lazy/paginated access | Heavy C++/Bioconductor/Boost/HDF5 toolchain | **Optional `measure.ms` pack** backend, through `mzR`, for numpress, mzXML, and large on-disk runs. NetCDF-4 goes through `ncdf4` instead |
+| `Spectra` + `MsBackendMzR` / `mzR` | Bioconductor ([Spectra](https://bioconductor.org/packages/release/bioc/html/Spectra.html) and [mzR](https://bioconductor.org/packages/release/bioc/html/mzR.html) both declare Artistic-2.0) | Full mzML, indexedmzML, numpress, mzXML, netCDF, on-disk lazy/paginated access | Heavy C++/Bioconductor/Boost/HDF5 toolchain. Check the bundled ProteoWizard code separately | **Optional `measure.ms` pack** backend, through `mzR`, for numpress, mzXML, and large on-disk runs. NetCDF-4 goes through `ncdf4` instead |
 | `xcms` | Bioconductor (GPL >= 2) | Mature untargeted feature detection (`centWave`, `matchedFilter`), retention alignment (`obiwarp`), grouping | Pulls Bioconductor MS stack | **Optional `measure.ms` pack** backend for feature detection, through its functions that take plain vectors. `measure.ms` has its own retention alignment and uses `obiwarp` as an independent check |
 | `pyOpenMS` | PyPI (BSD-3, OpenMS C++) | Broad MS algorithms, mzML/mzXML/TraML, feature/identification workflows | Large binary wheels; requires Python runtime via `reticulate` | **Independent check** of `measure.ms` feature detection, not a runtime dependency |
 | `matchms` | PyPI (Apache-2.0) | MS/MS metadata harmonization, cosine, modified cosine, neutral-loss similarity | Python runtime; MS/MS library scoring only | **Independent check** of the library scores that `measure.ms` calculates in R, not a runtime dependency |
