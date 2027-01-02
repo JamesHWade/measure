@@ -155,6 +155,21 @@ autoplot(other, type = "residuals")
 Agreement between engines is a check on the calculation. Both fit the same peak
 shape, so they can share the same mistake.
 
+## Check the peak shape
+
+A wrong peak shape can split the area wrongly. When the default shape misses the
+data, other shapes are fitted as well. This table shows them for the measured
+mixture, with four components and with five:
+
+```{r shapes}
+mixture$shape_comparison
+```
+
+`noise_ratio` is the residual as a multiple of the noise.
+`max_area_difference` is the largest change of any area compared with the fit that
+is shown. Trust the areas more when shapes that fit about equally well agree on
+them. When they do not, the result is not usable.
+
 ## See a pair that cannot be resolved
 
 The next run is **simulated**. Two compounds have the same spectrum and overlap in
@@ -285,14 +300,15 @@ identical(read_measure_dad_evidence(path), mixture)
 
 ## Know where it fails
 
-We ran 23 kinds of **simulated** peaks, five times each, with tolerances set before
+We ran 29 kinds of **simulated** peaks, five times each, with tolerances set before
 the first run. The table also has the one-dimensional fit from
 `step_measure_peaks_deconvolve()`, which sees only the summed trace.
 
 ```{r benchmark, echo=FALSE}
 results <- read.csv("../../tools/dad/results/summary.csv", check.names = FALSE)
 names(results)[names(results) == "flagged, as it should be"] <- "correctly flagged"
-knitr::kable(results[c(
+results <- results[order(-results$correct), ]
+knitr::kable(row.names = FALSE, results[c(
   "method", "correct", "correctly flagged", "withheld",
   "outside tolerance", "overconfident", "error"
 )])
@@ -303,10 +319,16 @@ count is wrong or an area is off by more than 10%.
 
 * **Peaks that elute at exactly the same time look like one.** No method here can
   detect them, even when their spectra differ.
-* **A wrong peak shape can go unnoticed.** With `"fraser_suzuki"`, a tailing pair
-  was off by 18% and still called resolved. Try a second shape when peaks tail.
-* **Many pairs that could be separated are withheld.** When the peaks do not have the assumed shape,
-  the engines often report no usable area.
+* **The default shape setting withholds less.** In the table, `auto` tries other
+  peak shapes when the first one misses the data, and `bemg` keeps one. With the
+  native engine, `auto` gave 70 correct results and `bemg` 41. Neither was wrong
+  without warning more often than the other.
+* **Very close peaks can still fool the fit.** With two equal peaks less than half
+  a peak width apart, one of five native runs was 12% off and still called
+  resolved.
+* **Some pairs that could be separated are withheld.** This happens when the peaks
+  are very close, a compound is below about 2% of its neighbor, or the two peaks
+  have different shapes.
 * **The one-dimensional fit has no such check.** It returns a number each time,
   and most were wrong on these overlapping cases.
 

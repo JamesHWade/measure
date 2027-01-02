@@ -33,7 +33,7 @@ compounds <- data.frame(
   wavelength = c(290, 226, 290, 226)
 )
 
-settings <- function(engine) {
+settings <- function(engine, shape) {
   measure_dad_settings(
     prepare = list(
       units = c(time = "min", wavelength = "nm", value = "counts"),
@@ -42,7 +42,7 @@ settings <- function(engine) {
     windows = data.frame(start = 18.1, end = 21.8),
     deconvolve = list(
       engine = engine,
-      shape = "bemg",
+      shape = shape,
       max_components = 5,
       # No peak here. The noise is smooth, so differences between neighboring
       # scans would understate it.
@@ -51,7 +51,7 @@ settings <- function(engine) {
   )
 }
 
-measure_run <- function(i, engine) {
+measure_run <- function(i, engine, shape) {
   rows <- counts$run == manifest$run[i]
   begin <- proc.time()[["elapsed"]]
   run <- measure_dad_process(
@@ -60,7 +60,7 @@ measure_run <- function(i, engine) {
       times = counts$time[rows],
       wavelengths = waves
     ),
-    settings(engine),
+    settings(engine, shape),
     run_id = manifest$run_id[i]
   )
   seconds <- proc.time()[["elapsed"]] - begin
@@ -71,6 +71,8 @@ measure_run <- function(i, engine) {
   k <- fit$n_components
   out <- data.frame(
     engine = engine,
+    shape = shape,
+    shape_used = fit$settings$shape,
     run_id = manifest$run_id[i],
     status = fit$status,
     usable = fit$usable,
@@ -110,12 +112,13 @@ engines <- c(
 jobs <- expand.grid(
   run = seq_len(nrow(manifest)),
   engine = engines,
+  shape = c("bemg", "auto"),
   stringsAsFactors = FALSE
 )
 cores <- max(1L, min(14L, parallel::detectCores() - 4L))
 done <- parallel::mclapply(
   seq_len(nrow(jobs)),
-  function(j) measure_run(jobs$run[j], jobs$engine[j]),
+  function(j) measure_run(jobs$run[j], jobs$engine[j], jobs$shape[j]),
   mc.cores = cores,
   mc.preschedule = FALSE
 )
@@ -138,6 +141,7 @@ calibrate <- function(d) {
   median_error <- stats::median(error[high])
   data.frame(
     engine = d$engine[1L],
+    shape = d$shape[1L],
     compound = d$compound[1L],
     runs_used = nrow(used),
     runs_withheld = sum(!d$usable),
@@ -155,7 +159,7 @@ named <- runs[!is.na(runs$compound), ]
 calibration <- do.call(
   rbind,
   lapply(
-    split(named, list(named$compound, named$engine), drop = TRUE),
+    split(named, list(named$compound, named$engine, named$shape), drop = TRUE),
     calibrate
   )
 )
@@ -169,5 +173,14 @@ for (name in c("runs", "calibration")) {
     row.names = FALSE
   )
 }
-print(unique(runs[c("engine", "run_id", "status", "n_components", "seconds")]))
+print(unique(runs[c(
+  "engine",
+  "shape",
+  "shape_used",
+  "run_id",
+  "status",
+  "n_components",
+  "noise_ratio",
+  "seconds"
+)]))
 print(calibration, row.names = FALSE)

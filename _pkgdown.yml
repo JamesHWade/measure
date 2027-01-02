@@ -267,6 +267,7 @@ reference:
   - emg_peak_model
   - bemg_peak_model
   - fraser_suzuki_peak_model
+  - ghvl_peak_model
   - bigaussian_peak_model
   - lorentzian_peak_model
 - title: Peak Deconvolution Utilities

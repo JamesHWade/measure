@@ -2448,7 +2448,7 @@ tidy.step_measure_peaks_to_table <- function(x, ...) {
 #' @param recipe A recipe object.
 #' @param model Peak model to use. Either a single character string naming a
 #'   registered model (`"gaussian"`, `"emg"`, `"bemg"`, `"fraser_suzuki"`,
-#'   `"bigaussian"`, `"lorentzian"`), `"auto"` (selects the best shape by small-
+#'   `"ghvl"`, `"bigaussian"`, `"lorentzian"`), `"auto"` (selects the best shape by small-
 #'   sample corrected AICc across `"gaussian"`, `"emg"`, `"bemg"`,
 #'   `"fraser_suzuki"`, and `"bigaussian"`), a character vector of candidate
 #'   model names for AICc selection, or a `peak_model` object created directly.

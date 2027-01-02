@@ -31,6 +31,7 @@ Other peak-models:
 \code{\link[=bigaussian_peak_model]{bigaussian_peak_model()}},
 \code{\link[=emg_peak_model]{emg_peak_model()}},
 \code{\link[=fraser_suzuki_peak_model]{fraser_suzuki_peak_model()}},
-\code{\link[=gaussian_peak_model]{gaussian_peak_model()}}
+\code{\link[=gaussian_peak_model]{gaussian_peak_model()}},
+\code{\link[=ghvl_peak_model]{ghvl_peak_model()}}
 }
 \concept{peak-models}

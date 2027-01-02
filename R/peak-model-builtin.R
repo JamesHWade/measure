@@ -1583,6 +1583,13 @@ peak_model_area.fraser_suzuki_peak_model <- function(
   )
 
   register_peak_model(
+    name = "ghvl",
+    constructor = ghvl_peak_model,
+    pack_name = "measure",
+    description = "Generalized Haarhoff-Van der Linde (overloaded peaks)"
+  )
+
+  register_peak_model(
     name = "bigaussian",
     constructor = bigaussian_peak_model,
     pack_name = "measure",

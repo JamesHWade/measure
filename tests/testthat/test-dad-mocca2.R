@@ -197,3 +197,36 @@ test_that("common spectra can be refitted with MOCCA2", {
     tolerance = 0.05
   )
 })
+
+test_that("a wrong shape is caught with MOCCA2, and the right one is found", {
+  skip_if_no_mocca2()
+  peak <- function(center, tail) {
+    y <- peak_model_value(
+      bemg_peak_model(),
+      dad_times(),
+      list(
+        height = 1,
+        center = center,
+        width = 0.08,
+        tau_left = 0.01,
+        tau_right = tail
+      )
+    )
+    y / max(y)
+  }
+  # MOCCA2 called this resolved with an area 18% off.
+  data <- outer(peak(3, 0.25), dad_band(250)) +
+    outer(0.5 * peak(3.5, 0.2), dad_band(285)) +
+    dad_noise()
+  fit <- function(shape) {
+    dad_fit(data, shape = shape, engine = "mocca2", time_range = c(2, 5.5))
+  }
+  wrong <- fit("fraser_suzuki")
+  expect_false(wrong$usable)
+  expect_true(any(
+    c("shapes_disagree", "count_not_settled") %in% wrong$conditions$condition
+  ))
+  right <- fit("auto")
+  expect_identical(right$status, "resolved")
+  expect_identical(right$settings$shape, "bemg")
+})

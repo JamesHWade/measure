@@ -8,7 +8,7 @@ records the evidence for that decision (#88), checked in December 2026.
 
 | Candidate | Version and license | What it offers | Decision |
 | --- | --- | --- | --- |
-| Native R | measure, MIT | Six peak shapes, MCR-ALS, any increasing time grid, standard errors, a search for second solutions | **Default.** Needs no Python |
+| Native R | measure, MIT | Seven peak shapes, MCR-ALS, any increasing time grid, standard errors, a search for second solutions | **Default.** Needs no Python |
 | [MOCCA2](https://github.com/Bayer-Group/MOCCA) | 0.1.18, MIT, Python 3.10 or later | Four peak shapes, baselines, peak picking | **Optional engine** |
 | [pyMCR](https://github.com/usnistgov/pyMCR) | 0.5.1, public domain | MCR-ALS only | Adds nothing to the native MCR-ALS |
 | [hplc-py](https://github.com/cremerlab/hplc-py) | 0.2.8, GPL-3 | One-dimensional peak fitting | No wavelengths; license does not fit |
@@ -31,6 +31,8 @@ count that explains a set share of the signal, without the other counts.
 `measure` calls `deconvolve_fixed()` for each count instead and keeps them all.
 
 * **Shapes:** `BiGaussian`, `BiGaussianTailing`, `FraserSuzuki` and `Bemg`.
+  It has no shape for an overloaded column, so the native engine fits `"ghvl"`
+  when shapes are compared.
 * **Refinement:** one switch, `relaxe_concs`. It drops the shape and solves for
   non-negative profiles, then for spectra. Profiles without a shape and
   non-negative profiles cannot be chosen separately. Spectra are always
@@ -98,35 +100,68 @@ The evidence reader accepts only the classes it knows.
 ## Evidence
 
 `tools/dad/tolerances.csv` was committed before the benchmark was written and has
-not changed. `tools/dad/benchmark.R` runs 23 simulated cases, five times each.
-Seeds 1 to 5, 11 to 15 and 21 to 25 exposed defects that were then fixed, so the
-stored results use seeds 31 to 35.
+not changed. `tools/dad/benchmark.R` runs 29 simulated cases, five times each. Six
+of them were added with the shape comparison (#370). Earlier seeds (1 to 5, 11 to
+15, 21 to 25, 31 to 35 and 41 to 45) were used while the methods were being
+developed, so the stored results use seeds 51 to 55.
 
 | Method | Correct | Withheld or flagged | Outside tolerance | Overconfident | Error |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| native, `"bemg"` | 42 | 68 | 0 | 5 | 0 |
-| native, MCR-ALS | 20 | 90 | 0 | 5 | 0 |
-| MOCCA2, `"bemg"` | 38 | 70 | 2 | 5 | 0 |
-| MOCCA2, `"bemg"`, no shape | 20 | 90 | 0 | 5 | 0 |
-| MOCCA2, `"fraser_suzuki"` | 38 | 62 | 5 | 10 | 0 |
-| One-dimensional curve fit | 25 | 0 | 0 | 90 | 0 |
-| The same, told every peak | 30 | 0 | 15 | 65 | 5 |
+| native, `"auto"` (default) | 70 | 69 | 0 | 6 | 0 |
+| native, `"bemg"` | 41 | 98 | 0 | 6 | 0 |
+| native, MCR-ALS | 20 | 110 | 0 | 15 | 0 |
+| MOCCA2, `"auto"` | 50 | 90 | 0 | 5 | 0 |
+| MOCCA2, `"bemg"` | 36 | 104 | 0 | 5 | 0 |
+| MOCCA2, `"fraser_suzuki"` | 40 | 94 | 6 | 5 | 0 |
+| MOCCA2, `"bemg"`, no shape | 20 | 110 | 0 | 15 | 0 |
+| One-dimensional curve fit | 30 | 0 | 0 | 115 | 0 |
+| The same, told every peak | 32 | 0 | 15 | 93 | 5 |
 
 *Overconfident* means a usable status with the wrong count or an area error above
 10%. The one-dimensional step has no status, so all its results count as usable.
 
-* Every method calls two compounds with exactly the same elution profile one
-  component. The array holds no sign of the second one.
-* The Fraser-Suzuki shape is wrong by 18% on a tailing pair and still looks
-  acceptable. Compare shapes when peaks tail.
-* Both engines withhold most results when the true peak has another shape than
-  the fitted one. That is safe but costs answers.
-* Where both engines call a `"bemg"` result usable (42 runs), the lowest cosine
-  between their profiles is 0.9997, and areas differ by at most 1.1%.
+* Every method is fooled by two compounds with exactly the same elution profile.
+  The array holds no sign of the second one. It accounts for five overconfident
+  results of every method except the last, which stops with an error.
+* The sixth native one is a pair of equal peaks less than half
+  a peak width apart. Its area is 12%
+  off with `"bemg"` and with `"auto"`, although the peaks have the fitted shape.
+* Methods without a peak shape also accept two peaks with the same spectrum as
+  one (ten runs).
+* Where both engines call a `"bemg"` result usable (40 runs), the lowest cosine
+  between their profiles is 0.9999, and areas differ by at most 0.9%.
+
+### Comparing peak shapes
+
+When a fit leaves more than 1.5 times the noise, other shapes are fitted:
+`"bemg"`, `"fraser_suzuki"` and `"ghvl"`. Each covers a different cause of skewed
+peaks. The third one describes an overloaded column.
+
+| Case (5 runs each) | native `"bemg"` | native `"auto"` | MOCCA2 `"auto"` |
+| --- | --- | --- | --- |
+| Log-normal shoulder | withheld | correct | correct |
+| Overloaded tailing pair | withheld | correct | 1 correct |
+| Heavily overloaded pair | withheld | correct | withheld |
+| Log-normal minor peak, 2% | withheld | 4 correct | 3 correct |
+| Log-normal close pair | withheld | withheld | withheld |
+| Overloaded minor peak, 2% | withheld | withheld | withheld |
+| Two peaks of different shapes | withheld | withheld | withheld |
+
+* The log-normal close pair stays withheld on purpose. Two splits whose areas
+  differ by about 25% fit it equally well, even with the right shape. The data do
+  not say which one is true.
+* A flexible shape can also hide a compound: one `"ghvl"` peak can imitate two
+  ordinary ones with the same spectrum. So a shape that replaces `"bemg"` must fit
+  clearly better than `"bemg"` does with one more component.
+* `"fraser_suzuki"` no longer calls the tailing pair resolved with an area 18% off.
+  The other shapes contradict it, and it is withheld.
 
 `tools/dad/coffee-standards.R` calibrates 16 measured injections of a
 four-compound standard (see `inst/extdata/dad-coffee-standards/README.md`). For
 both engines and all four compounds, r² is at least 0.9997 and the median error of
-the back-calculated standards from 20 mg/L up is at most 1.0%. Both engines
-withhold the two injections at 2 mg/L. The set has no blank and no pure standards,
-so it cannot test the spectra or a blank correction.
+the back-calculated standards from 20 mg/L up is at most 1.0%. `"auto"` and
+`"bemg"` give the same results, because `"bemg"` fits these peaks best. Both
+engines withhold the two injections at 2 mg/L. MOCCA2 also withholds one at
+20 mg/L: its fit with four components stopped early, with twice the squared
+residual of the native one, so a fifth seemed necessary. The set has no blank and
+no pure standards, so it cannot test the spectra or a blank correction.

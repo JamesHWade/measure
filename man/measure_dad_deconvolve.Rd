@@ -14,8 +14,8 @@ measure_dad_deconvolve(
   max_components = 4L,
   engine = c("native", "mocca2"),
   method = c("parametric", "mcr_als"),
-  shape = c("bemg", "emg", "fraser_suzuki", "bigaussian", "bigaussian_tailing",
-    "gaussian"),
+  shape = c("auto", "bemg", "emg", "fraser_suzuki", "ghvl", "bigaussian",
+    "bigaussian_tailing", "gaussian"),
   profile_refinement = c("none", "nonnegative"),
   unimodality = TRUE,
   response_wavelength = NULL,
@@ -61,9 +61,10 @@ low for a detector that smooths its output.}
 \item{method}{\code{"parametric"} fits a peak shape to every component. \code{"mcr_als"}
 (native only) assumes no shape.}
 
-\item{shape}{Peak shape for \code{"parametric"}: \code{"bemg"}, \code{"emg"},
-\code{"fraser_suzuki"}, \code{"bigaussian"}, \code{"bigaussian_tailing"} or \code{"gaussian"}.
-Not every engine has every shape.}
+\item{shape}{Peak shape for \code{"parametric"}. \code{"auto"} starts with \code{"bemg"} and
+tries others only when that misses the data: see \emph{Peak shape}. Name one to
+keep it: \code{"bemg"}, \code{"emg"}, \code{"fraser_suzuki"}, \code{"ghvl"}, \code{"bigaussian"},
+\code{"bigaussian_tailing"} or \code{"gaussian"}. Not every engine has every shape.}
 
 \item{profile_refinement}{\code{"nonnegative"} drops the peak shape after the fit
 and solves for non-negative profiles.}
@@ -117,6 +118,8 @@ data support.
 spectral cosine and whether the count is supported. \code{candidate_fits} holds
 the profiles and spectra of each.
 \item \code{components}: one row per component.
+\item \code{shape_comparison}: when shapes were compared, the residual of each at the
+count shown and one more, and the largest difference from the areas shown.
 \item \code{profiles} (time by component), \code{spectra} (component by wavelength, each
 with unit length), \code{wavelength_areas}, \code{reconstruction}, \code{residuals}.
 \item \code{r_squared}, \code{rmse}, \code{noise_ratio}: fit statistics. \code{noise_ratio} is the
@@ -174,6 +177,32 @@ peaks are separated in time.
 An optimizer can get stuck, so that one more component does not help although
 two more would. While a fit leaves real signal behind, one further count is
 tried before the search ends.
+}
+
+\section{Peak shape}{
+
+A fit with the wrong shape can look good and still split the area wrongly. So
+when the residual is more than 1.5 times the noise, or the count depends on the
+shape, other shapes are fitted too: \code{"bemg"} for tailing from the instrument,
+\code{"fraser_suzuki"} for skewed peaks, and \code{"ghvl"} for an overloaded column (see
+\code{\link[=ghvl_peak_model]{ghvl_peak_model()}}). \code{shape_comparison} lists them.
+
+With \code{shape = "auto"}, the best fit is shown, or a simpler shape that fits as
+well. A note, \code{"shape_replaced"}, says so when it is not \code{"bemg"}. MOCCA2 has no
+\code{"ghvl"}, so the native engine fits that one for comparison only.
+
+The result is not usable in two more cases:
+\itemize{
+\item Another shape fits about as well but moves an area by more than
+\code{max_area_shift} (\code{"shapes_disagree"}).
+\item One more component, of any shape, removes at least \code{min_improvement} of the
+squared residual (\code{"count_not_settled"}). One odd peak can also imitate two
+ordinary ones. So a shape that replaces \code{"bemg"} must fit clearly better than
+\code{"bemg"} does with one more component.
+}
+
+A shape you name is checked the same way, but never replaced. For a
+calibration, consider naming one shape, so that all runs are integrated alike.
 }
 
 \section{Area range}{
