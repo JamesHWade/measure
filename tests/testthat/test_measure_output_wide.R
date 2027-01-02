@@ -1,7 +1,7 @@
 test_that("output wide format data", {
   meats_data <- data_meat_long()
-  meats_train <- meats_data$train |> filter(ind < 1.2)
-  meats_test <- meats_data$test |> filter(ind < 1.2)
+  meats_train <- meats_data$train |> dplyr::filter(ind < 1.2)
+  meats_test <- meats_data$test |> dplyr::filter(ind < 1.2)
 
   na_train <- meats_train
   na_train$absorp[1] <- NA_real_
