@@ -1,0 +1,5 @@
+# The MOCCA2 version that was checked, with the packages that decide its numbers.
+mocca2==0.1.18
+numpy==2.6.0
+scipy==1.18.1
+scikit-learn==1.10.0

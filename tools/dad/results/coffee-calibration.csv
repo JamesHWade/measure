@@ -1,0 +1,9 @@
+"engine","compound","runs_used","runs_withheld","lowest_used_mg_l","r_squared","weighted_r_squared","median_error_20_up","largest_error_20_up","largest_error_below_20","within_tolerance"
+"mocca2","cafestol",14,2,5,0.99997,0.99997,0.0036564,0.0077917,0.014413,TRUE
+"mocca2","cafestol_palmitate",14,2,5,0.99975,0.99937,0.0064116,0.049052,0.09576,TRUE
+"mocca2","kahweol",14,2,5,0.99996,0.99992,0.0041496,0.031791,0.016846,TRUE
+"mocca2","kahweol_palmitate",14,2,5,0.99998,0.99996,0.0047094,0.014707,0.025238,TRUE
+"native","cafestol",14,2,5,0.99992,0.99991,0.0080685,0.017156,0.026283,TRUE
+"native","cafestol_palmitate",14,2,5,0.99972,0.99922,0.0097043,0.058102,0.10922,TRUE
+"native","kahweol",14,2,5,0.99996,0.99991,0.0047238,0.031709,0.0163,TRUE
+"native","kahweol_palmitate",14,2,5,0.99997,0.99996,0.0052344,0.015309,0.025956,TRUE

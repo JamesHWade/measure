@@ -1,0 +1,8 @@
+"method","correct","error","flagged, as it should be","outside tolerance","overconfident","withheld"
+"curve_fit_1d",25,0,0,0,90,0
+"curve_fit_1d_told",30,5,0,15,65,0
+"mocca2_bemg",38,0,35,2,5,35
+"mocca2_bemg_relaxed",20,0,35,0,5,55
+"mocca2_fraser_suzuki",38,0,35,5,10,27
+"native_bemg",42,0,35,0,5,33
+"native_mcr_als",20,0,35,0,5,55

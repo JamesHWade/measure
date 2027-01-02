@@ -2,136 +2,259 @@
 % Please edit documentation in R/dad-deconvolve.R
 \name{measure_dad_deconvolve}
 \alias{measure_dad_deconvolve}
-\title{2D DAD/PDA Multi-Component Chromatographic Deconvolution}
+\title{Separate overlapping peaks in a DAD run}
 \usage{
 measure_dad_deconvolve(
   data,
-  times = NULL,
-  wavelengths = NULL,
-  array_id = NULL,
-  time_axis = 1L,
+  ...,
   time_range = NULL,
   wavelength_range = NULL,
-  blank = NULL,
-  baseline = c("none", "linear", "arpls", "als"),
-  baseline_lambda = 1e+05,
+  noise_time_range = NULL,
   n_components = "auto",
   max_components = 4L,
+  engine = c("native", "mocca2"),
   method = c("parametric", "mcr_als"),
-  shape = c("bemg", "emg", "fraser_suzuki", "bigaussian", "gaussian"),
+  shape = c("bemg", "emg", "fraser_suzuki", "bigaussian", "bigaussian_tailing",
+    "gaussian"),
+  profile_refinement = c("none", "nonnegative"),
   unimodality = TRUE,
-  r2_threshold = 0.995,
+  response_wavelength = NULL,
+  min_snr = 10,
+  min_points = 5L,
   min_r2 = 0.9,
+  min_improvement = 0.5,
+  min_explained = 1e-04,
   max_spectral_cosine = 0.995,
+  max_overlap = 0.05,
+  max_noise_ratio = 1.1,
+  max_area_shift = 0.1,
+  r2_threshold = 0.995,
   max_iter = 300L,
-  tol = 1e-06
+  tol = 1e-06,
+  seed = 1L
 )
 }
 \arguments{
-\item{data}{A numeric time \eqn{\times} wavelength absorbance matrix (rows =
-time, columns = wavelength), or a \code{\link[=measure_acquisition]{measure_acquisition()}} containing a 2D
-DAD array.}
+\item{data}{A result of \code{\link[=measure_dad_prepare]{measure_dad_prepare()}}, a numeric matrix, or a
+\code{\link[=measure_acquisition]{measure_acquisition()}}.}
 
-\item{times}{Numeric vector of retention times (rows of \code{data}). Inferred
-from \code{rownames(data)} or row indices if omitted for a matrix.}
+\item{...}{For a matrix or an acquisition, arguments for
+\code{\link[=measure_dad_prepare]{measure_dad_prepare()}}, such as \code{times}, \code{wavelengths}, \code{blank} or
+\code{baseline}.}
 
-\item{wavelengths}{Numeric vector of wavelengths in nm (columns of \code{data}).
-Inferred from \code{colnames(data)} or column indices if omitted for a matrix.}
+\item{time_range, wavelength_range}{Optional increasing pairs that select the
+peak. They apply after preparation, so a baseline sees the whole run.}
 
-\item{array_id}{Optional array ID when \code{data} is a \code{measure_acquisition}.}
+\item{noise_time_range}{Optional time pair with no peaks. The noise at each
+wavelength is then the scatter about a straight line in that stretch.
+Otherwise it comes from differences between neighboring scans, which is too
+low for a detector that smooths its output.}
 
-\item{time_axis}{Axis index (\code{1} or \code{2}) representing retention time in a
-\code{measure_acquisition} array. Default is \code{1L}.}
+\item{n_components}{A number of components, or \code{"auto"} to compare counts up to
+\code{max_components}.}
 
-\item{time_range}{Optional length-2 numeric vector \code{c(min, max)} cropping
-retention time.}
+\item{max_components}{Largest count that \code{"auto"} tries.}
 
-\item{wavelength_range}{Optional length-2 numeric vector \code{c(min, max)}
-cropping wavelength.}
+\item{engine}{\code{"native"}, or \code{"mocca2"} for the optional Python backend. See
+\code{\link[=measure_dad_engines]{measure_dad_engines()}}.}
 
-\item{blank}{Optional numeric blank matrix of identical dimensions to \code{data}
-for explicit blank subtraction prior to cropping.}
+\item{method}{\code{"parametric"} fits a peak shape to every component. \code{"mcr_als"}
+(native only) assumes no shape.}
 
-\item{baseline}{Per-wavelength baseline correction applied after cropping:
-\code{"none"} (default), \code{"linear"}, \code{"arpls"}, or \code{"als"}.}
+\item{shape}{Peak shape for \code{"parametric"}: \code{"bemg"}, \code{"emg"},
+\code{"fraser_suzuki"}, \code{"bigaussian"}, \code{"bigaussian_tailing"} or \code{"gaussian"}.
+Not every engine has every shape.}
 
-\item{baseline_lambda}{Smoothness penalty for \code{"arpls"} or \code{"als"} baseline.}
+\item{profile_refinement}{\code{"nonnegative"} drops the peak shape after the fit
+and solves for non-negative profiles.}
 
-\item{n_components}{Number of components to resolve: a positive integer or
-\code{"auto"} (default) to select automatically up to \code{max_components} using
-explained-variance, noise-floor, and spectral-identifiability criteria.}
+\item{unimodality}{For \code{"mcr_als"}, allow only one maximum per profile?}
 
-\item{max_components}{Maximum number of components tested when
-\code{n_components = "auto"}. Default is \code{4L}.}
+\item{response_wavelength}{Wavelength at which \code{height} and \code{area} are
+reported. The nearest channel is used. The default is each component's own
+maximum. Set it when you compare runs.}
 
-\item{method}{Deconvolution algorithm: \code{"parametric"} (default, MOCCA2
-variable projection with parametric elution profiles and Lawson-Hanson NNLS
-component spectra) or \code{"mcr_als"} (SIMPLISMA-initialized Alternating Least
-Squares with non-negativity and optional unimodality).}
+\item{min_snr, min_points}{Smallest signal-to-noise ratio, and fewest scans
+above a tenth of the peak height, that support a decomposition.}
 
-\item{shape}{Chromatographic peak shape model for \code{method = "parametric"}:
-\code{"bemg"} (default, Bi-Exponentially Modified Gaussian), \code{"emg"},
-\code{"fraser_suzuki"}, \code{"bigaussian"}, or \code{"gaussian"}.}
+\item{min_r2}{Smallest explained variance of a usable fit.}
 
-\item{unimodality}{Logical. Apply exact PAVA unimodality constraint to
-elution profiles when \code{method = "mcr_als"}? Default is \code{TRUE}.}
+\item{min_improvement, min_explained}{A further component must remove at least
+this fraction of the residual, and at least this fraction of the signal
+energy. When the spectra alone call for it, it only has to fit better than
+chance.}
 
-\item{r2_threshold}{Target explained variance (\eqn{R^2}) stopping threshold
-for automatic component selection (default \code{0.995}).}
+\item{max_spectral_cosine}{Two components with more similar spectra than this
+cannot be told apart by their spectra.}
 
-\item{min_r2}{Minimum \eqn{R^2} required to classify a fit as resolved
-(default \code{0.90}).}
+\item{max_overlap}{Components with the same spectrum still count as separate
+when less than this fraction of the smaller one lies under the other.}
 
-\item{max_spectral_cosine}{Maximum pairwise cosine similarity between
-resolved component UV spectra above which components are flagged as
-\code{"unresolved_collinear"} (default \code{0.995}).}
+\item{max_noise_ratio}{Largest residual, as a multiple of the noise, at which
+a fit without a peak shape counts as complete.}
 
-\item{max_iter}{Maximum optimizer / ALS iterations (default \code{300L}).}
+\item{max_area_shift}{Largest fraction by which an area may be open before the
+split is called unidentifiable. It applies to \code{total_area}. With a fitted
+peak shape it is compared with twice the standard error and with a second
+solution. Without one it is compared with the whole range of the area.}
 
-\item{tol}{Convergence tolerance (default \code{1e-6}).}
+\item{r2_threshold}{Share of the squared signal that a fit must explain, which
+is also where MOCCA2 stops adding components. A fit below it whose residual
+is clearly larger than the noise is not usable. Reaching it proves nothing.}
+
+\item{max_iter, tol}{Limits for the native engine. MOCCA2 sets its own.}
+
+\item{seed}{Seed for the random start of the MOCCA2 spectral clustering. R's
+random numbers are not touched.}
 }
 \value{
-An object of class \code{measure_dad_deconvolution} containing:
+A \code{measure_dad_deconvolution}, a list with
 \itemize{
-\item \code{status}: One of \code{"single_component"}, \code{"resolved"},
-\code{"unresolved_collinear"}, or \code{"failed"}.
-\item \code{n_components}: Number of resolved components.
-\item \code{method}, \code{shape}: Algorithm and profile model used.
-\item \code{components}: Tibble with one row per component (\code{component_id},
-\code{apex_time}, \code{total_area}, \code{relative_area}, \code{fwhm}, \code{max_wavelength},
-\code{params}).
-\item \code{profiles}: Numeric matrix (\verb{time x component}) of non-negative elution
-profiles scaled so \code{profiles \%*\% spectra} reconstructs the DAD matrix.
-\item \code{spectra}: Numeric matrix (\verb{component x wavelength}) of unit-L2-norm
-non-negative pure component UV spectra.
-\item \code{wavelength_areas}: Numeric matrix (\verb{component x wavelength}) of
-integrated component areas at each wavelength.
-\item \code{times}, \code{wavelengths}: Axis vectors.
-\item \code{reconstruction}, \code{residuals}: Reconstructed and residual DAD matrices.
-\item \code{r_squared}, \code{rmse}: Overall 2D fit diagnostics.
-\item \code{spectral_cosine}: Pairwise cosine similarity matrix of resolved spectra.
-\item \code{purity}: Embedded \code{\link[=measure_dad_purity]{measure_dad_purity()}} diagnostic summary.
-\item \code{warnings}, \code{caveat}: Explicit warnings and chemical-identifiability caveat.
+\item \code{status}, \code{usable}, \code{conditions}: see \emph{Status}.
+\item \code{n_components}, \code{supported_counts}: the count shown, and every count the
+data support.
+\item \code{candidates}: one row per count tried, with the fit, convergence, largest
+spectral cosine and whether the count is supported. \code{candidate_fits} holds
+the profiles and spectra of each.
+\item \code{components}: one row per component.
+\item \code{profiles} (time by component), \code{spectra} (component by wavelength, each
+with unit length), \code{wavelength_areas}, \code{reconstruction}, \code{residuals}.
+\item \code{r_squared}, \code{rmse}, \code{noise_ratio}: fit statistics. \code{noise_ratio} is the
+residual relative to the noise and is near 1 for a complete fit. High
+explained variance does not show that the split is right.
+\item \code{spectral_cosine}, \code{profile_overlap}, \code{purity}.
+\item \code{ms_evidence}: for an acquisition with MS scans, the scan nearest each
+apex.
+\item \code{signal}: the prepared window, with the raw array and every operation.
+\item \code{engine}, \code{settings}: the engine, its version and every setting.
+\item \code{times}, \code{wavelengths}, \code{units}, \code{caveat}.
 }
+
+A component is a mathematical term in a model. It is not an identified
+compound.
 }
 \description{
-Resolves overlapping peaks in a 2D time \eqn{\times} wavelength diode-array
-detector (DAD/PDA) window into pure component elution profiles and
-non-negative UV-Vis component spectra using either MOCCA2-style variable-
-projection parametric deconvolution or constrained MCR-ALS.
+\code{measure_dad_deconvolve()} splits a time by wavelength window into components,
+each with an elution profile and a spectrum. It also reports whether the data
+settle that answer. Read \code{status} before you use any number.
+}
+\section{Status}{
+
+\code{status} is one of these. Only the first two are usable:
+\itemize{
+\item \code{"resolved"}: two or more components, and both the spectra and the fit
+support that number.
+\item \code{"single_component"}: one component explains the data. It cannot rule out a
+second compound with the same spectrum under the same peak, or one that
+rises and falls at exactly the same times.
+\item \code{"ambiguous_count"}: more than one count is defensible. See \code{candidates}.
+\item \code{"unidentifiable"}: the components have nearly the same spectrum and overlap,
+or their areas can shift freely, so other splits fit as well.
+\item \code{"not_converged"}: the optimizer stopped before it finished.
+\item \code{"failed"}: the fit gave an error or explains too little.
+\item \code{"saturation_limited"}: saturated readings are in the window.
+\item \code{"insufficient_support"}: too few scans, too little signal, or a peak cut off
+by the window.
+}
+
+Several problems can occur together. \code{status} names the most serious one, and
+\code{conditions} lists them all. Rows with \code{blocks = FALSE} are notes that leave
+the result usable.
+}
+
+\section{How the count is judged}{
+
+Two kinds of evidence must agree. The first is the number of spectrally
+distinct components, from singular values compared with the noise. It assumes
+no peak shape. The second is the smallest number of fitted components after
+which one more does not help. Two peaks with the same spectrum add to the
+second count and not the first, which makes the result ambiguous unless the
+peaks are separated in time.
+
+An optimizer can get stuck, so that one more component does not help although
+two more would. While a fit leaves real signal behind, one further count is
+tried before the search ends.
+}
+
+\section{Area range}{
+
+\code{area_low} and \code{area_high} show how far each area can move if you require only
+non-negative profiles and spectra, for one overlapping pair at a time. A wide
+range means the split depends on the assumed peak shape. It is not a
+confidence interval.
+
+Both columns, and \code{area_se}, belong to \code{area} at \code{response_wavelength}. Whether
+the split is usable is judged on \code{total_area}. So check them when you report a
+component at a wavelength where it absorbs weakly.
+
+\code{area_se} is the standard error of the area with the fitted shape. It covers
+noise and the trade-off between overlapping peaks. When the shape misses the
+data, the residuals form lobes instead of speckle, and the error grows to
+match. It is an approximation: for barely separated peaks it can be too small,
+and it is missing when no shape was fitted.
+
+Sometimes two quite different splits fit equally well with the same shape.
+When areas can move, the fit is repeated from both ends of the range, and a
+second solution makes the result \code{"unidentifiable"}.
+}
+
+\section{Descriptors}{
+
+\code{tidy(x, "descriptors")} gives the definition and unit of every column in
+\code{components}.
+}
+
+\examples{
+times <- seq(0, 4, by = 0.02)
+wavelengths <- seq(220, 320, by = 4)
+set.seed(1)
+noise <- rnorm(length(times) * length(wavelengths), sd = 0.05)
+early <- 100 * exp(-0.5 * ((times - 1.9) / 0.1)^2)
+late <- 60 * exp(-0.5 * ((times - 2.15) / 0.1)^2)
+spectrum_a <- exp(-0.5 * ((wavelengths - 250) / 12)^2)
+spectrum_b <- exp(-0.5 * ((wavelengths - 280) / 12)^2)
+
+# Different spectra: the two peaks can be separated.
+different <- outer(early, spectrum_a) + outer(late, spectrum_b) + noise
+measure_dad_deconvolve(
+  different, times = times, wavelengths = wavelengths, shape = "gaussian"
+)
+
+# The same spectrum: the count is ambiguous, and the result says so.
+same <- outer(early + late, spectrum_a) + noise
+measure_dad_deconvolve(
+  same, times = times, wavelengths = wavelengths, shape = "gaussian"
+)
 }
 \references{
-Haas, C. P., et al. (2024). MOCCA2: automated chromatogram analysis with
-bi-exponentially modified Gaussian deconvolution. \emph{Digital Discovery}, 3.
+Oboril, J., Haas, C. P., Lubbesmeyer, M., Nicholls, R., Gressling, T.,
+Jensen, K. F., Volpin, G., & Hillenbrand, J. (2024). Automated processing of
+chromatograms: a comprehensive python package with a GUI for intelligent peak
+identification and deconvolution in chemical reaction analysis. \emph{Digital
+Discovery}, 3(10), 2041-2051. \doi{10.1039/D4DD00214H}
 
 Jaumot, J., de Juan, A., & Tauler, R. (2015). MCR-ALS GUI 2.0: New features
 and applications. \emph{Chemometrics and Intelligent Laboratory Systems}, 140,
 1-12.
 }
 \seealso{
-\code{\link[=measure_dad_purity]{measure_dad_purity()}}, \code{\link[=bemg_peak_model]{bemg_peak_model()}}
-
 Other dad-analysis:
-\code{\link[=measure_dad_purity]{measure_dad_purity()}}
+\code{\link[=autoplot.measure_dad_deconvolution]{autoplot.measure_dad_deconvolution()}},
+\code{\link[=autoplot.measure_dad_peaks]{autoplot.measure_dad_peaks()}},
+\code{\link[=autoplot.measure_dad_run]{autoplot.measure_dad_run()}},
+\code{\link[=autoplot.measure_dad_signal]{autoplot.measure_dad_signal()}},
+\code{\link[=measure_dad_candidate]{measure_dad_candidate()}},
+\code{\link[=measure_dad_engines]{measure_dad_engines()}},
+\code{\link[=measure_dad_observations]{measure_dad_observations()}},
+\code{\link[=measure_dad_peaks]{measure_dad_peaks()}},
+\code{\link[=measure_dad_prepare]{measure_dad_prepare()}},
+\code{\link[=measure_dad_process]{measure_dad_process()}},
+\code{\link[=measure_dad_purity]{measure_dad_purity()}},
+\code{\link[=measure_dad_quantify]{measure_dad_quantify()}},
+\code{\link[=measure_dad_refine]{measure_dad_refine()}},
+\code{\link[=measure_dad_settings]{measure_dad_settings()}},
+\code{\link[=measure_dad_trace]{measure_dad_trace()}},
+\code{\link[=measure_dad_verify]{measure_dad_verify()}},
+\code{\link[=write_measure_dad_evidence]{write_measure_dad_evidence()}}
 }
 \concept{dad-analysis}

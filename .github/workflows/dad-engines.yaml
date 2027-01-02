@@ -1,0 +1,78 @@
+name: DAD engines
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "R/dad-*.R"
+      - "inst/python/measure_mocca2.py"
+      - "tests/testthat/*dad*"
+      - "tools/dad/**"
+      - ".github/workflows/dad-engines.yaml"
+  pull_request:
+    paths:
+      - "R/dad-*.R"
+      - "inst/python/measure_mocca2.py"
+      - "tests/testthat/*dad*"
+      - "tools/dad/**"
+      - ".github/workflows/dad-engines.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dad-engines-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mocca2:
+    runs-on: ubuntu-latest
+    env:
+      # Turns a skipped backend test into a failure.
+      MEASURE_REQUIRE_MOCCA2: "true"
+      NOT_CRAN: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/dad/requirements.txt
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: |
+            any::reticulate
+            any::testthat
+            any::pkgload
+      - name: Test against the pinned MOCCA2
+        run: |
+          export RETICULATE_PYTHON="$(which python)"
+          Rscript -e 'pkgload::load_all(); testthat::test_dir("tests/testthat", filter = "dad", package = "measure", load_package = "none", stop_on_failure = TRUE)'
+
+  native:
+    runs-on: ubuntu-latest
+    env:
+      NOT_CRAN: "true"
+      # No usable Python, and reticulate is not installed.
+      RETICULATE_PYTHON: /nonexistent/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          # Keep this library's cache apart. Under the shared key the job restores
+          # a library from the full-dependency jobs, which has reticulate in it.
+          cache-version: native-no-reticulate
+          dependencies: '"hard"'
+          extra-packages: |
+            any::testthat
+            any::pkgload
+      - name: Test the native engine without reticulate
+        run: |
+          Rscript -e 'stopifnot(!requireNamespace("reticulate", quietly = TRUE)); pkgload::load_all(); testthat::test_dir("tests/testthat", filter = "dad", package = "measure", load_package = "none", stop_on_failure = TRUE)'
