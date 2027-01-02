@@ -1,0 +1,122 @@
+# Figures for the technique pack comparison
+
+From `tools/`, run
+`Rscript -e 'knitr::knit("technique-pack-reuse.Rmd", output = tempfile())'`.
+The readers below are only needed to reproduce these comparisons.
+
+```{r setup, include=FALSE}
+library(ggplot2)
+stopifnot(packageVersion("rxylib") == "0.2.14", packageVersion("mixchar") == "0.1.0")
+knitr::opts_chunk$set(
+  fig.path = "../inst/specs/figures/reuse-", dev = "ragg_png",
+  fig.width = 8, fig.height = 3.6, dpi = 144, error = FALSE
+)
+theme_set(theme_minimal(base_size = 14) +
+  theme(
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom", legend.title = element_blank(),
+    plot.title = element_text(face = "bold"),
+    plot.background = element_rect(fill = "white", color = NA)
+  ))
+ink <- "#18334B"
+teal <- "#00756C"
+rust <- "#BA440A"
+```
+
+```{r xrd, fig.alt="Synthetic XRDML scan. All three reader markers coincide with the input at 10, 40 and 20 counts for 10, 11 and 12 degrees 2θ."}
+scan <- data.frame(angle = 10:12, counts = c(10, 40, 20))
+xml <- sprintf(
+  '<xrdMeasurements xmlns="http://www.xrdml.com/XRDMeasurement/1.5">
+  <xrdMeasurement measurementType="Scan">
+  <usedWavelength intended="K-Alpha 1"><kAlpha1 unit="Angstrom">1.5406</kAlpha1></usedWavelength>
+  <scan scanAxis="2Theta"><dataPoints>
+  <positions axis="2Theta" unit="deg"><startPosition>%d</startPosition><endPosition>%d</endPosition></positions>
+  <commonCountingTime unit="seconds">2</commonCountingTime>
+  <counts unit="counts">%s</counts></dataPoints></scan></xrdMeasurement>
+  </xrdMeasurements>',
+  min(scan$angle), max(scan$angle), paste(scan$counts, collapse = " ")
+)
+path <- tempfile(fileext = ".xrdml")
+writeLines(xml, path)
+result <- rxylib::read_xyData(path, metaData = TRUE, verbose = FALSE)
+xy <- result$dataset[[1]]$data_block
+stopifnot(all(xy == as.matrix(scan)))
+decoded <- data.frame(angle = xy[, 1], counts = xy[, 2])
+
+ggplot(scan, aes(angle, counts)) +
+  geom_segment(aes(xend = angle, yend = 0), color = "grey70", linewidth = 1) +
+  geom_point(color = ink, size = 3) +
+  geom_point(data = decoded, shape = 1, color = teal, size = 6, stroke = 1.4) +
+  scale_x_continuous(breaks = scan$angle, expand = expansion(mult = 0.15)) +
+  scale_y_continuous(expand = expansion(mult = c(0.03, 0.09))) +
+  labs(
+    title = "Synthetic XRDML scan",
+    subtitle = "Dots show the input. Rings show the values read by rxylib.",
+    x = "Diffraction angle, 2θ (degrees)", y = "Intensity (counts)"
+  )
+```
+
+```{r thermal, fig.height=4.2, fig.alt="Synthetic mass falls 0.1 mg per reading. Kelvin input shifts the coarse grid right by 0.15 °C. On the fine grid only one kelvin result remains, at 20.55 °C, versus five Celsius results."}
+compare_grid <- function(temp, grid) {
+  input <- data.frame(temp, mass = 10 - 0.1 * (seq_along(temp) - 1))
+  process <- function(x, units) {
+    out <- mixchar::process(
+      data = x, init_mass = 10, temp = "temp", mass = "mass", temp_units = units
+    )$data
+    data.frame(temp = out$temp_C, mass = out$mass_T, series = units)
+  }
+  celsius <- process(input, "C")
+  kelvin <- process(transform(input, temp = temp + 273.15), "K")
+  data.frame(grid, rbind(transform(input, series = "Input"), celsius, kelvin))
+}
+readings <- rbind(
+  compare_grid(20:23, "1 °C steps"),
+  compare_grid(seq(20, 21, by = 0.2), "0.2 °C steps")
+)
+readings$grid <- factor(readings$grid, levels = unique(readings$grid))
+readings$series <- factor(
+  readings$series,
+  levels = c("Input", "C", "K"),
+  labels = c("Original mass", "Celsius input", "Kelvin input")
+)
+
+ggplot(readings, aes(temp, mass)) +
+  facet_wrap(~grid, scales = "free_x") +
+  geom_line(data = subset(readings, series == "Original mass"), color = "grey65") +
+  geom_point(aes(shape = series, color = series, size = series), stroke = 1.2) +
+  scale_x_continuous(breaks = function(x) {
+    if (diff(x) > 2) 20:23 else seq(20, 21, by = 0.2)
+  }) +
+  scale_shape_manual(values = c(16, 1, 17)) +
+  scale_color_manual(values = c(ink, teal, rust)) +
+  scale_size_manual(values = c(2, 5, 3)) +
+  labs(
+    title = "Synthetic mass loss",
+    subtitle = "Rings and triangles mark the rows returned by mixchar for each input unit.",
+    x = "Temperature (°C)", y = "Mass (mg)"
+  )
+```
+
+```{r sec, fig.alt="Six synthetic SEC standards fall from 800,000 to 12,900 g/mol over 10 to 15 minutes. The linear fit overshoots the first standard and the quadratic fit overshoots the fifth."}
+standards <- data.frame(
+  time = 10:15, mass = c(800000, 435000, 180000, 86400, 30000, 12900)
+)
+ggplot(standards, aes(time, mass)) +
+  scale_y_log10(
+    breaks = c(1e4, 3e4, 1e5, 3e5, 1e6),
+    labels = scales::label_comma(),
+    expand = expansion(mult = 0.08)
+  ) +
+  scale_x_continuous(breaks = standards$time) +
+  geom_smooth(aes(color = "Linear"), method = "lm", formula = y ~ x, se = FALSE, n = 51) +
+  geom_smooth(
+    aes(color = "Quadratic"), method = "lm", formula = y ~ poly(x, 2),
+    se = FALSE, n = 51, linetype = 2
+  ) +
+  scale_color_manual(values = c(Linear = teal, Quadratic = rust)) +
+  geom_point(color = ink, size = 3) +
+  labs(
+    title = "Synthetic SEC calibration",
+    x = "Retention time (min)", y = "Molar mass (g/mol, log scale)"
+  )
+```
