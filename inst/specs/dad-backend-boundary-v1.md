@@ -164,4 +164,41 @@ the back-calculated standards from 20 mg/L up is at most 1.0%. `"auto"` and
 engines withhold the two injections at 2 mg/L. MOCCA2 also withholds one at
 20 mg/L: its fit with four components stopped early, with twice the squared
 residual of the native one, so a fifth seemed necessary. The set has no blank and
-no pure standards, so it cannot test the spectra or a blank correction.
+no pure standards, so it cannot test the spectra or a blank correction. The next
+one can.
+
+### Measured pure standards and blanks
+
+`tools/dad/aldehydes.R` uses 23 injections of three overlapping aldehydes (see
+`inst/extdata/dad-aldehydes/README.md`). Its limits are in
+`tools/dad/tolerances-aldehydes.csv` and were committed before any component was
+fitted. Besides the five reaction mixtures, it adds up runs of single compounds
+in 13 combinations, so that the area of each compound is known.
+
+| Question | Limit | Result |
+| --- | --- | --- |
+| Signal left after subtracting the blank, as a share of the signal before | at most 50% | 7% to 16% |
+| r² of the blank-corrected standards | at least 0.995 | at least 0.997 |
+| Median error of the back-calculated standards | at most 15% | at most 2.9% |
+| Response per mM at the lowest level against the highest, without the blank | none set | 29% to 46% too high |
+| The same, with the blank | none set | 1% too low to 11% too high |
+| Mixture spectra against pure standards, count given (5 mixtures, 3 methods) | cosine at least 0.99 | all 15 pass, lowest 0.998 |
+| Summed runs with every area within 10%, count given | within 10% | native 9 of 13, MOCCA2 10 of 13 |
+| Overlapping or single runs called usable | none set | **none of 144** |
+
+* **The spectra are right, but no result is usable.** When told the number of
+  compounds, all methods recover the spectra of the mixtures. But no fit of these
+  runs is called usable, not even for a compound injected alone.
+* **Withholding is sometimes right here.** With the count given, the native engine
+  is off by up to 81% in the summed runs, and MOCCA2 once lost a compound.
+* **The likely cause is how strong these peaks are.** They reach 2,000 to 13,000
+  times the baseline noise, and a peak is only about five scans wide at half
+  height. In the runs of single compounds an average misfit of only 0.06% to
+  0.2% of the peak height is 3 to 22 times the noise, and looks like further
+  components.
+  Subtracting a linear baseline as well, estimating the noise from a stretch
+  without peaks and widening the window did not change that. See
+  [#373](https://github.com/JamesHWade/measure/issues/373).
+
+The question "with the count given" was added after the first run had withheld
+every overlapping result. The limits did not change.

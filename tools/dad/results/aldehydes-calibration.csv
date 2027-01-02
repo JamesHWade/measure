@@ -1,0 +1,13 @@
+"compound","correction","r_squared","intercept_mm","median_error","error_through_origin_at_lowest","within_tolerance"
+"benzaldehyde","none",0.9994,0.1836,0.006715,0.4644,TRUE
+"4-methoxybenzaldehyde","none",0.9996,0.1639,0.006065,0.378,TRUE
+"4-(dimethylamino)benzaldehyde","none",0.9974,0.1269,0.02873,0.2913,TRUE
+"benzaldehyde","blank",0.9991,-0.003538,0.008229,-0.01237,TRUE
+"4-methoxybenzaldehyde","blank",0.9996,0.01368,0.005779,0.03534,TRUE
+"4-(dimethylamino)benzaldehyde","blank",0.9973,0.05728,0.02891,0.1127,TRUE
+"benzaldehyde","baseline",0.9992,-0.005896,0.008592,-0.01722,TRUE
+"4-methoxybenzaldehyde","baseline",0.9996,0.006061,0.009259,0.02261,TRUE
+"4-(dimethylamino)benzaldehyde","baseline",0.9984,0.03266,0.02094,0.05457,TRUE
+"benzaldehyde","blank_and_baseline",0.9992,-0.000755,0.0074,-0.003176,TRUE
+"4-methoxybenzaldehyde","blank_and_baseline",0.9996,0.008116,0.008807,0.02807,TRUE
+"4-(dimethylamino)benzaldehyde","blank_and_baseline",0.9983,0.03419,0.02131,0.05798,TRUE
