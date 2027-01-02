@@ -10,6 +10,8 @@ thermal, SEC and qNMR inputs and six published MassBank records.
 Other numerical results come from the linked qualification records.
 The [LC-DAD evaluation](dad-backend-boundary-v1.md) illustrates how to
 compare engines on the same measurements before choosing one.
+In the source repository, `tools/technique-pack-reuse.Rmd` reproduces the
+diffraction, thermal and calibration plots from the synthetic inputs.
 
 | Pack | First comparison to run next | Decision it informs |
 | --- | --- | --- |
@@ -67,10 +69,14 @@ is a candidate for decoding arrays. Its [package terms](https://github.com/cran/
 list GPL-3 or LGPL-2.1. Its [XRDML implementation](https://github.com/cran/rxylib/blob/7a712953e6ce1eb65c32cc1c1c6a95db0ae16d83/src/xylib/xrdml.cpp)
 carries an LGPL-2.1 header. Evaluate it through its R API.
 
-On a minimal synthetic XRDML scan, `read_xyData(metaData = TRUE)` recovered
-10°, 11° and 12° 2θ and 10, 40 and 20 counts exactly. Both metadata tables
-were empty. Changing only `commonCountingTime` from 2 to 4 seconds, changing
-only `kAlpha1` from 1.5406 to 1.789 Å, or omitting `usedWavelength` produced
+Each ring falls on its input dot. In this synthetic XRDML scan,
+`read_xyData(metaData = TRUE)` recovered the angles and counts exactly.
+
+![Synthetic XRDML scan. All three reader markers coincide with the input at 10, 40 and 20 counts for 10, 11 and 12 degrees 2θ.](figures/reuse-xrd-1.png)
+
+Both metadata tables were empty. Changing only `commonCountingTime` from
+2 to 4 seconds, changing only `kAlpha1` from 1.5406 to 1.789 Å, or
+omitting `usedWavelength` produced
 identical R objects. Require an explicit source for counting time before
 converting counts to rates and for wavelength before calculating spacings.
 Test a complete instrument export next.
@@ -102,8 +108,13 @@ one DSC melting peak and its enthalpy against six TRIOS evaluations.
 
 **Comparison run.** [Windecker and Golding’s mixchar 0.1.0](https://doi.org/10.32614/CRAN.package.mixchar)
 ([MIT](https://github.com/cran/mixchar/blob/63a795566d84215d2f58c189c51ff5cc4b568068/DESCRIPTION)) provides a useful TGA derivative
-comparison. Start at 10 mg and subtract 0.1 mg per reading. For 20 to
-23 °C in 1 °C steps, [`process()`](https://github.com/cran/mixchar/blob/63a795566d84215d2f58c189c51ff5cc4b568068/R/process.R)
+comparison. Both synthetic traces start at 10 mg and lose 0.1 mg per reading.
+Compare the rings and triangles at the same mass. On the left, the triangles
+shift to the right. On the finer grid, only one triangle remains.
+
+![Synthetic mass falls 0.1 mg per reading. Kelvin input shifts the coarse grid right by 0.15 °C. On the fine grid only one kelvin result remains, at 20.55 °C, versus five Celsius results.](figures/reuse-thermal-1.png)
+
+For 20 to 23 °C in 1 °C steps, [`process()`](https://github.com/cran/mixchar/blob/63a795566d84215d2f58c189c51ff5cc4b568068/R/process.R)
 gave the expected fractional loss rate of 0.01 per °C. Passing the same
 temperatures as kelvin by adding 273.15 shifted its reported temperatures
 by +0.15 °C, outside the preset absolute tolerance of 1e-10 °C. From 20 to
@@ -156,9 +167,12 @@ coefficients.
 
 All 102 predictions agreed within the preset absolute limit of 1e-10
 in log10 mass. The largest difference was 1.78e-15. Both use R's
-`lm()`, so this checks fitting conventions only. The SEC step also warned
-of deviations of 15.4% and 9.4% at individual standards. Agreement between
-implementations can coexist with a poor fit.
+`lm()`, so this checks fitting conventions only. Look at the gap between
+each curve and the standards. The linear fit overestimates the mass at
+10 minutes by 15.4% and the quadratic fit overestimates it at 14 minutes
+by 9.4%. The SEC step flagged both deviations.
+
+![Six synthetic SEC standards fall from 800,000 to 12,900 g/mol over 10 to 15 minutes. The linear fit overshoots the first standard and the quadratic fit overshoots the fifth.](figures/reuse-sec-1.png)
 
 **Next comparison.** Use the [OpenMALS contributors’ Zimm, Debye and
 Berry fits](https://github.com/gavinbrow/GPC_Reader/blob/3af8c7e22759d20d03b515c8f3710924d9f8b4c3/src/analysis/ls.ts#L45-L135) ([MIT](https://github.com/gavinbrow/GPC_Reader/blob/3af8c7e22759d20d03b515c8f3710924d9f8b4c3/LICENSE)) on shared concentrations,
@@ -176,7 +190,7 @@ with the [CC0 dataset](https://doi.org/10.5061/dryad.kd1qt0p).
 
 ## Proton NMR
 
-Keep the [proposed R calculation](https://github.com/JamesHWade/measure.nmr/pull/4)
+Keep the [measure.nmr calculation](https://github.com/JamesHWade/measure.nmr/pull/4)
 for [internal-standard purity](https://www.bipm.org/documents/20126/27085544/bipm%20publication-ID-3284/8d5d5891-be73-d56b-da73-abdc69653341#page=4).
 Core already checks FID replay and processed 2D data with
 [nmrglue](https://doi.org/10.1007/s10858-013-9718-x)
@@ -186,6 +200,9 @@ cover specific examples. A purity calculation needs separate evidence.
 **Comparison run.** Use the following synthetic inputs. Each pair gives
 the analyte first and the standard second. Masses are in mg, molar masses
 in g/mol and standard purity is 0.99 g/g in every row.
+In the [simulated control spectrum](https://github.com/JamesHWade/measure.nmr/blob/4dcf3a7cd899f2003dbc55bb757d06f2ebf4f5f2/README.md#how-much-of-the-sample-is-compound-a),
+the analyte has three times the area of the standard. Dividing each area
+by its proton count brings the ratio to two.
 
 | Case | Areas | Proton counts | Molar masses | Weighings | Expected g/g |
 | --- | --- | --- | --- | --- | --- |
