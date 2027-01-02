@@ -41,9 +41,12 @@ The total area over \\(-\infty, \infty)\\ is \\h \sigma \sqrt{2\pi}\\.
 
 ## References
 
-Haas, C. P., et al. (2024). MOCCA2: automated chromatogram analysis with
-bi-exponentially modified Gaussian deconvolution. *Digital Discovery*,
-3.
+Oboril, J., Haas, C. P., Lubbesmeyer, M., Nicholls, R., Gressling, T.,
+Jensen, K. F., Volpin, G., & Hillenbrand, J. (2024). Automated
+processing of chromatograms: a comprehensive python package with a GUI
+for intelligent peak identification and deconvolution in chemical
+reaction analysis. *Digital Discovery*, 3(10), 2041-2051.
+[doi:10.1039/D4DD00214H](https://doi.org/10.1039/D4DD00214H)
 
 Lan, K., & Jorgenson, J. W. (2001). A hybrid of exponential and Gaussian
 functions as a simple model of asymmetric chromatographic peaks.

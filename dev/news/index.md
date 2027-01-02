@@ -2,6 +2,81 @@
 
 ## measure 0.0.1.9005
 
+- LC-DAD/PDA analysis now covers a run from the raw array to a
+  concentration, and each result says whether its answer can be used
+  ([\#88](https://github.com/JamesHWade/measure/issues/88)). The new
+  guide `vignette("howto-lc-dad")` shows a measured mixture and a pair
+  that cannot be resolved.
+
+  - [`measure_dad_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.md)
+    separates overlapping peaks. Its `status` tells resolved peaks from
+    an ambiguous count, components that cannot be told apart, a fit that
+    did not converge, saturation and too little signal. Every count that
+    was tried stays in `candidates`.
+  - `engine = "mocca2"` runs the optional Python package MOCCA2. It was
+    checked with version 0.1.18.
+    [`measure_dad_engines()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_engines.md)
+    lists what each engine supports. Python is not needed for anything
+    else.
+  - [`measure_dad_prepare()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_prepare.md)
+    crops, combines bands, resamples, subtracts a named blank and
+    corrects baselines. It keeps the raw array and a record of each
+    step.
+    [`measure_dad_verify()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_verify.md),
+    [`measure_dad_trace()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_trace.md)
+    and
+    [`measure_dad_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_peaks.md)
+    are also new.
+  - [`measure_dad_settings()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_settings.md),
+    [`measure_dad_process()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_process.md)
+    and
+    [`measure_dad_batch()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_process.md)
+    apply one set of saved choices to a preview and to a batch. A run
+    that fails does not stop the others.
+  - [`measure_dad_observations()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_observations.md)
+    passes components to
+    [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md).
+    [`measure_dad_refine()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_refine.md)
+    shares one spectrum per compound between runs, and
+    [`measure_dad_quantify()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_quantify.md)
+    calibrates with an external or internal standard. Results that are
+    not usable lose their numbers on the way.
+  - [`write_measure_dad_evidence()`](https://jameshwade.github.io/measure/dev/reference/write_measure_dad_evidence.md)
+    and
+    [`read_measure_dad_evidence()`](https://jameshwade.github.io/measure/dev/reference/write_measure_dad_evidence.md)
+    save a result as text files and restore it unchanged.
+
+- Breaking changes to the DAD functions that were on `main` but not in
+  this file:
+
+  - [`measure_dad_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.md)
+    no longer calls two overlapping peaks with the same spectrum
+    `"single_component"`. They are `"ambiguous_count"`, or
+    `"unidentifiable"` if you ask for two. `"unresolved_collinear"` is
+    gone.
+  - `blank` must be a run prepared with
+    [`measure_dad_prepare()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_prepare.md)
+    and a `run_id`. A bare matrix is refused.
+  - `time_range` applies after the baseline, so a baseline sees the
+    whole run and not only the peak. Use
+    `measure_dad_prepare(time_range = )` to crop first.
+  - In the result, `conditions` replaces `warnings`, `engine` and
+    `settings` hold `method` and `shape`, and `signal` holds the blank
+    and the baseline.
+    [`measure_dad_purity()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_purity.md)
+    lists both in `operations`.
+  - Arguments after `data` must be named.
+
+- [`measure_dad_purity()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_purity.md)
+  no longer counts the slope of a broad peak as noise, which could hide
+  a small impurity
+  ([\#363](https://github.com/JamesHWade/measure/issues/363)). It also
+  reports a second spectrum when the evidence is weak. `possible_rank`
+  is new.
+
+- The DAD and peak-model help pages cite the MOCCA2 paper correctly:
+  Oboril et al. (2024), <https://doi.org/10.1039/D4DD00214H>.
+
 - A second
   [`step_measure_input_long()`](https://jameshwade.github.io/measure/dev/reference/step_measure_input_long.md)
   works when its readings are all the same, as they are for a detector

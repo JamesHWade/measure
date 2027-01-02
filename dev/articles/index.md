@@ -25,6 +25,8 @@ Task-oriented guides for solving specific problems
   FID](https://jameshwade.github.io/measure/dev/articles/howto-nmr-fid.md):
 - [Represent and verify routine 2D NMR correlation
   planes](https://jameshwade.github.io/measure/dev/articles/howto-nmr-2d.md):
+- [How-to: separate overlapping peaks in LC-DAD
+  data](https://jameshwade.github.io/measure/dev/articles/howto-lc-dad.md):
 - [How-to: quantify an externally calibrated scalar chromatography
   batch](https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.md):
 - [How-to: follow a compound when the elution order

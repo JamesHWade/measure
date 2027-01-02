@@ -35,6 +35,7 @@ trend tests and/or slope analysis."><meta property="og:image" content="https://j
     <li><a class="dropdown-item" href="../articles/howto-nmr-1d.html">Reference and Integrate 1D NMR</a></li>
     <li><a class="dropdown-item" href="../articles/howto-nmr-fid.html">Import and Process a Raw 1D NMR FID</a></li>
     <li><a class="dropdown-item" href="../articles/howto-nmr-2d.html">Verify 2D NMR Correlation Planes</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-dad.html">Separate Overlapping LC-DAD Peaks</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-tracking.html">Follow a Compound Between LC Runs</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
@@ -151,8 +152,8 @@ restricted to QC samples.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   feature    slope slope_pvalue percent_change significant</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> feature1 0.607    0.000<span style="text-decoration: underline;">000</span>450        11.0    TRUE       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> feature2 0.001<span style="text-decoration: underline;">16</span>  0.981               0.044<span style="text-decoration: underline;">1</span> FALSE      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> feature1  0.422     0.000<span style="text-decoration: underline;">070</span>7           7.66 TRUE       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> feature2 -<span style="color: #BB0000;">0.029</span><span style="color: #BB0000; text-decoration: underline;">3</span>    0.523              -<span style="color: #BB0000;">1.12</span> FALSE      </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

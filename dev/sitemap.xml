@@ -14,6 +14,7 @@
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-external-parsers.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-ir-band.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-dad.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-methods.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-models.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/articles/howto-lc-retention.html</loc></url>
@@ -50,6 +51,10 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_bland_altman.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_calibration.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_control_chart.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_deconvolution.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_peaks.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_run.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_signal.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_deming_regression.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_gradient_program.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/autoplot.measure_linearity.html</loc></url>
@@ -149,8 +154,19 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_correspondence_quantify.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_correspondence_revise.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_criteria.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_candidate.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_engines.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_observations.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_peaks.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_prepare.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_process.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_purity.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_quantify.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_refine.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_settings.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_trace.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dad_verify.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_deming_regression.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_detect_drift.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/measure_dim_names.html</loc></url>
@@ -422,5 +438,6 @@
 <url><loc>https://jameshwade.github.io/measure/dev/reference/validate_peak_model_params.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/vctrs-methods.html</loc></url>
 <url><loc>https://jameshwade.github.io/measure/dev/reference/window_side.html</loc></url>
+<url><loc>https://jameshwade.github.io/measure/dev/reference/write_measure_dad_evidence.html</loc></url>
 </urlset>
 

@@ -78,6 +78,6 @@ measure_detect_drift(data, c("feature1", "feature2"))
 #> # A tibble: 2 × 5
 #>   feature    slope slope_pvalue percent_change significant
 #>   <chr>      <dbl>        <dbl>          <dbl> <lgl>      
-#> 1 feature1 0.607    0.000000450        11.0    TRUE       
-#> 2 feature2 0.00116  0.981               0.0441 FALSE      
+#> 1 feature1  0.422     0.0000707           7.66 TRUE       
+#> 2 feature2 -0.0293    0.523              -1.12 FALSE      
 ```

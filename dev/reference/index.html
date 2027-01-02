@@ -33,6 +33,7 @@
     <li><a class="dropdown-item" href="../articles/howto-nmr-1d.html">Reference and Integrate 1D NMR</a></li>
     <li><a class="dropdown-item" href="../articles/howto-nmr-fid.html">Import and Process a Raw 1D NMR FID</a></li>
     <li><a class="dropdown-item" href="../articles/howto-nmr-2d.html">Verify 2D NMR Correlation Planes</a></li>
+    <li><a class="dropdown-item" href="../articles/howto-lc-dad.html">Separate Overlapping LC-DAD Peaks</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-batch.html">Quantify an LC Batch</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-tracking.html">Follow a Compound Between LC Runs</a></li>
     <li><a class="dropdown-item" href="../articles/howto-lc-methods.html">Plan and Review LC Methods</a></li>
@@ -815,9 +816,9 @@
         </dt>
         <dd>Check if Fit Passes Quality Gates</dd>
       </dl></div><div class="section level2">
-      <h2 id="-d-dad-pda-spectral-purity-deconvolution">2D DAD/PDA Spectral Purity &amp; Deconvolution<a class="anchor" aria-label="anchor" href="#-d-dad-pda-spectral-purity-deconvolution"></a></h2>
+      <h2 id="lc-dad-pda-analysis">LC-DAD/PDA analysis<a class="anchor" aria-label="anchor" href="#lc-dad-pda-analysis"></a></h2>
 
-      <div class="section-desc"><p>Noise-calibrated spectral purity, EFA, and multi-component 2D DAD deconvolution</p></div>
+      <div class="section-desc"><p>Prepare diode-array runs, check spectral homogeneity, separate overlapping peaks, and pass the results on with their evidence</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -826,17 +827,129 @@
 
       <dl><dt>
 
+          <code><a href="measure_dad_prepare.html">measure_dad_prepare()</a></code>
+
+        </dt>
+        <dd>Prepare a diode-array run for analysis</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_trace.html">measure_dad_trace()</a></code>
+
+        </dt>
+        <dd>Read one band of a DAD run as a chromatogram</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_verify.html">measure_dad_verify()</a></code>
+
+        </dt>
+        <dd>Check an array against the digest in a DAD result</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_peaks.html">measure_dad_peaks()</a></code>
+
+        </dt>
+        <dd>Find peak windows in a DAD run</dd>
+
+        <dt>
+
           <code><a href="measure_dad_purity.html">measure_dad_purity()</a></code>
 
         </dt>
-        <dd>Assess DAD/PDA Chromatographic Spectral Purity and Local Rank (EFA)</dd>
+        <dd>Check a DAD peak for more than one spectrum</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_engines.html">measure_dad_engines()</a></code>
+
+        </dt>
+        <dd>Compare the engines that can decompose a DAD run</dd>
 
         <dt>
 
           <code><a href="measure_dad_deconvolve.html">measure_dad_deconvolve()</a></code>
 
         </dt>
-        <dd>2D DAD/PDA Multi-Component Chromatographic Deconvolution</dd>
+        <dd>Separate overlapping peaks in a DAD run</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_candidate.html">measure_dad_candidate()</a></code>
+
+        </dt>
+        <dd>View another component count from a DAD decomposition</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_settings.html">measure_dad_settings()</a></code> <code><a href="measure_dad_settings.html">write_measure_dad_settings()</a></code> <code><a href="measure_dad_settings.html">read_measure_dad_settings()</a></code>
+
+        </dt>
+        <dd>Settings for DAD processing, and files that hold them</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_process.html">measure_dad_process()</a></code> <code><a href="measure_dad_process.html">measure_dad_batch()</a></code>
+
+        </dt>
+        <dd>Process one DAD run or a batch with the same settings</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_observations.html">measure_dad_observations()</a></code>
+
+        </dt>
+        <dd>Turn DAD components into observations for run-to-run matching</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_refine.html">measure_dad_refine()</a></code>
+
+        </dt>
+        <dd>Refit a batch with one spectrum per compound</dd>
+
+        <dt>
+
+          <code><a href="measure_dad_quantify.html">measure_dad_quantify()</a></code>
+
+        </dt>
+        <dd>Calibrate and quantify one DAD track</dd>
+
+        <dt>
+
+          <code><a href="write_measure_dad_evidence.html">write_measure_dad_evidence()</a></code> <code><a href="write_measure_dad_evidence.html">read_measure_dad_evidence()</a></code>
+
+        </dt>
+        <dd>Save and read the evidence behind a DAD result</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_dad_deconvolution.html">autoplot(<i>&lt;measure_dad_deconvolution&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot a DAD decomposition</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_dad_peaks.html">autoplot(<i>&lt;measure_dad_peaks&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the peak windows of a DAD run</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_dad_run.html">autoplot(<i>&lt;measure_dad_run&gt;</i>)</a></code> <code><a href="autoplot.measure_dad_run.html">autoplot(<i>&lt;measure_dad_batch&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot a processed DAD run or batch</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_dad_signal.html">autoplot(<i>&lt;measure_dad_signal&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot a prepared DAD run</dd>
       </dl></div><div class="section level2">
       <h2 id="smoothing-noise-reduction">Smoothing &amp; Noise Reduction<a class="anchor" aria-label="anchor" href="#smoothing-noise-reduction"></a></h2>
 
@@ -3080,6 +3193,34 @@
 
         </dt>
         <dd>Plot Control Chart</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_dad_deconvolution.html">autoplot(<i>&lt;measure_dad_deconvolution&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot a DAD decomposition</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_dad_peaks.html">autoplot(<i>&lt;measure_dad_peaks&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the peak windows of a DAD run</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_dad_run.html">autoplot(<i>&lt;measure_dad_run&gt;</i>)</a></code> <code><a href="autoplot.measure_dad_run.html">autoplot(<i>&lt;measure_dad_batch&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot a processed DAD run or batch</dd>
+
+        <dt>
+
+          <code><a href="autoplot.measure_dad_signal.html">autoplot(<i>&lt;measure_dad_signal&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot a prepared DAD run</dd>
 
         <dt>
 

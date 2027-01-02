@@ -1219,7 +1219,7 @@ print(report)
 #> Method: Simulated Assay
 #> Analyst: Example analyst
 #> Lab: Example laboratory
-#> Date: 2027-01-01
+#> Date: 2027-01-02
 #> 
 #> ── Validation Sections ──
 #> 
@@ -1240,7 +1240,7 @@ print(report)
 #> 
 #> ── Provenance ──
 #> 
-#> Generated: 2027-01-01 15:42:10.919324
+#> Generated: 2027-01-02 00:26:58.35182
 #> R version: 4.6.2
 #> measure version: 0.0.1.9005
 #> 
@@ -1256,7 +1256,7 @@ summary(report)
 #> 
 #> ── Validation Report Summary ───────────────────────────────────────────────────
 #> Method: Simulated Assay
-#> Date: 2027-01-01
+#> Date: 2027-01-02
 #> 
 #> # A tibble: 9 × 4
 #>   section                 status n_results notes             

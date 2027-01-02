@@ -519,15 +519,52 @@ Optimization, initialization, and quality assessment helpers
 - [`check_quality_gates()`](https://jameshwade.github.io/measure/dev/reference/check_quality_gates.md)
   : Check if Fit Passes Quality Gates
 
-## 2D DAD/PDA Spectral Purity & Deconvolution
+## LC-DAD/PDA analysis
 
-Noise-calibrated spectral purity, EFA, and multi-component 2D DAD
-deconvolution
+Prepare diode-array runs, check spectral homogeneity, separate
+overlapping peaks, and pass the results on with their evidence
 
+- [`measure_dad_prepare()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_prepare.md)
+  : Prepare a diode-array run for analysis
+- [`measure_dad_trace()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_trace.md)
+  : Read one band of a DAD run as a chromatogram
+- [`measure_dad_verify()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_verify.md)
+  : Check an array against the digest in a DAD result
+- [`measure_dad_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_peaks.md)
+  : Find peak windows in a DAD run
 - [`measure_dad_purity()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_purity.md)
-  : Assess DAD/PDA Chromatographic Spectral Purity and Local Rank (EFA)
+  : Check a DAD peak for more than one spectrum
+- [`measure_dad_engines()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_engines.md)
+  : Compare the engines that can decompose a DAD run
 - [`measure_dad_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.md)
-  : 2D DAD/PDA Multi-Component Chromatographic Deconvolution
+  : Separate overlapping peaks in a DAD run
+- [`measure_dad_candidate()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_candidate.md)
+  : View another component count from a DAD decomposition
+- [`measure_dad_settings()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_settings.md)
+  [`write_measure_dad_settings()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_settings.md)
+  [`read_measure_dad_settings()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_settings.md)
+  : Settings for DAD processing, and files that hold them
+- [`measure_dad_process()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_process.md)
+  [`measure_dad_batch()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_process.md)
+  : Process one DAD run or a batch with the same settings
+- [`measure_dad_observations()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_observations.md)
+  : Turn DAD components into observations for run-to-run matching
+- [`measure_dad_refine()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_refine.md)
+  : Refit a batch with one spectrum per compound
+- [`measure_dad_quantify()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_quantify.md)
+  : Calibrate and quantify one DAD track
+- [`write_measure_dad_evidence()`](https://jameshwade.github.io/measure/dev/reference/write_measure_dad_evidence.md)
+  [`read_measure_dad_evidence()`](https://jameshwade.github.io/measure/dev/reference/write_measure_dad_evidence.md)
+  : Save and read the evidence behind a DAD result
+- [`autoplot(`*`<measure_dad_deconvolution>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_deconvolution.md)
+  : Plot a DAD decomposition
+- [`autoplot(`*`<measure_dad_peaks>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_peaks.md)
+  : Plot the peak windows of a DAD run
+- [`autoplot(`*`<measure_dad_run>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_run.md)
+  [`autoplot(`*`<measure_dad_batch>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_run.md)
+  : Plot a processed DAD run or batch
+- [`autoplot(`*`<measure_dad_signal>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_signal.md)
+  : Plot a prepared DAD run
 
 ## Smoothing & Noise Reduction
 
@@ -1439,6 +1476,15 @@ Plotting and diagnostic functions for measure data
   : Plot Calibration Curve Diagnostics
 - [`autoplot(`*`<measure_control_chart>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_control_chart.md)
   : Plot Control Chart
+- [`autoplot(`*`<measure_dad_deconvolution>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_deconvolution.md)
+  : Plot a DAD decomposition
+- [`autoplot(`*`<measure_dad_peaks>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_peaks.md)
+  : Plot the peak windows of a DAD run
+- [`autoplot(`*`<measure_dad_run>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_run.md)
+  [`autoplot(`*`<measure_dad_batch>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_run.md)
+  : Plot a processed DAD run or batch
+- [`autoplot(`*`<measure_dad_signal>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_signal.md)
+  : Plot a prepared DAD run
 - [`autoplot(`*`<measure_deming_regression>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_deming_regression.md)
   [`autoplot(`*`<measure_passing_bablok>`*`)`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_deming_regression.md)
   : Plot Method Comparison Regression
@@ -1491,6 +1537,8 @@ Task-oriented guides for solving specific problems
   FID](https://jameshwade.github.io/measure/dev/articles/howto-nmr-fid.md):
 - [Represent and verify routine 2D NMR correlation
   planes](https://jameshwade.github.io/measure/dev/articles/howto-nmr-2d.md):
+- [How-to: separate overlapping peaks in LC-DAD
+  data](https://jameshwade.github.io/measure/dev/articles/howto-lc-dad.md):
 - [How-to: quantify an externally calibrated scalar chromatography
   batch](https://jameshwade.github.io/measure/dev/articles/howto-lc-batch.md):
 - [How-to: follow a compound when the elution order

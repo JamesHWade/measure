@@ -325,7 +325,7 @@ print(report)
 #> Method: HPLC-UV Assay
 #> Analyst: J. Smith
 #> Lab: Analytical Development Lab
-#> Date: 2027-01-01
+#> Date: 2027-01-02
 #> 
 #> 
 #> ── Validation Sections ──
@@ -342,7 +342,7 @@ print(report)
 #> 
 #> ── Provenance ──
 #> 
-#> Generated: 2027-01-01 15:34:28.415926
+#> Generated: 2027-01-02 00:14:10.135085
 #> R version: 4.6.2
 #> measure version: 0.0.1.9005
 #> 

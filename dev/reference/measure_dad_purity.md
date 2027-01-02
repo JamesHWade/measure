@@ -1,24 +1,18 @@
-# Assess DAD/PDA Chromatographic Spectral Purity and Local Rank (EFA)
+# Check a DAD peak for more than one spectrum
 
-Evaluates spectral homogeneity across a 2D time \\\times\\ wavelength
-diode-array detector (DAD/PDA) peak window using noise-calibrated
-spectral angle vs. purity threshold curves, SVD rank estimation, and
-Fixed-Size Moving Window Evolving Factor Analysis (FSMW-EFA).
+`measure_dad_purity()` asks whether the spectrum changes across a peak.
+It compares every scan with the spectrum at the apex, counts spectrally
+distinct components, and runs an evolving factor analysis in a moving
+window.
 
 ## Usage
 
 ``` r
 measure_dad_purity(
   data,
-  times = NULL,
-  wavelengths = NULL,
-  array_id = NULL,
-  time_axis = 1L,
+  ...,
   time_range = NULL,
   wavelength_range = NULL,
-  blank = NULL,
-  baseline = c("none", "linear", "arpls", "als"),
-  baseline_lambda = 1e+05,
   noise_time_range = NULL,
   noise_multiplier = 3,
   angle_floor = 0.2,
@@ -31,116 +25,78 @@ measure_dad_purity(
 
 - data:
 
-  A numeric time \\\times\\ wavelength absorbance matrix (rows = time,
-  columns = wavelength), or a
-  [`measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure_acquisition.md)
-  containing a 2D DAD array.
+  A result of
+  [`measure_dad_prepare()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_prepare.md),
+  a numeric matrix, or a
+  [`measure_acquisition()`](https://jameshwade.github.io/measure/dev/reference/measure_acquisition.md).
 
-- times:
+- ...:
 
-  Numeric vector of retention times (rows of `data`). Inferred from
-  `rownames(data)` or row indices if omitted for a matrix.
+  For a matrix or an acquisition, arguments for
+  [`measure_dad_prepare()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_prepare.md),
+  such as `times`, `wavelengths`, `blank` or `baseline`.
 
-- wavelengths:
+- time_range, wavelength_range:
 
-  Numeric vector of wavelengths in nm (columns of `data`). Inferred from
-  `colnames(data)` or column indices if omitted for a matrix.
-
-- array_id:
-
-  Optional array ID when `data` is a `measure_acquisition`.
-
-- time_axis:
-
-  Axis index (`1` or `2`) representing retention time in a
-  `measure_acquisition` array. Default is `1L`.
-
-- time_range:
-
-  Optional length-2 numeric vector `c(min, max)` cropping retention
-  time.
-
-- wavelength_range:
-
-  Optional length-2 numeric vector `c(min, max)` cropping wavelength.
-
-- blank:
-
-  Optional numeric blank matrix of identical dimensions to `data` for
-  explicit blank subtraction prior to cropping.
-
-- baseline:
-
-  Per-wavelength baseline correction applied after cropping: `"none"`
-  (default), `"linear"`, `"arpls"`, or `"als"`.
-
-- baseline_lambda:
-
-  Smoothness penalty for `"arpls"` or `"als"` baseline.
+  Optional increasing pairs that select the peak. They apply after
+  preparation, so a baseline sees the whole run.
 
 - noise_time_range:
 
-  Optional length-2 numeric vector defining a quiet baseline stretch
-  used to measure per-wavelength noise. When `NULL`, robust
-  first-difference MAD noise is estimated per wavelength.
+  Optional time pair with no peaks. The noise at each wavelength is then
+  the scatter about a straight line in that stretch. Otherwise it comes
+  from differences between neighboring scans, which is too low for a
+  detector that smooths its output.
 
 - noise_multiplier:
 
-  Multiplier \\z\\ applied to baseline noise when computing the purity
-  angle threshold (default `3.0`).
+  How many times the noise a difference must reach.
 
 - angle_floor:
 
-  Minimum optical-drift floor in degrees added in quadrature to the
-  noise threshold (default `0.2`).
+  Smallest angle, in degrees, that counts as a difference.
 
 - min_signal_frac:
 
-  Fraction of peak maximum norm above which scans are evaluated for the
-  summary purity decision (default `0.1`).
+  Scans below this fraction of the largest signal are left out of the
+  decision.
 
 - efa_window:
 
-  Integer window size (number of consecutive scans) for Fixed-Size
-  Moving Window EFA (default `5L`).
+  Number of scans in the moving window.
 
 ## Value
 
-An object of class `measure_dad_purity` containing:
+A `measure_dad_purity` object, a list with
 
-- `is_spectrally_homogeneous`: Logical (`TRUE` when
-  `max_purity_ratio <= 1` and `estimated_rank <= 1`). Never proves
-  chemical purity on its own.
+- `is_spectrally_homogeneous`: `TRUE` when no scan differs from the apex
+  by more than the noise allows and not even a slight sign of a second
+  component was found.
 
-- `purity_angle`: Maximum spectral angle (degrees) within the core peak
-  region (`norm >= min_signal_frac * max_norm`).
+- `purity_angle`, `purity_threshold`, `max_purity_ratio`: the largest
+  angle to the apex spectrum in degrees, the threshold at the worst
+  scan, and the largest ratio of angle to threshold.
 
-- `purity_threshold`: Noise-calibrated threshold (degrees) at the scan
-  with the worst purity ratio.
+- `estimated_rank`, `possible_rank`: spectrally distinct components with
+  a clear excess over the noise, and with a slight one.
 
-- `max_purity_ratio`: Maximum `spectral_angle / purity_threshold` within
-  the core peak region (`> 1` indicates detectable spectral
-  heterogeneity).
+- `singular_values`, `variance_explained_1`, `reference_spectrum`,
+  `noise_sd`, `wavelengths`.
 
-- `estimated_rank`: Estimated number of spectrally distinct components
-  from singular values exceeding the Marchenko-Pastur noise edge.
+- `profile`: one row per scan, with the angle, its threshold and the
+  three leading singular values of the moving window.
 
-- `singular_values`: Leading singular values of the peak matrix.
+- `saturated_scans`, `saturation_assessed`: the number of saturated
+  scans, and whether every reading was checked.
 
-- `variance_explained_1`: Fraction of variance explained by rank 1.
+- `units`, `operations`, `caveat`.
 
-- `reference_spectrum`: Unit-norm apex reference spectrum.
+## Details
 
-- `profile`: Tibble per scan with `time`, `total_absorbance`,
-  `spectral_norm`, `spectral_angle`, `purity_threshold`, `purity_ratio`,
-  `in_core`, and `efa_sv1`, `efa_sv2`, `efa_sv3`.
-
-- `noise_sd`: Per-wavelength noise standard deviations.
-
-- `saturated_scans`: Integer count of scans with flagged saturation.
-
-- `caveat`: Explicit limitation statement (spectral homogeneity does not
-  establish chemical purity).
+A peak with one spectrum throughout is *spectrally homogeneous*. That
+does not show it is chemically pure. Two compounds with the same
+spectrum, or one that does not absorb, look homogeneous however much
+they overlap.
 
 ## References
 
@@ -149,13 +105,40 @@ chromatography with photodiode-array detection by a fixed size moving
 window evolving factor analysis. *Analytica Chimica Acta*, 246(2),
 379-390.
 
-Haas, C. P., et al. (2024). MOCCA2: automated chromatogram analysis with
-bi-exponentially modified Gaussian deconvolution. *Digital Discovery*,
-3.
-
 ## See also
 
-[`measure_dad_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.md)
-
 Other dad-analysis:
-[`measure_dad_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.md)
+[`autoplot.measure_dad_deconvolution()`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_deconvolution.md),
+[`autoplot.measure_dad_peaks()`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_peaks.md),
+[`autoplot.measure_dad_run()`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_run.md),
+[`autoplot.measure_dad_signal()`](https://jameshwade.github.io/measure/dev/reference/autoplot.measure_dad_signal.md),
+[`measure_dad_candidate()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_candidate.md),
+[`measure_dad_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.md),
+[`measure_dad_engines()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_engines.md),
+[`measure_dad_observations()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_observations.md),
+[`measure_dad_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_peaks.md),
+[`measure_dad_prepare()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_prepare.md),
+[`measure_dad_process()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_process.md),
+[`measure_dad_quantify()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_quantify.md),
+[`measure_dad_refine()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_refine.md),
+[`measure_dad_settings()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_settings.md),
+[`measure_dad_trace()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_trace.md),
+[`measure_dad_verify()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_verify.md),
+[`write_measure_dad_evidence()`](https://jameshwade.github.io/measure/dev/reference/write_measure_dad_evidence.md)
+
+## Examples
+
+``` r
+times <- seq(0, 4, by = 0.02)
+wavelengths <- seq(220, 320, by = 4)
+set.seed(1)
+two <- outer(dnorm(times, 1.9, 0.12), dnorm(wavelengths, 250, 12)) +
+  outer(dnorm(times, 2.1, 0.12), dnorm(wavelengths, 280, 12)) +
+  rnorm(length(times) * length(wavelengths), sd = 1e-4)
+measure_dad_purity(two, times = times, wavelengths = wavelengths)
+#> <measure_dad_purity>
+#>   Spectra:          more than one spectrum across the peak
+#>   Distinct spectra: 2
+#>   Largest angle:    38.7 degrees (threshold 0.561 at the worst scan, ratio 58.9)
+#>   Saturation:       not assessed
+```

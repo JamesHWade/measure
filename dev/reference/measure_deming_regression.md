@@ -131,6 +131,7 @@ result <- measure_deming_regression(
 )
 #> Using default error ratio of 1. Provide `error_ratio` or SDs for more accurate
 #> results.
+#> Warning: Resampling Deming regression: all x coordinates in subsample identical - regression coefficients undetermined!
 
 print(result)
 #> measure_deming_regression
@@ -140,8 +141,8 @@ print(result)
 #> # A tibble: 2 × 4
 #>   term      estimate ci_lower ci_upper
 #>   <chr>        <dbl>    <dbl>    <dbl>
-#> 1 intercept   0.0594   -0.333    0.431
-#> 2 slope       1.01      0.989    1.01 
+#> 1 intercept   0.0594   -0.357    0.431
+#> 2 slope       1.01      0.989    1.02 
 #> 
 #> Statistics:
 #>   n = 7 
@@ -154,6 +155,6 @@ tidy(result)
 #> # A tibble: 2 × 4
 #>   term      estimate ci_lower ci_upper
 #>   <chr>        <dbl>    <dbl>    <dbl>
-#> 1 intercept   0.0594   -0.333    0.431
-#> 2 slope       1.01      0.989    1.01 
+#> 1 intercept   0.0594   -0.357    0.431
+#> 2 slope       1.01      0.989    1.02 
 ```
