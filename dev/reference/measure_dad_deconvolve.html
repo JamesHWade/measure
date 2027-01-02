@@ -100,8 +100,8 @@ settle that answer. Read <code>status</code> before you use any number.</p>
 <span>  max_components <span class="op">=</span> <span class="fl">4L</span>,</span>
 <span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"native"</span>, <span class="st">"mocca2"</span><span class="op">)</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"parametric"</span>, <span class="st">"mcr_als"</span><span class="op">)</span>,</span>
-<span>  shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bemg"</span>, <span class="st">"emg"</span>, <span class="st">"fraser_suzuki"</span>, <span class="st">"bigaussian"</span>, <span class="st">"bigaussian_tailing"</span>,</span>
-<span>    <span class="st">"gaussian"</span><span class="op">)</span>,</span>
+<span>  shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"bemg"</span>, <span class="st">"emg"</span>, <span class="st">"fraser_suzuki"</span>, <span class="st">"ghvl"</span>, <span class="st">"bigaussian"</span>,</span>
+<span>    <span class="st">"bigaussian_tailing"</span>, <span class="st">"gaussian"</span><span class="op">)</span>,</span>
 <span>  profile_refinement <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"nonnegative"</span><span class="op">)</span>,</span>
 <span>  unimodality <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  response_wavelength <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -168,9 +168,10 @@ low for a detector that smooths its output.</p></dd>
 
 
 <dt id="arg-shape">shape<a class="anchor" aria-label="anchor" href="#arg-shape"></a></dt>
-<dd><p>Peak shape for <code>"parametric"</code>: <code>"bemg"</code>, <code>"emg"</code>,
-<code>"fraser_suzuki"</code>, <code>"bigaussian"</code>, <code>"bigaussian_tailing"</code> or <code>"gaussian"</code>.
-Not every engine has every shape.</p></dd>
+<dd><p>Peak shape for <code>"parametric"</code>. <code>"auto"</code> starts with <code>"bemg"</code> and
+tries others only when that misses the data: see <em>Peak shape</em>. Name one to
+keep it: <code>"bemg"</code>, <code>"emg"</code>, <code>"fraser_suzuki"</code>, <code>"ghvl"</code>, <code>"bigaussian"</code>,
+<code>"bigaussian_tailing"</code> or <code>"gaussian"</code>. Not every engine has every shape.</p></dd>
 
 
 <dt id="arg-profile-refinement">profile_refinement<a class="anchor" aria-label="anchor" href="#arg-profile-refinement"></a></dt>
@@ -250,6 +251,8 @@ data support.</p></li>
 spectral cosine and whether the count is supported. <code>candidate_fits</code> holds
 the profiles and spectra of each.</p></li>
 <li><p><code>components</code>: one row per component.</p></li>
+<li><p><code>shape_comparison</code>: when shapes were compared, the residual of each at the
+count shown and one more, and the largest difference from the areas shown.</p></li>
 <li><p><code>profiles</code> (time by component), <code>spectra</code> (component by wavelength, each
 with unit length), <code>wavelength_areas</code>, <code>reconstruction</code>, <code>residuals</code>.</p></li>
 <li><p><code>r_squared</code>, <code>rmse</code>, <code>noise_ratio</code>: fit statistics. <code>noise_ratio</code> is the
@@ -298,6 +301,27 @@ peaks are separated in time.</p>
 <p>An optimizer can get stuck, so that one more component does not help although
 two more would. While a fit leaves real signal behind, one further count is
 tried before the search ends.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="peak-shape">Peak shape<a class="anchor" aria-label="anchor" href="#peak-shape"></a></h2>
+
+
+<p>A fit with the wrong shape can look good and still split the area wrongly. So
+when the residual is more than 1.5 times the noise, or the count depends on the
+shape, other shapes are fitted too: <code>"bemg"</code> for tailing from the instrument,
+<code>"fraser_suzuki"</code> for skewed peaks, and <code>"ghvl"</code> for an overloaded column (see
+<code><a href="ghvl_peak_model.html">ghvl_peak_model()</a></code>). <code>shape_comparison</code> lists them.</p>
+<p>With <code>shape = "auto"</code>, the best fit is shown, or a simpler shape that fits as
+well. A note, <code>"shape_replaced"</code>, says so when it is not <code>"bemg"</code>. MOCCA2 has no
+<code>"ghvl"</code>, so the native engine fits that one for comparison only.</p>
+<p>The result is not usable in two more cases:</p><ul><li><p>Another shape fits about as well but moves an area by more than
+<code>max_area_shift</code> (<code>"shapes_disagree"</code>).</p></li>
+<li><p>One more component, of any shape, removes at least <code>min_improvement</code> of the
+squared residual (<code>"count_not_settled"</code>). One odd peak can also imitate two
+ordinary ones. So a shape that replaces <code>"bemg"</code> must fit clearly better than
+<code>"bemg"</code> does with one more component.</p></li>
+</ul><p>A shape you name is checked the same way, but never replaced. For a
+calibration, consider naming one shape, so that all runs are integrated alike.</p>
     </div>
     <div class="section level2">
     <h2 id="area-range">Area range<a class="anchor" aria-label="anchor" href="#area-range"></a></h2>

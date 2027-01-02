@@ -289,12 +289,35 @@ time.</p>
 same peak shape, so they can share the same mistake.</p>
 </div>
 <div class="section level2">
+<h2 id="check-the-peak-shape">Check the peak shape<a class="anchor" aria-label="anchor" href="#check-the-peak-shape"></a>
+</h2>
+<p>A wrong peak shape can split the area wrongly. When the default shape
+misses the data, other shapes are fitted as well. This table shows them
+for the measured mixture, with four components and with five:</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mixture</span><span class="op">$</span><span class="va">shape_comparison</span></span></code></pre></div>
+<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 6 × 5</span></span></span>
+<span><span class="co">##   shape         n_components noise_ratio max_area_difference shown</span></span>
+<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span></span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span> bemg                     4        3.09            2.22<span style="color: #949494;">e</span><span style="color: #BB0000;">-16</span> TRUE </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">2</span> bemg                     5        2.90           <span style="color: #BB0000;">NA</span>   <span style="color: #949494;"> </span>    FALSE</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">3</span> fraser_suzuki            4        4.11            2.75<span style="color: #949494;">e</span><span style="color: #BB0000;">- 2</span> FALSE</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">4</span> fraser_suzuki            5        3.36           <span style="color: #BB0000;">NA</span>   <span style="color: #949494;"> </span>    FALSE</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">5</span> ghvl                     4        3.86            2.78<span style="color: #949494;">e</span><span style="color: #BB0000;">- 2</span> FALSE</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">6</span> ghvl                     5        3.79           <span style="color: #BB0000;">NA</span>   <span style="color: #949494;"> </span>    FALSE</span></span></code></pre>
+<p><code>noise_ratio</code> is the residual as a multiple of the noise.
+<code>max_area_difference</code> is the largest change of any area
+compared with the fit that is shown. Trust the areas more when shapes
+that fit about equally well agree on them. When they do not, the result
+is not usable.</p>
+</div>
+<div class="section level2">
 <h2 id="see-a-pair-that-cannot-be-resolved">See a pair that cannot be resolved<a class="anchor" aria-label="anchor" href="#see-a-pair-that-cannot-be-resolved"></a>
 </h2>
 <p>The next run is <strong>simulated</strong>. Two compounds have the
 same spectrum and overlap in time. Nothing in the data says whether this
 is two compounds or one with an odd peak shape.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">times</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">6</span>, by <span class="op">=</span> <span class="fl">0.025</span><span class="op">)</span></span>
 <span><span class="va">waves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">220</span>, <span class="fl">340</span>, by <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">peak</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">center</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.5</span> <span class="op">*</span> <span class="op">(</span><span class="op">(</span><span class="va">times</span> <span class="op">-</span> <span class="va">center</span><span class="op">)</span> <span class="op">/</span> <span class="fl">0.1</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
@@ -314,67 +337,187 @@ is two compounds or one with an odd peak shape.</p>
 <pre><code><span><span class="co">## &lt;measure_dad_deconvolution&gt;</span></span>
 <span><span class="co">##   Status:      ambiguous_count</span></span>
 <span><span class="co">##                UNRESOLVED: the number of components is ambiguous</span></span>
-<span><span class="co">##   Engine:      native 0.0.1.9005, parametric (bemg)</span></span>
+<span><span class="co">##   Engine:      native 0.0.1.9005, parametric (ghvl)</span></span>
 <span><span class="co">##   Components:  1 shown; the data support 1 or 2</span></span>
-<span><span class="co">##   Fit:         residual 13.8 times the noise, R2 0.99231 (not proof of purity)</span></span>
+<span><span class="co">##   Fit:         residual 3.42 times the noise, R2 0.99952 (not proof of purity)</span></span>
 <span><span class="co">##   Problems:</span></span>
 <span><span class="co">##   * count_not_settled: The peak shape calls for 2 components, but the</span></span>
 <span><span class="co">##     spectra show only 1. Extra components could share a spectrum, or one</span></span>
 <span><span class="co">##     peak could have another shape.</span></span>
-<span><span class="co">##   * signal_left_over: The residual is 13.8 times the noise, so the</span></span>
-<span><span class="co">##     components shown do not explain all of the signal.</span></span>
+<span><span class="co">##   Notes:</span></span>
+<span><span class="co">##   * shape_misses_data: The residual is 3.42 times the noise, so the peak</span></span>
+<span><span class="co">##     shape is not exact. The areas carry an error that `area_se` covers only</span></span>
+<span><span class="co">##     in part.</span></span>
+<span><span class="co">##   * shape_replaced: The residual with the bemg shape is 13.8 times the</span></span>
+<span><span class="co">##     noise, so ghvl was used.</span></span>
 <span><span class="co">##   Counts compared:</span></span>
 <span><span class="co">## <span style="color: #949494;"># A tibble: 3 × 6</span></span></span>
 <span><span class="co">##   n_components supported converged r_squared noise_ratio max_spectral_cosine</span></span>
 <span><span class="co">##          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">1</span>            1 TRUE      TRUE          0.992       13.8               <span style="color: #BB0000;">NA</span>    </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span>            1 TRUE      TRUE          1.000        3.42              <span style="color: #BB0000;">NA</span>    </span></span>
 <span><span class="co">## <span style="color: #BCBCBC;">2</span>            2 TRUE      TRUE          1.000        1.01               1.000</span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">3</span>            3 FALSE     TRUE          1.000        1.00               1.000</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">3</span>            3 FALSE     TRUE          1.000        1.03               1.000</span></span>
 <span><span class="co">##   These component values are not usable as results:</span></span>
 <span><span class="co">## <span style="color: #949494;"># A tibble: 1 × 8</span></span></span>
 <span><span class="co">##   component_id apex_time response_wavelength height  area area_low area_high</span></span>
 <span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">1</span> C1                3.05                 260   111.  41.3     41.3      41.3</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span> C1                3.03                 260   108.  40.1     40.1      40.1</span></span>
 <span><span class="co">## <span style="color: #949494;"># ℹ 1 more variable: area_se &lt;dbl&gt;</span></span></span>
 <span><span class="co">##   Components are terms in a model, not identified compounds.</span></span></code></pre>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">unresolved</span>, type <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-dad_files/figure-html/unresolved-raw-1.png" class="r-plt" alt="Heat map of the simulated pair by time and wavelength. One band near 260 nm runs from about 2.7 to 3.5 minutes, fading more slowly than it rises, with no change of wavelength." width="672"></p>
 <p>The status is <code>ambiguous_count</code>, and both counts stay in
 the result. Two components fit the trace much better. But the spectra
 show only one, so the second rests on the assumed peak shape.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">unresolved</span>, type <span class="op">=</span> <span class="st">"candidates"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-dad_files/figure-html/candidates-1.png" class="r-plt" alt="Residual divided by noise, on a log scale, against the number of components for the simulated pair. One component leaves a residual far above the noise, and two bring it to the dotted line at 1. Both points are filled, which means both counts are supported." width="576"></p>
 <p>The profile plot repeats the warning in red and draws the components
 with dashed lines. <code><a href="../reference/measure_dad_candidate.html">measure_dad_candidate()</a></code> shows the other
 count, which is no more usable.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">two</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_dad_candidate.html">measure_dad_candidate</a></span><span class="op">(</span><span class="va">unresolved</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">two</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-dad_files/figure-html/unresolved-plot-1.png" class="r-plt" alt="Simulated pair with two dashed component profiles at 3.0 and 3.2 minutes under gray data points. A red subtitle says the result is unresolved because the number of components is ambiguous." width="672"></p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">two</span>, type <span class="op">=</span> <span class="st">"residuals"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-dad_files/figure-html/unresolved-residuals-1.png" class="r-plt" alt="Heat map of residuals divided by noise for the two-component view of the simulated pair. It shows only random speckle, although the result is unresolved." width="672"></p>
 <p>These residuals are clean. A good fit does not show that the split is
 right.</p>
 <p>MOCCA2 gets the same verdict, because the evidence is judged the same
 way for both engines:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">unresolved_mocca2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_dad_deconvolve.html">measure_dad_deconvolve</a></span><span class="op">(</span></span>
 <span>  <span class="va">pair</span>, time_range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">4.5</span><span class="op">)</span>, engine <span class="op">=</span> <span class="st">"mocca2"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">unresolved_mocca2</span><span class="op">$</span><span class="va">status</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] "ambiguous_count"</span></span></code></pre>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">unresolved_mocca2</span><span class="op">$</span><span class="va">supported_counts</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 1 2</span></span></code></pre>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/measure_dad_candidate.html">measure_dad_candidate</a></span><span class="op">(</span><span class="va">unresolved_mocca2</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-dad_files/figure-html/unresolved-mocca2-1.png" class="r-plt" alt="The simulated pair fitted with two components by MOCCA2. Two dashed profiles lie under gray data points, and a red subtitle says the number of components is ambiguous." width="672"></p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/measure_dad_candidate.html">measure_dad_candidate</a></span><span class="op">(</span><span class="va">unresolved_mocca2</span>, <span class="fl">2</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"residuals"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="howto-lc-dad_files/figure-html/unresolved-mocca2-residuals-1.png" class="r-plt" alt="Heat map of residuals divided by noise for the two-component MOCCA2 view of the simulated pair, showing only random speckle." width="672"></p>
+</div>
+<div class="section level2">
+<h2 id="subtract-a-blank-and-compare-with-pure-standards">Subtract a blank and compare with pure standards<a class="anchor" aria-label="anchor" href="#subtract-a-blank-and-compare-with-pure-standards"></a>
+</h2>
+<p>The coffee runs have no blank. The package also includes
+<strong>measured</strong> injections of three aldehydes, each alone and
+in reaction mixtures, with blanks from the same series. They come from
+the example data of MOCCA2 (MIT license, see
+<code>inst/extdata/dad-aldehydes/README.md</code>).</p>
+<p>A solvent gradient absorbs light too. Subtract a blank run with the
+same gradient to remove that part. The mixture and its blank start a
+fraction of a scan apart, so the blank is interpolated.</p>
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">folder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"dad-aldehydes"</span>, package <span class="op">=</span> <span class="st">"measure"</span><span class="op">)</span></span>
+<span><span class="va">readings</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">folder</span>, <span class="st">"readings.csv.gz"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">aldehyde_waves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"nm"</span>, <span class="st">""</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">readings</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">get_aldehydes</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">rows</span> <span class="op">&lt;-</span> <span class="va">readings</span><span class="op">$</span><span class="va">run_id</span> <span class="op">==</span> <span class="va">id</span></span>
+<span>  <span class="fu"><a href="../reference/measure_dad_prepare.html">measure_dad_prepare</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">readings</span><span class="op">[</span><span class="va">rows</span>, <span class="op">-</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, <span class="va">readings</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>, <span class="va">aldehyde_waves</span>,</span>
+<span>    run_id <span class="op">=</span> <span class="va">id</span>,</span>
+<span>    units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>time <span class="op">=</span> <span class="st">"min"</span>, wavelength <span class="op">=</span> <span class="st">"nm"</span>, value <span class="op">=</span> <span class="st">"mAU"</span><span class="op">)</span>,</span>
+<span>    <span class="va">...</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">subtract_blank</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">blank</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">get_aldehydes</span><span class="op">(</span></span>
+<span>    <span class="va">id</span>,</span>
+<span>    time_range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.56</span>, <span class="fl">0.94</span><span class="op">)</span>,</span>
+<span>    blank <span class="op">=</span> <span class="fu">get_aldehydes</span><span class="op">(</span><span class="va">blank</span><span class="op">)</span>, blank_alignment <span class="op">=</span> <span class="st">"interpolate"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">before</span> <span class="op">&lt;-</span> <span class="fu">get_aldehydes</span><span class="op">(</span><span class="st">"mixture3-1"</span><span class="op">)</span></span>
+<span><span class="va">after</span> <span class="op">&lt;-</span> <span class="fu">subtract_blank</span><span class="op">(</span><span class="st">"mixture3-1"</span>, <span class="st">"mixture3-blank-1"</span><span class="op">)</span></span></code></pre></div>
+<p>Look at the stretches beside the peaks. They should come down to
+zero. What is left there limits how small a peak you can trust. The
+small peaks at 0.67 and 0.76 minutes stay, because the blank does not
+have them.</p>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">trace_of</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">signal</span>, <span class="va">label</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    time <span class="op">=</span> <span class="va">signal</span><span class="op">$</span><span class="va">times</span>,</span>
+<span>    value <span class="op">=</span> <span class="va">signal</span><span class="op">$</span><span class="va">matrix</span><span class="op">[</span>, <span class="va">aldehyde_waves</span> <span class="op">==</span> <span class="fl">248</span><span class="op">]</span>,</span>
+<span>    signal <span class="op">=</span> <span class="va">label</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">trace_of</span><span class="op">(</span><span class="va">before</span>, <span class="st">"as measured"</span><span class="op">)</span>, <span class="fu">trace_of</span><span class="op">(</span><span class="va">after</span>, <span class="st">"blank subtracted"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">value</span>, color <span class="op">=</span> <span class="va">signal</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fl">0</span>, color <span class="op">=</span> <span class="st">"gray70"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.56</span>, <span class="fl">0.94</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Time (min)"</span>, y <span class="op">=</span> <span class="st">"Signal at 248 nm (mAU)"</span>, color <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+<p><img src="howto-lc-dad_files/figure-html/blank-plot-1.png" class="r-plt" alt="Measured signal at 248 nm in mAU from 0.56 to 0.94 minutes for a mixture of three aldehydes. Before the blank is subtracted, the trace runs well above zero beside the peaks. After subtraction it lies close to zero there. The large peaks between 0.80 and 0.84 minutes and two small ones near 0.67 and 0.76 minutes remain." width="672"></p>
+<p>Now separate the three compounds. The number of components is given
+here, because we know which aldehydes went into the reaction:</p>
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">three</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_dad_deconvolve.html">measure_dad_deconvolve</a></span><span class="op">(</span></span>
+<span>  <span class="va">after</span>, time_range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.78</span>, <span class="fl">0.86</span><span class="op">)</span>, n_components <span class="op">=</span> <span class="fl">3</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">three</span><span class="op">$</span><span class="va">status</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] "unidentifiable"</span></span></code></pre>
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">three</span><span class="op">$</span><span class="va">conditions</span><span class="op">[</span><span class="va">three</span><span class="op">$</span><span class="va">conditions</span><span class="op">$</span><span class="va">blocks</span>, <span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 1 × 3</span></span></span>
+<span><span class="co">##   condition      blocks detail                                                  </span></span>
+<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                                   </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span> area_uncertain TRUE   Twice the standard error of the area of C1 is up to 17%.</span></span></code></pre>
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">three</span><span class="op">)</span></span></code></pre></div>
+<p><img src="howto-lc-dad_files/figure-html/aldehyde-profiles-1.png" class="r-plt" alt="Blank-corrected mixture of three aldehydes from 0.78 to 0.86 minutes at one wavelength. Gray measured points, a black fitted sum and three dashed component peaks that overlap. A red subtitle says the result is unresolved." width="672"></p>
+<p>The result is not usable. These peaks are thousands of times stronger
+than the noise, so small misfits of the peak shape count as signal:</p>
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">three</span>, type <span class="op">=</span> <span class="st">"residuals"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="howto-lc-dad_files/figure-html/aldehyde-residuals-1.png" class="r-plt" alt="Heat map of residuals divided by noise for the aldehyde mixture. Strong positive and negative vertical lobes stand at the times of the three peaks, many times larger than the noise." width="672"></p>
+<p>The spectra can still be compared with those of the pure compounds,
+each measured alone. Look for lines that lie on top of each other.</p>
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pure_runs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  benzaldehyde <span class="op">=</span> <span class="st">"ba-100"</span>,</span>
+<span>  <span class="st">"4-methoxybenzaldehyde"</span> <span class="op">=</span> <span class="st">"ome-100"</span>,</span>
+<span>  <span class="st">"4-(dimethylamino)benzaldehyde"</span> <span class="op">=</span> <span class="st">"nme2-100"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">pure</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">pure_runs</span>, <span class="kw">function</span><span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">signal</span> <span class="op">&lt;-</span> <span class="fu">subtract_blank</span><span class="op">(</span><span class="va">id</span>, <span class="st">"standards-blank-1"</span><span class="op">)</span></span>
+<span>  <span class="va">inside</span> <span class="op">&lt;-</span> <span class="va">signal</span><span class="op">$</span><span class="va">times</span> <span class="op">&gt;</span> <span class="fl">0.78</span> <span class="op">&amp;</span> <span class="va">signal</span><span class="op">$</span><span class="va">times</span> <span class="op">&lt;</span> <span class="fl">0.86</span></span>
+<span>  <span class="va">total</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">signal</span><span class="op">$</span><span class="va">matrix</span><span class="op">[</span><span class="va">inside</span>, <span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="va">total</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">total</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="va">found</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">three</span><span class="op">$</span><span class="va">spectra</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">three</span><span class="op">$</span><span class="va">spectra</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">spectra</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  compound <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">pure_runs</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">pure_runs</span><span class="op">)</span><span class="op">)</span>, each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">pure</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  wavelength <span class="op">=</span> <span class="va">aldehyde_waves</span>,</span>
+<span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">pure</span>, <span class="va">found</span><span class="op">)</span>,</span>
+<span>  source <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pure standard"</span>, <span class="st">"component of the mixture"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">pure</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">spectra</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">wavelength</span>, <span class="va">value</span>, color <span class="op">=</span> <span class="va">source</span>, linetype <span class="op">=</span> <span class="va">source</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">compound</span>, ncol <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="st">"Wavelength (nm)"</span>, y <span class="op">=</span> <span class="st">"Absorbance, scaled"</span>, color <span class="op">=</span> <span class="cn">NULL</span>, linetype <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
+<p><img src="howto-lc-dad_files/figure-html/aldehyde-spectra-1.png" class="r-plt" alt="Three panels of spectra from 220 to 400 nm, scaled to unit length, for benzaldehyde, 4-methoxybenzaldehyde and 4-(dimethylamino)benzaldehyde. In each panel the dashed line of the pure standard lies almost exactly on the solid line of the component from the mixture. The maxima are near 248, 284 and 348 nm." width="672"></p>
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">pure</span> <span class="op">*</span> <span class="va">found</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span> <span class="co"># cosine similarity, 1 is identical</span></span></code></pre></div>
+<pre><code><span><span class="co">##                  benzaldehyde         4-methoxybenzaldehyde </span></span>
+<span><span class="co">##                        0.9997                        0.9999 </span></span>
+<span><span class="co">## 4-(dimethylamino)benzaldehyde </span></span>
+<span><span class="co">##                        0.9996</span></span></code></pre>
+<p>So the spectra can support an identity here, but do not report these
+areas. When we added up measured runs of single compounds, where the
+areas are known, some splits were far off although their spectra looked
+right.</p>
 </div>
 <div class="section level2">
 <h2 id="quantify-a-batch">Quantify a batch<a class="anchor" aria-label="anchor" href="#quantify-a-batch"></a>
@@ -383,7 +526,7 @@ way for both engines:</p>
 preview. Two of them are treated as unknowns here so that the answer can
 be checked. A damaged file is added to show that one bad run does not
 stop the others.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"std1a"</span>, <span class="st">"std2a"</span>, <span class="st">"std3a"</span>, <span class="st">"std5a"</span>, <span class="st">"std7a"</span>, <span class="st">"std4a"</span>, <span class="st">"std6a"</span><span class="op">)</span></span>
 <span><span class="va">runs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">ids</span>, <span class="va">ids</span><span class="op">)</span>, <span class="va">get_run</span><span class="op">)</span></span>
 <span><span class="va">runs</span><span class="op">$</span><span class="va">damaged</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/stop.html" class="external-link">stop</a></span><span class="op">(</span><span class="st">"the file could not be read"</span><span class="op">)</span></span>
@@ -406,11 +549,11 @@ stop the others.</p>
 <p><code><a href="../reference/measure_dad_observations.html">measure_dad_observations()</a></code> prepares the components for
 matching between runs. Results that are not usable keep their place, but
 lose their area.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">observations</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_dad_observations.html">measure_dad_observations</a></span><span class="op">(</span><span class="va">batch</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Warning: Withheld the area, height and width of 4 components that are not usable.</span></span>
 <span><span class="co">## <span style="color: #00BBBB;">ℹ</span> unidentifiable: 4</span></span></code></pre>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tracks</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/measure_correspondence.html">measure_correspondence</a></span><span class="op">(</span><span class="va">observations</span>, rt_sigma <span class="op">=</span> <span class="fl">0.5</span>, min_uv_cosine <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span>
 <span><span class="va">tracks</span><span class="op">$</span><span class="va">tracks</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"track_id"</span>, <span class="st">"n_runs"</span>, <span class="st">"mean_location"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 4 × 3</span></span></span>
@@ -422,7 +565,7 @@ lose their area.</p>
 <span><span class="co">## <span style="color: #BCBCBC;">4</span> TRK-004       7          20.6</span></span></code></pre>
 <p>The second track is cafestol. This name is our inference from the
 published list of compounds, not something the data file states.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cafestol</span> <span class="op">&lt;-</span> <span class="va">tracks</span><span class="op">$</span><span class="va">tracks</span><span class="op">$</span><span class="va">track_id</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">tracks</span><span class="op">$</span><span class="va">tracks</span><span class="op">$</span><span class="va">mean_location</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span></span>
 <span><span class="va">known</span> <span class="op">&lt;-</span> <span class="va">manifest</span><span class="op">$</span><span class="va">cafestol_mg_l</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">runs</span><span class="op">)</span>, <span class="va">manifest</span><span class="op">$</span><span class="va">run_id</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">unknown</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">runs</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"std4a"</span>, <span class="st">"std6a"</span>, <span class="st">"damaged"</span><span class="op">)</span></span>
@@ -438,7 +581,7 @@ published list of compounds, not something the data file states.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Warning: Left 1 standard out of the calibration.</span></span>
 <span><span class="co">## <span style="color: #00BBBB;">ℹ</span> std1a (not_usable)</span></span></code></pre>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  <span class="va">amounts</span><span class="op">$</span><span class="va">results</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"run_id"</span>, <span class="st">"reported_conc"</span>, <span class="st">"outcome"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>  true_conc <span class="op">=</span> <span class="va">known</span></span>
@@ -461,21 +604,22 @@ across the batch, see <code><a href="../reference/measure_dad_refine.html">measu
 </h2>
 <p>The bundle holds the counts, every step, all candidate counts and the
 settings as text files. It reads back as the same object.</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"mixture-evidence"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/write_measure_dad_evidence.html">write_measure_dad_evidence</a></span><span class="op">(</span><span class="va">mixture</span>, <span class="va">path</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">##  [1] "arrays"          "candidates.csv"  "components.csv"  "conditions.csv" </span></span>
-<span><span class="co">##  [5] "descriptors.csv" "manifest.json"   "operations.csv"  "profiles.csv"   </span></span>
-<span><span class="co">##  [9] "spectra.csv"     "state.json"</span></span></code></pre>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<pre><code><span><span class="co">##  [1] "arrays"               "candidates.csv"       "components.csv"      </span></span>
+<span><span class="co">##  [4] "conditions.csv"       "descriptors.csv"      "manifest.json"       </span></span>
+<span><span class="co">##  [7] "operations.csv"       "profiles.csv"         "shape_comparison.csv"</span></span>
+<span><span class="co">## [10] "spectra.csv"          "state.json"</span></span></code></pre>
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="../reference/write_measure_dad_evidence.html">read_measure_dad_evidence</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span>, <span class="va">mixture</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
 </div>
 <div class="section level2">
 <h2 id="know-where-it-fails">Know where it fails<a class="anchor" aria-label="anchor" href="#know-where-it-fails"></a>
 </h2>
-<p>We ran 23 kinds of <strong>simulated</strong> peaks, five times each,
+<p>We ran 29 kinds of <strong>simulated</strong> peaks, five times each,
 with tolerances set before the first run. The table also has the
 one-dimensional fit from <code><a href="../reference/step_measure_peaks_deconvolve.html">step_measure_peaks_deconvolve()</a></code>,
 which sees only the summed trace.</p>
@@ -500,66 +644,84 @@ which sees only the summed trace.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">curve_fit_1d</td>
-<td align="right">25</td>
+<td align="left">native_auto</td>
+<td align="right">70</td>
+<td align="right">45</td>
+<td align="right">24</td>
 <td align="right">0</td>
+<td align="right">6</td>
 <td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">mocca2_auto</td>
+<td align="right">50</td>
+<td align="right">45</td>
+<td align="right">45</td>
 <td align="right">0</td>
-<td align="right">90</td>
+<td align="right">5</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">native_bemg</td>
+<td align="right">41</td>
+<td align="right">45</td>
+<td align="right">53</td>
+<td align="right">0</td>
+<td align="right">6</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">mocca2_fraser_suzuki</td>
+<td align="right">40</td>
+<td align="right">45</td>
+<td align="right">49</td>
+<td align="right">6</td>
+<td align="right">5</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">mocca2_bemg</td>
+<td align="right">36</td>
+<td align="right">45</td>
+<td align="right">59</td>
+<td align="right">0</td>
+<td align="right">5</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left">curve_fit_1d_told</td>
-<td align="right">30</td>
+<td align="right">32</td>
 <td align="right">0</td>
 <td align="right">0</td>
 <td align="right">15</td>
-<td align="right">65</td>
+<td align="right">93</td>
 <td align="right">5</td>
 </tr>
 <tr class="odd">
-<td align="left">mocca2_bemg</td>
-<td align="right">38</td>
-<td align="right">35</td>
-<td align="right">35</td>
-<td align="right">2</td>
-<td align="right">5</td>
+<td align="left">curve_fit_1d</td>
+<td align="right">30</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">115</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left">mocca2_bemg_relaxed</td>
 <td align="right">20</td>
 <td align="right">35</td>
-<td align="right">55</td>
+<td align="right">75</td>
 <td align="right">0</td>
-<td align="right">5</td>
-<td align="right">0</td>
-</tr>
-<tr class="odd">
-<td align="left">mocca2_fraser_suzuki</td>
-<td align="right">38</td>
-<td align="right">35</td>
-<td align="right">27</td>
-<td align="right">5</td>
-<td align="right">10</td>
-<td align="right">0</td>
-</tr>
-<tr class="even">
-<td align="left">native_bemg</td>
-<td align="right">42</td>
-<td align="right">35</td>
-<td align="right">33</td>
-<td align="right">0</td>
-<td align="right">5</td>
+<td align="right">15</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left">native_mcr_als</td>
 <td align="right">20</td>
 <td align="right">35</td>
-<td align="right">55</td>
+<td align="right">75</td>
 <td align="right">0</td>
-<td align="right">5</td>
+<td align="right">15</td>
 <td align="right">0</td>
 </tr>
 </tbody>
@@ -573,13 +735,24 @@ looks usable, but the count is wrong or an area is off by more than
 one.</strong> No method here can detect them, even when their spectra
 differ.</li>
 <li>
-<strong>A wrong peak shape can go unnoticed.</strong> With
-<code>"fraser_suzuki"</code>, a tailing pair was off by 18% and still
-called resolved. Try a second shape when peaks tail.</li>
+<strong>The default shape setting withholds less.</strong> In the
+table, <code>auto</code> tries other peak shapes when the first one
+misses the data, and <code>bemg</code> keeps one. With the native
+engine, <code>auto</code> gave 70 correct results and <code>bemg</code>
+41. Neither was wrong without warning more often than the other.</li>
 <li>
-<strong>Many pairs that could be separated are withheld.</strong>
-When the peaks do not have the assumed shape, the engines often report
-no usable area.</li>
+<strong>Very close peaks can still fool the fit.</strong> With two
+equal peaks less than half a peak width apart, one of five native runs
+was 12% off and still called resolved.</li>
+<li>
+<strong>Very strong, narrow peaks are withheld.</strong> None of the
+measured aldehyde runs gives a usable result, not even a compound
+injected alone. Small misfits of the peak shape look like further
+components.</li>
+<li>
+<strong>Some pairs that could be separated are withheld.</strong>
+This happens when the peaks are very close, a compound is below about 2%
+of its neighbor, or the two peaks have different shapes.</li>
 <li>
 <strong>The one-dimensional fit has no such check.</strong> It
 returns a number each time, and most were wrong on these overlapping

@@ -13,11 +13,13 @@
     an ambiguous count, components that cannot be told apart, a fit that
     did not converge, saturation and too little signal. Every count that
     was tried stays in `candidates`.
+
   - `engine = "mocca2"` runs the optional Python package MOCCA2. It was
     checked with version 0.1.18.
     [`measure_dad_engines()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_engines.md)
     lists what each engine supports. Python is not needed for anything
     else.
+
   - [`measure_dad_prepare()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_prepare.md)
     crops, combines bands, resamples, subtracts a named blank and
     corrects baselines. It keeps the raw array and a record of each
@@ -27,12 +29,14 @@
     and
     [`measure_dad_peaks()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_peaks.md)
     are also new.
+
   - [`measure_dad_settings()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_settings.md),
     [`measure_dad_process()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_process.md)
     and
     [`measure_dad_batch()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_process.md)
     apply one set of saved choices to a preview and to a batch. A run
     that fails does not stop the others.
+
   - [`measure_dad_observations()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_observations.md)
     passes components to
     [`measure_correspondence()`](https://jameshwade.github.io/measure/dev/reference/measure_correspondence.md).
@@ -41,10 +45,33 @@
     [`measure_dad_quantify()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_quantify.md)
     calibrates with an external or internal standard. Results that are
     not usable lose their numbers on the way.
+
   - [`write_measure_dad_evidence()`](https://jameshwade.github.io/measure/dev/reference/write_measure_dad_evidence.md)
     and
     [`read_measure_dad_evidence()`](https://jameshwade.github.io/measure/dev/reference/write_measure_dad_evidence.md)
     save a result as text files and restore it unchanged.
+
+  - [`measure_dad_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/measure_dad_deconvolve.md)
+    no longer rests on one peak shape
+    ([\#370](https://github.com/JamesHWade/measure/issues/370)). With
+    `shape = "auto"`, the new default, it tries `"fraser_suzuki"` and
+    `"ghvl"` when `"bemg"` misses the data. Fewer results are withheld.
+    A result is also held back when two shapes fit equally well but give
+    different areas. `shape_comparison` lists every fit.
+
+  - Blank subtraction and component spectra are now checked on measured
+    runs with pure standards
+    ([\#371](https://github.com/JamesHWade/measure/issues/371)). The
+    data are in `inst/extdata/dad-aldehydes`. The spectra agree with the
+    standards, but every result is withheld because the peaks are
+    thousands of times stronger than the noise.
+
+- [`ghvl_peak_model()`](https://jameshwade.github.io/measure/dev/reference/ghvl_peak_model.md)
+  is a new peak model for an overloaded column: a Gaussian that leans
+  forward or back as more sample is injected
+  ([\#370](https://github.com/JamesHWade/measure/issues/370)). It is
+  also available as `"ghvl"` in
+  [`step_measure_peaks_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_deconvolve.md).
 
 - Breaking changes to the DAD functions that were on `main` but not in
   this file:

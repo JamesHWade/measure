@@ -45,6 +45,7 @@ Other peak-models:
 [`bigaussian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/bigaussian_peak_model.md),
 [`emg_peak_model()`](https://jameshwade.github.io/measure/dev/reference/emg_peak_model.md),
 [`gaussian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/gaussian_peak_model.md),
+[`ghvl_peak_model()`](https://jameshwade.github.io/measure/dev/reference/ghvl_peak_model.md),
 [`lorentzian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/lorentzian_peak_model.md)
 
 ## Examples

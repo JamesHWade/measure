@@ -149,19 +149,20 @@ shape with signed profiles is not available.</p></li>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">measure_dad_engines</span><span class="op">(</span>check <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 10 × 9</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 11 × 9</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    engine method     shape  profile_refinement max_components time_grid stopping</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;list&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> native parametric bemg   <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… any incr… L-BFGS-…</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> native parametric emg    <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… any incr… L-BFGS-…</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> native parametric frase… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… any incr… L-BFGS-…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> native parametric bigau… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… any incr… L-BFGS-…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> native parametric gauss… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… any incr… L-BFGS-…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> native mcr_als    <span style="color: #BB0000;">NA</span>     <span style="color: #949494;">&lt;chr [1]&gt;</span>          scans - 1, an… any incr… relativ…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> mocca2 parametric bemg   <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… even ste… L-BFGS-…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> mocca2 parametric frase… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… even ste… L-BFGS-…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> mocca2 parametric bigau… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… even ste… L-BFGS-…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> native parametric ghvl   <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… any incr… L-BFGS-…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> native parametric bigau… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… any incr… L-BFGS-…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> native parametric gauss… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… any incr… L-BFGS-…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> native mcr_als    <span style="color: #BB0000;">NA</span>     <span style="color: #949494;">&lt;chr [1]&gt;</span>          scans - 1, an… any incr… relativ…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> mocca2 parametric bemg   <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… even ste… L-BFGS-…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> mocca2 parametric frase… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… even ste… L-BFGS-…</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> mocca2 parametric bigau… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… even ste… L-BFGS-…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> mocca2 parametric bigau… <span style="color: #949494;">&lt;chr [2]&gt;</span>          scans - 1, an… even ste… L-BFGS-…</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: version &lt;chr&gt;, available &lt;lgl&gt;</span></span>
 </code></pre></div>
     </div>

@@ -253,6 +253,32 @@ fit.](howto-lc-dad_files/figure-html/mocca2-residuals-1.png)
 Agreement between engines is a check on the calculation. Both fit the
 same peak shape, so they can share the same mistake.
 
+## Check the peak shape
+
+A wrong peak shape can split the area wrongly. When the default shape
+misses the data, other shapes are fitted as well. This table shows them
+for the measured mixture, with four components and with five:
+
+``` r
+
+mixture$shape_comparison
+```
+
+    ## # A tibble: 6 × 5
+    ##   shape         n_components noise_ratio max_area_difference shown
+    ##   <chr>                <int>       <dbl>               <dbl> <lgl>
+    ## 1 bemg                     4        3.09            2.22e-16 TRUE 
+    ## 2 bemg                     5        2.90           NA        FALSE
+    ## 3 fraser_suzuki            4        4.11            2.75e- 2 FALSE
+    ## 4 fraser_suzuki            5        3.36           NA        FALSE
+    ## 5 ghvl                     4        3.86            2.78e- 2 FALSE
+    ## 6 ghvl                     5        3.79           NA        FALSE
+
+`noise_ratio` is the residual as a multiple of the noise.
+`max_area_difference` is the largest change of any area compared with
+the fit that is shown. Trust the areas more when shapes that fit about
+equally well agree on them. When they do not, the result is not usable.
+
 ## See a pair that cannot be resolved
 
 The next run is **simulated**. Two compounds have the same spectrum and
@@ -282,27 +308,31 @@ unresolved
     ## <measure_dad_deconvolution>
     ##   Status:      ambiguous_count
     ##                UNRESOLVED: the number of components is ambiguous
-    ##   Engine:      native 0.0.1.9005, parametric (bemg)
+    ##   Engine:      native 0.0.1.9005, parametric (ghvl)
     ##   Components:  1 shown; the data support 1 or 2
-    ##   Fit:         residual 13.8 times the noise, R2 0.99231 (not proof of purity)
+    ##   Fit:         residual 3.42 times the noise, R2 0.99952 (not proof of purity)
     ##   Problems:
     ##   * count_not_settled: The peak shape calls for 2 components, but the
     ##     spectra show only 1. Extra components could share a spectrum, or one
     ##     peak could have another shape.
-    ##   * signal_left_over: The residual is 13.8 times the noise, so the
-    ##     components shown do not explain all of the signal.
+    ##   Notes:
+    ##   * shape_misses_data: The residual is 3.42 times the noise, so the peak
+    ##     shape is not exact. The areas carry an error that `area_se` covers only
+    ##     in part.
+    ##   * shape_replaced: The residual with the bemg shape is 13.8 times the
+    ##     noise, so ghvl was used.
     ##   Counts compared:
     ## # A tibble: 3 × 6
     ##   n_components supported converged r_squared noise_ratio max_spectral_cosine
     ##          <int> <lgl>     <lgl>         <dbl>       <dbl>               <dbl>
-    ## 1            1 TRUE      TRUE          0.992       13.8               NA    
+    ## 1            1 TRUE      TRUE          1.000        3.42              NA    
     ## 2            2 TRUE      TRUE          1.000        1.01               1.000
-    ## 3            3 FALSE     TRUE          1.000        1.00               1.000
+    ## 3            3 FALSE     TRUE          1.000        1.03               1.000
     ##   These component values are not usable as results:
     ## # A tibble: 1 × 8
     ##   component_id apex_time response_wavelength height  area area_low area_high
     ##   <chr>            <dbl>               <dbl>  <dbl> <dbl>    <dbl>     <dbl>
-    ## 1 C1                3.05                 260   111.  41.3     41.3      41.3
+    ## 1 C1                3.03                 260   108.  40.1     40.1      40.1
     ## # ℹ 1 more variable: area_se <dbl>
     ##   Components are terms in a model, not identified compounds.
 
@@ -397,6 +427,173 @@ autoplot(measure_dad_candidate(unresolved_mocca2, 2), type = "residuals")
 ![Heat map of residuals divided by noise for the two-component MOCCA2
 view of the simulated pair, showing only random
 speckle.](howto-lc-dad_files/figure-html/unresolved-mocca2-residuals-1.png)
+
+## Subtract a blank and compare with pure standards
+
+The coffee runs have no blank. The package also includes **measured**
+injections of three aldehydes, each alone and in reaction mixtures, with
+blanks from the same series. They come from the example data of MOCCA2
+(MIT license, see `inst/extdata/dad-aldehydes/README.md`).
+
+A solvent gradient absorbs light too. Subtract a blank run with the same
+gradient to remove that part. The mixture and its blank start a fraction
+of a scan apart, so the blank is interpolated.
+
+``` r
+
+folder <- system.file("extdata", "dad-aldehydes", package = "measure")
+readings <- read.csv(file.path(folder, "readings.csv.gz"))
+aldehyde_waves <- as.numeric(sub("nm", "", names(readings)[-(1:2)]))
+
+get_aldehydes <- function(id, ...) {
+  rows <- readings$run_id == id
+  measure_dad_prepare(
+    as.matrix(readings[rows, -(1:2)]), readings$time[rows], aldehyde_waves,
+    run_id = id,
+    units = c(time = "min", wavelength = "nm", value = "mAU"),
+    ...
+  )
+}
+subtract_blank <- function(id, blank) {
+  get_aldehydes(
+    id,
+    time_range = c(0.56, 0.94),
+    blank = get_aldehydes(blank), blank_alignment = "interpolate"
+  )
+}
+before <- get_aldehydes("mixture3-1")
+after <- subtract_blank("mixture3-1", "mixture3-blank-1")
+```
+
+Look at the stretches beside the peaks. They should come down to zero.
+What is left there limits how small a peak you can trust. The small
+peaks at 0.67 and 0.76 minutes stay, because the blank does not have
+them.
+
+``` r
+
+trace_of <- function(signal, label) {
+  data.frame(
+    time = signal$times,
+    value = signal$matrix[, aldehyde_waves == 248],
+    signal = label
+  )
+}
+ggplot(
+  rbind(trace_of(before, "as measured"), trace_of(after, "blank subtracted")),
+  aes(time, value, color = signal)
+) +
+  geom_hline(yintercept = 0, color = "gray70") +
+  geom_line() +
+  coord_cartesian(xlim = c(0.56, 0.94)) +
+  labs(x = "Time (min)", y = "Signal at 248 nm (mAU)", color = NULL)
+```
+
+![Measured signal at 248 nm in mAU from 0.56 to 0.94 minutes for a
+mixture of three aldehydes. Before the blank is subtracted, the trace
+runs well above zero beside the peaks. After subtraction it lies close
+to zero there. The large peaks between 0.80 and 0.84 minutes and two
+small ones near 0.67 and 0.76 minutes
+remain.](howto-lc-dad_files/figure-html/blank-plot-1.png)
+
+Now separate the three compounds. The number of components is given
+here, because we know which aldehydes went into the reaction:
+
+``` r
+
+three <- measure_dad_deconvolve(
+  after, time_range = c(0.78, 0.86), n_components = 3
+)
+three$status
+```
+
+    ## [1] "unidentifiable"
+
+``` r
+
+three$conditions[three$conditions$blocks, ]
+```
+
+    ## # A tibble: 1 × 3
+    ##   condition      blocks detail                                                  
+    ##   <chr>          <lgl>  <chr>                                                   
+    ## 1 area_uncertain TRUE   Twice the standard error of the area of C1 is up to 17%.
+
+``` r
+
+autoplot(three)
+```
+
+![Blank-corrected mixture of three aldehydes from 0.78 to 0.86 minutes
+at one wavelength. Gray measured points, a black fitted sum and three
+dashed component peaks that overlap. A red subtitle says the result is
+unresolved.](howto-lc-dad_files/figure-html/aldehyde-profiles-1.png)
+
+The result is not usable. These peaks are thousands of times stronger
+than the noise, so small misfits of the peak shape count as signal:
+
+``` r
+
+autoplot(three, type = "residuals")
+```
+
+![Heat map of residuals divided by noise for the aldehyde mixture.
+Strong positive and negative vertical lobes stand at the times of the
+three peaks, many times larger than the
+noise.](howto-lc-dad_files/figure-html/aldehyde-residuals-1.png)
+
+The spectra can still be compared with those of the pure compounds, each
+measured alone. Look for lines that lie on top of each other.
+
+``` r
+
+pure_runs <- c(
+  benzaldehyde = "ba-100",
+  "4-methoxybenzaldehyde" = "ome-100",
+  "4-(dimethylamino)benzaldehyde" = "nme2-100"
+)
+pure <- sapply(pure_runs, function(id) {
+  signal <- subtract_blank(id, "standards-blank-1")
+  inside <- signal$times > 0.78 & signal$times < 0.86
+  total <- colSums(signal$matrix[inside, ])
+  total / sqrt(sum(total^2))
+})
+found <- t(three$spectra / sqrt(rowSums(three$spectra^2)))
+spectra <- data.frame(
+  compound = rep(factor(names(pure_runs), names(pure_runs)), each = nrow(pure)),
+  wavelength = aldehyde_waves,
+  value = c(pure, found),
+  source = rep(c("pure standard", "component of the mixture"), each = length(pure))
+)
+ggplot(spectra, aes(wavelength, value, color = source, linetype = source)) +
+  geom_line() +
+  facet_wrap(~compound, ncol = 1) +
+  labs(
+    x = "Wavelength (nm)", y = "Absorbance, scaled", color = NULL, linetype = NULL
+  )
+```
+
+![Three panels of spectra from 220 to 400 nm, scaled to unit length, for
+benzaldehyde, 4-methoxybenzaldehyde and 4-(dimethylamino)benzaldehyde.
+In each panel the dashed line of the pure standard lies almost exactly
+on the solid line of the component from the mixture. The maxima are near
+248, 284 and 348
+nm.](howto-lc-dad_files/figure-html/aldehyde-spectra-1.png)
+
+``` r
+
+round(colSums(pure * found), 4) # cosine similarity, 1 is identical
+```
+
+    ##                  benzaldehyde         4-methoxybenzaldehyde 
+    ##                        0.9997                        0.9999 
+    ## 4-(dimethylamino)benzaldehyde 
+    ##                        0.9996
+
+So the spectra can support an identity here, but do not report these
+areas. When we added up measured runs of single compounds, where the
+areas are known, some splits were far off although their spectra looked
+right.
 
 ## Quantify a batch
 
@@ -512,9 +709,10 @@ write_measure_dad_evidence(mixture, path)
 list.files(path)
 ```
 
-    ##  [1] "arrays"          "candidates.csv"  "components.csv"  "conditions.csv" 
-    ##  [5] "descriptors.csv" "manifest.json"   "operations.csv"  "profiles.csv"   
-    ##  [9] "spectra.csv"     "state.json"
+    ##  [1] "arrays"               "candidates.csv"       "components.csv"      
+    ##  [4] "conditions.csv"       "descriptors.csv"      "manifest.json"       
+    ##  [7] "operations.csv"       "profiles.csv"         "shape_comparison.csv"
+    ## [10] "spectra.csv"          "state.json"
 
 ``` r
 
@@ -525,7 +723,7 @@ identical(read_measure_dad_evidence(path), mixture)
 
 ## Know where it fails
 
-We ran 23 kinds of **simulated** peaks, five times each, with tolerances
+We ran 29 kinds of **simulated** peaks, five times each, with tolerances
 set before the first run. The table also has the one-dimensional fit
 from
 [`step_measure_peaks_deconvolve()`](https://jameshwade.github.io/measure/dev/reference/step_measure_peaks_deconvolve.md),
@@ -533,24 +731,35 @@ which sees only the summed trace.
 
 | method | correct | correctly flagged | withheld | outside tolerance | overconfident | error |
 |:---|---:|---:|---:|---:|---:|---:|
-| curve_fit_1d | 25 | 0 | 0 | 0 | 90 | 0 |
-| curve_fit_1d_told | 30 | 0 | 0 | 15 | 65 | 5 |
-| mocca2_bemg | 38 | 35 | 35 | 2 | 5 | 0 |
-| mocca2_bemg_relaxed | 20 | 35 | 55 | 0 | 5 | 0 |
-| mocca2_fraser_suzuki | 38 | 35 | 27 | 5 | 10 | 0 |
-| native_bemg | 42 | 35 | 33 | 0 | 5 | 0 |
-| native_mcr_als | 20 | 35 | 55 | 0 | 5 | 0 |
+| native_auto | 70 | 45 | 24 | 0 | 6 | 0 |
+| mocca2_auto | 50 | 45 | 45 | 0 | 5 | 0 |
+| native_bemg | 41 | 45 | 53 | 0 | 6 | 0 |
+| mocca2_fraser_suzuki | 40 | 45 | 49 | 6 | 5 | 0 |
+| mocca2_bemg | 36 | 45 | 59 | 0 | 5 | 0 |
+| curve_fit_1d_told | 32 | 0 | 0 | 15 | 93 | 5 |
+| curve_fit_1d | 30 | 0 | 0 | 0 | 115 | 0 |
+| mocca2_bemg_relaxed | 20 | 35 | 75 | 0 | 15 | 0 |
+| native_mcr_als | 20 | 35 | 75 | 0 | 15 | 0 |
 
 *Overconfident* is the failure to worry about: the result looks usable,
 but the count is wrong or an area is off by more than 10%.
 
 - **Peaks that elute at exactly the same time look like one.** No method
   here can detect them, even when their spectra differ.
-- **A wrong peak shape can go unnoticed.** With `"fraser_suzuki"`, a
-  tailing pair was off by 18% and still called resolved. Try a second
-  shape when peaks tail.
-- **Many pairs that could be separated are withheld.** When the peaks do
-  not have the assumed shape, the engines often report no usable area.
+- **The default shape setting withholds less.** In the table, `auto`
+  tries other peak shapes when the first one misses the data, and `bemg`
+  keeps one. With the native engine, `auto` gave 70 correct results and
+  `bemg` 41. Neither was wrong without warning more often than the
+  other.
+- **Very close peaks can still fool the fit.** With two equal peaks less
+  than half a peak width apart, one of five native runs was 12% off and
+  still called resolved.
+- **Very strong, narrow peaks are withheld.** None of the measured
+  aldehyde runs gives a usable result, not even a compound injected
+  alone. Small misfits of the peak shape look like further components.
+- **Some pairs that could be separated are withheld.** This happens when
+  the peaks are very close, a compound is below about 2% of its
+  neighbor, or the two peaks have different shapes.
 - **The one-dimensional fit has no such check.** It returns a number
   each time, and most were wrong on these overlapping cases.
 

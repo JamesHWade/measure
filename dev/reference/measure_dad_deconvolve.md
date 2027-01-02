@@ -18,8 +18,8 @@ measure_dad_deconvolve(
   max_components = 4L,
   engine = c("native", "mocca2"),
   method = c("parametric", "mcr_als"),
-  shape = c("bemg", "emg", "fraser_suzuki", "bigaussian", "bigaussian_tailing",
-    "gaussian"),
+  shape = c("auto", "bemg", "emg", "fraser_suzuki", "ghvl", "bigaussian",
+    "bigaussian_tailing", "gaussian"),
   profile_refinement = c("none", "nonnegative"),
   unimodality = TRUE,
   response_wavelength = NULL,
@@ -87,7 +87,9 @@ measure_dad_deconvolve(
 
 - shape:
 
-  Peak shape for `"parametric"`: `"bemg"`, `"emg"`, `"fraser_suzuki"`,
+  Peak shape for `"parametric"`. `"auto"` starts with `"bemg"` and tries
+  others only when that misses the data: see *Peak shape*. Name one to
+  keep it: `"bemg"`, `"emg"`, `"fraser_suzuki"`, `"ghvl"`,
   `"bigaussian"`, `"bigaussian_tailing"` or `"gaussian"`. Not every
   engine has every shape.
 
@@ -174,6 +176,10 @@ A `measure_dad_deconvolution`, a list with
 
 - `components`: one row per component.
 
+- `shape_comparison`: when shapes were compared, the residual of each at
+  the count shown and one more, and the largest difference from the
+  areas shown.
+
 - `profiles` (time by component), `spectra` (component by wavelength,
   each with unit length), `wavelength_areas`, `reconstruction`,
   `residuals`.
@@ -238,6 +244,35 @@ result ambiguous unless the peaks are separated in time.
 An optimizer can get stuck, so that one more component does not help
 although two more would. While a fit leaves real signal behind, one
 further count is tried before the search ends.
+
+## Peak shape
+
+A fit with the wrong shape can look good and still split the area
+wrongly. So when the residual is more than 1.5 times the noise, or the
+count depends on the shape, other shapes are fitted too: `"bemg"` for
+tailing from the instrument, `"fraser_suzuki"` for skewed peaks, and
+`"ghvl"` for an overloaded column (see
+[`ghvl_peak_model()`](https://jameshwade.github.io/measure/dev/reference/ghvl_peak_model.md)).
+`shape_comparison` lists them.
+
+With `shape = "auto"`, the best fit is shown, or a simpler shape that
+fits as well. A note, `"shape_replaced"`, says so when it is not
+`"bemg"`. MOCCA2 has no `"ghvl"`, so the native engine fits that one for
+comparison only.
+
+The result is not usable in two more cases:
+
+- Another shape fits about as well but moves an area by more than
+  `max_area_shift` (`"shapes_disagree"`).
+
+- One more component, of any shape, removes at least `min_improvement`
+  of the squared residual (`"count_not_settled"`). One odd peak can also
+  imitate two ordinary ones. So a shape that replaces `"bemg"` must fit
+  clearly better than `"bemg"` does with one more component.
+
+A shape you name is checked the same way, but never replaced. For a
+calibration, consider naming one shape, so that all runs are integrated
+alike.
 
 ## Area range
 

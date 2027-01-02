@@ -499,6 +499,8 @@ Core peak shape models for deconvolution
   : Create Bi-Exponentially Modified Gaussian (BEMG) Peak Model
 - [`fraser_suzuki_peak_model()`](https://jameshwade.github.io/measure/dev/reference/fraser_suzuki_peak_model.md)
   : Create Fraser-Suzuki Skewed Gaussian Peak Model
+- [`ghvl_peak_model()`](https://jameshwade.github.io/measure/dev/reference/ghvl_peak_model.md)
+  : Create a generalized Haarhoff-Van der Linde peak model
 - [`bigaussian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/bigaussian_peak_model.md)
   : Create Bi-Gaussian Peak Model
 - [`lorentzian_peak_model()`](https://jameshwade.github.io/measure/dev/reference/lorentzian_peak_model.md)

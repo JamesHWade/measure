@@ -41,10 +41,10 @@ step_measure_peaks_deconvolve(
 
   Peak model to use. Either a single character string naming a
   registered model (`"gaussian"`, `"emg"`, `"bemg"`, `"fraser_suzuki"`,
-  `"bigaussian"`, `"lorentzian"`), `"auto"` (selects the best shape by
-  small- sample corrected AICc across `"gaussian"`, `"emg"`, `"bemg"`,
-  `"fraser_suzuki"`, and `"bigaussian"`), a character vector of
-  candidate model names for AICc selection, or a `peak_model` object
+  `"ghvl"`, `"bigaussian"`, `"lorentzian"`), `"auto"` (selects the best
+  shape by small- sample corrected AICc across `"gaussian"`, `"emg"`,
+  `"bemg"`, `"fraser_suzuki"`, and `"bigaussian"`), a character vector
+  of candidate model names for AICc selection, or a `peak_model` object
   created directly. Use
   [`peak_models()`](https://jameshwade.github.io/measure/dev/reference/peak_models.md)
   to see all registered models. Default is `"gaussian"`.
