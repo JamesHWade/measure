@@ -9,10 +9,8 @@ tests/testthat/_problems/
 /doc/
 /Meta/
 
-# Local bytecode is not part of the qualification profile.
-tools/acquisition-interchange/__pycache__/
-tools/mzml/__pycache__/
-tools/chromatography/scouting/__pycache__/
+# Python bytecode is rebuilt locally and is not part of the package.
+__pycache__/
 
 # Compiled objects
 src/*.o
